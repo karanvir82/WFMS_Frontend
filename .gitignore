@@ -1,1 +1,4 @@
 node_modules
+.next/trace
+.next/react-loadable-manifest.json
+.next
