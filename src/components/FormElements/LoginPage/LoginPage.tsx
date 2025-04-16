@@ -25,8 +25,8 @@ const HomePage = () => {
                                         <Image
                                             src="/images/icon/email.svg" // Replace with your email SVG path
                                             alt="Email Icon"
-                                            width={20}
-                                            height={20}
+                                            width={18}
+                                            height={18}
                                             className="object-contain"
                                         />
                                     </div>
@@ -47,8 +47,8 @@ const HomePage = () => {
                                         <Image
                                             src="/images/icon/lock.svg" // Replace with your password SVG path
                                             alt="Password Icon"
-                                            width={20}
-                                            height={20}
+                                            width={17}
+                                            height={17}
                                             className="object-contain"
                                         />
                                     </div>
