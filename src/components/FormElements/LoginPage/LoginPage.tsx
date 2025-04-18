@@ -1,6 +1,56 @@
+'use client'
 import Image from "next/image";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 const HomePage = () => {
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [error, setError] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
+    const router = useRouter();
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError("");
+        setIsLoading(true);
+
+        try {
+            const response = await fetch("http://51.20.4.207:8000/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ email, password }),
+                credentials: "include", // Include credentials for CORS
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                // Store access token and role in localStorage
+                localStorage.setItem("access_token", data.data.access_token);
+                localStorage.setItem("user_role", data.data.user.role);
+
+                // Redirect based on user role
+                if (data.data.user.role.toLowerCase() === "admin") {
+                    router.push("/admin/dashboard");
+                } else if (data.data.user.role.toLowerCase() === "hr") {
+                    router.push("/sub-admin/dashboard");
+                } else {
+                    setError("Unknown role. Please contact support.");
+                }
+            } else {
+                setError(data.message || "Login failed. Please try again.");
+            }
+        } catch (error) {
+            console.error("Login error:", error);
+            setError("An error occurred. Please try again later.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     return (
         <div className="flex items-center justify-center min-h-screen bg-[#F5F5F5]">
             <div className="w-screen h-screen bg-[#F5F5F5] rounded-lg">
@@ -11,68 +61,83 @@ const HomePage = () => {
                             <h1 className="text-5xl font-semibold text-[#1398EA] mb-4">Welcome!</h1>
                             <p className="text-l text-[#7A798E] mb-6">Enter your e-mail and password to sign in</p>
 
-                            {/* Email Input with Label */}
-                            <div className="mt-8 mb-4">
-                                <label htmlFor="email" className="block text-2xl text-[#000000] mb-2">Email</label>
-                                <div className="relative">
-                                    <input
-                                        type="email"
-                                        id="email"
-                                        placeholder="Your Email"
-                                        className="w-full pl-10 pr-4 py-2 border border-[#DDDDDD] rounded-md text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#DDDDDD] bg-white"
-                                    />
-                                    <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
-                                        <Image
-                                            src="/images/icon/email.svg" // Replace with your email SVG path
-                                            alt="Email Icon"
-                                            width={18}
-                                            height={18}
-                                            className="object-contain"
+                            {/* Error Message */}
+                            {error && (
+                                <div className="mb-4 text-red-500 text-sm text-center">{error}</div>
+                            )}
+
+                            <form onSubmit={handleSubmit}>
+                                {/* Email Input with Label */}
+                                <div className="mt-8 mb-4">
+                                    <label htmlFor="email" className="block text-2xl text-[#000000] mb-2">Email</label>
+                                    <div className="relative">
+                                        <input
+                                            type="email"
+                                            id="email"
+                                            placeholder="Your Email"
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            className="w-full pl-10 pr-4 py-2 border border-[#DDDDDD] rounded-md text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#DDDDDD] bg-white"
+                                            required
                                         />
+                                        <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                                            <Image
+                                                src="/images/icon/email.svg"
+                                                alt="Email Icon"
+                                                width={18}
+                                                height={18}
+                                                className="object-contain"
+                                            />
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            {/* Password Input with Label and Custom SVG Icon */}
-                            <div className="my-4">
-                                <label htmlFor="password" className="block text-2xl text-[#000000] mb-2">Password</label>
-                                <div className="relative">
-                                    <input
-                                        type="password"
-                                        id="password"
-                                        placeholder="Your Password"
-                                        className="w-full pl-10 pr-4 py-2 border border-[#DDDDDD] rounded-md text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#DDDDDD] bg-white"
-                                    />
-                                    <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
-                                        <Image
-                                            src="/images/icon/lock.svg" // Replace with your password SVG path
-                                            alt="Password Icon"
-                                            width={17}
-                                            height={17}
-                                            className="object-contain"
+                                {/* Password Input with Label and Custom SVG Icon */}
+                                <div className="my-4">
+                                    <label htmlFor="password" className="block text-2xl text-[#000000] mb-2">Password</label>
+                                    <div className="relative">
+                                        <input
+                                            type="password"
+                                            id="password"
+                                            placeholder="Your Password"
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                            className="w-full pl-10 pr-4 py-2 border border-[#DDDDDD] rounded-md text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#DDDDDD] bg-white"
+                                            required
                                         />
+                                        <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                                            <Image
+                                                src="/images/icon/lock.svg"
+                                                alt="Password Icon"
+                                                width={17}
+                                                height={17}
+                                                className="object-contain"
+                                            />
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            {/* Remember Me Checkbox */}
-                            <div className="flex items-center mb-6">
-                                <input
-                                    type="checkbox"
-                                    id="rememberMe"
-                                    className="mr-2"
-                                />
-                                <label htmlFor="rememberMe" className="text-l text-[#000000]">
-                                    Remember Me
-                                </label>
-                            </div>
+                                {/* Remember Me Checkbox */}
+                                <div className="flex items-center mb-6">
+                                    <input
+                                        type="checkbox"
+                                        id="rememberMe"
+                                        className="mr-2"
+                                    />
+                                    <label htmlFor="rememberMe" className="text-l text-[#000000]">
+                                        Remember Me
+                                    </label>
+                                </div>
 
-                            {/* Sign In Button */}
-                            <button
-                                className="w-full py-3 my-4 rounded-xl bg-gradient-to-r from-[#05DFF8] via-[#158BE8] to-[#2B5DE6] text-white text-lg font-medium hover:opacity-90 transition-opacity"
-                            >
-                                Sign In
-                            </button>
+                                {/* Sign In Button */}
+                                <button
+                                    type="submit"
+                                    className="w-full py-3 my-4 rounded-xl bg-gradient-to-r from-[#05DFF8] via-[#158BE8] to-[#2B5DE6] text-white text-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+                                    disabled={isLoading}
+                                >
+                                    {isLoading ? "Signing In..." : "Sign In"}
+                                </button>
+                            </form>
                         </div>
                     </div>
 

@@ -11,7 +11,7 @@ const Header = (props: {
 }) => {
   return (
     <header className="sticky top-0 z-999 flex w-full border-b border-stroke bg-white dark:border-stroke-dark dark:bg-gray-dark">
-      <div className="flex flex-grow items-center justify-between px-4 py-5 shadow-2 md:px-5 2xl:px-10">
+      <div className="flex flex-grow items-center justify-between px-4 py-1 shadow-2 md:px-5 2xl:px-10">
         <div className="flex items-center gap-2 sm:gap-4 lg:hidden">
           {/* <!-- Hamburger Toggle BTN --> */}
           <button
@@ -61,14 +61,27 @@ const Header = (props: {
           </Link>
         </div>
 
-        <div className="hidden xl:block">
+        {/* <div className="hidden xl:block">
           <div>
             <h1 className="mb-0.5 text-heading-5 font-bold text-dark dark:text-white">
               Atvantiq Networks
             </h1>
             <p className="font-medium">Work Force Management Tool</p>
           </div>
+        </div> */}
+
+        <div className="hidden xl:block">
+          <Link href="/">
+            <Image
+              src="/images/logo/header-logo.svg" // 🔁 Replace with your actual logo path
+              alt="Atvantiq Networks Logo"
+              width={180} // 👈 Adjust width as needed
+              height={60} // 👈 Adjust height as needed
+              priority
+            />
+          </Link>
         </div>
+
 
         <div className="flex items-center justify-normal gap-2 2xsm:gap-4 lg:w-full lg:justify-between xl:w-auto xl:justify-normal">
           <ul className="flex items-center gap-2 2xsm:gap-4">

@@ -25,7 +25,7 @@ const EditRole: React.FC = () => {
     // State for default role sections
     const [roleSections, setRoleSections] = useState<RoleSection[]>([
         {
-            title: "Contacts",
+            title: "Dashboard",
             permissions: {
                 fullAccess: false,
                 view: false,
@@ -36,7 +36,7 @@ const EditRole: React.FC = () => {
             },
         },
         {
-            title: "Items",
+            title: "Employee Deck",
             permissions: {
                 fullAccess: false,
                 view: false,
@@ -47,7 +47,7 @@ const EditRole: React.FC = () => {
             },
         },
         {
-            title: "Banking",
+            title: "Reimbursement",
             permissions: {
                 fullAccess: false,
                 view: false,
@@ -58,7 +58,7 @@ const EditRole: React.FC = () => {
             },
         },
         {
-            title: "Sales",
+            title: "Sub-contractor",
             permissions: {
                 fullAccess: false,
                 view: false,
@@ -69,7 +69,40 @@ const EditRole: React.FC = () => {
             },
         },
         {
-            title: "Purchases",
+            title: "Material",
+            permissions: {
+                fullAccess: false,
+                view: false,
+                create: false,
+                edit: false,
+                delete: false,
+                approve: false,
+            },
+        },
+        {
+            title: "Reports",
+            permissions: {
+                fullAccess: false,
+                view: false,
+                create: false,
+                edit: false,
+                delete: false,
+                approve: false,
+            },
+        },
+        {
+            title: "Billing",
+            permissions: {
+                fullAccess: false,
+                view: false,
+                create: false,
+                edit: false,
+                delete: false,
+                approve: false,
+            },
+        },
+        {
+            title: "Audits / Inspections",
             permissions: {
                 fullAccess: false,
                 view: false,
