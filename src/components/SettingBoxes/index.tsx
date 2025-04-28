@@ -2,7 +2,17 @@
 import React from "react";
 import Image from "next/image";
 
+const themes = ["default", "green", "purple", "orange"];
 const SettingBoxes = () => {
+
+  const handleThemeChange = (theme: string) => {
+    if (theme === "default") {
+      document.documentElement.removeAttribute("data-theme");
+    } else {
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+  }
+
   return (
     <>
       <div className="grid grid-cols-5 gap-8">
@@ -323,6 +333,18 @@ const SettingBoxes = () => {
               </form>
             </div>
           </div>
+        </div>
+        <div className="flex gap-2">
+          {themes.map((theme) => (
+            <button
+              key={theme}
+              onClick={() => handleThemeChange(theme)}
+              className="bg-primary text-background px-3 py-1 rounded text-sm"
+            >
+              {theme}
+            </button>
+
+          ))}
         </div>
       </div>
     </>
