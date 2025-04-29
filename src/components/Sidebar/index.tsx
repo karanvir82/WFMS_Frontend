@@ -328,9 +328,10 @@ const menuGroups = [
         ),
         label: "Roles",
         route: "#",
-        // children: [
-        //   { label: "Sign In", route: "/auth/signin" },
-        // ],
+        children: [
+          { label: "Create", route: "/admin/createroles" },
+          { label: "Roles", route: "/admin/userroles" },
+        ],
       },
       {
         icon: (

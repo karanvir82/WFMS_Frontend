@@ -149,7 +149,7 @@ const EditRole: React.FC = () => {
         <div className="w-full p-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
             <div className="max-w-4xl mx-left bg-white dark:bg-gray-800 p-8 rounded-lg shadow-md">
                 <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
-                    Edit Role
+                    Create Role
                 </h2>
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {/* Role Name */}
