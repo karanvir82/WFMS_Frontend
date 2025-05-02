@@ -1,6 +1,6 @@
 'use client'
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 const HomePage = () => {
@@ -8,7 +8,19 @@ const HomePage = () => {
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+    const [rememberMe, setRememberMe] = useState(false);
     const router = useRouter();
+
+    // Load saved credentials from localStorage on component mount
+    useEffect(() => {
+        const savedEmail = localStorage.getItem("saved_email");
+        const savedPassword = localStorage.getItem("saved_password");
+        if (savedEmail && savedPassword) {
+            setEmail(savedEmail);
+            setPassword(savedPassword);
+            setRememberMe(true);
+        }
+    }, []);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -22,7 +34,7 @@ const HomePage = () => {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({ email, password }),
-                credentials: "include", // Include credentials for CORS
+                credentials: "include",
             });
 
             const data = await response.json();
@@ -31,6 +43,15 @@ const HomePage = () => {
                 // Store access token and role in localStorage
                 localStorage.setItem("access_token", data.data.access_token);
                 localStorage.setItem("user_role", data.data.user.role);
+
+                // Handle "Remember Me" functionality
+                if (rememberMe) {
+                    localStorage.setItem("saved_email", email);
+                    localStorage.setItem("saved_password", password);
+                } else {
+                    localStorage.removeItem("saved_email");
+                    localStorage.removeItem("saved_password");
+                }
 
                 // Redirect based on user role
                 if (data.data.user.role.toLowerCase() === "admin") {
@@ -122,6 +143,8 @@ const HomePage = () => {
                                     <input
                                         type="checkbox"
                                         id="rememberMe"
+                                        checked={rememberMe}
+                                        onChange={(e) => setRememberMe(e.target.checked)}
                                         className="mr-2"
                                     />
                                     <label htmlFor="rememberMe" className="text-l text-[#000000]">

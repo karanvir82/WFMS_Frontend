@@ -15,7 +15,7 @@ interface SidebarProps {
 
 const menuGroups = [
   {
-    name: "ADMIN PANEL",
+    // name: "ADMIN PANEL",
     menuItems: [
       {
         icon: (

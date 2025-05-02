@@ -9,6 +9,11 @@ const RolesTable = () => {
   const [showModal, setShowModal] = useState(false);
   const [modalMessage, setModalMessage] = useState('');
   const [isSuccess, setIsSuccess] = useState(true);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [roleToDelete, setRoleToDelete] = useState<number | null>(null);
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [viewRolePermissions, setViewRolePermissions] = useState<any[]>([]);
+  const [viewRoleName, setViewRoleName] = useState('');
   const router = useRouter(); // Next.js router for redirection
 
   // Function to refresh the access token
@@ -87,13 +92,42 @@ const RolesTable = () => {
     }
   };
 
+  const fetchRolePermissions = async (roleId: number, roleName: string) => {
+    try {
+      const response = await fetchWithAuth(`http://51.20.4.207:8000/roles/get-role/${roleId}`, {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) throw new Error('Failed to fetch role permissions');
+      const data = await response.json();
+
+      // Transform features into { feature_name, access_name } format
+      const permissions = data.data.features.flatMap((feature: any) =>
+        feature.access_levels.map((access: any) => ({
+          feature_name: feature.feature_name,
+          access_name: access.access,
+        }))
+      );
+
+      setViewRolePermissions(permissions);
+      setViewRoleName(roleName);
+      setShowViewModal(true);
+    } catch (error) {
+      console.error('Error fetching role permissions:', error);
+      setModalMessage('Failed to fetch role permissions.');
+      setIsSuccess(false);
+      setShowModal(true);
+    }
+  };
+
   useEffect(() => {
     fetchRoles();
   }, []);
 
-  const handleDelete = async (roleId: number) => {
-    const confirmDelete = window.confirm('Are you sure you want to delete this role?');
-    if (!confirmDelete) return;
+  const handleDelete = async () => {
+    if (!roleToDelete) return;
 
     try {
       const response = await fetchWithAuth('http://51.20.4.207:8000/roles/delete-roles', {
@@ -101,7 +135,7 @@ const RolesTable = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ role_id: [roleId] }),
+        body: JSON.stringify({ role_id: [roleToDelete] }),
       });
 
       const responseData = await response.json();
@@ -111,7 +145,7 @@ const RolesTable = () => {
       }
 
       // Update state to remove the deleted role without re-fetching
-      setRoles((prevRoles) => prevRoles.filter((role: any) => role.id !== roleId));
+      setRoles((prevRoles) => prevRoles.filter((role: any) => role.id !== roleToDelete));
       setModalMessage(responseData.message || 'Role deleted successfully!');
       setIsSuccess(true);
       setShowModal(true);
@@ -121,11 +155,30 @@ const RolesTable = () => {
       setModalMessage('Failed to delete role.');
       setIsSuccess(false);
       setShowModal(true);
+    } finally {
+      setShowConfirmModal(false);
+      setRoleToDelete(null);
     }
+  };
+
+  const openConfirmModal = (roleId: number) => {
+    setRoleToDelete(roleId);
+    setShowConfirmModal(true);
+  };
+
+  const closeConfirmModal = () => {
+    setShowConfirmModal(false);
+    setRoleToDelete(null);
   };
 
   const closeModal = () => {
     setShowModal(false);
+  };
+
+  const closeViewModal = () => {
+    setShowViewModal(false);
+    setViewRolePermissions([]);
+    setViewRoleName('');
   };
 
   return (
@@ -165,7 +218,7 @@ const RolesTable = () => {
                 </tr>
               ))
             ) : (
-              roles.map((role: any, index) => (
+              roles.map((role: any) => (
                 <tr key={role.id} className="border-t">
                   <td className="px-4 py-2 text-sm text-gray-900">{role.role_name}</td>
                   <td className="px-4 py-2 text-sm text-gray-600">{role.description}</td>
@@ -179,10 +232,15 @@ const RolesTable = () => {
                     >
                       Edit
                     </Link>
-                    <button className="text-blue-500 hover:underline">Clone</button>
+                    <button
+                      className="text-blue-500 hover:underline"
+                      onClick={() => fetchRolePermissions(role.id, role.role_name)}
+                    >
+                      View
+                    </button>
                     <button
                       className="text-red-500 hover:underline"
-                      onClick={() => handleDelete(role.id)}
+                      onClick={() => openConfirmModal(role.id)}
                     >
                       Delete
                     </button>
@@ -194,7 +252,7 @@ const RolesTable = () => {
         </table>
       </div>
 
-      {/* Modal for notifications */}
+      {/* Notification Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
@@ -208,6 +266,90 @@ const RolesTable = () => {
             <div className="mt-4 flex justify-end">
               <button
                 onClick={closeModal}
+                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal for Deletion */}
+      {showConfirmModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              Confirm Deletion
+            </h3>
+            <p className="mt-2 text-gray-700 dark:text-gray-300">
+              Are you sure you want to delete this role?
+            </p>
+            <div className="mt-4 flex justify-end space-x-2">
+              <button
+                onClick={closeConfirmModal}
+                className="px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDelete}
+                className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+              >
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* View Permissions Modal */}
+      {showViewModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-lg w-full">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+              Permissions for {viewRoleName}
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="min-w-full bg-white dark:bg-gray-700 border">
+                <thead>
+                  <tr className="bg-gray-100 dark:bg-gray-600">
+                    <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-gray-200">
+                      Feature
+                    </th>
+                    <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-gray-200">
+                      Access Level
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {viewRolePermissions.length > 0 ? (
+                    viewRolePermissions.map((perm, index) => (
+                      <tr key={index} className="border-t">
+                        <td className="px-4 py-2 text-sm text-gray-900 dark:text-gray-100">
+                          {perm.feature_name}
+                        </td>
+                        <td className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                          {perm.access_name}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td
+                        colSpan={2}
+                        className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300 text-center"
+                      >
+                        No permissions found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-4 flex justify-end">
+              <button
+                onClick={closeViewModal}
                 className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
               >
                 Close
