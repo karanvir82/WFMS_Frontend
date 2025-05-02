@@ -1,158 +1,173 @@
-'use client'
-
-import React, { useState } from "react";
-import PermissionSection from "./UserRoles";
-
-interface PermissionState {
-    fullAccess: boolean;
-    view: boolean;
-    create: boolean;
-    edit: boolean;
-    delete: boolean;
-    approve: boolean;
-}
+'use client';
+import React, { useState, useEffect } from 'react';
+import PermissionSection from './UserRoles';
+import { useRouter } from 'next/navigation'; // For redirecting to login page
 
 interface RoleSection {
     title: string;
-    permissions: PermissionState;
+    permissions: {
+        [key: string]: boolean;
+    };
 }
 
 const EditRole: React.FC = () => {
-    // State for role name and description
-    const [roleName, setRoleName] = useState("");
-    const [description, setDescription] = useState("");
+    const [roleName, setRoleName] = useState('');
+    const [description, setDescription] = useState('');
+    const [features, setFeaturesList] = useState<{ id: number; feature_name: string }[]>([]);
+    const [access_levels, setAccessLevels] = useState<{ id: number; access_name: string }[]>([]);
+    const [roleSections, setRoleSections] = useState<RoleSection[]>([]);
+    const router = useRouter(); // Next.js router for redirection
 
-    // State for default role sections
-    const [roleSections, setRoleSections] = useState<RoleSection[]>([
-        {
-            title: "Dashboard",
-            permissions: {
-                fullAccess: false,
-                view: false,
-                create: false,
-                edit: false,
-                delete: false,
-                approve: false,
-            },
-        },
-        {
-            title: "Employee Deck",
-            permissions: {
-                fullAccess: false,
-                view: false,
-                create: false,
-                edit: false,
-                delete: false,
-                approve: false,
-            },
-        },
-        {
-            title: "Reimbursement",
-            permissions: {
-                fullAccess: false,
-                view: false,
-                create: false,
-                edit: false,
-                delete: false,
-                approve: false,
-            },
-        },
-        {
-            title: "Sub-contractor",
-            permissions: {
-                fullAccess: false,
-                view: false,
-                create: false,
-                edit: false,
-                delete: false,
-                approve: false,
-            },
-        },
-        {
-            title: "Material",
-            permissions: {
-                fullAccess: false,
-                view: false,
-                create: false,
-                edit: false,
-                delete: false,
-                approve: false,
-            },
-        },
-        {
-            title: "Reports",
-            permissions: {
-                fullAccess: false,
-                view: false,
-                create: false,
-                edit: false,
-                delete: false,
-                approve: false,
-            },
-        },
-        {
-            title: "Billing",
-            permissions: {
-                fullAccess: false,
-                view: false,
-                create: false,
-                edit: false,
-                delete: false,
-                approve: false,
-            },
-        },
-        {
-            title: "Audits / Inspections",
-            permissions: {
-                fullAccess: false,
-                view: false,
-                create: false,
-                edit: false,
-                delete: false,
-                approve: false,
-            },
-        },
-    ]);
+    // Function to refresh the access token
+    const refreshAccessToken = async () => {
+        try {
+            const refreshToken = localStorage.getItem('refresh_token'); // Assuming refresh token is stored
+            if (!refreshToken) throw new Error('No refresh token available');
 
-    // Handler for permission changes
-    const handlePermissionChange = (index: number, updatedPermissions: PermissionState) => {
-        setRoleSections((prev) => {
-            const updatedSections = [...prev];
-            updatedSections[index].permissions = updatedPermissions;
-            return updatedSections;
+            const response = await fetch('http://51.20.4.207:8000/refresh-token', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ refresh_token: refreshToken }),
+            });
+
+            if (!response.ok) throw new Error('Failed to refresh token');
+
+            const data = await response.json();
+            localStorage.setItem('access_token', data.access_token); // Store new access token
+            return data.access_token;
+        } catch (error) {
+            console.error('Error refreshing token:', error);
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            alert('Session expired. Please log in again.');
+            router.push('/login'); // Redirect to login page
+            return null;
+        }
+    };
+
+    // Generic fetch with token expiration handling
+    const fetchWithAuth = async (url: string, options: RequestInit) => {
+        let token = localStorage.getItem('access_token');
+        const headers = {
+            ...options.headers,
+            Authorization: `Bearer ${token}`,
+        };
+
+        let response = await fetch(url, { ...options, headers });
+
+        // Handle 401 Unauthorized (token expired)
+        if (response.status === 401) {
+            token = await refreshAccessToken();
+            if (token) {
+                headers.Authorization = `Bearer ${token}`;
+                response = await fetch(url, { ...options, headers }); // Retry with new token
+            }
+        }
+
+        return response;
+    };
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const response = await fetchWithAuth('http://51.20.4.207:8000/features-access', {
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                if (!response.ok) throw new Error('Failed to fetch data');
+
+                const result = await response.json();
+                const fetchedFeatures = result.data.features;
+                const fetchedAccessLevels = result.data.access_levels;
+
+                setFeaturesList(fetchedFeatures);
+                setAccessLevels(fetchedAccessLevels);
+
+                const initializedSections: RoleSection[] = fetchedFeatures.map((feature: any) => {
+                    const emptyPermissions: { [key: string]: boolean } = {};
+                    fetchedAccessLevels.forEach((level: any) => {
+                        emptyPermissions[level.access_name] = false;
+                    });
+
+                    return {
+                        title: feature.feature_name,
+                        permissions: emptyPermissions,
+                    };
+                });
+
+                setRoleSections(initializedSections);
+            } catch (error) {
+                console.error('Error fetching role metadata:', error);
+                alert('Failed to load role data.');
+            }
+        };
+
+        fetchData();
+    }, []);
+
+    const handlePermissionChange = (index: number, updatedPermissions: { [key: string]: boolean }) => {
+        setRoleSections((prevSections) => {
+            const newSections = [...prevSections];
+            newSections[index] = {
+                ...newSections[index],
+                permissions: updatedPermissions,
+            };
+            return newSections;
         });
     };
 
-    // Form submission handler
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // Collect selected permissions for each section
-        const selectedPermissions = roleSections.map((section) => {
-            const permissions = section.permissions;
-            const selected = Object.entries(permissions)
-                .filter(([_, value]) => value) // Only include permissions that are true (checked)
-                .map(([key]) => key);
+        const featureIdMap = Object.fromEntries(features.map((f) => [f.feature_name, f.id]));
+        const accessLevelMap = Object.fromEntries(access_levels.map((al) => [al.access_name, al.id]));
+
+        const feature = roleSections.map((section) => {
+            const access_level_id = Object.entries(section.permissions)
+                .filter(([_, value]) => value)
+                .map(([perm]) => accessLevelMap[perm]);
+
             return {
-                section: section.title,
-                permissions: selected,
+                feature_id: featureIdMap[section.title],
+                access_level_id,
             };
         });
 
-        // Log the user creation with selected permissions
-        console.log(`User created with role: ${roleName}`);
-        console.log("User description: ", description)
-        console.log("Selected Permissions:", selectedPermissions);
+        const payload = {
+            role_name: roleName,
+            description,
+            features: feature,
+        };
+
+        try {
+            const response = await fetchWithAuth('http://51.20.4.207:8000/roles/create-role', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload),
+            });
+
+            if (!response.ok) throw new Error('Failed to create role');
+
+            const data = await response.json();
+            console.log(data);
+            alert('Role created successfully!');
+        } catch (error) {
+            console.error('Submission error:', error);
+            alert('Failed to create role.');
+        }
     };
 
     return (
         <div className="w-full p-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
             <div className="max-w-4xl mx-left bg-white dark:bg-gray-800 p-8 rounded-lg shadow-md">
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
-                    Create Role
-                </h2>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Create Role</h2>
                 <form onSubmit={handleSubmit} className="space-y-6">
-                    {/* Role Name */}
                     <div>
                         <label
                             htmlFor="roleName"
@@ -170,8 +185,6 @@ const EditRole: React.FC = () => {
                             required
                         />
                     </div>
-
-                    {/* Description */}
                     <div>
                         <label
                             htmlFor="description"
@@ -188,18 +201,15 @@ const EditRole: React.FC = () => {
                             rows={3}
                         />
                     </div>
-
-                    {/* Permission Sections */}
                     {roleSections.map((section, index) => (
                         <PermissionSection
                             key={index}
                             title={section.title}
                             permissions={section.permissions}
+                            accessLevels={access_levels}
                             onChange={(updatedPermissions) => handlePermissionChange(index, updatedPermissions)}
                         />
                     ))}
-
-                    {/* Buttons */}
                     <div className="flex justify-end space-x-4">
                         <button
                             type="button"
