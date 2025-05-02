@@ -15,7 +15,7 @@ interface SidebarProps {
 
 const menuGroups = [
   {
-    // name: "ADMIN PANEL",
+    name: "ADMIN PANEL",
     menuItems: [
       {
         icon: (
@@ -52,7 +52,7 @@ const menuGroups = [
     ],
   },
   {
-    // name: "USER",
+    name: "USER",
     menuItems: [
       {
         icon: (
@@ -233,7 +233,7 @@ const menuGroups = [
     ],
   },
   {
-    // name: "OTHERS",
+    name: "OTHERS",
     menuItems: [
       {
         icon: (

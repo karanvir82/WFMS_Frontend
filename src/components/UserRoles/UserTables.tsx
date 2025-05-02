@@ -16,6 +16,9 @@ const EditRole: React.FC = () => {
     const [features, setFeaturesList] = useState<{ id: number; feature_name: string }[]>([]);
     const [access_levels, setAccessLevels] = useState<{ id: number; access_name: string }[]>([]);
     const [roleSections, setRoleSections] = useState<RoleSection[]>([]);
+    const [showModal, setShowModal] = useState(false);
+    const [modalMessage, setModalMessage] = useState('');
+    const [isSuccess, setIsSuccess] = useState(true);
     const router = useRouter(); // Next.js router for redirection
 
     // Function to refresh the access token
@@ -41,8 +44,10 @@ const EditRole: React.FC = () => {
             console.error('Error refreshing token:', error);
             localStorage.removeItem('access_token');
             localStorage.removeItem('refresh_token');
-            alert('Session expired. Please log in again.');
-            router.push('/login'); // Redirect to login page
+            setModalMessage('Session expired. Please log in again.');
+            setIsSuccess(false);
+            setShowModal(true);
+            setTimeout(() => router.push('/login'), 2000); // Redirect to login page after 2 seconds
             return null;
         }
     };
@@ -102,7 +107,9 @@ const EditRole: React.FC = () => {
                 setRoleSections(initializedSections);
             } catch (error) {
                 console.error('Error fetching role metadata:', error);
-                alert('Failed to load role data.');
+                setModalMessage('Failed to load role data.');
+                setIsSuccess(false);
+                setShowModal(true);
             }
         };
 
@@ -156,16 +163,28 @@ const EditRole: React.FC = () => {
 
             const data = await response.json();
             console.log(data);
-            alert('Role created successfully!');
+            setModalMessage('Role created successfully!');
+            setIsSuccess(true);
+            setShowModal(true);
+            setTimeout(() => {
+                setShowModal(false);
+                router.push('/admin/userroles'); // Navigate to the user roles page
+            }, 2000); // Close modal and navigate after 2 seconds
         } catch (error) {
             console.error('Submission error:', error);
-            alert('Failed to create role.');
+            setModalMessage('Failed to create role.');
+            setIsSuccess(false);
+            setShowModal(true);
         }
+    };
+
+    const closeModal = () => {
+        setShowModal(false);
     };
 
     return (
         <div className="w-full p-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
-            <div className="max-w-4xl mx-left bg-white dark:bg-gray-800 p-8 rounded-lg shadow-md">
+            <div className="max-w-4xl mx-auto bg-white dark:bg-gray-800 p-8 rounded-lg shadow-md">
                 <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Create Role</h2>
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
@@ -226,6 +245,26 @@ const EditRole: React.FC = () => {
                     </div>
                 </form>
             </div>
+
+            {/* Modal for notifications */}
+            {showModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
+                        <h3 className={`text-lg font-semibold ${isSuccess ? 'text-green-600' : 'text-red-600'} dark:${isSuccess ? 'text-green-400' : 'text-red-400'}`}>
+                            {isSuccess ? 'Success' : 'Error'}
+                        </h3>
+                        <p className="mt-2 text-gray-700 dark:text-gray-300">{modalMessage}</p>
+                        <div className="mt-4 flex justify-end">
+                            <button
+                                onClick={closeModal}
+                                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
