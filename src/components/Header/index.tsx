@@ -75,7 +75,7 @@ const Header = (props: {
             <Image
               src="/images/logo/header-logo.svg" // 🔁 Replace with your actual logo path
               alt="Atvantiq Networks Logo"
-              width={180} // 👈 Adjust width as needed
+              width={260} // 👈 Adjust width as needed
               height={60} // 👈 Adjust height as needed
               priority
             />
@@ -86,11 +86,17 @@ const Header = (props: {
         <div className="flex items-center justify-normal gap-2 2xsm:gap-4 lg:w-full lg:justify-between xl:w-auto xl:justify-normal">
           <ul className="flex items-center gap-2 2xsm:gap-4">
             {/* <!-- Search Form --> */}
-            <SearchForm />
-            {/* <!-- Search Form --> */}
+            <div className="rounded-[20%] p-2">
+
+              <SearchForm />
+              {/* <!-- Search Form --> */}
+            </div>
 
             {/* <!-- Dark Mode Toggle --> */}
-            <DarkModeSwitcher />
+            <div className="rounded-[20%] p-2">
+
+              <DarkModeSwitcher />
+            </div>
             {/* <!-- Dark Mode Toggle --> */}
 
             {/* <!-- Notification Menu Area --> */}
