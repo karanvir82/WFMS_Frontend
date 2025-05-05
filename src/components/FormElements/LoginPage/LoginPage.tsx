@@ -9,18 +9,57 @@ const HomePage = () => {
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [rememberMe, setRememberMe] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
     const router = useRouter();
 
-    // Load saved credentials from localStorage on component mount
+    // Check for existing token and saved credentials on mount
     useEffect(() => {
-        const savedEmail = localStorage.getItem("saved_email");
-        const savedPassword = localStorage.getItem("saved_password");
-        if (savedEmail && savedPassword) {
-            setEmail(savedEmail);
-            setPassword(savedPassword);
-            setRememberMe(true);
-        }
-    }, []);
+        const checkAuth = async () => {
+            const token = localStorage.getItem("access_token");
+            const savedEmail = localStorage.getItem("saved_email");
+            const savedPassword = localStorage.getItem("saved_password");
+
+            // If token exists, verify it with the server
+            if (token) {
+                try {
+                    const response = await fetch("http://51.20.4.207:8000/verify-token", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`
+                        },
+                        credentials: "include",
+                    });
+
+                    const data = await response.json();
+                    if (response.ok && data.success) {
+                        // Redirect based on user role
+                        if (data.data.user.role.toLowerCase() === "admin") {
+                            router.push("/admin/dashboard");
+                        } else if (data.data.user.role.toLowerCase() === "hr") {
+                            router.push("/sub-admin/dashboard");
+                        }
+                    } else {
+                        localStorage.removeItem("access_token");
+                        localStorage.removeItem("user_role");
+                    }
+                } catch (error) {
+                    console.error("Token verification error:", error);
+                    localStorage.removeItem("access_token");
+                    localStorage.removeItem("user_role");
+                }
+            }
+
+            // Load saved credentials if they exist
+            if (savedEmail && savedPassword) {
+                setEmail(savedEmail);
+                setPassword(savedPassword);
+                setRememberMe(true);
+            }
+        };
+
+        checkAuth();
+    }, [router]);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -72,6 +111,10 @@ const HomePage = () => {
         }
     };
 
+    const togglePasswordVisibility = () => {
+        setShowPassword(!showPassword);
+    };
+
     return (
         <div className="flex items-center justify-center min-h-screen bg-[#F5F5F5]">
             <div className="w-screen h-screen bg-[#F5F5F5] rounded-lg">
@@ -113,17 +156,17 @@ const HomePage = () => {
                                     </div>
                                 </div>
 
-                                {/* Password Input with Label and Custom SVG Icon */}
+                                {/* Password Input with Label and Eye Icon */}
                                 <div className="my-4">
                                     <label htmlFor="password" className="block text-2xl text-[#000000] mb-2">Password</label>
                                     <div className="relative">
                                         <input
-                                            type="password"
+                                            type={showPassword ? "text" : "password"}
                                             id="password"
                                             placeholder="Your Password"
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
-                                            className="w-full pl-10 pr-4 py-2 border border-[#DDDDDD] rounded-md text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#DDDDDD] bg-white"
+                                            className="w-full pl-10 pr-10 py-2 border border-[#DDDDDD] rounded-md text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#DDDDDD] bg-white"
                                             required
                                         />
                                         <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
@@ -135,6 +178,19 @@ const HomePage = () => {
                                                 className="object-contain"
                                             />
                                         </div>
+                                        <button
+                                            type="button"
+                                            onClick={togglePasswordVisibility}
+                                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                                        >
+                                            <Image
+                                                src={showPassword ? "/images/icon/eye.svg" : "/images/icon/eye-off.svg"}
+                                                alt="Toggle Password Visibility"
+                                                width={20}
+                                                height={20}
+                                                className="object-contain"
+                                            />
+                                        </button>
                                     </div>
                                 </div>
 

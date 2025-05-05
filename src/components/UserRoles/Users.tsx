@@ -192,37 +192,37 @@ const RolesTable = () => {
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="min-w-full bg-white border">
+        <table className="min-w-full bg-white dark:bg-gray-800 border dark:border-gray-700">
           <thead>
-            <tr className="bg-gray-100">
-              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Role Name</th>
-              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Description</th>
-              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700"></th>
+            <tr className="bg-gray-100 dark:bg-gray-700">
+              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-gray-200">Role Name</th>
+              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-gray-200">Description</th>
+              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-gray-200"></th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               Array.from({ length: 5 }).map((_, index) => (
-                <tr key={index} className="border-t animate-pulse">
+                <tr key={index} className="border-t dark:border-gray-700 animate-pulse">
                   <td className="px-4 py-2">
-                    <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                    <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-3/4"></div>
                   </td>
                   <td className="px-4 py-2">
-                    <div className="h-4 bg-gray-200 rounded w-5/6"></div>
+                    <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-5/6"></div>
                   </td>
                   <td className="px-4 py-2 flex space-x-2 justify-end">
-                    <div className="h-4 bg-gray-200 rounded w-12"></div>
-                    <div className="h-4 bg-gray-200 rounded w-12"></div>
-                    <div className="h-4 bg-gray-200 rounded w-12"></div>
+                    <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-12"></div>
+                    <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-12"></div>
+                    <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-12"></div>
                   </td>
                 </tr>
               ))
             ) : (
               roles.map((role: any) => (
-                <tr key={role.id} className="border-t">
-                  <td className="px-4 py-2 text-sm text-gray-900">{role.role_name}</td>
-                  <td className="px-4 py-2 text-sm text-gray-600">{role.description}</td>
-                  <td className="px-4 py-2 text-sm text-gray-600 flex space-x-2 justify-end">
+                <tr key={role.id} className="border-t dark:border-gray-700">
+                  <td className="px-4 py-2 text-sm text-gray-900 dark:text-gray-100">{role.role_name}</td>
+                  <td className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300">{role.description}</td>
+                  <td className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300 flex space-x-2 justify-end">
                     <Link
                       href={{
                         pathname: '/admin/createroles',
