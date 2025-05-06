@@ -19,6 +19,7 @@ const EditRole: React.FC = () => {
     const [showModal, setShowModal] = useState(false);
     const [modalMessage, setModalMessage] = useState('');
     const [isSuccess, setIsSuccess] = useState(true);
+    const [isSubmitting, setIsSubmitting] = useState(false); // New state for submission status
     const router = useRouter(); // Next.js router for redirection
 
     // Function to refresh the access token
@@ -129,6 +130,7 @@ const EditRole: React.FC = () => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setIsSubmitting(true); // Disable the button when submission starts
 
         const featureIdMap = Object.fromEntries(features.map((f) => [f.feature_name, f.id]));
         const accessLevelMap = Object.fromEntries(access_levels.map((al) => [al.access_name, al.id]));
@@ -175,6 +177,8 @@ const EditRole: React.FC = () => {
             setModalMessage('Failed to create role.');
             setIsSuccess(false);
             setShowModal(true);
+        } finally {
+            setIsSubmitting(false); // Re-enable the button after submission completes
         }
     };
 
@@ -184,7 +188,7 @@ const EditRole: React.FC = () => {
 
     return (
         <div className="w-full p-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
-            <div className="max-w-4xl mx-auto bg-white dark:bg-gray-800 p-8 rounded-lg shadow-md">
+            <div className="max-w-4xl mx-auto bg-white dark:bg-gray-800 p-8 rounded-md shadow-md">
                 <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Create Role</h2>
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
@@ -238,9 +242,11 @@ const EditRole: React.FC = () => {
                         </button>
                         <button
                             type="submit"
-                            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+                            disabled={isSubmitting} // Disable button when submitting
+                            className={`px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                                }`}
                         >
-                            Save
+                            {isSubmitting ? 'Saving...' : 'Save'}
                         </button>
                     </div>
                 </form>
@@ -250,7 +256,8 @@ const EditRole: React.FC = () => {
             {showModal && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
-                        <h3 className={`text-lg font-semibold ${isSuccess ? 'text-green-600' : 'text-red-600'} dark:${isSuccess ? 'text-green-400' : 'text-red-400'}`}>
+                        <h3 className={`text-lg font-semibold ${isSuccess ? 'text-green-600' : 'text-red-600'} dark:${isSuccess ? 'text-green-400' : 'text-red-400'
+                            }`}>
                             {isSuccess ? 'Success' : 'Error'}
                         </h3>
                         <p className="mt-2 text-gray-700 dark:text-gray-300">{modalMessage}</p>
