@@ -16,7 +16,7 @@ const CalendarPage = () => {
   return (
     <DefaultLayout>
       <div className="mx-auto max-w-7xl">
-        <Breadcrumb pageName="Calendar" />
+        <Breadcrumb pageName="Calendar" userRole="admin" />
 
         <CalendarBox />
       </div>

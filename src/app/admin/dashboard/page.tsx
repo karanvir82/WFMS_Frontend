@@ -15,7 +15,7 @@ export default function Home() {
     return (
         <>
             <DefaultLayout>
-                <Breadcrumb pageName="Admin Dashboard" />
+                <Breadcrumb pageName="Admin Dashboard" userRole="admin" />
                 <Dashboard />
             </DefaultLayout>
         </>
