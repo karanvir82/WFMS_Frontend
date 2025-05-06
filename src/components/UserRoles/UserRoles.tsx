@@ -1,6 +1,6 @@
 'use client';
 
-import React from "react";
+import React, { useState, useEffect } from 'react';
 
 interface PermissionSectionProps {
     title: string;
@@ -10,11 +10,37 @@ interface PermissionSectionProps {
 }
 
 const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permissions, accessLevels, onChange }) => {
+    const [fullAccess, setFullAccess] = useState(false);
+
+    // Filter out "Full Access" from accessLevels to avoid duplicate column
+    const filteredAccessLevels = accessLevels.filter(
+        (level) => level.access_name.toLowerCase() !== 'full access'
+    );
+
+    // Update fullAccess state based on permissions
+    useEffect(() => {
+        const allSelected = Object.values(permissions)
+            .filter((_, index) => accessLevels[index].access_name.toLowerCase() !== 'full access')
+            .every((value) => value);
+        setFullAccess(allSelected);
+    }, [permissions, accessLevels]);
+
+    // Handle individual permission checkbox change
     const handleCheckboxChange = (accessName: string, checked: boolean) => {
-        onChange({
+        const updatedPermissions = {
             ...permissions,
             [accessName]: checked,
-        });
+        };
+        onChange(updatedPermissions);
+    };
+
+    // Handle Full Access checkbox change
+    const handleFullAccessChange = (checked: boolean) => {
+        setFullAccess(checked);
+        const updatedPermissions = Object.fromEntries(
+            accessLevels.map((level) => [level.access_name, checked])
+        );
+        onChange(updatedPermissions);
     };
 
     return (
@@ -26,7 +52,10 @@ const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permission
                 <table className="w-full border-collapse">
                     <thead>
                         <tr className="bg-gray-100 dark:bg-gray-700">
-                            {accessLevels.map((level) => (
+                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-2 text-left text-gray-700 dark:text-gray-300">
+                                Full Access
+                            </th>
+                            {filteredAccessLevels.map((level) => (
                                 <th
                                     key={level.id}
                                     className="border border-gray-300 dark:border-gray-600 px-4 py-2 text-left text-gray-700 dark:text-gray-300"
@@ -38,7 +67,15 @@ const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permission
                     </thead>
                     <tbody>
                         <tr className="bg-white dark:bg-gray-800">
-                            {accessLevels.map((level) => (
+                            <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">
+                                <input
+                                    type="checkbox"
+                                    checked={fullAccess}
+                                    onChange={(e) => handleFullAccessChange(e.target.checked)}
+                                    className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+                                />
+                            </td>
+                            {filteredAccessLevels.map((level) => (
                                 <td
                                     key={level.id}
                                     className="border border-gray-300 dark:border-gray-600 px-4 py-2"

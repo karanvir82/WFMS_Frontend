@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation'; // For redirecting to login page
+import { useRouter } from 'next/navigation';
 
 const RolesTable = () => {
   const [roles, setRoles] = useState([]);
@@ -14,9 +14,8 @@ const RolesTable = () => {
   const [showViewModal, setShowViewModal] = useState(false);
   const [viewRolePermissions, setViewRolePermissions] = useState<any[]>([]);
   const [viewRoleName, setViewRoleName] = useState('');
-  const router = useRouter(); // Next.js router for redirection
+  const router = useRouter();
 
-  // Function to refresh the access token
   const refreshAccessToken = async () => {
     try {
       const refreshToken = localStorage.getItem('refresh_token');
@@ -24,9 +23,7 @@ const RolesTable = () => {
 
       const response = await fetch('http://51.20.4.207:8000/refresh-token', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: refreshToken }),
       });
 
@@ -42,27 +39,22 @@ const RolesTable = () => {
       setModalMessage('Session expired. Please log in again.');
       setIsSuccess(false);
       setShowModal(true);
-      setTimeout(() => router.push('/login'), 2000); // Redirect after 2 seconds
+      setTimeout(() => router.push('/login'), 2000);
       return null;
     }
   };
 
-  // Generic fetch with token expiration handling
   const fetchWithAuth = async (url: string, options: RequestInit) => {
     let token = localStorage.getItem('access_token');
-    const headers = {
-      ...options.headers,
-      Authorization: `Bearer ${token}`,
-    };
+    const headers = { ...options.headers, Authorization: `Bearer ${token}` };
 
     let response = await fetch(url, { ...options, headers });
 
-    // Handle 401 Unauthorized (token expired)
     if (response.status === 401) {
       token = await refreshAccessToken();
       if (token) {
         headers.Authorization = `Bearer ${token}`;
-        response = await fetch(url, { ...options, headers }); // Retry with new token
+        response = await fetch(url, { ...options, headers });
       }
     }
 
@@ -73,9 +65,7 @@ const RolesTable = () => {
     try {
       setIsLoading(true);
       const response = await fetchWithAuth('http://51.20.4.207:8000/roles/get-roles', {
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
       });
 
       if (!response.ok) throw new Error('Failed to fetch');
@@ -95,23 +85,20 @@ const RolesTable = () => {
   const fetchRolePermissions = async (roleId: number, roleName: string) => {
     try {
       const response = await fetchWithAuth(`http://51.20.4.207:8000/roles/get-role/${roleId}`, {
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
       });
 
       if (!response.ok) throw new Error('Failed to fetch role permissions');
       const data = await response.json();
 
-      // Transform features into { feature_name, access_name } format
-      const permissions = data.data.features.flatMap((feature: any) =>
-        feature.access_levels.map((access: any) => ({
-          feature_name: feature.feature_name,
-          access_name: access.access,
-        }))
-      );
+      const groupedPermissions = data.data.features.reduce((acc: any, feature: any) => {
+        const featureName = feature.feature_name;
+        const accessLevels = feature.access_levels.map((access: any) => access.access);
+        acc[featureName] = accessLevels;
+        return acc;
+      }, {});
 
-      setViewRolePermissions(permissions);
+      setViewRolePermissions(groupedPermissions);
       setViewRoleName(roleName);
       setShowViewModal(true);
     } catch (error) {
@@ -132,9 +119,7 @@ const RolesTable = () => {
     try {
       const response = await fetchWithAuth('http://51.20.4.207:8000/roles/delete-roles', {
         method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ role_id: [roleToDelete] }),
       });
 
@@ -144,12 +129,11 @@ const RolesTable = () => {
         throw new Error(responseData.message || 'Failed to delete role');
       }
 
-      // Update state to remove the deleted role without re-fetching
       setRoles((prevRoles) => prevRoles.filter((role: any) => role.id !== roleToDelete));
       setModalMessage(responseData.message || 'Role deleted successfully!');
       setIsSuccess(true);
       setShowModal(true);
-      setTimeout(() => setShowModal(false), 2000); // Auto-close modal after 2 seconds
+      setTimeout(() => setShowModal(false), 2000);
     } catch (error) {
       console.error('Deletion error:', error);
       setModalMessage('Failed to delete role.');
@@ -190,13 +174,16 @@ const RolesTable = () => {
         </button>
       </div>
 
-      {/* Table */}
       <div className="overflow-x-auto">
         <table className="min-w-full bg-white dark:bg-gray-800 border dark:border-gray-700">
           <thead>
             <tr className="bg-gray-100 dark:bg-gray-700">
-              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-gray-200">Role Name</th>
-              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-gray-200">Description</th>
+              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-gray-200">
+                Role Name
+              </th>
+              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-gray-200">
+                Description
+              </th>
               <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-gray-200"></th>
             </tr>
           </thead>
@@ -220,8 +207,12 @@ const RolesTable = () => {
             ) : (
               roles.map((role: any) => (
                 <tr key={role.id} className="border-t dark:border-gray-700">
-                  <td className="px-4 py-2 text-sm text-gray-900 dark:text-gray-100">{role.role_name}</td>
-                  <td className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300">{role.description}</td>
+                  <td className="px-4 py-2 text-sm text-gray-900 dark:text-gray-100">
+                    {role.role_name}
+                  </td>
+                  <td className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                    {role.description}
+                  </td>
                   <td className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300 flex space-x-2 justify-end">
                     <Link
                       href={{
@@ -252,7 +243,6 @@ const RolesTable = () => {
         </table>
       </div>
 
-      {/* Notification Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
@@ -275,7 +265,6 @@ const RolesTable = () => {
         </div>
       )}
 
-      {/* Confirmation Modal for Deletion */}
       {showConfirmModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
@@ -303,49 +292,58 @@ const RolesTable = () => {
         </div>
       )}
 
-      {/* View Permissions Modal */}
       {showViewModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-lg w-full">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-lg w-full flex flex-col">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
               Permissions for {viewRoleName}
             </h3>
-            <div className="overflow-x-auto">
-              <table className="min-w-full bg-white dark:bg-gray-700 border">
-                <thead>
-                  <tr className="bg-gray-100 dark:bg-gray-600">
-                    <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-gray-200">
-                      Feature
-                    </th>
-                    <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 dark:text-gray-200">
-                      Access Level
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {viewRolePermissions.length > 0 ? (
-                    viewRolePermissions.map((perm, index) => (
-                      <tr key={index} className="border-t">
-                        <td className="px-4 py-2 text-sm text-gray-900 dark:text-gray-100">
-                          {perm.feature_name}
-                        </td>
-                        <td className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
-                          {perm.access_name}
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td
-                        colSpan={2}
-                        className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300 text-center"
-                      >
-                        No permissions found.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+            <div className="flex-1 overflow-y-auto max-h-[60vh] space-y-6">
+              {Object.entries(viewRolePermissions).length > 0 ? (
+                Object.entries(viewRolePermissions).map(([featureName, accessLevels]: [string, string[]], index) => (
+                  <div key={index} className="mb-6">
+                    <h4 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2">
+                      {featureName}
+                    </h4>
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse">
+                        <thead>
+                          <tr className="bg-gray-100 dark:bg-gray-700">
+                            {['Edit', 'View', 'Create', 'Delete', 'Approve'].map((access) => (
+                              <th
+                                key={access}
+                                className="border border-gray-300 dark:border-gray-600 px-4 py-2 text-left text-gray-700 dark:text-gray-300"
+                              >
+                                {access}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr className="bg-white dark:bg-gray-800">
+                            {['Edit', 'View', 'Create', 'Delete', 'Approve'].map((access) => (
+                              <td
+                                key={access}
+                                className="border border-gray-300 dark:border-gray-600 px-4 py-2"
+                              >
+                                {accessLevels.includes(access) ? (
+                                  <span className="text-green-600 dark:text-green-400">✔</span>
+                                ) : (
+                                  <span className="text-red-600 dark:text-red-400">✘</span>
+                                )}
+                              </td>
+                            ))}
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-gray-600 dark:text-gray-300 text-center">
+                  No permissions found.
+                </p>
+              )}
             </div>
             <div className="mt-4 flex justify-end">
               <button
