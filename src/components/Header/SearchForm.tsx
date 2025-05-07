@@ -34,7 +34,7 @@ const SearchForm = () => {
             <input
               type="text"
               placeholder="Search"
-              className="w-full rounded-md border border-slate-500 bg-white py-3 pl-13.5 pr-5 text-dark focus:border-primary focus:outline-none dark:border-dark-4 dark:bg-dark-3 dark:text-white dark:focus:border-primary xl:w-[300px]"
+              className="w-full rounded-md border border-slate-200 bg-white py-3 pl-13.5 pr-5 text-dark focus:border-primary focus:outline-none dark:border-dark-4 dark:bg-dark-3 dark:text-white dark:focus:border-primary xl:w-[300px]"
             />
           </div>
         </form>

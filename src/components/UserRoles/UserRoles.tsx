@@ -7,9 +7,10 @@ interface PermissionSectionProps {
     permissions: { [key: string]: boolean };
     accessLevels: { id: number; access_name: string }[];
     onChange: (updatedPermissions: { [key: string]: boolean }) => void;
+    isSubmitting: boolean; // New prop to disable checkboxes during submission
 }
 
-const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permissions, accessLevels, onChange }) => {
+const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permissions, accessLevels, onChange, isSubmitting }) => {
     const [fullAccess, setFullAccess] = useState(false);
 
     // Filter out "Full Access" from accessLevels to avoid duplicate column
@@ -72,7 +73,9 @@ const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permission
                                     type="checkbox"
                                     checked={fullAccess}
                                     onChange={(e) => handleFullAccessChange(e.target.checked)}
-                                    className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+                                    disabled={isSubmitting}
+                                    className={`h-4 w-4 text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                                        }`}
                                 />
                             </td>
                             {filteredAccessLevels.map((level) => (
@@ -86,7 +89,9 @@ const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permission
                                         onChange={(e) =>
                                             handleCheckboxChange(level.access_name, e.target.checked)
                                         }
-                                        className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+                                        disabled={isSubmitting}
+                                        className={`h-4 w-4 text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                                            }`}
                                     />
                                 </td>
                             ))}

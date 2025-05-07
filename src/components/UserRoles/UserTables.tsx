@@ -191,7 +191,9 @@ const EditRole: React.FC = () => {
                             id="roleName"
                             value={roleName}
                             onChange={(e) => setRoleName(e.target.value)}
-                            className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            disabled={isSubmitting}
+                            className={`w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                                }`}
                             placeholder="Role Name"
                             required
                         />
@@ -207,7 +209,9 @@ const EditRole: React.FC = () => {
                             id="description"
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            disabled={isSubmitting}
+                            className={`w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                                }`}
                             placeholder="Enter a description for this role"
                             rows={3}
                         />
@@ -219,13 +223,16 @@ const EditRole: React.FC = () => {
                             permissions={section.permissions}
                             accessLevels={access_levels}
                             onChange={(updatedPermissions) => handlePermissionChange(index, updatedPermissions)}
+                            isSubmitting={isSubmitting}
                         />
                     ))}
                     <div className="flex justify-end space-x-4">
                         <button
                             type="button"
-                            className="px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+                            className={`px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                                }`}
                             onClick={() => router.push('/admin/userroles')}
+                            disabled={isSubmitting}
                         >
                             Cancel
                         </button>
