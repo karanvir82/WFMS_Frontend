@@ -45,21 +45,21 @@ const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permission
     };
 
     return (
-        <div className="mb-6">
-            <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2">
+        <div className="mb-1">
+            <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">
                 {title}
             </h3>
             <div className="overflow-x-auto">
                 <table className="w-full border-collapse">
                     <thead>
-                        <tr className="bg-gray-100 dark:bg-gray-700">
-                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-2 text-left text-gray-700 dark:text-gray-300">
+                        <tr className="bg-gray-50 dark:bg-gray-700">
+                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-1 text-xs text-left text-gray-700 dark:text-gray-300">
                                 Full Access
                             </th>
                             {filteredAccessLevels.map((level) => (
                                 <th
                                     key={level.id}
-                                    className="border border-gray-300 dark:border-gray-600 px-4 py-2 text-left text-gray-700 dark:text-gray-300"
+                                    className="border border-gray-300 dark:border-gray-600 px-4 py-1 text-xs text-left text-gray-700 dark:text-gray-300"
                                 >
                                     {level.access_name}
                                 </th>
@@ -68,20 +68,20 @@ const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permission
                     </thead>
                     <tbody>
                         <tr className="bg-white dark:bg-gray-800">
-                            <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">
+                            <td className="border border-gray-300 dark:border-gray-600 px-4 py-1">
                                 <input
                                     type="checkbox"
                                     checked={fullAccess}
                                     onChange={(e) => handleFullAccessChange(e.target.checked)}
                                     disabled={isSubmitting}
-                                    className={`h-4 w-4 text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                                    className={` text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
                                         }`}
                                 />
                             </td>
                             {filteredAccessLevels.map((level) => (
                                 <td
                                     key={level.id}
-                                    className="border border-gray-300 dark:border-gray-600 px-4 py-2"
+                                    className="border border-gray-300 dark:border-gray-600 px-4 py-1"
                                 >
                                     <input
                                         type="checkbox"
@@ -90,7 +90,7 @@ const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permission
                                             handleCheckboxChange(level.access_name, e.target.checked)
                                         }
                                         disabled={isSubmitting}
-                                        className={`h-4 w-4 text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                                        className={` text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
                                             }`}
                                     />
                                 </td>

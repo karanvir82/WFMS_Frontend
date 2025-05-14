@@ -14,10 +14,10 @@ const DarkModeSwitcher = () => {
         className={`relative z-10 flex h-12 w-[96px] cursor-pointer items-center gap-2.5  rounded-md bg-white p-[5px] text-dark dark:bg-[#020d1a] dark:text-white`}
       >
         <div
-          className={`absolute left-0.5 top-1/2 z-1 h-9.5 w-9.5 -translate-y-1/2 rounded-full bg-gray-4 transition-transform duration-300 ease-in-out dark:bg-dark-3 ${colorMode === "dark" ? "translate-x-[51px]" : "translate-x-[3px]"}`}
+          className={`absolute left-0.5 top-1/2 z-1 h-9.5 w-9.5 -translate-y-1/2 rounded-full border border-stroke bg-gray-2 transition-transform duration-300 ease-in-out dark:border-dark-4 dark:bg-dark-3 dark:text-white dark:hover:text-white ${colorMode === "dark" ? "translate-x-[51px]" : "translate-x-[3px]"}`}
         />
 
-        <span className="relative z-10 flex h-9.5 w-full max-w-9.5 items-center justify-center">
+        <span className="relative z-10 flex h-9.5 w-full max-w-9.5 items-center justify-center hover:text-primary">
           <svg
             className="fill-current"
             width="20"
@@ -34,7 +34,7 @@ const DarkModeSwitcher = () => {
             />
           </svg>
         </span>
-        <span className="relative z-10 flex h-9.5 w-full max-w-9.5 items-center justify-center">
+        <span className="relative z-10 flex h-9.5 w-full max-w-9.5 items-center justify-center hover:text-primary">
           <svg
             className="fill-current"
             width="20"

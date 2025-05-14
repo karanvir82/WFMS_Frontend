@@ -39,10 +39,10 @@ const DropdownUser = () => {
         className="flex items-center gap-4"
         href="#"
       >
-        <span className="h-12 w-12 rounded-full">
+        <span className="h-10 w-10 rounded-full">
           <Image
-            width={112}
-            height={112}
+            width={92}
+            height={92}
             src="/images/user/user-03.png"
             style={{
               width: "auto",

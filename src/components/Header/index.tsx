@@ -53,8 +53,8 @@ const Header = (props: {
 
           <Link className="block flex-shrink-0 lg:hidden" href="/">
             <Image
-              width={32}
-              height={32}
+              width={26}
+              height={26}
               src={"/images/logo/logo-icon.svg"}
               alt="Logo"
             />
@@ -75,8 +75,8 @@ const Header = (props: {
             <Image
               src="/images/logo/header-logo.svg" // 🔁 Replace with your actual logo path
               alt="Atvantiq Networks Logo"
-              width={260} // 👈 Adjust width as needed
-              height={60} // 👈 Adjust height as needed
+              width={220} // 👈 Adjust width as needed
+              height={40} // 👈 Adjust height as needed
               priority
             />
           </Link>

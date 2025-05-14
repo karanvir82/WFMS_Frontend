@@ -18,6 +18,7 @@ const HomePage = () => {
             const token = localStorage.getItem("access_token");
             const savedEmail = localStorage.getItem("saved_email");
             const savedPassword = localStorage.getItem("saved_password");
+            const rememberMeStored = localStorage.getItem("remember_me") === "true";
 
             // If token exists, verify it with the server
             if (token) {
@@ -40,18 +41,35 @@ const HomePage = () => {
                             router.push("/sub-admin/dashboard");
                         }
                     } else {
+                        // Clear stored data if token is invalid
                         localStorage.removeItem("access_token");
                         localStorage.removeItem("user_role");
+                        if (rememberMeStored) {
+                            setEmail(savedEmail || "");
+                            setPassword(savedPassword || "");
+                            setRememberMe(true);
+                        } else {
+                            localStorage.removeItem("saved_email");
+                            localStorage.removeItem("saved_password");
+                            localStorage.removeItem("remember_me");
+                        }
                     }
                 } catch (error) {
                     console.error("Token verification error:", error);
                     localStorage.removeItem("access_token");
                     localStorage.removeItem("user_role");
+                    if (rememberMeStored) {
+                        setEmail(savedEmail || "");
+                        setPassword(savedPassword || "");
+                        setRememberMe(true);
+                    } else {
+                        localStorage.removeItem("saved_email");
+                        localStorage.removeItem("saved_password");
+                        localStorage.removeItem("remember_me");
+                    }
                 }
-            }
-
-            // Load saved credentials if they exist
-            if (savedEmail && savedPassword) {
+            } else if (rememberMeStored && savedEmail && savedPassword) {
+                // Load saved credentials if no token but remember me was checked
                 setEmail(savedEmail);
                 setPassword(savedPassword);
                 setRememberMe(true);
@@ -87,9 +105,11 @@ const HomePage = () => {
                 if (rememberMe) {
                     localStorage.setItem("saved_email", email);
                     localStorage.setItem("saved_password", password);
+                    localStorage.setItem("remember_me", "true");
                 } else {
                     localStorage.removeItem("saved_email");
                     localStorage.removeItem("saved_password");
+                    localStorage.removeItem("remember_me");
                 }
 
                 // Redirect based on user role

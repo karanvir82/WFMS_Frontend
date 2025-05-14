@@ -8,12 +8,13 @@ import MapOne from "../Maps/MapOne";
 import DataStatsOne from "@/components/DataStats/DataStatsOne";
 import ChartOne from "@/components/Charts/ChartOne";
 import Link from "next/link"; // Import Link component
+import ProjectStatusOverview from "../Charts/ChartTwo";
 
 const ECommerce: React.FC = () => {
     return (
         <>
             <DataStatsOne />
-            <div className="mt-4 mb-4 flex space-x-4 text-2xl">
+            {/* <div className="mt-4 mb-4 flex space-x-4 text-2xl">
 
                 <div className="mt-4 mb-4">
                     <Link href="/admin/add" className="text-blue-500 hover:text-blue-700">
@@ -53,18 +54,21 @@ const ECommerce: React.FC = () => {
                     </Link>
                 </div>
 
-            </div>
+            </div> */}
 
-            <div className="mt-4 grid grid-cols-12 gap-4 md:mt-6 md:gap-6 2xl:mt-9 2xl:gap-7.5">
+            <div className="py-6">
+                <h2 className="text-xl text-black font-bold after:content-[''] after:absolute after:bottom-[300px] after:left-[5%] after:-translate-x-1/2 after:w-[50px] after:h-[2px] after:bg-[#F7AC25] after:rounded-[2px]">Progress Graph</h2>
+
                 <ChartOne />
-                <ChartTwo />
-                <ChartThree />
+            </div>
+            <ProjectStatusOverview />
+            {/*<ChartThree />
                 <MapOne />
                 <div className="col-span-12 xl:col-span-8">
                     <TableOne />
                 </div>
-                <ChatCard />
-            </div>
+                <ChatCard /> */}
+
         </>
     );
 };

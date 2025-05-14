@@ -498,3 +498,25 @@ input[type="search"]::-webkit-search-cancel-button {
 .custom-gradient-1 {
   background-image: linear-gradient(145deg, #eef 0%, #fff8fc 100%);
 }
+/* h2::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  left: 32%;
+  transform: translateX(-50%);
+  width: 50px;
+  height: 2px;
+  background-color: #f7ac25;
+  border-radius: 2px;
+} */
+.heading-underline::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  left: 32%;
+  transform: translateX(-50%);
+  width: 50px;
+  height: 2px;
+  background-color: #f7ac25;
+  border-radius: 2px;
+}

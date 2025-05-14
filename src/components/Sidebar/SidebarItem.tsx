@@ -15,12 +15,12 @@ const SidebarItem = ({ item, pageName, setPageName }: any) => {
         <Link
           href={item.route}
           onClick={handleClick}
-          className={`${pageName === item.label.toLowerCase() ? "bg-primary/[.07] text-primary dark:bg-white/10 dark:text-white" : "text-dark-4 hover:bg-gray-2 hover:text-dark dark:text-gray-5 dark:hover:bg-white/10 dark:hover:text-white"} group relative flex items-center gap-3 rounded-[7px] px-3.5 py-3 font-medium duration-300 ease-in-out`}
+          className={`${pageName === item.label.toLowerCase() ? "bg-primary/[.07] text-primary dark:bg-white/10 dark:text-white" : "text-dark-4 hover:bg-gray-2 hover:text-dark dark:text-gray-5 dark:hover:bg-white/10 dark:hover:text-white"} group relative flex items-center gap-3 rounded-[7px] px-2 py-2 font-sm duration-300 ease-in-out`}
         >
           {item.icon}
           {item.label}
           {item.message && (
-            <span className="absolute right-11.5 top-1/2 -translate-y-1/2 rounded-full bg-red-light-6 px-1.5 py-px text-[10px] font-medium leading-[17px] text-red">
+            <span className="absolute right-11.5 top-1/2 -translate-y-1/2 rounded-full bg-red-light-6 px-1.5 py-px text-[10px] font-sm leading-[17px] text-red">
               {item.message}
             </span>
           )}
@@ -31,11 +31,10 @@ const SidebarItem = ({ item, pageName, setPageName }: any) => {
           )}
           {item.children && (
             <svg
-              className={`absolute right-3.5 top-1/2 -translate-y-1/2 fill-current ${
-                pageName !== item.label.toLowerCase() && "rotate-180"
-              }`}
-              width="22"
-              height="22"
+              className={`absolute right-3.5 top-1/2 -translate-y-1/2 fill-current ${pageName !== item.label.toLowerCase() && "rotate-180"
+                }`}
+              width="14"
+              height="14"
               viewBox="0 0 22 22"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
@@ -52,9 +51,8 @@ const SidebarItem = ({ item, pageName, setPageName }: any) => {
 
         {item.children && (
           <div
-            className={`translate transform overflow-hidden ${
-              pageName !== item.label.toLowerCase() && "hidden"
-            }`}
+            className={`translate transform overflow-hidden ${pageName !== item.label.toLowerCase() && "hidden"
+              }`}
           >
             <SidebarDropdown item={item.children} />
           </div>

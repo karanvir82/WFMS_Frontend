@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
 import React from "react";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
-import Users from "@/components/UserRoles/Users"
+import Users from "@/components/UserRoles/Roles"
 
 export const metadata: Metadata = {
     title:

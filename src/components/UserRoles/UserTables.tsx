@@ -8,6 +8,7 @@ interface RoleSection {
     permissions: { [key: string]: boolean };
 }
 
+
 const EditRole: React.FC = () => {
     const [roleName, setRoleName] = useState('');
     const [description, setDescription] = useState('');
@@ -119,6 +120,7 @@ const EditRole: React.FC = () => {
         });
     };
 
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
@@ -175,10 +177,10 @@ const EditRole: React.FC = () => {
     };
 
     return (
-        <div className="w-full p-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
-            <div className="max-w-4xl mx-auto bg-white dark:bg-gray-800 p-8 rounded-md shadow-md">
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Create Role</h2>
-                <form onSubmit={handleSubmit} className="space-y-6">
+        <div className=" min-h-screen justify-items-start justify-start">
+            <h2 className="relative text-md text-[#000] dark:text-gray-100 mb-4 heading-underline">Create Role</h2>
+            <div className="w-[75%] bg-white dark:bg-gray-800">
+                <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                         <label
                             htmlFor="roleName"
@@ -192,7 +194,7 @@ const EditRole: React.FC = () => {
                             value={roleName}
                             onChange={(e) => setRoleName(e.target.value)}
                             disabled={isSubmitting}
-                            className={`w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                            className={`w-full p-1 px-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-xs text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
                                 }`}
                             placeholder="Role Name"
                             required
@@ -210,7 +212,7 @@ const EditRole: React.FC = () => {
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             disabled={isSubmitting}
-                            className={`w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                            className={`w-full px-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-xs text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
                                 }`}
                             placeholder="Enter a description for this role"
                             rows={3}
@@ -229,7 +231,7 @@ const EditRole: React.FC = () => {
                     <div className="flex justify-end space-x-4">
                         <button
                             type="button"
-                            className={`px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                            className={`px-4 py-2 bg-gray-200 dark:bg-gray-600 text-sm text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
                                 }`}
                             onClick={() => router.push('/admin/userroles')}
                             disabled={isSubmitting}
@@ -239,7 +241,7 @@ const EditRole: React.FC = () => {
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className={`px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                            className={`px-4 py-2 bg-blue-600 text-sm text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
                                 }`}
                         >
                             {isSubmitting ? 'Saving...' : 'Save'}

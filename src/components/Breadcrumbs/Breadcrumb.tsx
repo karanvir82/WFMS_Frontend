@@ -11,9 +11,9 @@ const Breadcrumb = ({ pageName, userRole }: BreadcrumbProps) => {
 
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h2 className="text-[26px] font-bold leading-[30px] text-dark dark:text-white">
+      <h1 className="text-[22px] font-bold leading-[20px] text-dark dark:text-white">
         {pageName}
-      </h2>
+      </h1>
 
       <nav>
         <ol className="flex items-center gap-2">
