@@ -184,7 +184,7 @@ const RolesTable = () => {
   return (
     <div >
       <div className="flex justify-between items-center mb-4 relative text-md">
-        <h2 className="relative text-md text-[#000] dark:text-gray-100 mb-4 relative after:content-[''] after:absolute after:bottom-[-2px] after:left-[40%] after:-translate-x-1/2 after:w-[30px] after:h-[2px] after:bg-[#F7AC25] after:rounded-[2px]">Roles</h2>
+        <h2 className="relative text-md text-[#000] dark:text-gray-100 mb-4 after:content-[''] after:absolute after:bottom-[-2px] after:left-[40%] after:-translate-x-1/2 after:w-[30px] after:h-[2px] after:bg-[#F7AC25] after:rounded-[2px]">Roles</h2>
         <button className="bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600">
           <Link href={{ pathname: "/admin/createroles" }}>New Role</Link>
         </button>
