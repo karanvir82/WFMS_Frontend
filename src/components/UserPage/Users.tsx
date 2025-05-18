@@ -541,6 +541,17 @@ const Users = () => {
     setSelectedUser(null);
   };
 
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+
+const handleEditClick = () => {
+  setIsEditModalOpen(true);
+};
+
+const closeModal = () => {
+  setIsEditModalOpen(false);
+};
+
+
   const [showFilter, setShowFilter] = useState({
     circle: false,
     designation: false,
@@ -582,6 +593,10 @@ const Users = () => {
     if (sortAsc) return a.name.localeCompare(b.name);
     return b.name.localeCompare(a.name);
   });
+
+  const toggleDropdown = (id: number) => {
+        setOpenDropdownId(openDropdownId === id ? null : id);
+    };
 
   function pastelColorFromName(name: string) {
     const pastelColors = [
@@ -803,7 +818,7 @@ const Users = () => {
 
     {/* Right: Action Buttons */}
     <div className="flex items-center gap-2">
-      <button
+      <button onClick={handleEditClick}
                       className="flex items-center text-white bg-red-600 text-xs py-1 px-3 rounded hover:bg-red-700"
                     >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -813,9 +828,100 @@ const Users = () => {
                       
 
                     </button>
-      <button className="px-3 py-1 bg-gray-100 border-gray-500 text-black rounded dark:bg-gray-800 text-xs hover:bg-gray-300 dark:text-white font-extrabold">
+
+          {isEditModalOpen && (
+  <div
+    className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
+    aria-modal="true"
+    role="dialog"
+  >
+    {/* Modal Box */}
+    <div className="bg-white w-full max-w-[350px] rounded-lg shadow-lg border border-gray-200 relative z-50">
+      {/* Header */}
+      <div className="flex justify-between items-center bg-gray-100 rounded-lg border-b px-4 py-2">
+        <h2 className="text-sm font-semibold text-gray-600">Edit User</h2>
+        <button
+          onClick={closeModal}
+          className="text-gray-500 hover:text-gray-700 text-lg"
+          aria-label="Close"
+        >
+          ×
+        </button>
+      </div>
+
+      {/* Form */}
+      <form className="px-4 py-5 space-y-4 w-[85%]">
+        <div>
+          <label className="block text-xs font-medium text-gray-700 mb-1">
+            Name<span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            defaultValue={selectedUser.name}
+            className="w-full border px-3 py-1 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-gray-700 mb-1">
+            Email Address<span className="text-red-500">*</span>
+          </label>
+          <input
+            type="email"
+            defaultValue={selectedUser.email}
+            className="w-full border px-3 py-1 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-gray-700 mb-1">
+            Role<span className="text-red-500">*</span>
+          </label>
+          <select
+            defaultValue={selectedUser.roles}
+            className="w-full border px-3 py-1 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+          >
+            <option value="Admin">Admin</option>
+            <option value="Test_Developer">Test_Developer</option>
+            <option value="HR">HR</option>
+          </select>
+        </div>
+
+        {/* Buttons */}
+        <div className="flex justify-start space-x-2 pt-2">
+          <button
+            type="submit"
+            className="bg-red-600 hover:bg-red-700 text-white text-xs font-medium px-2 py-1 rounded"
+          >
+            Save & Continue
+          </button>
+          <button
+            type="button"
+            onClick={closeModal}
+            className="text-gray-600 border border-gray-300 px-2 py-1 text-xs rounded hover:bg-gray-100"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+)}
+
+
+      <button  onClick={() => toggleDropdown(selectedUser.id)} className="px-3 py-1 bg-gray-100 border-gray-500 text-black rounded dark:bg-gray-800 text-xs hover:bg-gray-300 dark:text-white font-extrabold">
         ⋮
       </button>
+      {openDropdownId === selectedUser.id && (
+                                        <div className="absolute right-11 top-17 z-10 bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-600 rounded shadow-md  text-sm">
+                                            <button className="block w-full text-left px-4 py-2 text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                                Inactive
+                                            </button>
+                                            <button className="block w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                                Delete
+                                            </button>
+                                        </div>
+                                    )}
       <button
         onClick={closeUserModal}
         className="text-sm text-gray-500 dark:text-grey-100"
