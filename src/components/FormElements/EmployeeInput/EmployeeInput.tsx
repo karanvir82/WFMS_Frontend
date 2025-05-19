@@ -1,72 +1,578 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useCallback, memo, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 
 // Define interfaces for component props
 interface InputFieldProps {
     id: string;
     label: string;
     type?: string;
+    value: string;
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    mandatory?: boolean;
 }
 
 interface SelectFieldProps {
     id: string;
     label: string;
-    options: string[];
+    options: { value: string; label: string }[];
+    value: string;
+    onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+    mandatory?: boolean;
 }
 
+// InputField component
+const InputField: React.FC<InputFieldProps> = ({ id, label, type = 'text', value, onChange, mandatory }) => {
+    console.log(`Rendering InputField: ${id}`); // Debug re-renders
+    return (
+        <div className="form-group">
+            <label htmlFor={id} className="form-label block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                {label} {mandatory ? <span className="text-red-500">*</span> : ''}
+            </label>
+            <input
+                type={type}
+                id={id}
+                key={id}
+                value={value}
+                onChange={onChange}
+                className="form-input w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder={`Enter ${label.toLowerCase()}`}
+            />
+        </div>
+    );
+};
+
+// SelectField component
+const SelectField: React.FC<SelectFieldProps> = ({ id, label, options, value, onChange, mandatory }) => {
+    console.log(`Rendering SelectField: ${id}`); // Debug re-renders
+    return (
+        <div className="form-group">
+            <label htmlFor={id} className="form-label block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                {label} {mandatory ? <span className="text-red-500">*</span> : ''}
+            </label>
+            <select
+                id={id}
+                key={id}
+                value={value}
+                onChange={onChange}
+                className="form-input w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+                <option value="">Select {label.toLowerCase()}</option>
+                {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+        </div>
+    );
+};
+
+// Define mandatory fields outside to prevent recreation
+const mandatoryFields: Record<number, string[]> = {
+    1: ['role_id', 'employee_code', 'first_name', 'last_name', 'email_id', 'phone', 'date_of_birth', 'gender', 'short_name'],
+    2: ['fathers_name', 'mothers_name', 'marital_status', 'pan_no', 'adhar_no'],
+    3: ['designation', 'department', 'branch', 'division', 'date_of_joining'],
+    4: ['res_no', 'res_name', 'road_street', 'locality_area', 'city', 'state', 'pincode'],
+};
+
+// Authentication utilities
+const refreshAccessToken = async (router: ReturnType<typeof useRouter>, setError: (msg: string | null) => void) => {
+    try {
+        const refreshToken = localStorage.getItem('refresh_token');
+        if (!refreshToken) throw new Error('No refresh token available');
+
+        const response = await fetch('http://51.20.4.207:8000/refresh-token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+
+        if (!response.ok) throw new Error('Failed to refresh token');
+
+        const data = await response.json();
+        localStorage.setItem('access_token', data.access_token);
+        return data.access_token;
+    } catch (error) {
+        console.error('Error refreshing token:', error);
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        setError('Session expired. Please log in again.');
+        setTimeout(() => router.push('/login'), 2000);
+        return null;
+    }
+};
+
+const fetchWithAuth = async (
+    url: string,
+    options: RequestInit,
+    router: ReturnType<typeof useRouter>,
+    setError: (msg: string | null) => void
+) => {
+    let token = localStorage.getItem('access_token');
+    const headers = { ...options.headers, Authorization: `Bearer ${token}` };
+
+    let response = await fetch(url, { ...options, headers });
+
+    if (response.status === 401) {
+        token = await refreshAccessToken(router, setError);
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+            response = await fetch(url, { ...options, headers });
+        }
+    }
+
+    return response;
+};
+
+// Define page components
+interface PageProps {
+    formData: Record<string, string>;
+    handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+    mandatoryFields: Record<number, string[]>;
+    handleNext: () => void;
+    handlePrev: () => void;
+    isLoading: boolean;
+    setError: (msg: string | null) => void;
+    roles: { value: string; label: string }[];
+    rolesLoading: boolean;
+}
+
+const Page1 = memo(({ formData, handleChange, mandatoryFields, handleNext, isLoading, setError, roles, rolesLoading }: PageProps) => {
+    const renderCount = useRef(0);
+    renderCount.current += 1;
+    console.log(`Rendering Page1, count: ${renderCount.current}`); // Debug re-renders
+
+    return (
+        <div className="form-section">
+            <h3 className="section-title text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3">
+                Basic Information
+            </h3>
+            {rolesLoading && <div className="text-gray-600 dark:text-gray-300">Loading roles...</div>}
+            <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
+                <SelectField
+                    id="role_id"
+                    label="Role"
+                    options={roles}
+                    value={formData.role_id || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[1].includes('role_id')}
+                />
+                <InputField
+                    id="employee_code"
+                    label="Employee Code"
+                    value={formData.employee_code || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[1].includes('employee_code')}
+                />
+                <InputField
+                    id="first_name"
+                    label="First Name"
+                    value={formData.first_name || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[1].includes('first_name')}
+                />
+                <InputField
+                    id="middle_name"
+                    label="Middle Name"
+                    value={formData.middle_name || ''}
+                    onChange={handleChange}
+                />
+                <InputField
+                    id="last_name"
+                    label="Last Name"
+                    value={formData.last_name || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[1].includes('last_name')}
+                />
+                <InputField
+                    id="email_id"
+                    label="E-Mail ID"
+                    type="email"
+                    value={formData.email_id || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[1].includes('email_id')}
+                />
+                <InputField
+                    id="phone"
+                    label="Phone"
+                    value={formData.phone || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[1].includes('phone')}
+                />
+                <InputField
+                    id="date_of_birth"
+                    label="Date of Birth"
+                    type="date"
+                    value={formData.date_of_birth || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[1].includes('date_of_birth')}
+                />
+                <SelectField
+                    id="gender"
+                    label="Gender"
+                    options={[
+                        { value: '', label: 'Select gender' },
+                        { value: 'Male', label: 'Male' },
+                        { value: 'Female', label: 'Female' },
+                        { value: 'Other', label: 'Other' },
+                    ]}
+                    value={formData.gender || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[1].includes('gender')}
+                />
+                <InputField
+                    id="short_name"
+                    label="Short Name"
+                    value={formData.short_name || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[1].includes('short_name')}
+                />
+            </div>
+            <div className="form-actions flex justify-end mt-4">
+                <button
+                    type="button"
+                    onClick={handleNext}
+                    disabled={isLoading || rolesLoading}
+                    className="p-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md disabled:bg-gray-400"
+                >
+                    Next
+                </button>
+            </div>
+        </div>
+    );
+});
+
+const Page2 = memo(({ formData, handleChange, mandatoryFields, handleNext, handlePrev, isLoading }: PageProps) => {
+    console.log('Rendering Page2'); // Debug re-renders
+    return (
+        <div className="form-section">
+            <h3 className="section-title text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3">
+                Personal Details
+            </h3>
+            <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
+                <InputField
+                    id="fathers_name"
+                    label="Father's Name"
+                    value={formData.fathers_name || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[2].includes('fathers_name')}
+                />
+                <InputField
+                    id="mothers_name"
+                    label="Mother's Name"
+                    value={formData.mothers_name || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[2].includes('mothers_name')}
+                />
+                <SelectField
+                    id="marital_status"
+                    label="Marital Status"
+                    options={[
+                        { value: '', label: 'Select marital status' },
+                        { value: 'Single', label: 'Single' },
+                        { value: 'Married', label: 'Married' },
+                        { value: 'Divorced', label: 'Divorced' },
+                        { value: 'Widowed', label: 'Widowed' },
+                    ]}
+                    value={formData.marital_status || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[2].includes('marital_status')}
+                />
+                <InputField
+                    id="spouse_name"
+                    label="Spouse Name"
+                    value={formData.spouse_name || ''}
+                    onChange={handleChange}
+                />
+                <InputField
+                    id="alternate_phone"
+                    label="Alternate Phone"
+                    value={formData.alternate_phone || ''}
+                    onChange={handleChange}
+                />
+                <InputField
+                    id="pan_no"
+                    label="PAN"
+                    value={formData.pan_no || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[2].includes('pan_no')}
+                />
+                <InputField
+                    id="adhar_no"
+                    label="Aadhar No."
+                    value={formData.adhar_no || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[2].includes('adhar_no')}
+                />
+            </div>
+            <div className="form-actions flex justify-between mt-4">
+                <button
+                    type="button"
+                    onClick={handlePrev}
+                    disabled={isLoading}
+                    className="p-3 bg-gray-600 hover:bg-gray-700 text-white font-bold rounded-md disabled:bg-gray-400"
+                >
+                    Previous
+                </button>
+                <button
+                    type="button"
+                    onClick={handleNext}
+                    disabled={isLoading}
+                    className="p-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md disabled:bg-gray-400"
+                >
+                    Next
+                </button>
+            </div>
+        </div>
+    );
+});
+
+const Page3 = memo(({ formData, handleChange, mandatoryFields, handleNext, handlePrev, isLoading }: PageProps) => {
+    console.log('Rendering Page3'); // Debug re-renders
+    return (
+        <div className="form-section">
+            <h3 className="section-title text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3">
+                Job Details
+            </h3>
+            <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
+                <InputField
+                    id="designation"
+                    label="Designation"
+                    value={formData.designation || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[3].includes('designation')}
+                />
+                <InputField
+                    id="department"
+                    label="Department"
+                    value={formData.department || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[3].includes('department')}
+                />
+                <InputField
+                    id="branch"
+                    label="Branch"
+                    value={formData.branch || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[3].includes('branch')}
+                />
+                <InputField
+                    id="division"
+                    label="Division"
+                    value={formData.division || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[3].includes('division')}
+                />
+                <InputField
+                    id="date_of_joining"
+                    label="Date of Joining"
+                    type="date"
+                    value={formData.date_of_joining || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[3].includes('date_of_joining')}
+                />
+                <InputField
+                    id="date_of_leaving"
+                    label="Date of Leaving"
+                    type="date"
+                    value={formData.date_of_leaving || ''}
+                    onChange={handleChange}
+                />
+                <InputField
+                    id="circle"
+                    label="Circle"
+                    value={formData.circle || ''}
+                    onChange={handleChange}
+                />
+            </div>
+            <div className="form-actions flex justify-between mt-4">
+                <button
+                    type="button"
+                    onClick={handlePrev}
+                    disabled={isLoading}
+                    className="p-3 bg-gray-600 hover:bg-gray-700 text-white font-bold rounded-md disabled:bg-gray-400"
+                >
+                    Previous
+                </button>
+                <button
+                    type="button"
+                    onClick={handleNext}
+                    disabled={isLoading}
+                    className="p-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md disabled:bg-gray-400"
+                >
+                    Next
+                </button>
+            </div>
+        </div>
+    );
+});
+
+const Page4 = memo(({ formData, handleChange, mandatoryFields, handlePrev, isLoading }: PageProps) => {
+    console.log('Rendering Page4'); // Debug re-renders
+    return (
+        <div className="form-section space-y-6">
+            <h3 className="section-title text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3">
+                Address Details
+            </h3>
+            <div className="address-section">
+                <h4 className="text-md font-medium text-gray-700 dark:text-gray-300 mb-2">Permanent Address</h4>
+                <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <InputField
+                        id="res_no"
+                        label="Res. No."
+                        value={formData.res_no || ''}
+                        onChange={handleChange}
+                        mandatory={mandatoryFields[4].includes('res_no')}
+                    />
+                    <InputField
+                        id="res_name"
+                        label="Res. Name"
+                        value={formData.res_name || ''}
+                        onChange={handleChange}
+                        mandatory={mandatoryFields[4].includes('res_name')}
+                    />
+                    <InputField
+                        id="road_street"
+                        label="Road/Street"
+                        value={formData.road_street || ''}
+                        onChange={handleChange}
+                        mandatory={mandatoryFields[4].includes('road_street')}
+                    />
+                    <InputField
+                        id="locality_area"
+                        label="Locality/Area"
+                        value={formData.locality_area || ''}
+                        onChange={handleChange}
+                        mandatory={mandatoryFields[4].includes('locality_area')}
+                    />
+                    <InputField
+                        id="city"
+                        label="City"
+                        value={formData.city || ''}
+                        onChange={handleChange}
+                        mandatory={mandatoryFields[4].includes('city')}
+                    />
+                    <InputField
+                        id="state"
+                        label="State"
+                        value={formData.state || ''}
+                        onChange={handleChange}
+                        mandatory={mandatoryFields[4].includes('state')}
+                    />
+                    <InputField
+                        id="pincode"
+                        label="Pincode"
+                        value={formData.pincode || ''}
+                        onChange={handleChange}
+                        mandatory={mandatoryFields[4].includes('pincode')}
+                    />
+                </div>
+            </div>
+            <div className="form-actions flex justify-between mt-4">
+                <button
+                    type="button"
+                    onClick={handlePrev}
+                    disabled={isLoading}
+                    className="p-3 bg-gray-600 hover:bg-gray-700 text-white font-bold rounded-md disabled:bg-gray-400"
+                >
+                    Previous
+                </button>
+                <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="p-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md disabled:bg-gray-400"
+                >
+                    {isLoading ? 'Submitting...' : 'Submit'}
+                </button>
+            </div>
+        </div>
+    );
+});
+
 const EmployeeInput: React.FC = () => {
+    const renderCount = useRef(0);
+    renderCount.current += 1;
+    console.log(`Rendering EmployeeInput, count: ${renderCount.current}`); // Debug re-renders
+
+    const router = useRouter();
     const [step, setStep] = useState(1);
     const [formData, setFormData] = useState<Record<string, string>>({});
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+    const [roles, setRoles] = useState<{ value: string; label: string }[]>([]);
+    const [rolesLoading, setRolesLoading] = useState(false);
 
-    // Define mandatory fields for each page
-    const mandatoryFields: Record<number, string[]> = {
-        1: ['empId', 'firstName', 'lastName', 'email', 'mobile', 'dateOfJoining', 'designation', 'department', 'shortName'],
-        2: ['fathersName', 'mothersName', 'dateOfBirth', 'sex', 'maritalStatus', 'aadharNo', 'pan', 'rejoinee'],
-        3: ['occupation', 'grade', 'branch', 'division'],
-        4: ['bankAccountNo', 'bankName', 'ifscCode', 'esiApplicable', 'pfApplicable'],
-        5: ['currentResNo', 'currentResName', 'currentRoadStreet', 'currentLocalityArea', 'currentCityDistrict', 'currentState', 'currentPincode'],
-        6: ['permResNo', 'permResName', 'permRoadStreet', 'permLocalityArea', 'permCityDistrict', 'permState', 'permPincode', 'zeroPension', 'zeroPt'],
-    };
+    useEffect(() => {
+        if (roles.length === 0 && !rolesLoading) {
+            const fetchRoles = async () => {
+                try {
+                    setRolesLoading(true);
+                    const response = await fetchWithAuth(
+                        'http://51.20.4.207:8000/roles/get-roles',
+                        {
+                            headers: { 'Content-Type': 'application/json' },
+                        },
+                        router,
+                        setError
+                    );
 
-    // Validate mandatory fields for a given page
-    const validatePage = (page: number): string[] => {
-        return mandatoryFields[page].filter((field) => !formData[field] || formData[field].trim() === '');
-    };
+                    if (!response.ok) throw new Error('Failed to fetch roles');
+                    const data = await response.json();
+                    const activeRoles = data.data
+                        .filter((role: any) => role.is_active === 1)
+                        .map((role: any) => ({
+                            value: role.id.toString(),
+                            label: role.role_name,
+                        }));
+                    setRoles(activeRoles);
+                } catch (error) {
+                    console.error('Error fetching roles:', error);
+                    setError('Failed to fetch roles. Please try again.');
+                } finally {
+                    setRolesLoading(false);
+                }
+            };
 
-    // Validate all mandatory fields across all pages
-    const validateAllPages = (): string[] => {
+            fetchRoles();
+        }
+    }, [router, roles, rolesLoading]);
+
+    const validatePage = useCallback((page: number): string[] => {
+        return mandatoryFields[page]?.filter((field) => !formData[field] || formData[field].trim() === '') || [];
+    }, [formData]);
+
+    const validateAllPages = useCallback((): string[] => {
         let missingFields: string[] = [];
         for (const page of Object.keys(mandatoryFields).map(Number)) {
             const pageMissing = validatePage(page);
             missingFields = [...missingFields, ...pageMissing];
         }
         return missingFields;
-    };
+    }, [validatePage]);
 
-    const handleNext = () => {
+    const handleNext = useCallback(() => {
         const missingFields = validatePage(step);
         if (missingFields.length > 0) {
             setError(`Please fill in all mandatory fields: ${missingFields.join(', ')}`);
             return;
         }
         setError(null);
-        setStep(step + 1);
-    };
+        setStep((prev) => prev + 1);
+    }, [step, validatePage]);
 
-    const handlePrev = () => {
+    const handlePrev = useCallback(() => {
         const missingFields = validatePage(step);
         if (missingFields.length > 0) {
             setError(`Please fill in all mandatory fields: ${missingFields.join(', ')}`);
             return;
         }
         setError(null);
-        setStep(step - 1);
-    };
+        setStep((prev) => prev - 1);
+    }, [step, validatePage]);
 
-    const handlePageClick = (page: number) => {
+    const handlePageClick = useCallback((page: number) => {
         const missingFields = validatePage(step);
         if (missingFields.length > 0) {
             setError(`Please fill in all mandatory fields: ${missingFields.join(', ')}`);
@@ -74,11 +580,18 @@ const EmployeeInput: React.FC = () => {
         }
         setError(null);
         setStep(page);
-    };
+    }, [step, validatePage]);
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        setFormData({ ...formData, [e.target.id]: e.target.value });
-    };
+    const handleChangeRef = useRef((e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        e.stopPropagation();
+        e.preventDefault();
+        console.log(`handleChange: ${e.target.id} = ${e.target.value}`);
+        setFormData((prev) => ({ ...prev, [e.target.id]: e.target.value }));
+    });
+
+    const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        handleChangeRef.current(e);
+    }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -86,7 +599,6 @@ const EmployeeInput: React.FC = () => {
         setSuccess(null);
         setIsLoading(true);
 
-        // Validate all mandatory fields
         const missingFields = validateAllPages();
         if (missingFields.length > 0) {
             setError(`Please fill in all mandatory fields: ${missingFields.join(', ')}`);
@@ -94,105 +606,85 @@ const EmployeeInput: React.FC = () => {
             return;
         }
 
-        // Structure formData into API request body for /employee/manual
         const requestBody = {
+            role_id: parseInt(formData.role_id) || 0,
             core: {
-                employee_code: formData.empId || '',
-                salutation: formData.salutation || '',
-                first_name: formData.firstName || '',
-                middle_name: formData.middleName || '',
-                last_name: formData.lastName || '',
-                user_name: formData.shortName || '',
-                fathers_name: formData.fathersName || '',
-                mothers_name: formData.mothersName || '',
-                date_of_birth: formData.dateOfBirth || '',
-                gender: formData.sex || '',
-                marital_status: formData.maritalStatus || '',
-                spouse_name: formData.spouseName || '',
-                email_id: formData.email || '',
-                std_code: parseInt(formData.stdCode) || 0,
-                phone: parseInt(formData.mobile) || 0,
-                alternate_phone: parseInt(formData.phone) || 0,
-                pan_no: formData.pan || '',
-                adhar_no: formData.aadharNo || '',
+                email_id: formData.email_id || '',
+                employee_code: formData.employee_code || '',
+                first_name: formData.first_name || '',
+                middle_name: formData.middle_name || '',
+                last_name: formData.last_name || '',
+                short_name: formData.short_name || '',
+                phone: formData.phone || '',
+                date_of_birth: formData.date_of_birth || '',
+                gender: formData.gender || '',
+            },
+            job_details: {
+                circle: formData.circle || '',
+                designation: formData.designation || '',
+                department: formData.department || '',
+                branch: formData.branch || '',
+                division: formData.division || '',
+                date_of_joining: formData.date_of_joining || '',
+                date_of_leaving: formData.date_of_leaving || '',
+            },
+            emp_details: {
+                fathers_name: formData.fathers_name || '',
+                mothers_name: formData.mothers_name || '',
+                marital_status: formData.marital_status || '',
+                spouse_name: formData.spouse_name || '',
+                alternate_phone: formData.alternate_phone || '',
+                pan_no: formData.pan_no || '',
+                adhar_no: formData.adhar_no || '',
             },
             addresses: [
                 {
-                    address_type: 'present',
-                    res_no: formData.currentResNo || '',
-                    res_name: formData.currentResName || '',
-                    road_street: formData.currentRoadStreet || '',
-                    locality_area: formData.currentLocalityArea || '',
-                    city: formData.currentCityDistrict || '',
-                    state: formData.currentState || '',
-                    pincode: parseInt(formData.currentPincode) || 0,
-                },
-                {
-                    address_type: 'permanent',
-                    res_no: formData.permResNo || '',
-                    res_name: formData.permResName || '',
-                    road_street: formData.permRoadStreet || '',
-                    locality_area: formData.permLocalityArea || '',
-                    city: formData.permCityDistrict || '',
-                    state: formData.permState || '',
-                    pincode: parseInt(formData.permPincode) || 0,
+                    type: 'permanent',
+                    res_no: formData.res_no || '',
+                    res_name: formData.res_name || '',
+                    road_street: formData.road_street || '',
+                    locality_area: formData.locality_area || '',
+                    city: formData.city || '',
+                    state: formData.state || '',
+                    pincode: parseInt(formData.pincode) || 0,
                 },
             ],
-            bank: {
-                account_number: parseInt(formData.bankAccountNo) || 0,
-                bank_name: formData.bankName || '',
-                ifsc_code: formData.ifscCode || '',
-            },
-            employment: {
-                is_rejoined: formData.rejoinee ? formData.rejoinee.toLowerCase() === 'yes' : false,
-                previous_employee_code: formData.prevEmpId || '',
-                designation: formData.designation || '',
-                occupation: formData.occupation || '',
-                department: formData.department || '',
-                grade: formData.grade || '',
-                branch: formData.branch || '',
-                division: formData.division || '',
-                date_of_joining: formData.dateOfJoining || '',
-                salary_calculated_from: formData.salaryCalculateFrom || '',
-                date_of_leaving: formData.dateOfLeaving || '',
-                reason_for_leaving: formData.reasonForLeaving || '',
-                salary_structure: formData.salStructure || '',
-                attendance: formData.attendance || '',
-                director: formData.director ? formData.director.toLowerCase() === 'yes' : false,
-                circle: formData.wardCircle || '',
-            },
-            statutory: {
-                is_esi_applicable: formData.esiApplicable || '',
-                esi_no: formData.esiNo || '',
-                esi_dispensary: formData.esiDispensary || '',
-                is_pf_applicable: formData.pfApplicable || '',
-                pf_number: formData.pfNo || '',
-                dept_file_pf_number: formData.pfNoDept || '',
-                uan_number: formData.uanNo || '',
-                restrict_pf: formData.restrictPf ? formData.restrictPf.toLowerCase() === 'yes' : false,
-                zero_pension: formData.zeroPension ? formData.zeroPension.toLowerCase() === 'yes' : false,
-                zero_pt: formData.zeroPt ? formData.zeroPt.toLowerCase() === 'yes' : false,
-            },
         };
 
         try {
-            const response = await fetch('http://51.20.4.207:8000/employee/manual', {
-                method: 'POST',
-                headers: {
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json',
+            const response = await fetchWithAuth(
+                'http://51.20.4.207:8000/employee/manual',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody),
                 },
-                body: JSON.stringify(requestBody),
-            });
-
-            const result = await response.json();
+                router,
+                setError
+            );
 
             if (response.ok) {
-                setSuccess('Employee created successfully!');
-                setFormData({});
-                setStep(1);
+                const result = await response.json();
+                if (result.code === 200) {
+                    setSuccess(result.message || 'Employee created successfully!');
+                    setFormData({});
+                    setStep(1);
+                } else {
+                    setError(result.message || 'Failed to create employee. Please check your inputs.');
+                }
             } else {
-                setError(result.message || 'Failed to submit form. Please check your inputs.');
+                const result = await response.json();
+                if (response.status === 422) {
+                    const errors = result.detail.map((err: any) => `${err.loc.join(' -> ')}: ${err.msg}`).join(', ');
+                    setError(`Validation error: ${errors}`);
+                } else if (response.status === 401) {
+                    setError('Unauthorized: Invalid or missing token.');
+                } else {
+                    setError(result.message || 'Failed to submit form. Please check your inputs.');
+                }
             }
         } catch (err) {
             setError('An error occurred while submitting the form.');
@@ -216,13 +708,16 @@ const EmployeeInput: React.FC = () => {
         formData.append('file', file);
 
         try {
-            const response = await fetch('http://51.20.4.207:8000/employee/bulk', {
-                method: 'POST',
-                headers: {
-                    'Accept': 'application/json',
+            const response = await fetchWithAuth(
+                'http://51.20.4.207:8000/employee/bulk',
+                {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json' },
+                    body: formData,
                 },
-                body: formData,
-            });
+                router,
+                setError
+            );
 
             const result = await response.json();
 
@@ -238,287 +733,6 @@ const EmployeeInput: React.FC = () => {
             setIsLoading(false);
         }
     };
-
-    const pages = [
-        'Basic Information',
-        'Personal Details',
-        'Job Details',
-        'Banking Details',
-        'Address Details',
-        'Additional Details',
-    ];
-
-    const Page1 = () => (
-        <div className="form-section">
-            <h3 className="section-title text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3">
-                Basic Information
-            </h3>
-            <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InputField id="empId" label="Employee ID" />
-                <SelectField id="salutation" label="Salutation" options={['', 'Mr.', 'Mrs.', 'Ms.', 'Dr.']} />
-                <InputField id="firstName" label="First Name" />
-                <InputField id="middleName" label="Middle Name" />
-                <InputField id="lastName" label="Last Name" />
-                <InputField id="email" label="E-Mail ID" type="email" />
-                <InputField id="mobile" label="Mobile" />
-                <InputField id="dateOfJoining" label="Date of Joining" type="date" />
-                <InputField id="designation" label="Designation" />
-                <InputField id="department" label="Department" />
-                <InputField id="shortName" label="Short Name" />
-            </div>
-            <div className="form-actions flex justify-end mt-4">
-                <button
-                    type="button"
-                    onClick={handleNext}
-                    disabled={isLoading}
-                    className="p-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md disabled:bg-gray-400"
-                >
-                    Next
-                </button>
-            </div>
-        </div>
-    );
-
-    const Page2 = () => (
-        <div className="form-section">
-            <h3 className="section-title text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3">
-                Personal Details
-            </h3>
-            <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InputField id="fathersName" label="Father's Name" />
-                <InputField id="mothersName" label="Mother's Name" />
-                <InputField id="dateOfBirth" label="Date of Birth" type="date" />
-                <SelectField id="sex" label="Sex" options={['', 'Male', 'Female', 'Other']} />
-                <SelectField
-                    id="maritalStatus"
-                    label="Marital Status"
-                    options={['', 'Single', 'Married', 'Divorced', 'Widowed']}
-                />
-                <InputField id="spouseName" label="Spouse Name" />
-                <InputField id="aadharNo" label="Aadhar No." />
-                <InputField id="pan" label="PAN" />
-                <SelectField id="rejoinee" label="Rejoinee" options={['', 'Yes', 'No']} />
-                <InputField id="prevEmpId" label="Prev. Empid/Refno" />
-            </div>
-            <div className="form-actions flex justify-between mt-4">
-                <button
-                    type="button"
-                    onClick={handlePrev}
-                    disabled={isLoading}
-                    className="p-3 bg-gray-600 hover:bg-gray-700 text-white font-bold rounded-md disabled:bg-gray-400"
-                >
-                    Previous
-                </button>
-                <button
-                    type="button"
-                    onClick={handleNext}
-                    disabled={isLoading}
-                    className="p-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md disabled:bg-gray-400"
-                >
-                    Next
-                </button>
-            </div>
-        </div>
-    );
-
-    const Page3 = () => (
-        <div className="form-section">
-            <h3 className="section-title text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3">
-                Job Details
-            </h3>
-            <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InputField id="occupation" label="Occupation" />
-                <InputField id="grade" label="Grade" />
-                <InputField id="branch" label="Branch" />
-                <InputField id="division" label="Division" />
-                <InputField id="salaryCalculateFrom" label="Salary Calculate From" type="date" />
-                <InputField id="dateOfLeaving" label="Date of Leaving" type="date" />
-                <InputField id="reasonForLeaving" label="Reason for Leaving" />
-                <InputField id="salStructure" label="Salary Structure" />
-                <InputField id="attendance" label="Attendance" />
-                <SelectField id="director" label="Director" options={['', 'Yes', 'No']} />
-            </div>
-            <div className="form-actions flex justify-between mt-4">
-                <button
-                    type="button"
-                    onClick={handlePrev}
-                    disabled={isLoading}
-                    className="p-3 bg-gray-600 hover:bg-gray-700 text-white font-bold rounded-md disabled:bg-gray-400"
-                >
-                    Previous
-                </button>
-                <button
-                    type="button"
-                    onClick={handleNext}
-                    disabled={isLoading}
-                    className="p-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md disabled:bg-gray-400"
-                >
-                    Next
-                </button>
-            </div>
-        </div>
-    );
-
-    const Page4 = () => (
-        <div className="form-section">
-            <h3 className="section-title text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3">
-                Banking Details
-            </h3>
-            <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InputField id="bankAccountNo" label="Bank Account No." />
-                <InputField id="bankName" label="Bank Name" />
-                <InputField id="ifscCode" label="IFSC Code" />
-                <SelectField id="esiApplicable" label="ESI Applicable" options={['', 'Yes', 'No']} />
-                <InputField id="esiNo" label="ESI No" />
-                <InputField id="esiDispensary" label="ESI Dispensary" />
-                <SelectField id="pfApplicable" label="PF Applicable" options={['', 'Yes', 'No']} />
-                <InputField id="pfNo" label="PF No" />
-                <InputField id="pfNoDept" label="PF No for Dept File" />
-                <InputField id="uanNo" label="UAN NO" />
-                <SelectField id="restrictPf" label="Restrict PF" options={['', 'Yes', 'No']} />
-            </div>
-            <div className="form-actions flex justify-between mt-4">
-                <button
-                    type="button"
-                    onClick={handlePrev}
-                    disabled={isLoading}
-                    className="p-3 bg-gray-600 hover:bg-gray-700 text-white font-bold rounded-md disabled:bg-gray-400"
-                >
-                    Previous
-                </button>
-                <button
-                    type="button"
-                    onClick={handleNext}
-                    disabled={isLoading}
-                    className="p-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md disabled:bg-gray-400"
-                >
-                    Next
-                </button>
-            </div>
-        </div>
-    );
-
-    const Page5 = () => (
-        <div className="form-section space-y-6">
-            <h3 className="section-title text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3">
-                Address Details
-            </h3>
-            <div className="address-section">
-                <h4 className="text-md font-medium text-gray-700 dark:text-gray-300 mb-2">Current Address</h4>
-                <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <InputField id="currentResNo" label="Res. No." />
-                    <InputField id="currentResName" label="Res. Name" />
-                    <InputField id="currentRoadStreet" label="Road/Street" />
-                    <InputField id="currentLocalityArea" label="Locality/Area" />
-                    <InputField id="currentCityDistrict" label="City/District" />
-                    <InputField id="currentState" label="State" />
-                    <InputField id="currentPincode" label="Pincode" />
-                </div>
-            </div>
-            <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InputField id="stdCode" label="STD Code" />
-                <InputField id="phone" label="Phone" />
-                <InputField id="wardCircle" label="Ward/Circle" />
-                <InputField id="remarks" label="Remarks" />
-            </div>
-            <div className="form-actions flex justify-between mt-4">
-                <button
-                    type="button"
-                    onClick={handlePrev}
-                    disabled={isLoading}
-                    className="p-3 bg-gray-600 hover:bg-gray-700 text-white font-bold rounded-md disabled:bg-gray-400"
-                >
-                    Previous
-                </button>
-                <button
-                    type="button"
-                    onClick={handleNext}
-                    disabled={isLoading}
-                    className="p-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md disabled:bg-gray-400"
-                >
-                    Next
-                </button>
-            </div>
-        </div>
-    );
-
-    const Page6 = () => (
-        <div className="form-section space-y-6">
-            <h3 className="section-title text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3">
-                Additional Details
-            </h3>
-            <div className="address-section">
-                <h4 className="text-md font-medium text-gray-700 dark:text-gray-300 mb-2">Permanent Address</h4>
-                <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <InputField id="permResNo" label="Res. No." />
-                    <InputField id="permResName" label="Res. Name" />
-                    <InputField id="permRoadStreet" label="Road/Street" />
-                    <InputField id="permLocalityArea" label="Locality/Area" />
-                    <InputField id="permCityDistrict" label="City/District" />
-                    <InputField id="permState" label="State" />
-                    <InputField id="permPincode" label="Pincode" />
-                </div>
-            </div>
-            <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
-                <SelectField id="zeroPension" label="Zero Pension" options={['', 'Yes', 'No']} />
-                <SelectField id="zeroPt" label="Zero PT" options={['', 'Yes', 'No']} />
-            </div>
-            <div className="form-actions flex justify-between mt-4">
-                <button
-                    type="button"
-                    onClick={handlePrev}
-                    disabled={isLoading}
-                    className="p-3 bg-gray-600 hover:bg-gray-700 text-white font-bold rounded-md disabled:bg-gray-400"
-                >
-                    Previous
-                </button>
-                <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="p-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md disabled:bg-gray-400"
-                >
-                    {isLoading ? 'Submitting...' : 'Submit'}
-                </button>
-            </div>
-        </div>
-    );
-
-    const InputField: React.FC<InputFieldProps> = ({ id, label, type = 'text' }) => (
-        <div className="form-group">
-            <label htmlFor={id} className="form-label block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                {label} {mandatoryFields[step]?.includes(id) ? <span className="text-red-500">*</span> : ''}
-            </label>
-            <input
-                type={type}
-                id={id}
-                value={formData[id] || ''}
-                onChange={handleChange}
-                className="form-input w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder={`Enter ${label.toLowerCase()}`}
-            />
-        </div>
-    );
-
-    const SelectField: React.FC<SelectFieldProps> = ({ id, label, options }) => (
-        <div className="form-group">
-            <label htmlFor={id} className="form-label block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                {label} {mandatoryFields[step]?.includes(id) ? <span className="text-red-500">*</span> : ''}
-            </label>
-            <select
-                id={id}
-                value={formData[id] || ''}
-                onChange={handleChange}
-                className="form-input w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                defaultValue=""
-            >
-                {options.map((option) => (
-                    <option key={option} value={option}>
-                        {option || `Select ${label.toLowerCase()}`}
-                    </option>
-                ))}
-            </select>
-        </div>
-    );
 
     return (
         <div className="flex">
@@ -552,13 +766,63 @@ const EmployeeInput: React.FC = () => {
                         {success}
                     </div>
                 )}
-                <form className="form-content space-y-6" onSubmit={handleSubmit}>
-                    {step === 1 && <Page1 />}
-                    {step === 2 && <Page2 />}
-                    {step === 3 && <Page3 />}
-                    {step === 4 && <Page4 />}
-                    {step === 5 && <Page5 />}
-                    {step === 6 && <Page6 />}
+                <form
+                    className="form-content space-y-6"
+                    onSubmit={handleSubmit}
+                    onKeyDown={(e) => console.log(`Form keydown: ${e.key}`)}
+                >
+                    {step === 1 && (
+                        <Page1
+                            formData={formData}
+                            handleChange={handleChange}
+                            mandatoryFields={mandatoryFields}
+                            handleNext={handleNext}
+                            handlePrev={() => { }} // Added dummy function to satisfy PageProps
+                            isLoading={isLoading}
+                            setError={setError}
+                            roles={roles}
+                            rolesLoading={rolesLoading}
+                        />
+                    )}
+                    {step === 2 && (
+                        <Page2
+                            formData={formData}
+                            handleChange={handleChange}
+                            mandatoryFields={mandatoryFields}
+                            handleNext={handleNext}
+                            handlePrev={handlePrev}
+                            isLoading={isLoading}
+                            setError={setError}
+                            roles={roles}
+                            rolesLoading={rolesLoading}
+                        />
+                    )}
+                    {step === 3 && (
+                        <Page3
+                            formData={formData}
+                            handleChange={handleChange}
+                            mandatoryFields={mandatoryFields}
+                            handleNext={handleNext}
+                            handlePrev={handlePrev}
+                            isLoading={isLoading}
+                            setError={setError}
+                            roles={roles}
+                            rolesLoading={rolesLoading}
+                        />
+                    )}
+                    {step === 4 && (
+                        <Page4
+                            formData={formData}
+                            handleChange={handleChange}
+                            mandatoryFields={mandatoryFields}
+                            handlePrev={handlePrev}
+                            handleNext={() => { }} // Dummy function to satisfy PageProps
+                            isLoading={isLoading}
+                            setError={setError}
+                            roles={roles}
+                            rolesLoading={rolesLoading}
+                        />
+                    )}
                 </form>
             </div>
             <div className="sidebar w-64 bg-gray-100 dark:bg-gray-700 p-4 rounded-r-lg shadow-md">
@@ -566,14 +830,14 @@ const EmployeeInput: React.FC = () => {
                     Sections
                 </h3>
                 <ul className="space-y-2">
-                    {pages.map((pageName, index) => (
+                    {['Basic Information', 'Personal Details', 'Job Details', 'Address Details'].map((pageName, index) => (
                         <li key={index}>
                             <button
                                 onClick={() => handlePageClick(index + 1)}
                                 disabled={isLoading}
                                 className={`w-full text-left p-2 rounded-md ${step === index + 1
-                                        ? 'bg-blue-600 text-white'
-                                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500'
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500'
                                     } disabled:bg-gray-400 disabled:text-gray-600`}
                             >
                                 {pageName}
@@ -586,4 +850,4 @@ const EmployeeInput: React.FC = () => {
     );
 };
 
-export default EmployeeInput;
+export default memo(EmployeeInput);

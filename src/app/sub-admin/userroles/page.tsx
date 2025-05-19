@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
 import React from "react";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
-import UserTables from "@/components/UserRoles/UserTables"
+import UserRoleTables from "@/components/UserRoles/UserRoleTables"
 
 export const metadata: Metadata = {
     title:
@@ -16,7 +16,7 @@ export default function Home() {
         <>
             <DefaultLayout>
                 <Breadcrumb pageName="User Roles and Permissions" userRole="sub-admin" />
-                <UserTables />
+                <UserRoleTables />
             </DefaultLayout>
         </>
     );

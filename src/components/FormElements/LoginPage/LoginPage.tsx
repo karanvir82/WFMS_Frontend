@@ -142,8 +142,8 @@ const HomePage = () => {
                     {/* Login Form */}
                     <div className="w-full md:w-[50%] h-full flex flex-col justify-center items-center py-8">
                         <div className="p-6 w-full max-w-md">
-                            <h1 className="text-5xl font-semibold text-[#1398EA] mb-4">Welcome!</h1>
-                            <p className="text-l text-[#7A798E] mb-6">Enter your e-mail and password to sign in</p>
+                            <h1 className="text-4xl font-semibold text-[#1398EA] mb-4">Welcome!</h1>
+                            <p className="text-l text-[#7A798E] mb-4">Enter your e-mail and password to sign in</p>
 
                             {/* Error Message */}
                             {error && (
@@ -161,7 +161,7 @@ const HomePage = () => {
                                             placeholder="Your Email"
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
-                                            className="w-full pl-10 pr-4 py-2 border border-[#DDDDDD] rounded-md text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#DDDDDD] bg-white"
+                                            className="w-full pl-10 pr-4 py-2 border border-[#DDDDDD] rounded-lg text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#DDDDDD] bg-white"
                                             required
                                         />
                                         <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
@@ -186,7 +186,7 @@ const HomePage = () => {
                                             placeholder="Your Password"
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
-                                            className="w-full pl-10 pr-10 py-2 border border-[#DDDDDD] rounded-md text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#DDDDDD] bg-white"
+                                            className="w-full pl-10 pr-10 py-2 border border-[#DDDDDD] rounded-lg text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#DDDDDD] bg-white"
                                             required
                                         />
                                         <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
@@ -241,7 +241,7 @@ const HomePage = () => {
                     </div>
 
                     {/* Image Section */}
-                    <div className="w-full h-full md:w-[50%] mt-6 md:mt-0 mb-0 p-2">
+                    <div className="w-full h-full md:w-[50%] mt-6 md:mt-0 mb-0 p-10">
                         <div className="relative w-full h-full">
                             <Image
                                 src="/images/homepage/homepage.png"
@@ -254,8 +254,8 @@ const HomePage = () => {
                                 <Image
                                     src="/images/homepage/homelogo.svg"
                                     alt="Logo"
-                                    width={250}
-                                    height={250}
+                                    width={500}
+                                    height={500}
                                     className="object-contain"
                                 />
                             </div>
