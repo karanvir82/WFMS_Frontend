@@ -153,7 +153,7 @@ const HomePage = () => {
                             <form onSubmit={handleSubmit}>
                                 {/* Email Input with Label */}
                                 <div className="mt-8 mb-4">
-                                    <label htmlFor="email" className="block text-2xl text-[#000000] mb-2">Email</label>
+                                    <label htmlFor="email" className="block text-xl text-[#000000] mb-2">Email</label>
                                     <div className="relative">
                                         <input
                                             type="email"
@@ -178,7 +178,7 @@ const HomePage = () => {
 
                                 {/* Password Input with Label and Eye Icon */}
                                 <div className="my-4">
-                                    <label htmlFor="password" className="block text-2xl text-[#000000] mb-2">Password</label>
+                                    <label htmlFor="password" className="block text-xl text-[#000000] mb-2">Password</label>
                                     <div className="relative">
                                         <input
                                             type={showPassword ? "text" : "password"}
