@@ -26,15 +26,15 @@ export default function ProjectStatusOverview() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center">
-        <h2 className="text-xl text-black font-bold after:content-[''] after:absolute after:bottom-[-215px] after:left-[5%] after:-translate-x-1/2 after:w-[50px] after:h-[2px] after:bg-[#F7AC25] after:rounded-[2px]">Project Status Overview</h2>
+        <h2 className="relative text-md text-[#000] dark:text-gray-100 mb-4 after:content-[''] after:absolute after:bottom-[-2px] after:left-[40%] after:-translate-x-1/2 after:w-[30px] after:h-[2px] after:bg-[#F7AC25] after:rounded-[2px]">Project Status Overview</h2>
       </div>
       {/* Unified Header Row */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center">
         <div className="flex items-center gap-80 mt-2 lg:mt-0">
-        <div className="text-lg text-[#0D1A4D]">
-          Top Performer v/s Missed the mark
-        </div>
-        
+          <div className="text-lg text-[#0D1A4D]">
+            Top Performer v/s Missed the mark
+          </div>
+
           <div className="flex items-center">
             <span className="text-sm font-medium text-[#0D1A4D] mr-2">Sort by:</span>
             <select className="border border-gray-300 rounded px-2 py-1 text-sm">
@@ -42,10 +42,10 @@ export default function ProjectStatusOverview() {
               <option value="yearly">Yearly</option>
             </select>
           </div>
-          </div>
-          <p className="text-lg text-[#0D1A4D] px-12">Billing Pending v/s Done</p>
         </div>
-      
+        <p className="text-lg text-[#0D1A4D] px-12">Billing Pending v/s Done</p>
+      </div>
+
 
       {/* Main Content */}
       <div className="flex flex-col lg:flex-row gap-6">
@@ -99,41 +99,41 @@ export default function ProjectStatusOverview() {
         </div>
 
         {/* Right Section: Pie Chart */}
-<div className="w-full lg:w-[35%] flex flex-col">
-  <div className="bg-white shadow rounded-lg p-4 h-full flex items-center justify-between">
-    {/* Pie Chart */}
-    <ResponsiveContainer width="60%" height={200}>
-      <PieChart>
-        <Pie
-          data={pieData}
-          dataKey="value"
-          nameKey="name"
-          cx="50%"
-          cy="50%"
-          innerRadius={40}
-          outerRadius={70}
-          paddingAngle={3}
-          labelLine={false}
-          label={({percent}) => `${(percent * 100).toFixed(0)}%`} 
-        >
-          {pieData.map((entry, index) => (
-            <Cell key={index} fill={entry.color} />
-          ))}
-        </Pie>
-      </PieChart>
-    </ResponsiveContainer>
+        <div className="w-full lg:w-[35%] flex flex-col">
+          <div className="bg-white shadow rounded-lg p-4 h-full flex items-center justify-between">
+            {/* Pie Chart */}
+            <ResponsiveContainer width="60%" height={200}>
+              <PieChart>
+                <Pie
+                  data={pieData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={40}
+                  outerRadius={70}
+                  paddingAngle={3}
+                  labelLine={false}
+                  label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
+                >
+                  {pieData.map((entry, index) => (
+                    <Cell key={index} fill={entry.color} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
 
-    {/* Legend beside chart */}
-    <div className="space-y-2 text-sm ml-4">
-      {pieData.map((item, i) => (
-        <div key={i} className="flex items-center space-x-2">
-          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-          <span>{item.name}</span>
+            {/* Legend beside chart */}
+            <div className="space-y-2 text-sm ml-4">
+              {pieData.map((item, i) => (
+                <div key={i} className="flex items-center space-x-2">
+                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
+                  <span>{item.name}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-      ))}
-    </div>
-  </div>
-</div>
 
 
       </div>

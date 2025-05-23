@@ -57,7 +57,7 @@ const ChartOne: React.FC = () => {
   };
 
   return (
-    <div className="w-full pr-6">
+    <div className="w-full pr-6 bg-white">
       {/* Range Selector */}
       <div className="flex justify-end gap-4 mb-6">
         {(['1M', '3M', '6M', '1Y'] as RangeOption[]).map((opt) => (
@@ -65,8 +65,8 @@ const ChartOne: React.FC = () => {
             key={opt}
             onClick={() => setRange(opt)}
             className={`px-4 py-2 rounded-md border ${range === opt
-                ? 'bg-blue-600 text-white border-blue-700'
-                : 'bg-white text-gray-700 border-gray-300'
+              ? 'bg-blue-600 text-white border-blue-700'
+              : 'bg-white text-gray-700 border-gray-300'
               } transition`}
           >
             {opt}

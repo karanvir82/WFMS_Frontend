@@ -57,7 +57,7 @@ const ECommerce: React.FC = () => {
             </div> */}
 
             <div className="py-6">
-                <h2 className="text-xl text-black font-bold after:content-[''] after:absolute after:bottom-[300px] after:left-[5%] after:-translate-x-1/2 after:w-[50px] after:h-[2px] after:bg-[#F7AC25] after:rounded-[2px]">Progress Graph</h2>
+                <h2 className="relative text-md text-[#000] dark:text-gray-100 mb-4 after:content-[''] after:absolute after:bottom-[-2px] after:left-[40%] after:-translate-x-1/2 after:w-[30px] after:h-[2px] after:bg-[#F7AC25] after:rounded-[2px]">Progress Graph</h2>
 
                 <ChartOne />
             </div>

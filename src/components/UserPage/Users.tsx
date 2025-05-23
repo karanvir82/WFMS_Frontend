@@ -543,13 +543,13 @@ const Users = () => {
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
-const handleEditClick = () => {
-  setIsEditModalOpen(true);
-};
+  const handleEditClick = () => {
+    setIsEditModalOpen(true);
+  };
 
-const closeModal = () => {
-  setIsEditModalOpen(false);
-};
+  const closeModal = () => {
+    setIsEditModalOpen(false);
+  };
 
 
   const [showFilter, setShowFilter] = useState({
@@ -595,8 +595,8 @@ const closeModal = () => {
   });
 
   const toggleDropdown = (id: number) => {
-        setOpenDropdownId(openDropdownId === id ? null : id);
-    };
+    setOpenDropdownId(openDropdownId === id ? null : id);
+  };
 
   function pastelColorFromName(name: string) {
     const pastelColors = [
@@ -636,7 +636,7 @@ const closeModal = () => {
       </div>
       <div className="relative overflow-x-auto shadow-md sm:rounded-lg mt-8">
         <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
-          <thead className="text-xs text-gray-700 uppercase bg-gray-100 dark:bg-gray-700 dark:text-gray-400">
+          <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
             <tr>
               <th className="px-4 py-3">
                 <div className="flex items-center gap-1">
@@ -782,177 +782,177 @@ const closeModal = () => {
           </tbody>
         </table>
         {selectedUser && (
+          <div
+            className="fixed top-0 right-0 py-6 h-full bg-white dark:bg-gray-900 shadow-lg overflow-y-auto"
+            style={{ width: "65%", left: "35%", height: "90%", top: "10%" }}
+          >
+            <div className="flex">
+              {/* Left User Image */}
+
+              {/* Right User Details */}
+              <div className="w-full ">
+                <div className="flex items-center justify-between px-6">
+                  {/* Left: User Info */}
+                  <div className="flex items-center gap-4">
+                    {/* Pastel Initial Circle */}
                     <div
-        className="fixed top-0 right-0 py-6 h-full bg-white dark:bg-gray-900 shadow-lg overflow-y-auto"
-        style={{ width: "65%", left: "35%", height:"90%", top: "10%" }}
-      >
-                        <div className="flex">
-                          {/* Left User Image */}
+                      className="w-10 h-10 rounded-full flex items-center justify-center text-white text-lg font-medium"
+                      style={{ backgroundColor: pastelColorFromName(selectedUser.name) }}
+                    >
+                      {selectedUser.name.charAt(0).toUpperCase()}
+                    </div>
 
-                          {/* Right User Details */}
-                          <div className="w-full ">
-  <div className="flex items-center justify-between px-6">
-    {/* Left: User Info */}
-    <div className="flex items-center gap-4">
-      {/* Pastel Initial Circle */}
-      <div
-        className="w-10 h-10 rounded-full flex items-center justify-center text-white text-lg font-medium"
-        style={{ backgroundColor: pastelColorFromName(selectedUser.name) }}
-      >
-        {selectedUser.name.charAt(0).toUpperCase()}
-      </div>
+                    {/* User Text Info */}
+                    <div className="items-start justify-items-start">
+                      <h3 className="text-md font-semibold text-gray-900 dark:text-white">
+                        {selectedUser.name}
+                      </h3>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">
+                        {selectedUser.email}
+                      </p>
+                      <p className="text-xs mt-0.5">
+                        <strong>Role:</strong> {selectedUser.roles}
+                      </p>
+                    </div>
+                  </div>
 
-      {/* User Text Info */}
-      <div className="items-start justify-items-start">
-        <h3 className="text-md font-semibold text-gray-900 dark:text-white">
-          {selectedUser.name}
-        </h3>
-        <p className="text-xs text-gray-600 dark:text-gray-400">
-          {selectedUser.email}
-        </p>
-        <p className="text-xs mt-0.5">
-          <strong>Role:</strong> {selectedUser.roles}
-        </p>
-      </div>
-    </div>
-
-    {/* Right: Action Buttons */}
-    <div className="flex items-center gap-2">
-      <button onClick={handleEditClick}
+                  {/* Right: Action Buttons */}
+                  <div className="flex items-center gap-2">
+                    <button onClick={handleEditClick}
                       className="flex items-center text-white bg-red-600 text-xs py-1 px-3 rounded hover:bg-red-700"
                     >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path fill-rule="evenodd" clip-rule="evenodd" d="M19.3028 3.7801C18.4241 2.90142 16.9995 2.90142 16.1208 3.7801L14.3498 5.5511C14.3442 5.55633 14.3387 5.56166 14.3333 5.5671C14.3279 5.57253 14.3225 5.57803 14.3173 5.58359L5.83373 14.0672C5.57259 14.3283 5.37974 14.6497 5.27221 15.003L4.05205 19.0121C3.9714 19.2771 4.04336 19.565 4.23922 19.7608C4.43508 19.9567 4.72294 20.0287 4.98792 19.948L8.99703 18.7279C9.35035 18.6203 9.67176 18.4275 9.93291 18.1663L20.22 7.87928C21.0986 7.0006 21.0986 5.57598 20.22 4.6973L19.3028 3.7801ZM14.8639 7.15833L6.89439 15.1278C6.80735 15.2149 6.74306 15.322 6.70722 15.4398L5.8965 18.1036L8.56029 17.2928C8.67806 17.257 8.7852 17.1927 8.87225 17.1057L16.8417 9.13619L14.8639 7.15833ZM17.9024 8.07553L19.1593 6.81862C19.4522 6.52572 19.4522 6.05085 19.1593 5.75796L18.2421 4.84076C17.9492 4.54787 17.4743 4.54787 17.1814 4.84076L15.9245 6.09767L17.9024 8.07553Z" fill="#FFFFFF" />
                       </svg>
                       Edit
-                      
+
 
                     </button>
 
-          {isEditModalOpen && (
-  <div
-    className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
-    aria-modal="true"
-    role="dialog"
-  >
-    {/* Modal Box */}
-    <div className="bg-white w-full max-w-[350px] rounded-lg shadow-lg border border-gray-200 relative z-50">
-      {/* Header */}
-      <div className="flex justify-between items-center bg-gray-100 rounded-lg border-b px-4 py-2">
-        <h2 className="text-sm font-semibold text-gray-600">Edit User</h2>
-        <button
-          onClick={closeModal}
-          className="text-gray-500 hover:text-gray-700 text-lg"
-          aria-label="Close"
-        >
-          ×
-        </button>
-      </div>
+                    {isEditModalOpen && (
+                      <div
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
+                        aria-modal="true"
+                        role="dialog"
+                      >
+                        {/* Modal Box */}
+                        <div className="bg-white w-full max-w-[350px] rounded-lg shadow-lg border border-gray-200 relative z-50">
+                          {/* Header */}
+                          <div className="flex justify-between items-center bg-gray-100 rounded-lg border-b px-4 py-2">
+                            <h2 className="text-sm font-semibold text-gray-600">Edit User</h2>
+                            <button
+                              onClick={closeModal}
+                              className="text-gray-500 hover:text-gray-700 text-lg"
+                              aria-label="Close"
+                            >
+                              ×
+                            </button>
+                          </div>
 
-      {/* Form */}
-      <form className="px-4 py-5 space-y-4 w-[85%]">
-        <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1">
-            Name<span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            defaultValue={selectedUser.name}
-            className="w-full border px-3 py-1 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
-          />
-        </div>
+                          {/* Form */}
+                          <form className="px-4 py-5 space-y-4 w-[85%]">
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">
+                                Name<span className="text-red-500">*</span>
+                              </label>
+                              <input
+                                type="text"
+                                defaultValue={selectedUser.name}
+                                className="w-full border px-3 py-1 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                              />
+                            </div>
 
-        <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1">
-            Email Address<span className="text-red-500">*</span>
-          </label>
-          <input
-            type="email"
-            defaultValue={selectedUser.email}
-            className="w-full border px-3 py-1 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
-          />
-        </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">
+                                Email Address<span className="text-red-500">*</span>
+                              </label>
+                              <input
+                                type="email"
+                                defaultValue={selectedUser.email}
+                                className="w-full border px-3 py-1 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                              />
+                            </div>
 
-        <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1">
-            Role<span className="text-red-500">*</span>
-          </label>
-          <select
-            defaultValue={selectedUser.roles}
-            className="w-full border px-3 py-1 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
-          >
-            <option value="Admin">Admin</option>
-            <option value="Test_Developer">Test_Developer</option>
-            <option value="HR">HR</option>
-          </select>
-        </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">
+                                Role<span className="text-red-500">*</span>
+                              </label>
+                              <select
+                                defaultValue={selectedUser.roles}
+                                className="w-full border px-3 py-1 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                              >
+                                <option value="Admin">Admin</option>
+                                <option value="Test_Developer">Test_Developer</option>
+                                <option value="HR">HR</option>
+                              </select>
+                            </div>
 
-        {/* Buttons */}
-        <div className="flex justify-start space-x-2 pt-2">
-          <button
-            type="submit"
-            className="bg-red-600 hover:bg-red-700 text-white text-xs font-medium px-2 py-1 rounded"
-          >
-            Save & Continue
-          </button>
-          <button
-            type="button"
-            onClick={closeModal}
-            className="text-gray-600 border border-gray-300 px-2 py-1 text-xs rounded hover:bg-gray-100"
-          >
-            Cancel
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-)}
-
-
-      <button  onClick={() => toggleDropdown(selectedUser.id)} className="px-3 py-1 bg-gray-100 border-gray-500 text-black rounded dark:bg-gray-800 text-xs hover:bg-gray-300 dark:text-white font-extrabold">
-        ⋮
-      </button>
-      {openDropdownId === selectedUser.id && (
-                                        <div className="absolute right-11 top-17 z-10 bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-600 rounded shadow-md  text-sm">
-                                            <button className="block w-full text-left px-4 py-2 text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700">
-                                                Inactive
-                                            </button>
-                                            <button className="block w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700">
-                                                Delete
-                                            </button>
-                                        </div>
-                                    )}
-      <button
-        onClick={closeUserModal}
-        className="text-sm text-gray-500 dark:text-grey-100"
-      >
-        ✕
-      </button>
-    </div>
-  </div>
-  <div className="text-sm border-b border-grey-300 mt-4 px-6 relative after:content-[''] after:absolute after:bottom-[-1px] after:left-[6.3%] after:-translate-x-1/2 after:w-[80px] after:h-[2px] after:bg-blue-500 after:rounded-[2px]">
-    More Details
-    </div>
+                            {/* Buttons */}
+                            <div className="flex justify-start space-x-2 pt-2">
+                              <button
+                                type="submit"
+                                className="bg-red-600 hover:bg-red-700 text-white text-xs font-medium px-2 py-1 rounded"
+                              >
+                                Save & Continue
+                              </button>
+                              <button
+                                type="button"
+                                onClick={closeModal}
+                                className="text-gray-600 border border-gray-300 px-2 py-1 text-xs rounded hover:bg-gray-100"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </form>
+                        </div>
+                      </div>
+                    )}
 
 
+                    <button onClick={() => toggleDropdown(selectedUser.id)} className="px-3 py-1 bg-gray-100 border-gray-500 text-black rounded dark:bg-gray-800 text-xs hover:bg-gray-300 dark:text-white font-extrabold">
+                      ⋮
+                    </button>
+                    {openDropdownId === selectedUser.id && (
+                      <div className="absolute right-11 top-17 z-10 bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-600 rounded shadow-md  text-sm">
+                        <button className="block w-full text-left px-4 py-2 text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700">
+                          Inactive
+                        </button>
+                        <button className="block w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700">
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      onClick={closeUserModal}
+                      className="text-sm text-gray-500 dark:text-grey-100"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+                <div className="text-sm border-b border-grey-300 mt-4 px-6 relative after:content-[''] after:absolute after:bottom-[-1px] after:left-[6.3%] after:-translate-x-1/2 after:w-[80px] after:h-[2px] after:bg-blue-500 after:rounded-[2px]">
+                  More Details
+                </div>
 
-<div className="px-6 py-4 space-y-6 text-xs mt-8">
-  {/* Employee Information */}
-  <div className="border border-gray-200 rounded-md shadow-sm overflow-hidden">
-    <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">Employee Information</div>
-    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-white">
-      <div><span className="font-medium text-sm">Employee Code:</span> {selectedUser.employee_code}</div>
-      <div><span className="font-medium text-sm">Email:</span> {selectedUser.email}</div>
-      <div><span className="font-medium text-sm">Name:</span> {selectedUser.name}</div>
-      <div><span className="font-medium text-sm">Phone:</span> {selectedUser.phone}</div>
-      <div><span className="font-medium text-sm">Short Name:</span> {selectedUser.short_name || "-"}</div>
-      <div><span className="font-medium text-sm">Date of Birth:</span> {selectedUser.date_of_birth}</div>
-      <div><span className="font-medium text-sm">Gender:</span> {selectedUser.gender}</div>
-    </div>
-  </div>
 
-  {/* Employee Addresses */}
-  {/* {selectedUser.employeeAddresses?.map((address, index) => (
+
+                <div className="px-6 py-4 space-y-6 text-xs mt-8">
+                  {/* Employee Information */}
+                  <div className="border border-gray-200 rounded-md shadow-sm overflow-hidden">
+                    <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">Employee Information</div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-white">
+                      <div><span className="font-medium text-sm">Employee Code:</span> {selectedUser.employee_code}</div>
+                      <div><span className="font-medium text-sm">Email:</span> {selectedUser.email}</div>
+                      <div><span className="font-medium text-sm">Name:</span> {selectedUser.name}</div>
+                      <div><span className="font-medium text-sm">Phone:</span> {selectedUser.phone}</div>
+                      <div><span className="font-medium text-sm">Short Name:</span> {selectedUser.short_name || "-"}</div>
+                      <div><span className="font-medium text-sm">Date of Birth:</span> {selectedUser.date_of_birth}</div>
+                      <div><span className="font-medium text-sm">Gender:</span> {selectedUser.gender}</div>
+                    </div>
+                  </div>
+
+                  {/* Employee Addresses */}
+                  {/* {selectedUser.employeeAddresses?.map((address, index) => (
     <div key={index} className="border border-gray-200 rounded-md shadow-sm overflow-hidden">
       <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">{address.address_type} Address</div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-white">
@@ -967,24 +967,24 @@ const closeModal = () => {
     </div>
   ))} */}
 
-  {/* Job Details */}
-  <div className="border border-gray-200 rounded-md shadow-sm overflow-hidden">
-    <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">Job Details</div>
-    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-white">
-      <div><span className="font-medium text-sm">Designation:</span> {selectedUser.employeeJobDetail.designation}</div>
-      <div><span className="font-medium text-sm">Circle:</span> {selectedUser.employeeJobDetail.circle}</div>
-      <div><span className="font-medium text-sm">Branch:</span> {selectedUser.employeeJobDetail.branch}</div>
-      <div><span className="font-medium text-sm">Department:</span> {selectedUser.employeeJobDetail.department}</div>
-      <div><span className="font-medium text-sm">Division:</span> {selectedUser.employeeJobDetail.division}</div>
-      <div><span className="font-medium text-sm">Date of Joining:</span> {selectedUser.employeeJobDetail.date_of_joining}</div>
-      <div><span className="font-medium text-sm">Date of Leaving:</span> {selectedUser.employeeJobDetail.date_of_leaving || "-"}</div>
-    </div>
-  </div>
-</div>
-                            </div>
-                          </div>
-                        </div>
-                  )}
+                  {/* Job Details */}
+                  <div className="border border-gray-200 rounded-md shadow-sm overflow-hidden">
+                    <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">Job Details</div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-white">
+                      <div><span className="font-medium text-sm">Designation:</span> {selectedUser.employeeJobDetail.designation}</div>
+                      <div><span className="font-medium text-sm">Circle:</span> {selectedUser.employeeJobDetail.circle}</div>
+                      <div><span className="font-medium text-sm">Branch:</span> {selectedUser.employeeJobDetail.branch}</div>
+                      <div><span className="font-medium text-sm">Department:</span> {selectedUser.employeeJobDetail.department}</div>
+                      <div><span className="font-medium text-sm">Division:</span> {selectedUser.employeeJobDetail.division}</div>
+                      <div><span className="font-medium text-sm">Date of Joining:</span> {selectedUser.employeeJobDetail.date_of_joining}</div>
+                      <div><span className="font-medium text-sm">Date of Leaving:</span> {selectedUser.employeeJobDetail.date_of_leaving || "-"}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
         {/* Pagination */}
         <div className="flex items-center justify-between px-4 py-2 text-xs bg-white border-t dark:bg-gray-800 dark:text-white">
           <div>Showing 1–10 of {allUsers.length} entries</div>
@@ -999,7 +999,7 @@ const closeModal = () => {
         </div>
       </div>
     </div>
-    
+
   );
 };
 
