@@ -30,7 +30,7 @@ const EditRole: React.FC = () => {
             const refreshToken = localStorage.getItem('refresh_token');
             if (!refreshToken) throw new Error('No refresh token available');
 
-            const response = await fetch('http://51.20.4.207:8000/refresh-token', {
+            const response = await fetch('http://69.62.85.16:8000/refresh-token', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ refresh_token: refreshToken }),
@@ -77,7 +77,7 @@ const EditRole: React.FC = () => {
         const fetchData = async () => {
             setLoading(true);
             try {
-                const response = await fetchWithAuth('http://51.20.4.207:8000/features-access', {
+                const response = await fetchWithAuth('http://69.62.85.16:8000/features-access', {
                     headers: { 'Content-Type': 'application/json' },
                 });
 
@@ -177,8 +177,8 @@ const EditRole: React.FC = () => {
 
         try {
             const url = isEditing
-                ? `http://51.20.4.207:8000/roles/update-role/${roleId}`
-                : 'http://51.20.4.207:8000/roles/create-role';
+                ? `http://69.62.85.16:8000/roles/update-role/${roleId}`
+                : 'http://69.62.85.16:8000/roles/create-role';
             const method = isEditing ? 'PUT' : 'POST';
 
             const response = await fetchWithAuth(url, {

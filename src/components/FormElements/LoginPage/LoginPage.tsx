@@ -23,7 +23,7 @@ const HomePage = () => {
             // If token exists, verify it with the server
             if (token) {
                 try {
-                    const response = await fetch("http://51.20.4.207:8000/verify-token", {
+                    const response = await fetch("http://69.62.85.16:8000/verify-token", {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
@@ -85,7 +85,7 @@ const HomePage = () => {
         setIsLoading(true);
 
         try {
-            const response = await fetch("http://51.20.4.207:8000/login", {
+            const response = await fetch("http://69.62.85.16:8000/login", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",

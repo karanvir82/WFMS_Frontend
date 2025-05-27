@@ -84,7 +84,7 @@ const refreshAccessToken = async (router: ReturnType<typeof useRouter>, setError
         const refreshToken = localStorage.getItem('refresh_token');
         if (!refreshToken) throw new Error('No refresh token available');
 
-        const response = await fetch('http://51.20.4.207:8000/refresh-token', {
+        const response = await fetch('http://69.62.85.16:8000/refresh-token', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ refresh_token: refreshToken }),
@@ -487,7 +487,7 @@ const EmployeeInput: React.FC = () => {
             try {
                 setRolesLoading(true);
                 const response = await fetchWithAuth(
-                    `http://51.20.4.207:8000/roles/get-roles?page=${currentPage}&page_size=10`,
+                    `http://69.62.85.16:8000/roles/get-roles?page=${currentPage}&page_size=10`,
                     {
                         headers: { 'Content-Type': 'application/json' },
                     },
@@ -696,7 +696,7 @@ const EmployeeInput: React.FC = () => {
 
         try {
             const response = await fetchWithAuth(
-                'http://51.20.4.207:8000/employee/manual',
+                'http://69.62.85.16:8000/employee/manual',
                 {
                     method: 'POST',
                     headers: {
@@ -752,7 +752,7 @@ const EmployeeInput: React.FC = () => {
 
         try {
             const response = await fetchWithAuth(
-                'http://51.20.4.207:8000/employee/bulk',
+                'http://69.62.85.16:8000/employee/bulk',
                 {
                     method: 'POST',
                     headers: { 'Accept': 'application/json' },

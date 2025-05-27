@@ -19,7 +19,7 @@ const DropdownUser = () => {
     // Optional: Make an API call to invalidate the session (uncomment if needed)
     /*
     try {
-      await fetch("http://51.20.4.207:8000/logout", {
+      await fetch("http://69.62.85.16:8000/logout", {
         method: "POST",
         credentials: "include",
       });
