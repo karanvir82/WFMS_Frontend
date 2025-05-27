@@ -353,45 +353,48 @@ const RolesTable = () => {
             </h3>
             <div className="flex-1 overflow-y-auto max-h-[60vh] space-y-6">
               {Object.entries(viewRolePermissions).length > 0 ? (
-                Object.entries(viewRolePermissions).map(([featureName, accessLevels]: [string, string[]], index) => (
-                  <div key={index} className="mb-6">
-                    <h4 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2">
-                      {featureName}
-                    </h4>
-                    <div className="overflow-x-auto">
-                      <table className="w-full border-collapse">
-                        <thead>
-                          <tr className="bg-gray-100 dark:bg-gray-700">
-                            {["Edit", "View", "Create", "Delete", "Approve"].map((access) => (
-                              <th
-                                key={access}
-                                className="border border-gray-300 dark:border-gray-600 px-4 py-2 text-left text-gray-700 dark:text-gray-300"
-                              >
-                                {access}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr className="bg-white dark:bg-gray-800">
-                            {["Edit", "View", "Create", "Delete", "Approve"].map((access) => (
-                              <td
-                                key={access}
-                                className="border border-gray-300 dark:border-gray-600 px-4 py-2"
-                              >
-                                {accessLevels.includes(access) || accessLevels.includes("Full Access") ? (
-                                  <span className="text-green-600 dark:text-green-400">✔</span>
-                                ) : (
-                                  <span className="text-red-600 dark:text-red-400">✘</span>
-                                )}
-                              </td>
-                            ))}
-                          </tr>
-                        </tbody>
-                      </table>
+                Object.entries(viewRolePermissions).map(([featureName, accessLevels], index) => {
+                  const levels = accessLevels as string[];
+                  return (
+                    <div key={index} className="mb-6">
+                      <h4 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2">
+                        {featureName}
+                      </h4>
+                      <div className="overflow-x-auto">
+                        <table className="w-full border-collapse">
+                          <thead>
+                            <tr className="bg-gray-100 dark:bg-gray-700">
+                              {["Edit", "View", "Create", "Delete", "Approve"].map((access) => (
+                                <th
+                                  key={access}
+                                  className="border border-gray-300 dark:border-gray-600 px-4 py-2 text-left text-gray-700 dark:text-gray-300"
+                                >
+                                  {access}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr className="bg-white dark:bg-gray-800">
+                              {["Edit", "View", "Create", "Delete", "Approve"].map((access) => (
+                                <td
+                                  key={access}
+                                  className="border border-gray-300 dark:border-gray-600 px-4 py-2"
+                                >
+                                  {levels.includes(access) || levels.includes("Full Access") ? (
+                                    <span className="text-green-600 dark:text-green-400">✔</span>
+                                  ) : (
+                                    <span className="text-red-600 dark:text-red-400">✘</span>
+                                  )}
+                                </td>
+                              ))}
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <p className="text-gray-600 dark:text-gray-300 text-center">
                   No permissions found.
