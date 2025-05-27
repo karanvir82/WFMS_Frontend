@@ -7,10 +7,16 @@ interface PermissionSectionProps {
     permissions: { [key: string]: boolean };
     accessLevels: { id: number; access_name: string }[];
     onChange: (updatedPermissions: { [key: string]: boolean }) => void;
-    isSubmitting: boolean; // New prop to disable checkboxes during submission
+    isSubmitting: boolean;
 }
 
-const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permissions, accessLevels, onChange, isSubmitting }) => {
+const PermissionSection: React.FC<PermissionSectionProps> = ({
+    title,
+    permissions,
+    accessLevels,
+    onChange,
+    isSubmitting,
+}) => {
     const [fullAccess, setFullAccess] = useState(false);
 
     // Filter out "Full Access" from accessLevels to avoid duplicate column
@@ -20,9 +26,9 @@ const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permission
 
     // Update fullAccess state based on permissions
     useEffect(() => {
-        const allSelected = Object.values(permissions)
-            .filter((_, index) => accessLevels[index].access_name.toLowerCase() !== 'full access')
-            .every((value) => value);
+        const allSelected = filteredAccessLevels.every(
+            (level) => permissions[level.access_name]
+        );
         setFullAccess(allSelected);
     }, [permissions, accessLevels]);
 
@@ -71,10 +77,10 @@ const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permission
                             <td className="border border-gray-300 dark:border-gray-600 px-4 py-1">
                                 <input
                                     type="checkbox"
-                                    checked={fullAccess}
+                                    checked={fullAccess || permissions['Full Access']}
                                     onChange={(e) => handleFullAccessChange(e.target.checked)}
                                     disabled={isSubmitting}
-                                    className={` text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                                    className={`text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
                                         }`}
                                 />
                             </td>
@@ -85,12 +91,10 @@ const PermissionSection: React.FC<PermissionSectionProps> = ({ title, permission
                                 >
                                     <input
                                         type="checkbox"
-                                        checked={permissions[level.access_name] || false}
-                                        onChange={(e) =>
-                                            handleCheckboxChange(level.access_name, e.target.checked)
-                                        }
+                                        checked={permissions[level.access_name] || permissions['Full Access'] || false}
+                                        onChange={(e) => handleCheckboxChange(level.access_name, e.target.checked)}
                                         disabled={isSubmitting}
-                                        className={` text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                                        className={`text-blue-600 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
                                             }`}
                                     />
                                 </td>

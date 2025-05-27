@@ -1,8 +1,8 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import PermissionSection from './UserRoles';
-import { useRouter } from 'next/navigation';
-import Loader from '@/components/common/Loader'; // Import the Loader component
+import { useRouter, useSearchParams } from 'next/navigation';
+import Loader from '@/components/common/Loader';
 
 interface RoleSection {
     title: string;
@@ -19,8 +19,11 @@ const EditRole: React.FC = () => {
     const [modalMessage, setModalMessage] = useState('');
     const [isSuccess, setIsSuccess] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [loading, setLoading] = useState(true); // Add loading state
+    const [loading, setLoading] = useState(true);
+    const [isEditing, setIsEditing] = useState(false);
+    const [roleId, setRoleId] = useState<number | null>(null);
     const router = useRouter();
+    const searchParams = useSearchParams();
 
     const refreshAccessToken = async () => {
         try {
@@ -72,7 +75,7 @@ const EditRole: React.FC = () => {
 
     useEffect(() => {
         const fetchData = async () => {
-            setLoading(true); // Set loading to true when fetch starts
+            setLoading(true);
             try {
                 const response = await fetchWithAuth('http://51.20.4.207:8000/features-access', {
                     headers: { 'Content-Type': 'application/json' },
@@ -87,17 +90,41 @@ const EditRole: React.FC = () => {
                 setFeaturesList(fetchedFeatures);
                 setAccessLevels(fetchedAccessLevels);
 
-                const initializedSections: RoleSection[] = fetchedFeatures.map((feature: any) => {
+                let initializedSections: RoleSection[] = fetchedFeatures.map((feature: any) => {
                     const emptyPermissions: { [key: string]: boolean } = {};
                     fetchedAccessLevels.forEach((level: any) => {
                         emptyPermissions[level.access_name] = false;
                     });
-
                     return {
                         title: feature.feature_name,
                         permissions: emptyPermissions,
                     };
                 });
+
+                const roleQuery = searchParams.get('role');
+                if (roleQuery) {
+                    const role = JSON.parse(roleQuery);
+                    setIsEditing(true);
+                    setRoleId(role.id);
+                    setRoleName(role.role_name);
+                    setDescription(role.description || '');
+
+                    initializedSections = initializedSections.map((section) => {
+                        const roleFeature = role.features.find(
+                            (f: any) => f.feature_name === section.title
+                        );
+                        if (roleFeature) {
+                            const permissions = { ...section.permissions };
+                            roleFeature.access_levels.forEach((access: any) => {
+                                if (permissions.hasOwnProperty(access.access)) {
+                                    permissions[access.access] = true;
+                                }
+                            });
+                            return { ...section, permissions };
+                        }
+                        return section;
+                    });
+                }
 
                 setRoleSections(initializedSections);
             } catch (error) {
@@ -106,12 +133,12 @@ const EditRole: React.FC = () => {
                 setIsSuccess(false);
                 setShowModal(true);
             } finally {
-                setLoading(false); // Set loading to false when fetch completes (success or failure)
+                setLoading(false);
             }
         };
 
         fetchData();
-    }, []);
+    }, [searchParams]);
 
     const handlePermissionChange = (index: number, updatedPermissions: { [key: string]: boolean }) => {
         setRoleSections((prevSections) => {
@@ -149,25 +176,49 @@ const EditRole: React.FC = () => {
         };
 
         try {
-            const response = await fetchWithAuth('http://51.20.4.207:8000/roles/create-role', {
-                method: 'POST',
+            const url = isEditing
+                ? `http://51.20.4.207:8000/roles/update-role/${roleId}`
+                : 'http://51.20.4.207:8000/roles/create-role';
+            const method = isEditing ? 'PUT' : 'POST';
+
+            const response = await fetchWithAuth(url, {
+                method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
             });
 
-            if (!response.ok) throw new Error('Failed to create role');
+            let responseData;
+            try {
+                responseData = await response.json();
+            } catch (jsonError) {
+                console.error('Error parsing JSON response:', jsonError);
+                throw new Error('Invalid response from server');
+            }
 
-            const data = await response.json();
-            setModalMessage('Role created successfully!');
+            if (!response.ok) {
+                let errorMessage = `Failed to ${isEditing ? 'update' : 'create'} role.`;
+                if (response.status === 400) {
+                    errorMessage = 'A role with this name already exists.';
+                } else if (responseData?.message) {
+                    errorMessage = responseData.message;
+                }
+                throw new Error(errorMessage);
+            }
+
+            // ✅ Use dynamic API message on success
+            setModalMessage(responseData?.message || `Role ${isEditing ? 'updated' : 'created'} successfully!`);
             setIsSuccess(true);
             setShowModal(true);
             setTimeout(() => {
                 setShowModal(false);
                 router.push('/admin/userroles');
             }, 2000);
-        } catch (error) {
-            console.error('Submission error:', error);
-            setModalMessage('Failed to create role.');
+        } catch (error: any) {
+            console.error('Submission error:', {
+                message: error.message,
+                stack: error.stack,
+            });
+            setModalMessage(error.message || `Failed to ${isEditing ? 'update' : 'create'} role.`);
             setIsSuccess(false);
             setShowModal(true);
         } finally {
@@ -177,22 +228,22 @@ const EditRole: React.FC = () => {
 
     const closeModal = () => {
         setShowModal(false);
+        setModalMessage('');
     };
 
     return (
         <div className="min-h-screen justify-items-start justify-start">
             {loading ? (
-                <Loader /> // Show loader while loading
+                <Loader />
             ) : (
                 <>
-                    <h2 className="relative text-md text-[#000] dark:text-gray-100 mb-4 heading-underline">Create Role</h2>
+                    <h2 className="relative text-md text-[#000] dark:text-gray-100 mb-4 heading-underline">
+                        {isEditing ? 'Edit Role' : 'Create Role'}
+                    </h2>
                     <div className="w-[75%] bg-white dark:bg-gray-800">
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
-                                <label
-                                    htmlFor="roleName"
-                                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-                                >
+                                <label htmlFor="roleName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                     Role Name*
                                 </label>
                                 <input
@@ -201,17 +252,13 @@ const EditRole: React.FC = () => {
                                     value={roleName}
                                     onChange={(e) => setRoleName(e.target.value)}
                                     disabled={isSubmitting}
-                                    className={`w-full p-1 px-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-xs text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
-                                        }`}
+                                    className={`w-full p-1 px-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-xs text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
                                     placeholder="Role Name"
                                     required
                                 />
                             </div>
                             <div>
-                                <label
-                                    htmlFor="description"
-                                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-                                >
+                                <label htmlFor="description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                     Description
                                 </label>
                                 <textarea
@@ -219,8 +266,7 @@ const EditRole: React.FC = () => {
                                     value={description}
                                     onChange={(e) => setDescription(e.target.value)}
                                     disabled={isSubmitting}
-                                    className={`w-full px-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-xs text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
-                                        }`}
+                                    className={`w-full px-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-xs text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
                                     placeholder="Enter a description for this role"
                                     rows={3}
                                 />
@@ -238,8 +284,7 @@ const EditRole: React.FC = () => {
                             <div className="flex justify-end space-x-4">
                                 <button
                                     type="button"
-                                    className={`px-4 py-2 bg-gray-200 dark:bg-gray-600 text-sm text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
-                                        }`}
+                                    className={`px-4 py-2 bg-gray-200 dark:bg-gray-600 text-sm text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
                                     onClick={() => router.push('/admin/userroles')}
                                     disabled={isSubmitting}
                                 >
@@ -248,10 +293,9 @@ const EditRole: React.FC = () => {
                                 <button
                                     type="submit"
                                     disabled={isSubmitting}
-                                    className={`px-4 py-2 bg-blue-600 text-sm text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
-                                        }`}
+                                    className={`px-4 py-2 bg-blue-600 text-sm text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
                                 >
-                                    {isSubmitting ? 'Saving...' : 'Save'}
+                                    {isSubmitting ? 'Saving...' : isEditing ? 'Update' : 'Save'}
                                 </button>
                             </div>
                         </form>
@@ -260,13 +304,10 @@ const EditRole: React.FC = () => {
                     {showModal && (
                         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                             <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
-                                <h3
-                                    className={`text-lg font-semibold ${isSuccess ? 'text-green-600' : 'text-red-600'
-                                        } dark:${isSuccess ? 'text-green-400' : 'text-red-400'}`}
-                                >
+                                <h3 className={`text-lg font-semibold ${isSuccess ? 'text-green-600' : 'text-red-600'} dark:${isSuccess ? 'text-green-400' : 'text-red-400'}`}>
                                     {isSuccess ? 'Success' : 'Error'}
                                 </h3>
-                                <p className="mt-2 text-gray-700 dark:text-gray-300">{modalMessage}</p>
+                                <p className="mt-2 text-gray-700 dark:text-gray-300">{modalMessage || 'An error occurred.'}</p>
                                 <div className="mt-4 flex justify-end">
                                     <button
                                         onClick={closeModal}

@@ -7,13 +7,13 @@ import UserPage from "@/components/UserPage/UserPage";
 
 export const metadata: Metadata = {
     title: "ATQ User Page",
-    description: "This is User page.",
+    description: "This is Employee page.",
     // other metadata
 };
 const User: React.FC = () => {
     return (
         <DefaultLayout>
-            <Breadcrumb pageName="User" userRole={"admin"} />
+            <Breadcrumb pageName="Employee" userRole={"admin"} />
 
             <UserPage />
         </DefaultLayout>

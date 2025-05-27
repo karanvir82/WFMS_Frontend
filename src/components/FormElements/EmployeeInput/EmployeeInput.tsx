@@ -68,13 +68,15 @@ const SelectField: React.FC<SelectFieldProps> = ({ id, label, options, value, on
     );
 };
 
-// Define mandatory fields outside to prevent recreation
+// Updated mandatory fields
 const mandatoryFields: Record<number, string[]> = {
-    1: ['role_id', 'employee_code', 'first_name', 'last_name', 'email_id', 'phone', 'date_of_birth', 'gender', 'short_name'],
-    2: ['fathers_name', 'mothers_name', 'marital_status', 'pan_no', 'adhar_no'],
-    3: ['designation', 'department', 'branch', 'division', 'date_of_joining'],
-    4: ['res_no', 'res_name', 'road_street', 'locality_area', 'city', 'state', 'pincode'],
+    1: ['role_id', 'employee_code', 'first_name', 'last_name', 'email', 'phone'],
+    3: ['designation', 'circle', 'branch', 'department', 'division', 'date_of_joining'],
+    // Page 2 and 4 have no mandatory fields by default; handled conditionally for addresses
 };
+
+// Address fields for validation
+const addressFields = ['res_no', 'res_name', 'road_street', 'locality_area', 'city', 'state', 'pincode'];
 
 // Authentication utilities
 const refreshAccessToken = async (router: ReturnType<typeof useRouter>, setError: (msg: string | null) => void) => {
@@ -186,12 +188,12 @@ const Page1 = memo(({ formData, handleChange, mandatoryFields, handleNext, isLoa
                     mandatory={mandatoryFields[1].includes('last_name')}
                 />
                 <InputField
-                    id="email_id"
+                    id="email"
                     label="E-Mail ID"
                     type="email"
-                    value={formData.email_id || ''}
+                    value={formData.email || ''}
                     onChange={handleChange}
-                    mandatory={mandatoryFields[1].includes('email_id')}
+                    mandatory={mandatoryFields[1].includes('email')}
                 />
                 <InputField
                     id="phone"
@@ -206,7 +208,6 @@ const Page1 = memo(({ formData, handleChange, mandatoryFields, handleNext, isLoa
                     type="date"
                     value={formData.date_of_birth || ''}
                     onChange={handleChange}
-                    mandatory={mandatoryFields[1].includes('date_of_birth')}
                 />
                 <SelectField
                     id="gender"
@@ -219,14 +220,12 @@ const Page1 = memo(({ formData, handleChange, mandatoryFields, handleNext, isLoa
                     ]}
                     value={formData.gender || ''}
                     onChange={handleChange}
-                    mandatory={mandatoryFields[1].includes('gender')}
                 />
                 <InputField
                     id="short_name"
                     label="Short Name"
                     value={formData.short_name || ''}
                     onChange={handleChange}
-                    mandatory={mandatoryFields[1].includes('short_name')}
                 />
             </div>
             <div className="form-actions flex justify-end mt-4">
@@ -243,7 +242,7 @@ const Page1 = memo(({ formData, handleChange, mandatoryFields, handleNext, isLoa
     );
 });
 
-const Page2 = memo(({ formData, handleChange, mandatoryFields, handleNext, handlePrev, isLoading }: PageProps) => {
+const Page2 = memo(({ formData, handleChange, handleNext, handlePrev, isLoading }: PageProps) => {
     console.log('Rendering Page2'); // Debug re-renders
     return (
         <div className="form-section">
@@ -256,14 +255,12 @@ const Page2 = memo(({ formData, handleChange, mandatoryFields, handleNext, handl
                     label="Father's Name"
                     value={formData.fathers_name || ''}
                     onChange={handleChange}
-                    mandatory={mandatoryFields[2].includes('fathers_name')}
                 />
                 <InputField
                     id="mothers_name"
                     label="Mother's Name"
                     value={formData.mothers_name || ''}
                     onChange={handleChange}
-                    mandatory={mandatoryFields[2].includes('mothers_name')}
                 />
                 <SelectField
                     id="marital_status"
@@ -277,7 +274,6 @@ const Page2 = memo(({ formData, handleChange, mandatoryFields, handleNext, handl
                     ]}
                     value={formData.marital_status || ''}
                     onChange={handleChange}
-                    mandatory={mandatoryFields[2].includes('marital_status')}
                 />
                 <InputField
                     id="spouse_name"
@@ -296,14 +292,12 @@ const Page2 = memo(({ formData, handleChange, mandatoryFields, handleNext, handl
                     label="PAN"
                     value={formData.pan_no || ''}
                     onChange={handleChange}
-                    mandatory={mandatoryFields[2].includes('pan_no')}
                 />
                 <InputField
                     id="adhar_no"
                     label="Aadhar No."
                     value={formData.adhar_no || ''}
                     onChange={handleChange}
-                    mandatory={mandatoryFields[2].includes('adhar_no')}
                 />
             </div>
             <div className="form-actions flex justify-between mt-4">
@@ -344,11 +338,11 @@ const Page3 = memo(({ formData, handleChange, mandatoryFields, handleNext, handl
                     mandatory={mandatoryFields[3].includes('designation')}
                 />
                 <InputField
-                    id="department"
-                    label="Department"
-                    value={formData.department || ''}
+                    id="circle"
+                    label="Circle"
+                    value={formData.circle || ''}
                     onChange={handleChange}
-                    mandatory={mandatoryFields[3].includes('department')}
+                    mandatory={mandatoryFields[3].includes('circle')}
                 />
                 <InputField
                     id="branch"
@@ -356,6 +350,13 @@ const Page3 = memo(({ formData, handleChange, mandatoryFields, handleNext, handl
                     value={formData.branch || ''}
                     onChange={handleChange}
                     mandatory={mandatoryFields[3].includes('branch')}
+                />
+                <InputField
+                    id="department"
+                    label="Department"
+                    value={formData.department || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[3].includes('department')}
                 />
                 <InputField
                     id="division"
@@ -377,12 +378,6 @@ const Page3 = memo(({ formData, handleChange, mandatoryFields, handleNext, handl
                     label="Date of Leaving"
                     type="date"
                     value={formData.date_of_leaving || ''}
-                    onChange={handleChange}
-                />
-                <InputField
-                    id="circle"
-                    label="Circle"
-                    value={formData.circle || ''}
                     onChange={handleChange}
                 />
             </div>
@@ -408,7 +403,7 @@ const Page3 = memo(({ formData, handleChange, mandatoryFields, handleNext, handl
     );
 });
 
-const Page4 = memo(({ formData, handleChange, mandatoryFields, handlePrev, isLoading }: PageProps) => {
+const Page4 = memo(({ formData, handleChange, handlePrev, isLoading }: PageProps) => {
     console.log('Rendering Page4'); // Debug re-renders
     return (
         <div className="form-section space-y-6">
@@ -416,57 +411,35 @@ const Page4 = memo(({ formData, handleChange, mandatoryFields, handlePrev, isLoa
                 Address Details
             </h3>
             <div className="address-section">
+                <h4 className="text-md font-medium text-gray-700 dark:text-gray-300 mb-2">Present Address</h4>
+                <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {addressFields.map((field) => (
+                        <InputField
+                            key={`present_${field}`}
+                            id={`present_${field}`}
+                            label={field
+                                .replace('_', ' ')
+                                .replace(/\b\w/g, (c) => c.toUpperCase())}
+                            value={formData[`present_${field}`] || ''}
+                            onChange={handleChange}
+                        />
+                    ))}
+                </div>
+            </div>
+            <div className="address-section">
                 <h4 className="text-md font-medium text-gray-700 dark:text-gray-300 mb-2">Permanent Address</h4>
                 <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <InputField
-                        id="res_no"
-                        label="Res. No."
-                        value={formData.res_no || ''}
-                        onChange={handleChange}
-                        mandatory={mandatoryFields[4].includes('res_no')}
-                    />
-                    <InputField
-                        id="res_name"
-                        label="Res. Name"
-                        value={formData.res_name || ''}
-                        onChange={handleChange}
-                        mandatory={mandatoryFields[4].includes('res_name')}
-                    />
-                    <InputField
-                        id="road_street"
-                        label="Road/Street"
-                        value={formData.road_street || ''}
-                        onChange={handleChange}
-                        mandatory={mandatoryFields[4].includes('road_street')}
-                    />
-                    <InputField
-                        id="locality_area"
-                        label="Locality/Area"
-                        value={formData.locality_area || ''}
-                        onChange={handleChange}
-                        mandatory={mandatoryFields[4].includes('locality_area')}
-                    />
-                    <InputField
-                        id="city"
-                        label="City"
-                        value={formData.city || ''}
-                        onChange={handleChange}
-                        mandatory={mandatoryFields[4].includes('city')}
-                    />
-                    <InputField
-                        id="state"
-                        label="State"
-                        value={formData.state || ''}
-                        onChange={handleChange}
-                        mandatory={mandatoryFields[4].includes('state')}
-                    />
-                    <InputField
-                        id="pincode"
-                        label="Pincode"
-                        value={formData.pincode || ''}
-                        onChange={handleChange}
-                        mandatory={mandatoryFields[4].includes('pincode')}
-                    />
+                    {addressFields.map((field) => (
+                        <InputField
+                            key={`permanent_${field}`}
+                            id={`permanent_${field}`}
+                            label={field
+                                .replace('_', ' ')
+                                .replace(/\b\w/g, (c) => c.toUpperCase())}
+                            value={formData[`permanent_${field}`] || ''}
+                            onChange={handleChange}
+                        />
+                    ))}
                 </div>
             </div>
             <div className="form-actions flex justify-between mt-4">
@@ -503,52 +476,114 @@ const EmployeeInput: React.FC = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [roles, setRoles] = useState<{ value: string; label: string }[]>([]);
     const [rolesLoading, setRolesLoading] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [allRolesFetched, setAllRolesFetched] = useState(false);
 
     useEffect(() => {
-        if (roles.length === 0 && !rolesLoading) {
-            const fetchRoles = async () => {
+        const fetchRoles = async () => {
+            if (allRolesFetched || rolesLoading) return;
+
+            try {
+                setRolesLoading(true);
+                const response = await fetchWithAuth(
+                    `http://51.20.4.207:8000/roles/get-roles?page=${currentPage}&page_size=10`,
+                    {
+                        headers: { 'Content-Type': 'application/json' },
+                    },
+                    router,
+                    setError
+                );
+
+                let responseData;
                 try {
-                    setRolesLoading(true);
-                    const response = await fetchWithAuth(
-                        'http://51.20.4.207:8000/roles/get-roles',
-                        {
-                            headers: { 'Content-Type': 'application/json' },
-                        },
-                        router,
-                        setError
-                    );
-
-                    if (!response.ok) throw new Error('Failed to fetch roles');
-                    const data = await response.json();
-                    const activeRoles = data.data
-                        .filter((role: any) => role.is_active === 1)
-                        .map((role: any) => ({
-                            value: role.id.toString(),
-                            label: role.role_name,
-                        }));
-                    setRoles(activeRoles);
-                } catch (error) {
-                    console.error('Error fetching roles:', error);
-                    setError('Failed to fetch roles. Please try again.');
-                } finally {
-                    setRolesLoading(false);
+                    responseData = await response.json();
+                } catch (jsonError) {
+                    console.error('Error parsing JSON response:', jsonError);
+                    throw new Error('Invalid response from server');
                 }
-            };
 
-            fetchRoles();
-        }
-    }, [router, roles, rolesLoading]);
+                // Log the full response for debugging
+                console.log('Roles API Response:', {
+                    status: response.status,
+                    ok: response.ok,
+                    data: responseData,
+                });
+
+                if (!response.ok) {
+                    const errorMessage = responseData?.message || 'Failed to fetch roles';
+                    throw new Error(errorMessage);
+                }
+
+                // Check if data and roles exist
+                const fetchedRoles = responseData?.data?.roles || [];
+                const activeRoles = fetchedRoles
+                    .filter((role: any) => role.is_active === 1)
+                    .map((role: any) => ({
+                        value: role.id.toString(),
+                        label: role.role_name,
+                    }));
+
+                setRoles((prev) => [...prev, ...activeRoles]);
+                setTotalPages(responseData?.data?.total_pages || 1);
+
+                if (currentPage >= (responseData?.data?.total_pages || 1)) {
+                    setAllRolesFetched(true);
+                } else {
+                    setCurrentPage((prev) => prev + 1);
+                }
+            } catch (error: any) {
+                console.error('Error fetching roles:', {
+                    message: error.message,
+                    stack: error.stack,
+                });
+                setError(error.message || 'Failed to fetch roles. Please try again.');
+            } finally {
+                setRolesLoading(false);
+            }
+        };
+
+        fetchRoles();
+    }, [router, currentPage, allRolesFetched, rolesLoading]);
 
     const validatePage = useCallback((page: number): string[] => {
-        return mandatoryFields[page]?.filter((field) => !formData[field] || formData[field].trim() === '') || [];
+        let missingFields: string[] = [];
+
+        // Check mandatory fields for the page
+        if (mandatoryFields[page]) {
+            missingFields = mandatoryFields[page].filter(
+                (field) => !formData[field] || formData[field].trim() === ''
+            );
+        }
+
+        // Conditional validation for addresses on Page 4
+        if (page === 4) {
+            ['present', 'permanent'].forEach((type) => {
+                const anyFieldFilled = addressFields.some(
+                    (field) => formData[`${type}_${field}`]?.trim()
+                );
+                if (anyFieldFilled) {
+                    const missingAddressFields = addressFields.filter(
+                        (field) => !formData[`${type}_${field}`]?.trim()
+                    );
+                    missingFields = [
+                        ...missingFields,
+                        ...missingAddressFields.map((field) => `${type}_${field}`),
+                    ];
+                }
+            });
+        }
+
+        return missingFields;
     }, [formData]);
 
     const validateAllPages = useCallback((): string[] => {
         let missingFields: string[] = [];
         for (const page of Object.keys(mandatoryFields).map(Number)) {
-            const pageMissing = validatePage(page);
-            missingFields = [...missingFields, ...pageMissing];
+            missingFields = [...missingFields, ...validatePage(page)];
         }
+        // Validate addresses separately
+        missingFields = [...missingFields, ...validatePage(4)];
         return missingFields;
     }, [validatePage]);
 
@@ -606,10 +641,29 @@ const EmployeeInput: React.FC = () => {
             return;
         }
 
+        const addresses = ['present', 'permanent'].reduce((acc, type) => {
+            const anyFieldFilled = addressFields.some(
+                (field) => formData[`${type}_${field}`]?.trim()
+            );
+            if (anyFieldFilled) {
+                acc.push({
+                    type,
+                    res_no: formData[`${type}_res_no`] || '',
+                    res_name: formData[`${type}_res_name`] || '',
+                    road_street: formData[`${type}_road_street`] || '',
+                    locality_area: formData[`${type}_locality_area`] || '',
+                    city: formData[`${type}_city`] || '',
+                    state: formData[`${type}_state`] || '',
+                    pincode: parseInt(formData[`${type}_pincode`]) || 0,
+                });
+            }
+            return acc;
+        }, [] as any[]);
+
         const requestBody = {
             role_id: parseInt(formData.role_id) || 0,
             core: {
-                email_id: formData.email_id || '',
+                email: formData.email || '',
                 employee_code: formData.employee_code || '',
                 first_name: formData.first_name || '',
                 middle_name: formData.middle_name || '',
@@ -637,18 +691,7 @@ const EmployeeInput: React.FC = () => {
                 pan_no: formData.pan_no || '',
                 adhar_no: formData.adhar_no || '',
             },
-            addresses: [
-                {
-                    type: 'permanent',
-                    res_no: formData.res_no || '',
-                    res_name: formData.res_name || '',
-                    road_street: formData.road_street || '',
-                    locality_area: formData.locality_area || '',
-                    city: formData.city || '',
-                    state: formData.state || '',
-                    pincode: parseInt(formData.pincode) || 0,
-                },
-            ],
+            addresses,
         };
 
         try {
@@ -757,8 +800,14 @@ const EmployeeInput: React.FC = () => {
                     )}
                 </div>
                 {error && (
-                    <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-md">
+                    <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-md flex justify-between">
                         {error}
+                        <button
+                            onClick={() => setError(null)}
+                            className="text-blue-600 hover:underline"
+                        >
+                            Dismiss
+                        </button>
                     </div>
                 )}
                 {success && (
@@ -777,7 +826,7 @@ const EmployeeInput: React.FC = () => {
                             handleChange={handleChange}
                             mandatoryFields={mandatoryFields}
                             handleNext={handleNext}
-                            handlePrev={() => { }} // Added dummy function to satisfy PageProps
+                            handlePrev={() => { }}
                             isLoading={isLoading}
                             setError={setError}
                             roles={roles}
@@ -816,7 +865,7 @@ const EmployeeInput: React.FC = () => {
                             handleChange={handleChange}
                             mandatoryFields={mandatoryFields}
                             handlePrev={handlePrev}
-                            handleNext={() => { }} // Dummy function to satisfy PageProps
+                            handleNext={() => { }}
                             isLoading={isLoading}
                             setError={setError}
                             roles={roles}
