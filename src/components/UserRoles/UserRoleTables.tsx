@@ -158,20 +158,44 @@ const EditRole: React.FC = () => {
         const featureIdMap = Object.fromEntries(features.map((f) => [f.feature_name, f.id]));
         const accessLevelMap = Object.fromEntries(access_levels.map((al) => [al.access_name, al.id]));
 
+        // Construct features array to be compatible with both create and edit role APIs
         const featuresPayload = roleSections.map((section) => {
             const access = Object.entries(section.permissions)
                 .map(([perm, value]) => ({
                     id: accessLevelMap[perm],
                     have_access: value,
                 }));
+            const accessLevelIds = access
+                .filter((a) => a.have_access)
+                .map((a) => a.id);
             const isActive = access.some((a) => a.have_access) ? 1 : 0;
 
             return {
                 feature_id: featureIdMap[section.title],
-                is_active: isActive,
-                access: access,
+                is_active: isActive, // Required for edit role API
+                access: access, // Required for edit role API
+                access_level_id: accessLevelIds, // Required for create role API
             };
         });
+
+        // Basic validation
+        if (!roleName.trim()) {
+            setModalMessage('Role name is required.');
+            setIsSuccess(false);
+            setShowModal(true);
+            setIsSubmitting(false);
+            return;
+        }
+
+        // Check if at least one feature has access
+        const hasAnyAccess = featuresPayload.some((feature) => feature.is_active === 1);
+        if (!hasAnyAccess) {
+            setModalMessage('At least one permission must be selected.');
+            setIsSuccess(false);
+            setShowModal(true);
+            setIsSubmitting(false);
+            return;
+        }
 
         const payload = {
             role_name: roleName,
@@ -202,7 +226,11 @@ const EditRole: React.FC = () => {
             if (!response.ok) {
                 let errorMessage = `Failed to ${isEditing ? 'update' : 'create'} role.`;
                 if (response.status === 400) {
-                    errorMessage = 'A role with this name already exists.';
+                    errorMessage = responseData?.message || 'A role with this name already exists.';
+                } else if (response.status === 403) {
+                    errorMessage = 'You do not have permission to perform this action.';
+                } else if (response.status === 500) {
+                    errorMessage = 'Server error. Please try again later.';
                 } else if (responseData?.message) {
                     errorMessage = responseData.message;
                 }
