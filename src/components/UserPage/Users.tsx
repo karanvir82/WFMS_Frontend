@@ -81,6 +81,9 @@ const Users = () => {
   const [openRoleDropdownId, setOpenRoleDropdownId] = useState<number | null>(null);
   const [availableRoles, setAvailableRoles] = useState<{ id: number; name: string }[]>([]);
   const [rolesLoading, setRolesLoading] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<() => void>(() => () => { });
+  const [confirmMessage, setConfirmMessage] = useState('');
 
   type FilterKey = "circle" | "designation" | "roles";
 
@@ -100,7 +103,7 @@ const Users = () => {
 
       const data = await response.json();
       localStorage.setItem('access_token', data.access_token);
-      return data.access_token;
+  return data.access_token;
     } catch (error) {
       console.error('Error refreshing token:', error);
       localStorage.removeItem('access_token');
@@ -162,7 +165,7 @@ const Users = () => {
     }
   };
 
-  // Update user role
+  // Update user role with confirmation
   const handleUpdateRole = async (employeeId: number, roleId: number) => {
     try {
       const response = await fetchWithAuth(`${BASE_URL}employee/update-role/${employeeId}`, {
@@ -192,6 +195,13 @@ const Users = () => {
       setIsSuccess(false);
       setShowModal(true);
     }
+  };
+
+  // Show confirmation modal for role update
+  const confirmUpdateRole = (employeeId: number, roleId: number, roleName: string) => {
+    setConfirmMessage(`Are you sure you want to assign the role "${roleName}" to this employee?`);
+    setConfirmAction(() => () => handleUpdateRole(employeeId, roleId));
+    setShowConfirmModal(true);
   };
 
   // Fetch users
@@ -268,7 +278,7 @@ const Users = () => {
       }
     };
     fetchUsers();
-    fetchRoles(); // Fetch roles on component mount
+    fetchRoles();
   }, [currentPage, pageSize]);
 
   const openUserModal = (user: User) => {
@@ -292,6 +302,7 @@ const Users = () => {
     setIsEditModalOpen(false);
   };
 
+  // Delete user with confirmation
   const handleDeleteUser = async (employeeId: number) => {
     try {
       const response = await fetchWithAuth(`${BASE_URL}employee/${employeeId}`, {
@@ -316,8 +327,26 @@ const Users = () => {
     }
   };
 
+  // Show confirmation modal for delete
+  const confirmDeleteUser = (employeeId: number) => {
+    setConfirmMessage('Are you sure you want to delete this employee? This action cannot be undone.');
+    setConfirmAction(() => () => handleDeleteUser(employeeId));
+    setShowConfirmModal(true);
+  };
+
   const closeErrorModal = () => {
     setShowModal(false);
+  };
+
+  const closeConfirmModal = () => {
+    setShowConfirmModal(false);
+    setConfirmAction(() => () => { });
+    setConfirmMessage('');
+  };
+
+  const executeConfirmedAction = () => {
+    confirmAction();
+    closeConfirmModal();
   };
 
   const toggleFilter = (key: FilterKey) => {
@@ -393,6 +422,31 @@ const Users = () => {
                 className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showConfirmModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              Confirm Action
+            </h3>
+            <p className="mt-2 text-gray-700 dark:text-gray-300">{confirmMessage}</p>
+            <div className="mt-4 flex justify-end space-x-2">
+              <button
+                onClick={closeConfirmModal}
+                className="px-4 py-2 bg-gray-300 text-gray-800 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={executeConfirmedAction}
+                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              >
+                Confirm
               </button>
             </div>
           </div>
@@ -551,7 +605,7 @@ const Users = () => {
                             <div
                               key={role.id}
                               className="cursor-pointer hover:underline p-1"
-                              onClick={() => handleUpdateRole(user.id, role.id)}
+                              onClick={() => confirmUpdateRole(user.id, role.id, role.name)}
                             >
                               {role.name}
                             </div>
@@ -577,7 +631,9 @@ const Users = () => {
                         <path
                           fill-rule="evenodd"
                           clip-rule="evenodd"
-                          d="M11.9992 8.7743C9.88118 8.7743 8.16419 10.4913 8.16419 12.6093C8.16419 14.7273 9.88118 16.4443 11.9992 16.4443C14.1172 16.4443 15.8342 14.7273 15.8342 12.6093C15.8342 10.4913 14.1172 8.7743 11.9992 8.7743ZM9.66419 12.6093C9.66419 11.3197 10.7096 10.2743 11.9992 10.2743C13.2888 10.2743 14.3342 11.3197 14.3342 12.6093C14.3342 13.8989 13.2888 14.9443 11.9992 14.9443C10.7096 14.9443 9.66419 13.8989 9.66419 12.6093Z"
+                          d="M11.9992 8.7743C9.88118 8.
+
+7743 8.16419 10.4913 8.16419 12.6093C8.16419 14.7273 9.88118 16.4443 11.9992 16.4443C14.1172 16.4443 15.8342 14.7273 15.8342 12.6093C15.8342 10.4913 14.1172 8.7743 11.9992 8.7743ZM9.66419 12.6093C9.66419 11.3197 10.7096 10.2743 11.9992 10.2743C13.2888 10.2743 14.3342 11.3197 14.3342 12.6093C14.3342 13.8989 13.2888 14.9443 11.9992 14.9443C10.7096 14.9443 9.66419 13.8989 9.66419 12.6093Z"
                           fill="#323544"
                         />
                         <path
@@ -649,7 +705,7 @@ const Users = () => {
                           Inactive
                         </button>
                         <button
-                          onClick={() => handleDeleteUser(selectedUser.id)}
+                          onClick={() => confirmDeleteUser(selectedUser.id)}
                           className="block w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700"
                         >
                           Delete
@@ -730,4 +786,4 @@ const Users = () => {
   );
 };
 
-export default Users; 
+export default Users;
