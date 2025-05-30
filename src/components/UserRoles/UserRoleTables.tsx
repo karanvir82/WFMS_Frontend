@@ -232,7 +232,7 @@ const EditRole: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen justify-items-start justify-start">
+        <div className="min-h-screen justify-items-start justify-start bg-white dark:bg-gray-900 p-4">
             {loading ? (
                 <Loader />
             ) : (

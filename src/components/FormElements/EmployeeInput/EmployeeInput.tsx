@@ -152,21 +152,6 @@ const Page1 = memo(({ formData, handleChange, mandatoryFields, handleNext, isLoa
             </h3>
             {rolesLoading && <div className="text-gray-600 dark:text-gray-300">Loading roles...</div>}
             <div className="form-row grid grid-cols-1 md:grid-cols-2 gap-4">
-                <SelectField
-                    id="role_id"
-                    label="Role"
-                    options={roles}
-                    value={formData.role_id || ''}
-                    onChange={handleChange}
-                    mandatory={mandatoryFields[1].includes('role_id')}
-                />
-                <InputField
-                    id="employee_code"
-                    label="Employee Code"
-                    value={formData.employee_code || ''}
-                    onChange={handleChange}
-                    mandatory={mandatoryFields[1].includes('employee_code')}
-                />
                 <InputField
                     id="first_name"
                     label="First Name"
@@ -188,19 +173,25 @@ const Page1 = memo(({ formData, handleChange, mandatoryFields, handleNext, isLoa
                     mandatory={mandatoryFields[1].includes('last_name')}
                 />
                 <InputField
-                    id="email"
-                    label="E-Mail ID"
-                    type="email"
-                    value={formData.email || ''}
+                    id="short_name"
+                    label="Short Name"
+                    value={formData.short_name || ''}
                     onChange={handleChange}
-                    mandatory={mandatoryFields[1].includes('email')}
                 />
                 <InputField
-                    id="phone"
-                    label="Phone"
-                    value={formData.phone || ''}
+                    id="employee_code"
+                    label="Employee Code"
+                    value={formData.employee_code || ''}
                     onChange={handleChange}
-                    mandatory={mandatoryFields[1].includes('phone')}
+                    mandatory={mandatoryFields[1].includes('employee_code')}
+                />
+                <SelectField
+                    id="role_id"
+                    label="Role"
+                    options={roles}
+                    value={formData.role_id || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[1].includes('role_id')}
                 />
                 <InputField
                     id="date_of_birth"
@@ -222,10 +213,19 @@ const Page1 = memo(({ formData, handleChange, mandatoryFields, handleNext, isLoa
                     onChange={handleChange}
                 />
                 <InputField
-                    id="short_name"
-                    label="Short Name"
-                    value={formData.short_name || ''}
+                    id="phone"
+                    label="Phone"
+                    value={formData.phone || ''}
                     onChange={handleChange}
+                    mandatory={mandatoryFields[1].includes('phone')}
+                />
+                <InputField
+                    id="email"
+                    label="E-Mail ID"
+                    type="email"
+                    value={formData.email || ''}
+                    onChange={handleChange}
+                    mandatory={mandatoryFields[1].includes('email')}
                 />
             </div>
             <div className="form-actions flex justify-end mt-4">
@@ -659,6 +659,7 @@ const EmployeeInput: React.FC = () => {
             }
             return acc;
         }, [] as any[]);
+        const finalAddresses = addresses.length > 0 ? addresses : null;
 
         const requestBody = {
             role_id: parseInt(formData.role_id) || 0,
@@ -691,7 +692,7 @@ const EmployeeInput: React.FC = () => {
                 pan_no: formData.pan_no || '',
                 adhar_no: formData.adhar_no || '',
             },
-            addresses,
+            addresses: finalAddresses,
         };
 
         try {
@@ -715,6 +716,7 @@ const EmployeeInput: React.FC = () => {
                     setSuccess(result.message || 'Employee created successfully!');
                     setFormData({});
                     setStep(1);
+                    router.push('/admin/users');
                 } else {
                     setError(result.message || 'Failed to create employee. Please check your inputs.');
                 }
@@ -784,7 +786,7 @@ const EmployeeInput: React.FC = () => {
                     <h2 className="form-title text-xl font-bold text-gray-900 dark:text-gray-100">
                         Add Employee
                     </h2>
-                    {step === 1 && (
+                    {/* {step === 1 && (
                         <label className="flex items-center cursor-pointer">
                             <span className="p-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded-md">
                                 Bulk Upload
@@ -797,7 +799,7 @@ const EmployeeInput: React.FC = () => {
                                 disabled={isLoading}
                             />
                         </label>
-                    )}
+                    )} */}
                 </div>
                 {error && (
                     <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-md flex justify-between">

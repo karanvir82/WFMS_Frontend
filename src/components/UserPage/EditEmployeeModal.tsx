@@ -247,7 +247,7 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({ user, onClose, on
             },
             addresses: [
                 {
-                    type: 'permanent',
+                    type: null,
                     res_no: formData.res_no || null,
                     res_name: formData.res_name || null,
                     road_street: formData.road_street || null,
@@ -264,7 +264,7 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({ user, onClose, on
                 department: formData.department || null,
                 division: formData.division || null,
                 date_of_joining: formData.date_of_joining || '-',
-                date_of_leaving: formData.date_of_leaving || '-',
+                date_of_leaving: formData.date_of_leaving || null,
             },
         };
 
