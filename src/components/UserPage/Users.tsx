@@ -51,6 +51,8 @@ type User = {
   employeeJobDetail: EmployeeJobDetail;
 };
 
+const BASE_URL = "http://69.62.85.16:8000/";
+
 const Users = () => {
   const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
   const [sortAsc, setSortAsc] = useState(true);
@@ -66,18 +68,19 @@ const Users = () => {
   const [modalMessage, setModalMessage] = useState('');
   const [isSuccess, setIsSuccess] = useState(true);
   const router = useRouter();
-
   const [showFilter, setShowFilter] = useState({
     circle: false,
     designation: false,
     roles: false,
   });
-
   const [filters, setFilters] = useState({
     circle: "",
     designation: "",
     roles: "",
   });
+  const [openRoleDropdownId, setOpenRoleDropdownId] = useState<number | null>(null);
+  const [availableRoles, setAvailableRoles] = useState<{ id: number; name: string }[]>([]);
+  const [rolesLoading, setRolesLoading] = useState(false);
 
   type FilterKey = "circle" | "designation" | "roles";
 
@@ -87,7 +90,7 @@ const Users = () => {
       const refreshToken = localStorage.getItem('refresh_token');
       if (!refreshToken) throw new Error('No refresh token available');
 
-      const response = await fetch('http://69.62.85.16:8000/refresh-token', {
+      const response = await fetch(`${BASE_URL}refresh-token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: refreshToken }),
@@ -109,34 +112,6 @@ const Users = () => {
       return null;
     }
   };
-  const handleDeleteUser = async (employeeId: number) => {
-    try {
-      const response = await fetchWithAuth(`http://69.62.85.16:8000/employee/${employeeId}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete user');
-      }
-
-      // Show success message
-      setModalMessage('User deleted successfully.');
-      setIsSuccess(true);
-      setShowModal(true);
-
-      // Close dropdown and modal
-      setOpenDropdownId(null);
-      setSelectedUser(null);
-
-      // Refetch users to update the list
-      setCurrentPage(1); // Reset to first page
-    } catch (error) {
-      console.error('Error deleting user:', error);
-      setModalMessage('Failed to delete user.');
-      setIsSuccess(false);
-      setShowModal(true);
-    }
-  };
 
   // Fetch with authentication
   const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
@@ -156,13 +131,76 @@ const Users = () => {
     return response;
   };
 
+  // Fetch roles
+  const fetchRoles = async () => {
+    try {
+      setRolesLoading(true);
+      const response = await fetchWithAuth(
+        `${BASE_URL}roles/get-roles?page=1&page_size=10&is_active=1`,
+        {
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
+
+      if (!response.ok) throw new Error('Failed to fetch roles');
+      const data = await response.json();
+      const activeRoles = data.data.roles
+        .filter((role: any) => role.is_active === 1)
+        .map((role: any) => ({
+          id: role.id,
+          name: role.role_name,
+        }));
+      setAvailableRoles(activeRoles);
+    } catch (error) {
+      console.error('Error fetching roles:', error);
+      setModalMessage('Failed to fetch roles.');
+      setIsSuccess(false);
+      setShowModal(true);
+      setAvailableRoles([]);
+    } finally {
+      setRolesLoading(false);
+    }
+  };
+
+  // Update user role
+  const handleUpdateRole = async (employeeId: number, roleId: number) => {
+    try {
+      const response = await fetchWithAuth(`${BASE_URL}employee/update-role/${employeeId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ role_id: roleId }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update role');
+      }
+
+      const result = await response.json();
+      if (result.success) {
+        setUsers(users.map(user =>
+          user.id === employeeId ? { ...user, roles: result.data.role.name } : user
+        ));
+        setModalMessage(result.message || 'Role updated successfully.');
+        setIsSuccess(true);
+        setShowModal(true);
+        setOpenRoleDropdownId(null);
+      } else {
+        throw new Error(result.message || 'Failed to update role');
+      }
+    } catch (error) {
+      console.error('Error updating role:', error);
+      setModalMessage('Failed to update role.');
+      setIsSuccess(false);
+      setShowModal(true);
+    }
+  };
+
   // Fetch users
   useEffect(() => {
     const fetchUsers = async () => {
       try {
         setIsLoading(true);
         const response = await fetchWithAuth(
-          `http://69.62.85.16:8000/employee/all?page=${currentPage}&page_size=${pageSize}&is_active=1`
+          `${BASE_URL}employee/all?page=${currentPage}&page_size=${pageSize}&is_active=1`
         );
 
         if (!response.ok) {
@@ -230,6 +268,7 @@ const Users = () => {
       }
     };
     fetchUsers();
+    fetchRoles(); // Fetch roles on component mount
   }, [currentPage, pageSize]);
 
   const openUserModal = (user: User) => {
@@ -249,9 +288,32 @@ const Users = () => {
   };
 
   const handleUserUpdated = () => {
-    // Refetch users to update the list
-    setCurrentPage(1); // Reset to first page
+    setCurrentPage(1);
     setIsEditModalOpen(false);
+  };
+
+  const handleDeleteUser = async (employeeId: number) => {
+    try {
+      const response = await fetchWithAuth(`${BASE_URL}employee/${employeeId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete user');
+      }
+
+      setModalMessage('User deleted successfully.');
+      setIsSuccess(true);
+      setShowModal(true);
+      setOpenDropdownId(null);
+      setSelectedUser(null);
+      setCurrentPage(1);
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      setModalMessage('Failed to delete user.');
+      setIsSuccess(false);
+      setShowModal(true);
+    }
   };
 
   const closeErrorModal = () => {
@@ -265,6 +327,10 @@ const Users = () => {
   const handleFilterChange = (key: FilterKey, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
     setShowFilter((prev) => ({ ...prev, [key]: false }));
+  };
+
+  const toggleRoleDropdown = (id: number) => {
+    setOpenRoleDropdownId(openRoleDropdownId === id ? null : id);
   };
 
   const filteredUsers = users.filter((user) => {
@@ -312,7 +378,6 @@ const Users = () => {
 
   return (
     <div className="w-[75%] mt-6">
-      {/* Error Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
@@ -462,7 +527,41 @@ const Users = () => {
                   </td>
                   <td className="px-4 py-1">{user.circle}</td>
                   <td className="px-4 py-1">{user.designation}</td>
-                  <td className="px-4 py-1">{user.roles}</td>
+                  <td className="px-4 py-1 relative">
+                    <div className="flex items-center gap-1">
+                      <span
+                        className="cursor-pointer hover:underline"
+                        onClick={() => toggleRoleDropdown(user.id)}
+                      >
+                        {user.roles}
+                      </span>
+                      <button
+                        onClick={() => toggleRoleDropdown(user.id)}
+                        className="text-gray-400 text-xs hover:text-black"
+                      >
+                        ▼
+                      </button>
+                    </div>
+                    {openRoleDropdownId === user.id && (
+                      <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs">
+                        {rolesLoading ? (
+                          <div className="p-1 text-gray-500">Loading roles...</div>
+                        ) : availableRoles.length > 0 ? (
+                          availableRoles.map((role) => (
+                            <div
+                              key={role.id}
+                              className="cursor-pointer hover:underline p-1"
+                              onClick={() => handleUpdateRole(user.id, role.id)}
+                            >
+                              {role.name}
+                            </div>
+                          ))
+                        ) : (
+                          <div className="p-1 text-gray-500">No roles available</div>
+                        )}
+                      </div>
+                    )}
+                  </td>
                   <td className="pr-10 py-1 text-right">
                     <button
                       onClick={() => openUserModal(user)}
@@ -534,7 +633,7 @@ const Users = () => {
                       className="flex items-center text-white bg-red-600 text-xs py-1 px-3 rounded hover:bg-red-700"
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path fill-rule="evenodd" clip-rule="evenodd" d="M19.3028 3.7801C18.4241 2.90142 16.9995 2.90142 16.1208 3.7801L14.3498 5.5511C14.3442 5.55633 14.3387 5.56166 14.3333 5.5671C14.3279 5.57253 14.3225 5.57803 14.3173 5.58359L5.83373 14.0672C5.57259 14.3283 5.37974 14.6497 5.27221 15.003L4.05205 19.0121C3.9714 19.2771 4.04336 19.565 4.23922 19.7608C4.43508 19.9567 4.72294 20.0287 4.98792 19.948L8.99703 18.7279C9.35035 18.6203 9.67176 18.4275 9.93291 18.1663L20.22 7.87928C21.0986 7.0006 21.0986 5.57598 20.22 4.6973L19.3028 3.7801ZM14.8639 7.15833L6.89439 15.1278C6.80735 15.2149 6.74306 15.322 6.70722 15.4398L5.8965 18.1036L8.56029 17.2928C8.67806 17.257 8.7852 17.1927 8.87225 17.1057L16.8417 9.13619L14.8639 7.15833ZM17.9024 8.07553L19.1593 6.81862C19.4522 6.52572 19.4522 6.05085 19.1593 5.75796L18.2421 4.84076C17.9492 4.54787 17.4743 4.54787 17.1814 4.84076L15.9245 6.09767L17.9024 8.07553Z" fill="#FFFFFF" />
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M19.3028 3.7801C18.4241 2.90142 16.9995 2.90142 16.1208 7.15833L6.89439 15.1278C6.80735 15.2149 6.74306 15.322 6.70722 15.4398L5.8965 18.1036L8.56029 17.2928C8.67806 17.257 8.7852 17.1927 8.87225 17.1057L16.8417 9.13619L14.8639 7.15833ZM17.9024 8.07553L19.1593 6.81862C19.4522 6.52572 19.4522 6.05085 19.1593 5.75796L18.2421 4.84076C17.9492 4.54787 17.4743 4.54787 17.1814 4.84076L15.9245 6.09767L17.9024 8.07553Z" fill="#FFFFFF" />
                       </svg>
                       Edit
                     </button>
@@ -550,7 +649,7 @@ const Users = () => {
                           Inactive
                         </button>
                         <button
-                          onClick={() => handleDeleteUser(selectedUser.id)} // Attach delete handler
+                          onClick={() => handleDeleteUser(selectedUser.id)}
                           className="block w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700"
                         >
                           Delete
@@ -631,4 +730,4 @@ const Users = () => {
   );
 };
 
-export default Users;
+export default Users; 

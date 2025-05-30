@@ -158,26 +158,30 @@ const EditRole: React.FC = () => {
         const featureIdMap = Object.fromEntries(features.map((f) => [f.feature_name, f.id]));
         const accessLevelMap = Object.fromEntries(access_levels.map((al) => [al.access_name, al.id]));
 
-        const feature = roleSections.map((section) => {
-            const access_level_id = Object.entries(section.permissions)
-                .filter(([_, value]) => value)
-                .map(([perm]) => accessLevelMap[perm]);
+        const featuresPayload = roleSections.map((section) => {
+            const access = Object.entries(section.permissions)
+                .map(([perm, value]) => ({
+                    id: accessLevelMap[perm],
+                    have_access: value,
+                }));
+            const isActive = access.some((a) => a.have_access) ? 1 : 0;
 
             return {
                 feature_id: featureIdMap[section.title],
-                access_level_id,
+                is_active: isActive,
+                access: access,
             };
         });
 
         const payload = {
             role_name: roleName,
             description,
-            features: feature,
+            features: featuresPayload,
         };
 
         try {
             const url = isEditing
-                ? `http://69.62.85.16:8000/roles/update-role/${roleId}`
+                ? `http://69.62.85.16:8000/roles/${roleId}`
                 : 'http://69.62.85.16:8000/roles/create-role';
             const method = isEditing ? 'PUT' : 'POST';
 
@@ -205,7 +209,6 @@ const EditRole: React.FC = () => {
                 throw new Error(errorMessage);
             }
 
-            // ✅ Use dynamic API message on success
             setModalMessage(responseData?.message || `Role ${isEditing ? 'updated' : 'created'} successfully!`);
             setIsSuccess(true);
             setShowModal(true);
