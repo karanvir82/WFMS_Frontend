@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from "react";
+import Link from "next/link";
 
 const CreateSite: React.FC = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -11,7 +12,7 @@ const CreateSite: React.FC = () => {
         { id: 4, circle: "HR", project: "NOKIA-MH-HR-GPON", siteId: "I-MUM-MUMB-FSA-0404", siteName: "Kolapatur Residency B" },
         { id: 5, circle: "HR", project: "NOKIA-MH-HR-GPON", siteId: "I-MUM-MUMB-ENB-2938", siteName: "Mahalaxmi Ind Estate" },
         { id: 6, circle: "HR", project: "RJIO-PB-HP-MDS", siteId: "I-PB-SATH-ENB-9001", siteName: "Sathiala" },
-        { id: 7, circle: "HR", project: "RJIO-HP-JIO-UB 사랑", siteId: "I-HP-MONG-ENB-6001", siteName: "Ribba" },
+        { id: 7, circle: "HR", project: "RJIO-HP-JIO-UBR", siteId: "I-HP-MONG-ENB-6001", siteName: "Ribba" },
         { id: 8, circle: "HR", project: "RJIO-HP-JIO-SECTOR", siteId: "I-HP-KAPA-ENB-9016", siteName: "Peo" },
         { id: 9, circle: "HR", project: "RJIO-HP-JIO-SECTOR", siteId: "I-HP-KAPA-ENB-9016", siteName: "Peo" },
         { id: 10, circle: "HR", project: "RJIO-HP-JIO-SECTOR", siteId: "I-HP-KAPA-ENB-9016", siteName: "Peo" },
@@ -73,15 +74,24 @@ const CreateSite: React.FC = () => {
                     <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96">
                         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Create New</h2>
                         <div className="space-y-4">
-                            <button className="w-full py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-md">
+                            <Link
+                                href="/admin/circle"
+                                className="w-full py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-md block text-center"
+                            >
                                 Create Circle
-                            </button>
-                            <button className="w-full py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-md">
+                            </Link>
+                            <Link
+                                href="/admin/project"
+                                className="w-full py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-md block text-center"
+                            >
                                 Create Project
-                            </button>
-                            <button className="w-full py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-md">
+                            </Link>
+                            <Link
+                                href="/admin/site/create"
+                                className="w-full py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-md block text-center"
+                            >
                                 Create Site ID
-                            </button>
+                            </Link>
                         </div>
                         <button
                             onClick={toggleModal}
@@ -171,7 +181,7 @@ const CreateSite: React.FC = () => {
                     </button>
                 </div>
             </div>
-        </div >
+        </div>
     );
 };
 

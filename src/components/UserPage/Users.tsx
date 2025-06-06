@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react"; // Added useRef
 import { useRouter } from "next/navigation";
 import EditEmployeeModal from "./EditEmployeeModal";
 
@@ -84,6 +84,8 @@ const Users = () => {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirmAction, setConfirmAction] = useState<() => void>(() => () => { });
   const [confirmMessage, setConfirmMessage] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null); // Added ref for file input
+  const [selectedRoleId, setSelectedRoleId] = useState<string>(""); // State for role_id
 
   type FilterKey = "circle" | "designation" | "roles";
 
@@ -119,7 +121,7 @@ const Users = () => {
   // Fetch with authentication
   const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
     let token = localStorage.getItem('access_token');
-    const headers = { ...options.headers, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const headers = { ...options.headers, Authorization: `Bearer ${token}` };
 
     let response = await fetch(url, { ...options, headers });
 
@@ -165,6 +167,145 @@ const Users = () => {
     }
   };
 
+  // Fetch users
+  const fetchUsers = async () => {
+    try {
+      setIsLoading(true);
+      const response = await fetchWithAuth(
+        `${BASE_URL}employee/all?page=${currentPage}&page_size=${pageSize}&is_active=1`
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch users');
+      }
+
+      const result = await response.json();
+      if (result.success && result.data.employees) {
+        const activeEmployees = result.data.employees.filter((emp: any) => emp.is_active === 1);
+        const mappedUsers: User[] = activeEmployees.map((emp: any) => ({
+          id: emp.employee_id,
+          name: [emp.first_name, emp.middle_name, emp.last_name].filter(Boolean).join(' '),
+          email: emp.email,
+          image: `https://i.pravatar.cc/40?img=${emp.employee_id % 10 || 1}`,
+          circle: emp.job_details ? emp.job_details.circle : "",
+          designation: emp.job_details ? emp.job_details.designation : "",
+          roles: emp.role || 'Employee',
+          branches: [{ name: emp.job_details ? emp.job_details.branch : "", isDefault: true, address: '' }],
+          employee_code: emp.employee_code,
+          phone: emp.phone,
+          short_name: emp.short_name,
+          date_of_birth: emp.date_of_birth || 'Unknown',
+          gender: emp.gender,
+          employeeAddresses: emp.addresses?.map((addr: any) => ({
+            address_type: addr.type,
+            res_no: addr.res_no,
+            res_name: addr.res_name,
+            road_street: addr.road_street,
+            locality_area: addr.locality_area,
+            city: addr.city,
+            state: addr.state,
+            pincode: addr.pincode.toString(),
+          })) || [],
+          employeeJobDetail: {
+            designation: emp.job_details ? emp.job_details.designation : "",
+            circle: emp.job_details ? emp.job_details.circle : "",
+            branch: emp.job_details ? emp.job_details.branch : "",
+            department: emp.job_details ? emp.job_details.department : "",
+            division: emp.job_details ? emp.job_details.division : "",
+            date_of_joining: emp.job_details ? emp.job_details.date_of_joining : "-",
+            date_of_leaving: emp.job_details ? emp.job_details.date_of_leaving || '' : '',
+          },
+        }));
+        setUsers(mappedUsers);
+        setTotalCount(result.data.total_records || 0);
+        setTotalPages(result.data.total_pages || 1);
+      } else {
+        setUsers([]);
+        setTotalCount(0);
+        setTotalPages(1);
+        setModalMessage('Failed to fetch users.');
+        setIsSuccess(false);
+        setShowModal(true);
+      }
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      setUsers([]);
+      setTotalCount(0);
+      setTotalPages(1);
+      setModalMessage('Error fetching data from API.');
+      setIsSuccess(false);
+      setShowModal(true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Handle bulk upload
+  const handleBulkUpload = async (file: File, roleId: string) => {
+    try {
+      setIsLoading(true);
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('role_id', roleId);
+
+      const response = await fetchWithAuth(`${BASE_URL}employee/bulk`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail?.map((err: any) => err.msg).join(', ') || 'Failed to upload file');
+      }
+
+      const result = await response.json();
+      if (result.success) {
+        setModalMessage(result.message || 'Employees uploaded successfully.');
+        setIsSuccess(true);
+        setShowModal(true);
+        setCurrentPage(1); // Reset to first page
+        await fetchUsers(); // Refresh the employee list
+      } else {
+        throw new Error(result.message || 'Failed to upload employees');
+      }
+    } catch (error) {
+      console.error('Error uploading file:', error);
+      setModalMessage(
+        error instanceof Error ? error.message : 'Failed to upload file.'
+      );
+      setIsSuccess(false);
+      setShowModal(true);
+    } finally {
+      setIsLoading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''; // Reset file input
+      }
+    }
+  };
+
+  // Trigger file input click
+  const triggerFileInput = () => {
+    if (!selectedRoleId) {
+      setModalMessage('Please select a role before uploading.');
+      setIsSuccess(false);
+      setShowModal(true);
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
+  // Handle file selection
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+      handleBulkUpload(file, selectedRoleId);
+    } else {
+      setModalMessage('Please select a valid XLSX file.');
+      setIsSuccess(false);
+      setShowModal(true);
+    }
+  };
+
   // Update user role with confirmation
   const handleUpdateRole = async (employeeId: number, roleId: number) => {
     try {
@@ -204,79 +345,8 @@ const Users = () => {
     setShowConfirmModal(true);
   };
 
-  // Fetch users
+  // Fetch users and roles on mount
   useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        setIsLoading(true);
-        const response = await fetchWithAuth(
-          `${BASE_URL}employee/all?page=${currentPage}&page_size=${pageSize}&is_active=1`
-        );
-
-        if (!response.ok) {
-          throw new Error('Failed to fetch users');
-        }
-
-        const result = await response.json();
-        if (result.success && result.data.employees) {
-          const activeEmployees = result.data.employees.filter((emp: any) => emp.is_active === 1);
-          const mappedUsers: User[] = activeEmployees.map((emp: any) => ({
-            id: emp.employee_id,
-            name: [emp.first_name, emp.middle_name, emp.last_name].filter(Boolean).join(' '),
-            email: emp.email,
-            image: `https://i.pravatar.cc/40?img=${emp.employee_id % 10 || 1}`,
-            circle: emp.job_details ? emp.job_details.circle : "",
-            designation: emp.job_details ? emp.job_details.designation : "",
-            roles: emp.role || 'Employee',
-            branches: [{ name: emp.job_details ? emp.job_details.branch : "", isDefault: true, address: '' }],
-            employee_code: emp.employee_code,
-            phone: emp.phone,
-            short_name: emp.short_name,
-            date_of_birth: emp.date_of_birth || 'Unknown',
-            gender: emp.gender,
-            employeeAddresses: emp.addresses?.map((addr: any) => ({
-              address_type: addr.type,
-              res_no: addr.res_no,
-              res_name: addr.res_name,
-              road_street: addr.road_street,
-              locality_area: addr.locality_area,
-              city: addr.city,
-              state: addr.state,
-              pincode: addr.pincode.toString(),
-            })) || [],
-            employeeJobDetail: {
-              designation: emp.job_details ? emp.job_details.designation : "",
-              circle: emp.job_details ? emp.job_details.circle : "",
-              branch: emp.job_details ? emp.job_details.branch : "",
-              department: emp.job_details ? emp.job_details.department : "",
-              division: emp.job_details ? emp.job_details.division : "",
-              date_of_joining: emp.job_details ? emp.job_details.date_of_joining : "-",
-              date_of_leaving: emp.job_details ? emp.job_details.date_of_leaving || '' : '',
-            },
-          }));
-          setUsers(mappedUsers);
-          setTotalCount(result.data.total_records || 0);
-          setTotalPages(result.data.total_pages || 1);
-        } else {
-          setUsers([]);
-          setTotalCount(0);
-          setTotalPages(1);
-          setModalMessage('Failed to fetch users.');
-          setIsSuccess(false);
-          setShowModal(true);
-        }
-      } catch (error) {
-        console.error('Error fetching users:', error);
-        setUsers([]);
-        setTotalCount(0);
-        setTotalPages(1);
-        setModalMessage('Error fetching data from API.');
-        setIsSuccess(false);
-        setShowModal(true);
-      } finally {
-        setIsLoading(false);
-      }
-    };
     fetchUsers();
     fetchRoles();
   }, [currentPage, pageSize]);
@@ -300,6 +370,7 @@ const Users = () => {
   const handleUserUpdated = () => {
     setCurrentPage(1);
     setIsEditModalOpen(false);
+    fetchUsers(); // Refresh users after update
   };
 
   // Delete user with confirmation
@@ -319,6 +390,7 @@ const Users = () => {
       setOpenDropdownId(null);
       setSelectedUser(null);
       setCurrentPage(1);
+      await fetchUsers(); // Refresh users
     } catch (error) {
       console.error('Error deleting user:', error);
       setModalMessage('Failed to delete user.');
@@ -461,9 +533,33 @@ const Users = () => {
           <button className="bg-primary text-white px-2 py-1 rounded hover:bg-blue-700 text-sm">
             <Link href={{ pathname: "/admin/add" }}>Add User</Link>
           </button>
-          <button className="border-primary border-2 text-primary px-2 py-1 rounded hover:text-blue-700 text-sm">
-            <Link href={{ pathname: "" }}>Bulk Upload</Link>
+          <div className="relative">
+            <select
+              value={selectedRoleId}
+              onChange={(e) => setSelectedRoleId(e.target.value)}
+              className="border-primary border-2 text-primary px-2 py-1 rounded text-sm"
+            >
+              <option value="">Select Role</option>
+              {availableRoles.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            onClick={triggerFileInput}
+            className="border-primary border-2 text-primary px-2 py-1 rounded hover:text-blue-700 text-sm"
+          >
+            Bulk Upload
           </button>
+          <input
+            type="file"
+            ref={fileInputRef}
+            accept=".xlsx"
+            onChange={handleFileChange}
+            className="hidden"
+          />
         </div>
       </div>
       <div className="relative overflow-x-auto shadow-md sm:rounded-lg mt-8">
@@ -631,9 +727,7 @@ const Users = () => {
                         <path
                           fill-rule="evenodd"
                           clip-rule="evenodd"
-                          d="M11.9992 8.7743C9.88118 8.
-
-7743 8.16419 10.4913 8.16419 12.6093C8.16419 14.7273 9.88118 16.4443 11.9992 16.4443C14.1172 16.4443 15.8342 14.7273 15.8342 12.6093C15.8342 10.4913 14.1172 8.7743 11.9992 8.7743ZM9.66419 12.6093C9.66419 11.3197 10.7096 10.2743 11.9992 10.2743C13.2888 10.2743 14.3342 11.3197 14.3342 12.6093C14.3342 13.8989 13.2888 14.9443 11.9992 14.9443C10.7096 14.9443 9.66419 13.8989 9.66419 12.6093Z"
+                          d="M11.9992 8.7743C9.88118 8.7743 8.16419 10.4913 8.16419 12.6093C8.16419 14.7273 9.88118 16.4443 11.9992 16.4443C14.1172 16.4443 15.8342 14.7273 15.8342 12.6093C15.8342 10.4913 14.1172 8.7743 11.9992 8.7743ZM9.66419 12.6093C9.66419 11.3197 10.7096 10.2743 11.9992 10.2743C13.2888 10.2743 14.3342 11.3197 14.3342 12.6093C14.3342 13.8989 13.2888 14.9443 11.9992 14.9443C10.7096 14.9443 9.66419 13.8989 9.66419 12.6093Z"
                           fill="#323544"
                         />
                         <path
