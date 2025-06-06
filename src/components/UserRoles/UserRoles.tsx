@@ -29,8 +29,8 @@ const PermissionSection: React.FC<PermissionSectionProps> = ({
         const allSelected = filteredAccessLevels.every(
             (level) => permissions[level.access_name]
         );
-        setFullAccess(allSelected);
-    }, [permissions, accessLevels]);
+        setFullAccess(allSelected && !permissions['Full Access']);
+    }, [permissions, filteredAccessLevels]);
 
     // Handle individual permission checkbox change
     const handleCheckboxChange = (accessName: string, checked: boolean) => {
@@ -38,15 +38,24 @@ const PermissionSection: React.FC<PermissionSectionProps> = ({
             ...permissions,
             [accessName]: checked,
         };
+        // If unchecking any individual permission, ensure Full Access is unchecked
+        if (!checked && permissions['Full Access']) {
+            updatedPermissions['Full Access'] = false;
+        }
         onChange(updatedPermissions);
     };
 
     // Handle Full Access checkbox change
     const handleFullAccessChange = (checked: boolean) => {
         setFullAccess(checked);
-        const updatedPermissions = Object.fromEntries(
-            accessLevels.map((level) => [level.access_name, checked])
-        );
+        const updatedPermissions: { [key: string]: boolean } = {
+            ...permissions,
+            'Full Access': checked,
+        };
+        // Set all permissions to the checked state if Full Access is checked or unchecked
+        filteredAccessLevels.forEach((level) => {
+            updatedPermissions[level.access_name] = checked;
+        });
         onChange(updatedPermissions);
     };
 

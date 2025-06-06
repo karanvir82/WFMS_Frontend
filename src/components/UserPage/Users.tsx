@@ -103,7 +103,7 @@ const Users = () => {
 
       const data = await response.json();
       localStorage.setItem('access_token', data.access_token);
-  return data.access_token;
+      return data.access_token;
     } catch (error) {
       console.error('Error refreshing token:', error);
       localStorage.removeItem('access_token');
@@ -251,7 +251,7 @@ const Users = () => {
               department: emp.job_details ? emp.job_details.department : "",
               division: emp.job_details ? emp.job_details.division : "",
               date_of_joining: emp.job_details ? emp.job_details.date_of_joining : "-",
-              date_of_leaving: emp.job_details ? emp.job_details.date_of_leaving || '-' : '-',
+              date_of_leaving: emp.job_details ? emp.job_details.date_of_leaving || '' : '',
             },
           }));
           setUsers(mappedUsers);
@@ -745,7 +745,7 @@ const Users = () => {
                       <div><span className="font-medium text-sm">Department:</span> {selectedUser.employeeJobDetail.department}</div>
                       <div><span className="font-medium text-sm">Division:</span> {selectedUser.employeeJobDetail.division}</div>
                       <div><span className="font-medium text-sm">Date of Joining:</span> {selectedUser.employeeJobDetail.date_of_joining}</div>
-                      <div><span className="font-medium text-sm">Date of Leaving:</span> {selectedUser.employeeJobDetail.date_of_leaving || "-"}</div>
+                      <div><span className="font-medium text-sm">Date of Leaving:</span> {selectedUser.employeeJobDetail.date_of_leaving || ""}</div>
                     </div>
                   </div>
                 </div>
