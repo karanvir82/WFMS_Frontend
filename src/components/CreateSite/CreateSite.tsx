@@ -1,26 +1,62 @@
 'use client';
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 
 const CreateSite: React.FC = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
-
-    const projects = [
-        { id: 1, circle: "HR", project: "NOKIA-HR-JIO-RF", siteId: "I-HR-SIWA-ENB-9010", siteName: "Motipura" },
-        { id: 2, circle: "HR", project: "NOKIA-MH-HR-GPON", siteId: "I-MUM-MUMB-FSA-0958", siteName: "BEVERLY ROYAL" },
-        { id: 3, circle: "HR", project: "ERC-HP-AIR-5G", siteId: "I-HP-NCHR-ENB-9016", siteName: "Baba Nagar Kinnour" },
-        { id: 4, circle: "HR", project: "NOKIA-MH-HR-GPON", siteId: "I-MUM-MUMB-FSA-0404", siteName: "Kolapatur Residency B" },
-        { id: 5, circle: "HR", project: "NOKIA-MH-HR-GPON", siteId: "I-MUM-MUMB-ENB-2938", siteName: "Mahalaxmi Ind Estate" },
-        { id: 6, circle: "HR", project: "RJIO-PB-HP-MDS", siteId: "I-PB-SATH-ENB-9001", siteName: "Sathiala" },
-        { id: 7, circle: "HR", project: "RJIO-HP-JIO-UBR", siteId: "I-HP-MONG-ENB-6001", siteName: "Ribba" },
-        { id: 8, circle: "HR", project: "RJIO-HP-JIO-SECTOR", siteId: "I-HP-KAPA-ENB-9016", siteName: "Peo" },
-        { id: 9, circle: "HR", project: "RJIO-HP-JIO-SECTOR", siteId: "I-HP-KAPA-ENB-9016", siteName: "Peo" },
-        { id: 10, circle: "HR", project: "RJIO-HP-JIO-SECTOR", siteId: "I-HP-KAPA-ENB-9016", siteName: "Peo" },
-    ];
+    const [circles, setCircles] = useState<{ id: number; code: string; name: string }[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const toggleModal = () => {
         setIsModalOpen(!isModalOpen);
     };
+
+    useEffect(() => {
+        const fetchCircles = async () => {
+            setIsLoading(true);
+            setError(null);
+
+            const token = localStorage.getItem("access_token");
+
+            try {
+                const response = await fetch("http://69.62.85.16:8000/circle/all", {
+                    method: "GET",
+                    headers: {
+                        "Content-Type": "application/json",
+                        ...(token && { Authorization: `Bearer ${token}` }),
+                    },
+                });
+
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        throw new Error("Unauthorized: Please log in again");
+                    }
+                    throw new Error("Failed to fetch circles");
+                }
+
+                const result = await response.json();
+                if (result.success && result.code === 200) {
+                    const activeCircles = result.data.circles
+                        .filter((circle: any) => circle.is_active === 1)
+                        .map((circle: any) => ({
+                            id: circle.id,
+                            code: circle.code,
+                            name: circle.name,
+                        }));
+                    setCircles(activeCircles);
+                } else {
+                    throw new Error(result.message || "Failed to fetch circles");
+                }
+            } catch (err) {
+                setError(err instanceof Error ? err.message : "An error occurred");
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchCircles();
+    }, []);
 
     return (
         <div className="container mx-auto p-6 bg-gray-100 dark:bg-gray-900 min-h-screen">
@@ -119,8 +155,18 @@ const CreateSite: React.FC = () => {
                     <select
                         id="circle"
                         className="p-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-300 dark:focus:ring-blue-500"
+                        disabled={isLoading || !!error}
                     >
-                        <option>HR</option>
+                        {isLoading && <option>Loading...</option>}
+                        {!isLoading && error && <option>Error loading circles</option>}
+                        {!isLoading && !error && circles.length === 0 && <option>No circles available</option>}
+                        {!isLoading &&
+                            !error &&
+                            circles.map((circle) => (
+                                <option key={circle.id} value={circle.code}>
+                                    {circle.name} ({circle.code})
+                                </option>
+                            ))}
                     </select>
                 </div>
                 <div className="flex-1">
@@ -130,57 +176,15 @@ const CreateSite: React.FC = () => {
                     <select
                         id="project"
                         className="p-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-300 dark:focus:ring-blue-500"
+                        disabled
                     >
-                        <option>NOKIA-HR-JIO-RF</option>
+                        <option>No projects available</option>
                     </select>
                 </div>
             </div>
 
-            {/* Table Section */}
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 p-4 border-b border-gray-200 dark:border-gray-700">
-                    Project List
-                </h2>
-                <table className="w-full text-left">
-                    <thead>
-                        <tr className="bg-blue-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
-                            <th className="p-4 text-sm font-medium">Sr.No.</th>
-                            <th className="p-4 text-sm font-medium">Circle</th>
-                            <th className="p-4 text-sm font-medium">Projects</th>
-                            <th className="p-4 text-sm font-medium">Site ID</th>
-                            <th className="p-4 text-sm font-medium">Site Name</th>
-                            <th className="p-4 text-sm font-medium">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {projects.map((project) => (
-                            <tr key={project.id} className="border-t border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
-                                <td className="p-4 text-sm text-gray-900 dark:text-gray-100">{project.id}</td>
-                                <td className="p-4 text-sm text-gray-900 dark:text-gray-100">{project.circle}</td>
-                                <td className="p-4 text-sm text-gray-900 dark:text-gray-100">{project.project}</td>
-                                <td className="p-4 text-sm text-gray-900 dark:text-gray-100">{project.siteId}</td>
-                                <td className="p-4 text-sm text-gray-900 dark:text-gray-100">{project.siteName}</td>
-                                <td className="p-4 text-sm text-gray-900 dark:text-gray-100">
-                                    <button className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">...</button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-
-            {/* Pagination Section */}
-            <div className="flex justify-between items-center mt-4 text-sm text-gray-600 dark:text-gray-400">
-                <span>Showing results 1-8 of 20 Entries</span>
-                <div className="space-x-2">
-                    <button className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
-                        Previous
-                    </button>
-                    <button className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
-                        Next
-                    </button>
-                </div>
-            </div>
+            {/* Error Message */}
+            {error && <p className="text-red-500 mb-4">{error}</p>}
         </div>
     );
 };
