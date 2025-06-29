@@ -1,8 +1,7 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import PermissionSection from './UserRoles';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Loader from '@/components/common/Loader';
 
 interface RoleSection {
     title: string;
@@ -24,6 +23,74 @@ const EditRole: React.FC = () => {
     const [roleId, setRoleId] = useState<number | null>(null);
     const router = useRouter();
     const searchParams = useSearchParams();
+
+    // Refs for click-outside functionality
+    const modalRef = useRef<HTMLDivElement>(null);
+
+    // Shimmer Components
+    const ShimmerInput = () => (
+        <div className="space-y-2">
+            <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
+            <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-full animate-pulse"></div>
+        </div>
+    );
+
+    const ShimmerTextarea = () => (
+        <div className="space-y-2">
+            <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24 animate-pulse"></div>
+            <div className="h-20 bg-gray-200 dark:bg-gray-700 rounded w-full animate-pulse"></div>
+        </div>
+    );
+
+    const ShimmerPermissionSection = () => (
+        <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 space-y-4 animate-pulse">
+            <div className="h-5 bg-gray-200 dark:bg-gray-700 rounded w-32"></div>
+            <div className="grid grid-cols-5 gap-4">
+                {Array.from({ length: 5 }).map((_, index) => (
+                    <div key={index} className="space-y-2">
+                        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-16"></div>
+                        <div className="h-4 w-4 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+
+    const ShimmerButtons = () => (
+        <div className="flex justify-end space-x-4">
+            <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
+            <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded w-16 animate-pulse"></div>
+        </div>
+    );
+
+    // Click outside functionality for modal
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            const target = event.target as Node;
+            if (modalRef.current && !modalRef.current.contains(target) && showModal) {
+                closeModal();
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [showModal]);
+
+    // Handle Escape key to close modal
+    useEffect(() => {
+        const handleEscapeKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && showModal) {
+                closeModal();
+            }
+        };
+
+        document.addEventListener('keydown', handleEscapeKey);
+        return () => {
+            document.removeEventListener('keydown', handleEscapeKey);
+        };
+    }, [showModal]);
 
     const refreshAccessToken = async () => {
         try {
@@ -172,9 +239,9 @@ const EditRole: React.FC = () => {
 
             return {
                 feature_id: featureIdMap[section.title],
-                is_active: isActive, // Required for edit role API
-                access: access, // Required for edit role API
-                access_level_id: accessLevelIds, // Required for create role API
+                is_active: isActive,
+                access: access,
+                access_level_id: accessLevelIds,
             };
         });
 
@@ -262,96 +329,148 @@ const EditRole: React.FC = () => {
         setModalMessage('');
     };
 
+    if (loading) {
+        return (
+            <div className="min-h-screen justify-items-start justify-start bg-white dark:bg-gray-900 p-4">
+                {/* Header Shimmer */}
+                <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-24 mb-4 animate-pulse"></div>
+
+                <div className="w-[75%] bg-white dark:bg-gray-800">
+                    <div className="space-y-6">
+                        {/* Role Name Input Shimmer */}
+                        <ShimmerInput />
+
+                        {/* Description Textarea Shimmer */}
+                        <ShimmerTextarea />
+
+                        {/* Permission Sections Shimmer */}
+                        {Array.from({ length: 4 }).map((_, index) => (
+                            <ShimmerPermissionSection key={`permission-shimmer-${index}`} />
+                        ))}
+
+                        {/* Action Buttons Shimmer */}
+                        <ShimmerButtons />
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-screen justify-items-start justify-start bg-white dark:bg-gray-900 p-4">
-            {loading ? (
-                <Loader />
-            ) : (
-                <>
-                    <h2 className="relative text-md text-[#000] dark:text-gray-100 mb-4 heading-underline">
-                        {isEditing ? 'Edit Role' : 'Create Role'}
-                    </h2>
-                    <div className="w-[75%] bg-white dark:bg-gray-800">
-                        <form onSubmit={handleSubmit} className="space-y-4">
-                            <div>
-                                <label htmlFor="roleName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                    Role Name*
-                                </label>
-                                <input
-                                    type="text"
-                                    id="roleName"
-                                    value={roleName}
-                                    onChange={(e) => setRoleName(e.target.value)}
-                                    disabled={isSubmitting}
-                                    className={`w-full p-1 px-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-xs text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                    placeholder="Role Name"
-                                    required
-                                />
-                            </div>
-                            <div>
-                                <label htmlFor="description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                    Description
-                                </label>
-                                <textarea
-                                    id="description"
-                                    value={description}
-                                    onChange={(e) => setDescription(e.target.value)}
-                                    disabled={isSubmitting}
-                                    className={`w-full px-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-xs text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                    placeholder="Enter a description for this role"
-                                    rows={3}
-                                />
-                            </div>
-                            {roleSections.map((section, index) => (
-                                <PermissionSection
-                                    key={index}
-                                    title={section.title}
-                                    permissions={section.permissions}
-                                    accessLevels={access_levels}
-                                    onChange={(updatedPermissions) => handlePermissionChange(index, updatedPermissions)}
-                                    isSubmitting={isSubmitting}
-                                />
-                            ))}
-                            <div className="flex justify-end space-x-4">
-                                <button
-                                    type="button"
-                                    className={`px-4 py-2 bg-gray-200 dark:bg-gray-600 text-sm text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                    onClick={() => router.push('/admin/userroles')}
-                                    disabled={isSubmitting}
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={isSubmitting}
-                                    className={`px-4 py-2 bg-blue-600 text-sm text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                >
-                                    {isSubmitting ? 'Saving...' : isEditing ? 'Update' : 'Save'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                    {showModal && (
-                        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
-                                <h3 className={`text-lg font-semibold ${isSuccess ? 'text-green-600' : 'text-red-600'} dark:${isSuccess ? 'text-green-400' : 'text-red-400'}`}>
-                                    {isSuccess ? 'Success' : 'Error'}
-                                </h3>
-                                <p className="mt-2 text-gray-700 dark:text-gray-300">{modalMessage || 'An error occurred.'}</p>
-                                <div className="mt-4 flex justify-end">
-                                    <button
-                                        onClick={closeModal}
-                                        className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                                    >
-                                        Close
-                                    </button>
-                                </div>
-                            </div>
+            {/* Success/Error Modal */}
+            {showModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div
+                        ref={modalRef}
+                        className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full transform transition-all duration-300"
+                    >
+                        <h3 className={`text-lg font-semibold ${isSuccess ? 'text-green-600' : 'text-red-600'} dark:${isSuccess ? 'text-green-400' : 'text-red-400'}`}>
+                            {isSuccess ? 'Success' : 'Error'}
+                        </h3>
+                        <p className="mt-2 text-gray-700 dark:text-gray-300">{modalMessage || 'An error occurred.'}</p>
+                        <div className="mt-4 flex justify-end">
+                            <button
+                                onClick={closeModal}
+                                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200"
+                            >
+                                Close
+                            </button>
                         </div>
-                    )}
-                </>
+                    </div>
+                </div>
             )}
+
+            <h2 className="relative text-md text-[#000] dark:text-gray-100 mb-4 after:content-[''] after:absolute after:bottom-[-2px] after:left-[28%] after:-translate-x-1/2 after:w-[30px] after:h-[2px] after:bg-[#F7AC25] after:rounded-[2px]">
+                {isEditing ? 'Edit Role' : 'Create Role'}
+            </h2>
+
+            <div className="w-[75%] bg-white dark:bg-gray-800">
+                {/* Submission Loading Overlay */}
+                {isSubmitting && (
+                    <div className="absolute inset-0 bg-white bg-opacity-75 dark:bg-gray-900 dark:bg-opacity-75 flex items-center justify-center z-10 rounded-lg">
+                        <div className="flex flex-col items-center">
+                            <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+                            <p className="text-gray-600 dark:text-gray-400">
+                                {isEditing ? 'Updating Role...' : 'Creating Role...'}
+                            </p>
+                        </div>
+                    </div>
+                )}
+
+                <form onSubmit={handleSubmit} className="space-y-4 relative">
+                    <div>
+                        <label htmlFor="roleName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Role Name*
+                        </label>
+                        <input
+                            type="text"
+                            id="roleName"
+                            value={roleName}
+                            onChange={(e) => setRoleName(e.target.value)}
+                            disabled={isSubmitting}
+                            className={`w-full p-1 px-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-xs text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            placeholder="Role Name"
+                            required
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Description
+                        </label>
+                        <textarea
+                            id="description"
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                            disabled={isSubmitting}
+                            className={`w-full px-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-xs text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            placeholder="Enter a description for this role"
+                            rows={3}
+                        />
+                    </div>
+                    {roleSections.map((section, index) => (
+                        <PermissionSection
+                            key={index}
+                            title={section.title}
+                            permissions={section.permissions}
+                            accessLevels={access_levels}
+                            onChange={(updatedPermissions) => handlePermissionChange(index, updatedPermissions)}
+                            isSubmitting={isSubmitting}
+                        />
+                    ))}
+                    <div className="flex justify-end space-x-4">
+                        <button
+                            type="button"
+                            className={`px-4 py-2 bg-gray-200 dark:bg-gray-600 text-sm text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-colors duration-200 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            onClick={() => router.push('/admin/userroles')}
+                            disabled={isSubmitting}
+                        >
+                            {isSubmitting ? (
+                                <div className="flex items-center gap-1">
+                                    <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                                    Cancel
+                                </div>
+                            ) : (
+                                'Cancel'
+                            )}
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className={`px-4 py-2 bg-blue-600 text-sm text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-colors duration-200 ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        >
+                            {isSubmitting ? (
+                                <div className="flex items-center gap-1">
+                                    <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin"></div>
+                                    {isEditing ? 'Updating...' : 'Saving...'}
+                                </div>
+                            ) : (
+                                isEditing ? 'Update' : 'Save'
+                            )}
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     );
 };
