@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const User: React.FC = () => {
     return (
         <DefaultLayout>
-            <Breadcrumb pageName="Employee" userRole={"admin"} />
+            {/* <Breadcrumb pageName="Employee" userRole={"admin"} /> */}
 
             <UserPage />
         </DefaultLayout>

@@ -59,7 +59,7 @@ const CreateSite: React.FC = () => {
     }, []);
 
     return (
-        <div className="container mx-auto p-6 bg-gray-100 dark:bg-gray-900 min-h-screen">
+        <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
             {/* Header Section */}
             <div className="flex justify-between items-center mb-4">
                 <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Site ID</h1>

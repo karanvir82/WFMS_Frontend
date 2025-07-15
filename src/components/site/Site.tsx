@@ -3,7 +3,7 @@ import Link from "next/link";
 
 const CreateSiteID: React.FC = () => {
     return (
-        <div className="container mx-auto p-6 bg-gray-100 dark:bg-gray-900 min-h-screen">
+        <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
             <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Site ID Creation</h1>
             <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
                 <div className="mb-4">

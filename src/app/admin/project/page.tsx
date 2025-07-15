@@ -4,7 +4,7 @@ import Image from "next/image";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
-import CreateProject from "@/components/CreateProject/CreateProject";
+import ProjectList from "@/components/AdminProject/ProjectList";
 
 export const metadata: Metadata = {
   title:
@@ -16,9 +16,9 @@ export const metadata: Metadata = {
 const Create: React.FC = () => {
   return (
     <DefaultLayout>
-      <Breadcrumb pageName="Create a new site" userRole="admin" />
+      {/* <Breadcrumb pageName="Project List" userRole="admin" /> */}
 
-      <CreateProject />
+      <ProjectList />
     </DefaultLayout>
   );
 };
