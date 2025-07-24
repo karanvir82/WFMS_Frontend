@@ -45,7 +45,7 @@ const menuGroups = [
 
         ),
         label: "Attendance",
-        route: "#",
+        route: "/admin/attendance",
       },
       {
         icon: (
@@ -55,7 +55,7 @@ const menuGroups = [
 
         ),
         label: "Reimbursement",
-        route: "/reimbursement",
+        route: "/admin/reimbursement",
       },
       {
         icon: (
@@ -145,8 +145,8 @@ const menuGroups = [
             <path d="M18.4065 5.68442C18.4065 5.27021 18.7423 4.93442 19.1565 4.93442C19.5707 4.93442 19.9065 5.27021 19.9065 5.68442V17.2514C19.9065 19.8747 17.7799 22.0014 15.1565 22.0014H7.79765C7.38344 22.0014 7.04765 21.6656 7.04765 21.2514C7.04765 20.8371 7.38344 20.5014 7.79765 20.5014H15.1565C16.9514 20.5014 18.4065 19.0463 18.4065 17.2514V5.68442Z" />
           </svg>
         ),
-        label: "DPR",
-        route: "/dpr",
+        label: "Assign Task",
+        route: "/admin/assigntask",
       },
       {
         icon: (
@@ -163,6 +163,7 @@ const menuGroups = [
           { label: "Project", route: "/admin/project" },
           { label: "Circle", route: "/admin/circle" },
           { label: "Site", route: "/admin/site" },
+          { label: "Type", route: "/admin/type" },
 
         ]
       },
@@ -196,7 +197,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   const [pageName, setPageName] = useLocalStorage("selectedMenu", "dashboard");
 
   return (
-    <ClickOutside onClick={() => setSidebarOpen(false)}>
+    <ClickOutside onClick={() => sidebarOpen && setSidebarOpen(false)}>
       <aside
         className={`fixed left-0 top-0 z-50 flex h-screen w-60 flex-col overflow-y-hidden border-r border-gray-200 bg-[#EAEAEA] shadow-lg transition-transform duration-300 ease-in-out dark:border-gray-700 dark:bg-gray-800 lg:static lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"
           }`}

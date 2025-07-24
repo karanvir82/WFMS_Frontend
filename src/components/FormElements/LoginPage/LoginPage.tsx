@@ -1,131 +1,58 @@
-'use client'
-import Image from "next/image";
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 
-const HomePage = () => {
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [error, setError] = useState("");
+'use client';
+import Image from 'next/image';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { signIn, useSession } from 'next-auth/react';
+
+export default function HomePage() {
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [rememberMe, setRememberMe] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const router = useRouter();
+    const { data: session, status } = useSession();
 
-    // Check for existing token and saved credentials on mount
+    // Redirect authenticated users based on role
     useEffect(() => {
-        const checkAuth = async () => {
-            const token = localStorage.getItem("access_token");
-            const savedEmail = localStorage.getItem("saved_email");
-            const savedPassword = localStorage.getItem("saved_password");
-            const rememberMeStored = localStorage.getItem("remember_me") === "true";
+        if (status === 'authenticated' && session?.user) {
+            // const role = session.user.role;
+            const role = (session.user as { role?: string })?.role;
 
-            // If token exists, verify it with the server
-            if (token) {
-                try {
-                    const response = await fetch("http://69.62.85.16:8000/verify-token", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Authorization": `Bearer ${token}`
-                        },
-                        credentials: "include",
-                    });
-
-                    const data = await response.json();
-                    if (response.ok && data.success) {
-                        // Redirect based on user role
-                        if (data.data.user.role.toLowerCase() === "admin") {
-                            router.push("/admin/dashboard");
-                        } else if (data.data.user.role.toLowerCase() === "hr") {
-                            router.push("/sub-admin/dashboard");
-                        }
-                    } else {
-                        // Clear stored data if token is invalid
-                        localStorage.removeItem("access_token");
-                        localStorage.removeItem("user_role");
-                        if (rememberMeStored) {
-                            setEmail(savedEmail || "");
-                            setPassword(savedPassword || "");
-                            setRememberMe(true);
-                        } else {
-                            localStorage.removeItem("saved_email");
-                            localStorage.removeItem("saved_password");
-                            localStorage.removeItem("remember_me");
-                        }
-                    }
-                } catch (error) {
-                    console.error("Token verification error:", error);
-                    localStorage.removeItem("access_token");
-                    localStorage.removeItem("user_role");
-                    if (rememberMeStored) {
-                        setEmail(savedEmail || "");
-                        setPassword(savedPassword || "");
-                        setRememberMe(true);
-                    } else {
-                        localStorage.removeItem("saved_email");
-                        localStorage.removeItem("saved_password");
-                        localStorage.removeItem("remember_me");
-                    }
-                }
-            } else if (rememberMeStored && savedEmail && savedPassword) {
-                // Load saved credentials if no token but remember me was checked
-                setEmail(savedEmail);
-                setPassword(savedPassword);
-                setRememberMe(true);
+            if (role === 'admin') {
+                router.push('/admin/dashboard');
+            } else if (role === 'pm') {
+                router.push('/pm/dashboard');
+            } else if (role === 'employee') {
+                router.push('/employee/dashboard');
+            } else {
+                setError('Unknown role. Please contact support.');
             }
-        };
-
-        checkAuth();
-    }, [router]);
+        }
+    }, [status, session, router]);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        setError("");
+        setError('');
         setIsLoading(true);
 
         try {
-            const response = await fetch("http://69.62.85.16:8000/login", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ email, password }),
-                credentials: "include",
+            const result = await signIn('credentials', {
+                redirect: false,
+                email,
+                password,
             });
 
-            const data = await response.json();
-
-            if (response.ok && data.success) {
-                // Store access token and role in localStorage
-                localStorage.setItem("access_token", data.data.access_token);
-                localStorage.setItem("user_role", data.data.user.role);
-
-                // Handle "Remember Me" functionality
-                if (rememberMe) {
-                    localStorage.setItem("saved_email", email);
-                    localStorage.setItem("saved_password", password);
-                    localStorage.setItem("remember_me", "true");
-                } else {
-                    localStorage.removeItem("saved_email");
-                    localStorage.removeItem("saved_password");
-                    localStorage.removeItem("remember_me");
-                }
-
-                // Redirect based on user role
-                if (data.data.user.role.toLowerCase() === "admin") {
-                    router.push("/admin/dashboard");
-                } else if (data.data.user.role.toLowerCase() === "hr") {
-                    router.push("/sub-admin/dashboard");
-                } else {
-                    setError("Unknown role. Please contact support.");
-                }
+            if (result?.error) {
+                setError(result.error || 'Login failed. Please try again.');
             } else {
-                setError(data.message || "Login failed. Please try again.");
+                // NextAuth will handle session; middleware will redirect
+                router.push('/dashboard');
             }
         } catch (error) {
-            console.error("Login error:", error);
-            setError("An error occurred. Please try again later.");
+            setError('An error occurred. Please try again later.');
         } finally {
             setIsLoading(false);
         }
@@ -134,6 +61,35 @@ const HomePage = () => {
     const togglePasswordVisibility = () => {
         setShowPassword(!showPassword);
     };
+
+    // Handle "Remember Me" with secure cookie (optional)
+    useEffect(() => {
+        if (rememberMe) {
+            document.cookie = `saved_email=${email}; path=/; max-age=31536000`; // 1 year
+            document.cookie = `saved_password=${password}; path=/; max-age=31536000`;
+        } else {
+            document.cookie = 'saved_email=; path=/; max-age=0';
+            document.cookie = 'saved_password=; path=/; max-age=0';
+        }
+    }, [rememberMe, email, password]);
+
+    // Load saved credentials on mount
+    useEffect(() => {
+        const getCookie = (name: string) => {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop()?.split(';').shift();
+            return '';
+        };
+
+        const savedEmail = getCookie('saved_email');
+        const savedPassword = getCookie('saved_password');
+        if (savedEmail && savedPassword) {
+            setEmail(savedEmail);
+            setPassword(savedPassword);
+            setRememberMe(true);
+        }
+    }, []);
 
     return (
         <div className="flex items-center justify-center min-h-screen bg-[#F5F5F5]">
@@ -145,15 +101,15 @@ const HomePage = () => {
                             <h1 className="text-4xl font-semibold text-[#1398EA] mb-4">Welcome!</h1>
                             <p className="text-l text-[#7A798E] mb-4">Enter your e-mail and password to sign in</p>
 
-                            {/* Error Message */}
                             {error && (
                                 <div className="mb-4 text-red-500 text-sm text-center">{error}</div>
                             )}
 
                             <form onSubmit={handleSubmit}>
-                                {/* Email Input with Label */}
                                 <div className="mt-8 mb-4">
-                                    <label htmlFor="email" className="block text-xl text-[#000000] mb-2">Email</label>
+                                    <label htmlFor="email" className="block text-xl text-[#000000] mb-2">
+                                        Email
+                                    </label>
                                     <div className="relative">
                                         <input
                                             type="email"
@@ -176,12 +132,13 @@ const HomePage = () => {
                                     </div>
                                 </div>
 
-                                {/* Password Input with Label and Eye Icon */}
                                 <div className="my-4">
-                                    <label htmlFor="password" className="block text-xl text-[#000000] mb-2">Password</label>
+                                    <label htmlFor="password" className="block text-xl text-[#000000] mb-2">
+                                        Password
+                                    </label>
                                     <div className="relative">
                                         <input
-                                            type={showPassword ? "text" : "password"}
+                                            type={showPassword ? 'text' : 'password'}
                                             id="password"
                                             placeholder="Your Password"
                                             value={password}
@@ -204,7 +161,7 @@ const HomePage = () => {
                                             className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"
                                         >
                                             <Image
-                                                src={showPassword ? "/images/icon/eye.svg" : "/images/icon/eye-off.svg"}
+                                                src={showPassword ? '/images/icon/eye.svg' : '/images/icon/eye-off.svg'}
                                                 alt="Toggle Password Visibility"
                                                 width={20}
                                                 height={20}
@@ -214,7 +171,6 @@ const HomePage = () => {
                                     </div>
                                 </div>
 
-                                {/* Remember Me Checkbox */}
                                 <div className="flex items-center mb-6">
                                     <input
                                         type="checkbox"
@@ -228,19 +184,17 @@ const HomePage = () => {
                                     </label>
                                 </div>
 
-                                {/* Sign In Button */}
                                 <button
                                     type="submit"
                                     className="w-full py-3 my-4 rounded-xl bg-gradient-to-r from-[#05DFF8] via-[#158BE8] to-[#2B5DE6] text-white text-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
                                     disabled={isLoading}
                                 >
-                                    {isLoading ? "Signing In..." : "Sign In"}
+                                    {isLoading ? 'Signing In...' : 'Sign In'}
                                 </button>
                             </form>
                         </div>
                     </div>
 
-                    {/* Image Section */}
                     <div className="w-full h-full md:w-[50%] mt-6 md:mt-0 mb-0 p-10">
                         <div className="relative w-full h-full">
                             <Image
@@ -265,6 +219,4 @@ const HomePage = () => {
             </div>
         </div>
     );
-};
-
-export default HomePage;
+}

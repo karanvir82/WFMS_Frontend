@@ -4,8 +4,8 @@ import Image from "next/image";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
-import CreateSite from "@/components/AdminSite/CreateSite";
-import ClientList from "@/components/AdminClient/ClientList";
+import CreateSite from "@/components/Admin/AdminSite/CreateSite";
+import ClientList from "@/components/Admin/AdminClient/ClientList";
 
 export const metadata: Metadata = {
   title:

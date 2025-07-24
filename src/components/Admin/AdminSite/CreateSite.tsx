@@ -2,28 +2,50 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 
-interface Client {
+interface Site {
     id: number;
-    company_name: string;
-    display_name: string;
-    gst_number: string;
-    state: string;
+    site_id: string;
+    name: string;
     address: string;
-    alternate_address: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    circle: {
+        id: number;
+        code: string;
+        name: string;
+    } | null;
+    project: {
+        id: number;
+        name: string;
+    } | null;
     is_active: number;
     added_by: {
         id: number;
         name: string;
-    };
+    } | null;
     created_at: string;
 }
 
-type SortField = 'id' | 'company_name' | 'display_name' | 'gst_number' | 'state';
+interface Project {
+    id: number;
+    name: string;
+}
+
+interface Circle {
+    id: number;
+    code: string;
+    name: string;
+}
+
+type SortField = 'id' | 'circle' | 'project' | 'site_id' | 'name';
 type SortDirection = 'asc' | 'desc';
 type FilterStatus = 'all' | 'active' | 'inactive';
 type FormMode = 'create' | 'view' | 'edit';
 
-const ClientList: React.FC = () => {
+// Base URL
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://69.62.85.16:8000';
+
+const SiteList: React.FC = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isSideFormOpen, setIsSideFormOpen] = useState(false);
     const [formMode, setFormMode] = useState<FormMode>('create');
@@ -31,35 +53,154 @@ const ClientList: React.FC = () => {
     const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
     const [actionMenuOpen, setActionMenuOpen] = useState<number | null>(null);
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-    const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+    const [selectedSite, setSelectedSite] = useState<Site | null>(null);
     const [isProcessing, setIsProcessing] = useState(false);
-    const [clients, setClients] = useState<Client[]>([]);
-    const [filteredClients, setFilteredClients] = useState<Client[]>([]);
-    const [sortedClients, setSortedClients] = useState<Client[]>([]);
-    const [isLoadingClients, setIsLoadingClients] = useState(false);
-    const [clientError, setClientError] = useState<string | null>(null);
+    const [sites, setSites] = useState<Site[]>([]);
+    const [filteredSites, setFilteredSites] = useState<Site[]>([]);
+    const [sortedSites, setSortedSites] = useState<Site[]>([]);
+    const [isLoadingSites, setIsLoadingSites] = useState(false);
+    const [siteError, setSiteError] = useState<string | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [totalEntries, setTotalEntries] = useState(0);
     const [sortField, setSortField] = useState<SortField>('id');
     const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
     const [filterStatus, setFilterStatus] = useState<FilterStatus>('all');
 
+    // Form data
+    const [projects, setProjects] = useState<Project[]>([]);
+    const [allCircles, setAllCircles] = useState<Circle[]>([]);
+    const [filteredCircles, setFilteredCircles] = useState<Circle[]>([]);
+    const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
+    const [selectedLocation, setSelectedLocation] = useState<{ lat: number, lng: number } | null>(null);
+    const [isLoadingCircles, setIsLoadingCircles] = useState(false);
+
     const itemsPerPage = 10;
+
+    // API Helper Functions
+    const getAuthHeaders = () => {
+        const token = localStorage.getItem("access_token");
+        return {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        };
+    };
+
+    const apiCall = async (endpoint: string, options: RequestInit = {}) => {
+        try {
+            const response = await fetch(`${BASE_URL}${endpoint}`, {
+                ...options,
+                headers: {
+                    ...getAuthHeaders(),
+                    ...options.headers
+                }
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'API request failed');
+            }
+
+            return data;
+        } catch (error) {
+            console.error('API Error:', error);
+            throw error;
+        }
+    };
+
+    // Fetch circles by project ID
+    const fetchCirclesByProject = async (projectId: number) => {
+        if (!projectId) {
+            setFilteredCircles([]);
+            return;
+        }
+
+        setIsLoadingCircles(true);
+        try {
+            const response = await apiCall(`/project/circle/${projectId}`);
+
+            if (response.success && response.data && Array.isArray(response.data)) {
+                const circlesData = response.data.map((circle: any) => ({
+                    id: circle.id,
+                    code: circle.code,
+                    name: circle.name
+                }));
+                setFilteredCircles(circlesData);
+            } else {
+                // Handle case where data exists but is not an array or is empty
+                setFilteredCircles([]);
+                if (response.success && (!response.data || response.data.length === 0)) {
+                    console.log('No circles found for this project');
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching circles by project:', error);
+            setFilteredCircles([]);
+            // Optional: Show user-friendly error message
+            // alert('Failed to load circles for this project. Please try again.');
+        } finally {
+            setIsLoadingCircles(false);
+        }
+    };
+
+    // Handle project selection change
+    const handleProjectChange = (projectValue: string) => {
+        const selectedProject = projects.find(p => p.name === projectValue);
+        const projectId = selectedProject ? selectedProject.id : null;
+
+        setSelectedProjectId(projectId);
+
+        if (projectId) {
+            fetchCirclesByProject(projectId);
+        } else {
+            setFilteredCircles([]);
+        }
+
+        // Reset any existing circle selection in edit mode
+        if (formMode === 'edit') {
+            const circleSelect = document.querySelector('select[name="circle"]') as HTMLSelectElement;
+            if (circleSelect) {
+                circleSelect.value = '';
+            }
+        }
+    };
 
     const toggleModal = () => {
         setIsModalOpen(!isModalOpen);
     };
 
-    const openSideForm = (mode: FormMode, client?: Client) => {
+    const openSideForm = (mode: FormMode, site?: Site) => {
         setFormMode(mode);
-        setSelectedClient(client || null);
+        setSelectedSite(site || null);
         setIsSideFormOpen(true);
+
+        if (site) {
+            // Set selected project and fetch its circles
+            if (site.project?.id) {
+                setSelectedProjectId(site.project.id);
+                fetchCirclesByProject(site.project.id);
+            }
+
+            if (site.latitude && site.longitude) {
+                setSelectedLocation({ lat: site.latitude, lng: site.longitude });
+            } else {
+                setSelectedLocation(null);
+            }
+        } else {
+            // Reset for new creation
+            setSelectedProjectId(null);
+            setFilteredCircles([]);
+            setSelectedLocation(null);
+        }
     };
 
     const closeSideForm = () => {
         setIsSideFormOpen(false);
-        setSelectedClient(null);
+        setSelectedSite(null);
         setFormMode('create');
+        setSelectedLocation(null);
+        setSelectedProjectId(null);
+        setFilteredCircles([]);
     };
 
     const toggleMenu = () => {
@@ -83,17 +224,40 @@ const ClientList: React.FC = () => {
         setSortDirection(newDirection);
     };
 
-    const sortClients = (clientsToSort: Client[]) => {
-        return [...clientsToSort].sort((a, b) => {
-            let aValue: string | number = a[sortField];
-            let bValue: string | number = b[sortField];
+    const sortSites = (sitesToSort: Site[]) => {
+        return [...sitesToSort].sort((a, b) => {
+            let aValue: string | number;
+            let bValue: string | number;
+
+            switch (sortField) {
+                case 'id':
+                    aValue = a.id;
+                    bValue = b.id;
+                    break;
+                case 'project':
+                    aValue = a.project?.name?.toLowerCase() || '';
+                    bValue = b.project?.name?.toLowerCase() || '';
+                    break;
+                case 'circle':
+                    aValue = a.circle?.code?.toLowerCase() || '';
+                    bValue = b.circle?.code?.toLowerCase() || '';
+                    break;
+                case 'site_id':
+                    aValue = a.site_id?.toLowerCase() || '';
+                    bValue = b.site_id?.toLowerCase() || '';
+                    break;
+                case 'name':
+                    aValue = a.name?.toLowerCase() || '';
+                    bValue = b.name?.toLowerCase() || '';
+                    break;
+                default:
+                    aValue = '';
+                    bValue = '';
+            }
 
             if (sortField === 'id') {
                 aValue = Number(aValue);
                 bValue = Number(bValue);
-            } else {
-                aValue = String(aValue).toLowerCase();
-                bValue = String(bValue).toLowerCase();
             }
 
             if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
@@ -107,17 +271,17 @@ const ClientList: React.FC = () => {
         setIsMenuOpen(false);
     };
 
-    const toggleActionMenu = (clientId: number) => {
-        setActionMenuOpen(actionMenuOpen === clientId ? null : clientId);
+    const toggleActionMenu = (siteId: number) => {
+        setActionMenuOpen(actionMenuOpen === siteId ? null : siteId);
     };
 
-    const filterClients = (clientsToFilter: Client[]) => {
+    const filterSites = (sitesToFilter: Site[]) => {
         if (filterStatus === 'all') {
-            return clientsToFilter;
+            return sitesToFilter;
         } else if (filterStatus === 'active') {
-            return clientsToFilter.filter(client => client.is_active === 1);
+            return sitesToFilter.filter(site => site.is_active === 1);
         } else {
-            return clientsToFilter.filter(client => client.is_active === 0);
+            return sitesToFilter.filter(site => site.is_active === 0);
         }
     };
 
@@ -126,173 +290,155 @@ const ClientList: React.FC = () => {
         setIsMenuOpen(false);
     };
 
-    const handleCreateClient = async (formData: {
-        company_name: string;
-        display_name: string;
-        gst_number: string;
-        state: string;
-        address: string;
-        alternate_address?: string;
+    const handleCreateSite = async (formData: {
+        project: string;
+        circle: string;
+        site_id: string;
+        site_name: string;
+        site_address: string;
     }) => {
-        const token = localStorage.getItem("access_token");
         setIsProcessing(true);
 
         try {
-            const response = await fetch("http://69.62.85.16:8000/client/create", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token && { Authorization: `Bearer ${token}` }),
-                },
-                body: JSON.stringify(formData),
+            const selectedProject = projects.find(p => p.name === formData.project);
+            const selectedCircle = filteredCircles.find(c => c.code === formData.circle);
+
+            const siteData = {
+                project_id: selectedProject?.id,
+                circle_id: selectedCircle?.id,
+                site_id: formData.site_id,
+                name: formData.site_name,
+                address: formData.site_address,
+                latitude: selectedLocation?.lat || null,
+                longitude: selectedLocation?.lng || null
+            };
+
+            const response = await apiCall('/site/create', {
+                method: 'POST',
+                body: JSON.stringify(siteData)
             });
 
-            const result = await response.json();
-            if (result.success && result.code === 201) {
-                const newClient = result.data;
-                const updatedClients = [newClient, ...clients];
-                setClients(updatedClients);
-                setFilteredClients(filterClients(updatedClients));
+            if (response.success) {
+                await fetchSites();
                 closeSideForm();
-                alert("Client created successfully");
+                alert("Site created successfully");
             } else {
-                alert(result.message || "Failed to create client");
+                throw new Error(response.message || 'Failed to create site');
             }
+
         } catch (error) {
-            alert("Error creating client");
-            console.error("Create client error:", error);
+            alert("Error creating site: " + (error instanceof Error ? error.message : 'Unknown error'));
+            console.error("Create site error:", error);
         } finally {
             setIsProcessing(false);
         }
     };
 
-    const handleClientAction = async (action: string, clientId: number) => {
-        const token = localStorage.getItem("access_token");
+    const handleSiteAction = async (action: string, siteId: number) => {
         setActionMenuOpen(null);
 
         if (action === 'View') {
-            await handleViewClient(clientId, token);
+            await handleViewSite(siteId);
         } else if (action === 'Edit') {
-            await handleEditClient(clientId, token);
+            await handleEditSite(siteId);
         } else if (action === 'Delete') {
-            setSelectedClient(clients.find(c => c.id === clientId) || null);
+            setSelectedSite(sites.find(s => s.id === siteId) || null);
             setDeleteConfirmOpen(true);
         }
     };
 
-    const handleViewClient = async (clientId: number, token: string | null) => {
+    const handleViewSite = async (siteId: number) => {
         setIsProcessing(true);
         try {
-            const response = await fetch(`http://69.62.85.16:8000/client/${clientId}`, {
-                method: "GET",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token && { Authorization: `Bearer ${token}` }),
-                },
-            });
+            const response = await apiCall(`/site/${siteId}`);
 
-            const result = await response.json();
-            if (result.success && result.code === 200) {
-                openSideForm('view', result.data);
+            if (response.success && response.data) {
+                openSideForm('view', response.data);
             } else {
-                alert(result.message || "Failed to fetch client details");
+                throw new Error(response.message || 'Failed to fetch site');
             }
         } catch (error) {
-            alert("Error fetching client details");
-            console.error("View client error:", error);
+            alert("Error fetching site details: " + (error instanceof Error ? error.message : 'Unknown error'));
+            console.error("View site error:", error);
         } finally {
             setIsProcessing(false);
         }
     };
 
-    const handleEditClient = async (clientId: number, token: string | null) => {
+    const handleEditSite = async (siteId: number) => {
         setIsProcessing(true);
         try {
-            const response = await fetch(`http://69.62.85.16:8000/client/${clientId}`, {
-                method: "GET",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token && { Authorization: `Bearer ${token}` }),
-                },
-            });
+            const response = await apiCall(`/site/${siteId}`);
 
-            const result = await response.json();
-            if (result.success && result.code === 200) {
-                openSideForm('edit', result.data);
+            if (response.success && response.data) {
+                openSideForm('edit', response.data);
             } else {
-                alert(result.message || "Failed to fetch client details");
+                throw new Error(response.message || 'Failed to fetch site');
             }
         } catch (error) {
-            alert("Error fetching client details");
-            console.error("Edit client error:", error);
+            alert("Error fetching site details: " + (error instanceof Error ? error.message : 'Unknown error'));
+            console.error("Edit site error:", error);
         } finally {
             setIsProcessing(false);
         }
     };
 
-    const handleDeleteClient = async (clientId: number) => {
-        const token = localStorage.getItem("access_token");
+    const handleDeleteSite = async (siteId: number) => {
         setIsProcessing(true);
 
         try {
-            const response = await fetch(`http://69.62.85.16:8000/client/${clientId}`, {
-                method: "DELETE",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token && { Authorization: `Bearer ${token}` }),
-                },
+            const response = await apiCall(`/site/${siteId}`, {
+                method: 'DELETE'
             });
 
-            const result = await response.json();
-            if (result.success && result.code === 200) {
-                const updatedClients = clients.filter(client => client.id !== clientId);
-                setClients(updatedClients);
-                setFilteredClients(filterClients(updatedClients));
+            if (response.success) {
+                await fetchSites();
                 setDeleteConfirmOpen(false);
-                setSelectedClient(null);
-                alert("Client deleted successfully");
+                setSelectedSite(null);
+                alert("Site deleted successfully");
             } else {
-                alert(result.message || "Failed to delete client");
+                throw new Error(response.message || 'Failed to delete site');
             }
         } catch (error) {
-            alert("Error deleting client");
-            console.error("Delete client error:", error);
+            alert("Error deleting site: " + (error instanceof Error ? error.message : 'Unknown error'));
+            console.error("Delete site error:", error);
         } finally {
             setIsProcessing(false);
         }
     };
 
-    const handleUpdateClient = async (updatedData: Partial<Client>) => {
-        if (!selectedClient) return;
+    const handleUpdateSite = async (updatedData: Partial<Site>) => {
+        if (!selectedSite) return;
 
-        const token = localStorage.getItem("access_token");
         setIsProcessing(true);
 
         try {
-            const response = await fetch(`http://69.62.85.16:8000/client/${selectedClient.id}`, {
-                method: "PUT",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token && { Authorization: `Bearer ${token}` }),
-                },
-                body: JSON.stringify(updatedData),
+            const siteData = {
+                project_id: updatedData.project?.id || selectedSite.project?.id,
+                circle_id: updatedData.circle?.id || selectedSite.circle?.id,
+                site_id: updatedData.site_id || selectedSite.site_id,
+                name: updatedData.name || selectedSite.name,
+                address: updatedData.address || selectedSite.address,
+                latitude: selectedLocation?.lat || selectedSite.latitude,
+                longitude: selectedLocation?.lng || selectedSite.longitude,
+                is_active: updatedData.is_active ?? selectedSite.is_active
+            };
+
+            const response = await apiCall(`/site/${selectedSite.id}`, {
+                method: 'PUT',
+                body: JSON.stringify(siteData)
             });
 
-            const result = await response.json();
-            if (result.success && result.code === 200) {
-                const updatedClients = clients.map(client =>
-                    client.id === selectedClient.id ? { ...client, ...result.data } : client
-                );
-                setClients(updatedClients);
-                setFilteredClients(filterClients(updatedClients));
+            if (response.success) {
+                await fetchSites();
                 closeSideForm();
-                alert("Client updated successfully");
+                alert("Site updated successfully");
             } else {
-                alert(result.message || "Failed to update client");
+                throw new Error(response.message || 'Failed to update site');
             }
         } catch (error) {
-            alert("Error updating client");
-            console.error("Update client error:", error);
+            alert("Error updating site: " + (error instanceof Error ? error.message : 'Unknown error'));
+            console.error("Update site error:", error);
         } finally {
             setIsProcessing(false);
         }
@@ -300,132 +446,90 @@ const ClientList: React.FC = () => {
 
     const getFormTitle = () => {
         switch (formMode) {
-            case 'create': return 'Create Customer';
-            case 'view': return 'View Customer';
-            case 'edit': return 'Edit Customer';
-            default: return 'Customer';
+            case 'create': return 'Create Site';
+            case 'view': return 'View Site';
+            case 'edit': return 'Edit Site';
+            default: return 'Site';
+        }
+    };
+
+    // Mock map click handler - you'll need to integrate with actual map
+    const handleMapClick = (lat: number, lng: number) => {
+        setSelectedLocation({ lat, lng });
+    };
+
+    // Fetch sites from API
+    const fetchSites = async () => {
+        setIsLoadingSites(true);
+        setSiteError(null);
+
+        try {
+            const response = await apiCall('/site/all');
+
+            if (response.success && response.data) {
+                setSites(response.data.sites || []);
+                setFilteredSites(response.data.sites || []);
+                setSortedSites(response.data.sites || []);
+                setTotalEntries(response.data.total_records || 0);
+            } else {
+                throw new Error(response.message || 'Failed to fetch sites');
+            }
+        } catch (err) {
+            setSiteError(err instanceof Error ? err.message : "Sites API is not responding");
+            setSites([]);
+            setFilteredSites([]);
+            setSortedSites([]);
+        } finally {
+            setIsLoadingSites(false);
+        }
+    };
+
+    // Fetch projects and all circles
+    const fetchProjectsAndCircles = async () => {
+        try {
+            // Fetch projects from API
+            const projectsResponse = await apiCall('/project/all');
+            if (projectsResponse.success && projectsResponse.data) {
+                const projectsData = projectsResponse.data.projects.map((project: any) => ({
+                    id: project.id,
+                    name: project.name
+                }));
+                setProjects(projectsData);
+            }
+
+            // Fetch all circles from API (for reference)
+            const circlesResponse = await apiCall('/circle/all');
+            if (circlesResponse.success && circlesResponse.data) {
+                const circlesData = circlesResponse.data.circles.map((circle: any) => ({
+                    id: circle.id,
+                    code: circle.code,
+                    name: circle.name
+                }));
+                setAllCircles(circlesData);
+            }
+        } catch (error) {
+            console.error('Error fetching projects/circles:', error);
+            // Fallback to empty arrays
+            setProjects([]);
+            setAllCircles([]);
         }
     };
 
     useEffect(() => {
-        const fetchClients = async () => {
-            setIsLoadingClients(true);
-            setClientError(null);
-
-            const token = localStorage.getItem("access_token");
-
-            try {
-                const response = await fetch("http://69.62.85.16:8000/client/all", {
-                    method: "GET",
-                    headers: {
-                        "Content-Type": "application/json",
-                        ...(token && { Authorization: `Bearer ${token}` }),
-                    },
-                });
-
-                if (!response.ok) {
-                    if (response.status === 401) {
-                        throw new Error("Unauthorized: Please log in again");
-                    }
-                    throw new Error("Failed to fetch clients");
-                }
-
-                const result = await response.json();
-                if (result.success && result.code === 200) {
-                    const clientData = result.data.clients;
-                    setClients(clientData);
-                    setFilteredClients(clientData);
-                    setSortedClients(clientData);
-                    setTotalEntries(clientData.length);
-                } else {
-                    throw new Error(result.message || "Failed to fetch clients");
-                }
-            } catch (err) {
-                setClientError(err instanceof Error ? err.message : "Clients API is not responding");
-                const mockData: Client[] = [
-                    {
-                        id: 80560131,
-                        company_name: "apple",
-                        display_name: "IT Apple",
-                        gst_number: "22AAAAA0000A1I5",
-                        state: "PB",
-                        address: "Momopur",
-                        alternate_address: "Tibitian Momo Pur",
-                        is_active: 1,
-                        added_by: { id: 95034689, name: "admin" },
-                        created_at: "2025-07-03T10:05:05.757840"
-                    },
-                    {
-                        id: 62197799,
-                        company_name: "Simar companies",
-                        display_name: "Simar 123444",
-                        gst_number: "22AAAAA0000A1Z5",
-                        state: "PB",
-                        address: "Momopur",
-                        alternate_address: "Tibitian Momo Pur",
-                        is_active: 1,
-                        added_by: { id: 95034689, name: "admin" },
-                        created_at: "2025-07-02T07:27:27.510045"
-                    },
-                    {
-                        id: 14985744,
-                        company_name: "Microsoft Softwares. Inc",
-                        display_name: "MS-US Inc",
-                        gst_number: "07ABCDE1234F2Z1",
-                        state: "Delhi",
-                        address: "35 Sector, Chandigarh",
-                        alternate_address: null,
-                        is_active: 0,
-                        added_by: { id: 95034689, name: "admin" },
-                        created_at: "2025-07-01T11:39:20.173900"
-                    },
-                    {
-                        id: 71434320,
-                        company_name: "Google Alphabets",
-                        display_name: "Google",
-                        gst_number: "07ABCDE1234F2Z5",
-                        state: "Punjab",
-                        address: "Sector 70, Punjab",
-                        alternate_address: "35 Sector, Chandigarh",
-                        is_active: 1,
-                        added_by: { id: 95034689, name: "admin" },
-                        created_at: "2025-07-01T11:36:03.865898"
-                    },
-                    {
-                        id: 14629883,
-                        company_name: "Truffle cakes",
-                        display_name: "Hardware",
-                        gst_number: "22AAAAA0000A1Z5",
-                        state: "PB",
-                        address: "Pakode Wali Gali",
-                        alternate_address: null,
-                        is_active: 1,
-                        added_by: { id: 95034689, name: "admin" },
-                        created_at: "2025-06-25T18:36:14.090060"
-                    }
-                ];
-                setClients(mockData);
-                setFilteredClients(mockData);
-                setSortedClients(mockData);
-                setTotalEntries(mockData.length);
-            } finally {
-                setIsLoadingClients(false);
-            }
-        };
-
-        fetchClients();
+        fetchSites();
+        fetchProjectsAndCircles();
     }, []);
 
     useEffect(() => {
-        const filtered = filterClients(clients);
-        setFilteredClients(filtered);
+        const filtered = filterSites(sites);
+        setFilteredSites(filtered);
         setTotalEntries(filtered.length);
         setCurrentPage(1);
-    }, [clients, filterStatus]);
+    }, [sites, filterStatus]);
 
     useEffect(() => {
-        setSortedClients(sortClients(filteredClients));
-    }, [filteredClients, sortField, sortDirection]);
+        setSortedSites(sortSites(filteredSites));
+    }, [filteredSites, sortField, sortDirection]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -448,9 +552,9 @@ const ClientList: React.FC = () => {
     }, [isMenuOpen, isStatusDropdownOpen, actionMenuOpen]);
 
     const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = Math.min(startIndex + itemsPerPage, sortedClients.length);
-    const currentClients = sortedClients.slice(startIndex, endIndex);
-    const totalPages = Math.ceil(sortedClients.length / itemsPerPage);
+    const endIndex = Math.min(startIndex + itemsPerPage, sortedSites.length);
+    const currentSites = sortedSites.slice(startIndex, endIndex);
+    const totalPages = Math.ceil(sortedSites.length / itemsPerPage);
 
     const handlePreviousPage = () => {
         if (currentPage > 1) {
@@ -500,7 +604,7 @@ const ClientList: React.FC = () => {
                             onClick={toggleStatusDropdown}
                             className="flex items-center space-x-2 text-xl font-semibold text-gray-900 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
                         >
-                            <span>Client List</span>
+                            <span>Site List</span>
                             <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                             </svg>
@@ -592,50 +696,56 @@ const ClientList: React.FC = () => {
                         <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                             <tr>
                                 <SortableHeader field="id">Sr. No.</SortableHeader>
-                                <SortableHeader field="company_name">Company Name</SortableHeader>
-                                <SortableHeader field="display_name">Display Name</SortableHeader>
-                                <SortableHeader field="gst_number">GST Number</SortableHeader>
-                                <SortableHeader field="state">Place of Supply</SortableHeader>
+                                <SortableHeader field="project">Project</SortableHeader>
+                                <SortableHeader field="circle">Circle</SortableHeader>
+                                <SortableHeader field="site_id">Site ID</SortableHeader>
+                                <SortableHeader field="name">Site Name</SortableHeader>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                     Action
                                 </th>
                             </tr>
                         </thead>
                         <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                            {isLoadingClients ? (
+                            {isLoadingSites ? (
                                 <tr>
                                     <td colSpan={6} className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
-                                        Loading clients...
+                                        Loading sites...
                                     </td>
                                 </tr>
-                            ) : currentClients.length === 0 ? (
+                            ) : siteError ? (
+                                <tr>
+                                    <td colSpan={6} className="px-6 py-4 text-center text-red-500 dark:text-red-400">
+                                        Error: {siteError}
+                                    </td>
+                                </tr>
+                            ) : currentSites.length === 0 ? (
                                 <tr>
                                     <td colSpan={6} className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
-                                        No clients available. Check if the Clients API is working properly.
+                                        No sites available.
                                     </td>
                                 </tr>
                             ) : (
-                                currentClients.map((client, index) => (
-                                    <tr key={client.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                                currentSites.map((site, index) => (
+                                    <tr key={site.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                                         <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                                             {startIndex + index + 1}
                                         </td>
                                         <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                                            {client.company_name}
+                                            {site.project?.name || '-'}
                                         </td>
                                         <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                                            {client.display_name}
+                                            {site.circle?.code || '-'}
                                         </td>
                                         <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                                            {client.gst_number}
+                                            {site.site_id}
                                         </td>
                                         <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                                            {client.state}
+                                            {site.name}
                                         </td>
                                         <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-500">
                                             <div className="relative action-menu">
                                                 <button
-                                                    onClick={() => toggleActionMenu(client.id)}
+                                                    onClick={() => toggleActionMenu(site.id)}
                                                     className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
                                                     disabled={isProcessing}
                                                 >
@@ -644,25 +754,25 @@ const ClientList: React.FC = () => {
                                                     </svg>
                                                 </button>
 
-                                                {actionMenuOpen === client.id && (
+                                                {actionMenuOpen === site.id && (
                                                     <div className="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50">
                                                         <div className="py-1 flex flex-col">
                                                             <button
-                                                                onClick={() => handleClientAction('View', client.id)}
+                                                                onClick={() => handleSiteAction('View', site.id)}
                                                                 className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                                                                 disabled={isProcessing}
                                                             >
                                                                 View
                                                             </button>
                                                             <button
-                                                                onClick={() => handleClientAction('Edit', client.id)}
+                                                                onClick={() => handleSiteAction('Edit', site.id)}
                                                                 className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                                                                 disabled={isProcessing}
                                                             >
                                                                 Edit
                                                             </button>
                                                             <button
-                                                                onClick={() => handleClientAction('Delete', client.id)}
+                                                                onClick={() => handleSiteAction('Delete', site.id)}
                                                                 className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
                                                                 disabled={isProcessing}
                                                             >
@@ -680,7 +790,7 @@ const ClientList: React.FC = () => {
                     </table>
                 </div>
 
-                {sortedClients.length > 0 && (
+                {sortedSites.length > 0 && (
                     <div className="bg-white dark:bg-gray-800 px-4 py-3 flex items-center justify-between border-t border-gray-200 dark:border-gray-700 sm:px-6">
                         <div className="flex-1 flex justify-between sm:hidden">
                             <button
@@ -726,15 +836,16 @@ const ClientList: React.FC = () => {
                 )}
             </div>
 
+            {/* Side Form */}
             <div className={`fixed inset-0 z-50 transition-all duration-300 ${isSideFormOpen ? 'visible opacity-100' : 'invisible opacity-0'}`}>
                 <div
                     className={`fixed inset-0 bg-black transition-opacity duration-300 ${isSideFormOpen ? 'bg-opacity-50' : 'bg-opacity-0'}`}
                     onClick={closeSideForm}
                 ></div>
 
-                <div className={`fixed right-0 top-14 bottom-auto h-auto w-[460px] bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${isSideFormOpen ? 'translate-x-0' : 'translate-x-full'
+                <div className={`fixed right-0 top-14 bottom-auto h-auto w-[580px] bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${isSideFormOpen ? 'translate-x-0' : 'translate-x-full'
                     }`}>
-                    <div className="flex flex-col h-full">
+                    <div className="flex flex-col h-full max-h-[90vh]">
                         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
                             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{getFormTitle()}</h2>
                             <button
@@ -752,96 +863,85 @@ const ClientList: React.FC = () => {
                                 <div className="space-y-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
-                                            Company Name
+                                            Project
                                         </label>
                                         <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
-                                            {selectedClient?.company_name || '-'}
+                                            {selectedSite?.project?.name || '-'}
                                         </div>
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
-                                            Display Name
+                                            Circle
                                         </label>
                                         <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
-                                            {selectedClient?.display_name || '-'}
+                                            {selectedSite?.circle?.code || '-'}
                                         </div>
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
-                                            GST Number(GST Treatment)
+                                            Site ID
                                         </label>
                                         <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
-                                            {selectedClient?.gst_number || '-'}
+                                            {selectedSite?.site_id || '-'}
                                         </div>
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
-                                            Place of supply(State)
+                                            Site Name
                                         </label>
                                         <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
-                                            {selectedClient?.state || '-'}
+                                            {selectedSite?.name || '-'}
                                         </div>
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
-                                            Address1
+                                            Site Address
                                         </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm min-h-[80px]">
-                                            {selectedClient?.address || '-'}
+                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
+                                            {selectedSite?.address || '-'}
                                         </div>
                                     </div>
 
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
-                                            Alternate Address
-                                        </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm min-h-[60px]">
-                                            {selectedClient?.alternate_address || '-'}
+                                    {selectedSite?.latitude && selectedSite?.longitude && (
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                                Location
+                                            </label>
+                                            <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
+                                                Lat: {selectedSite.latitude}, Lng: {selectedSite.longitude}
+                                            </div>
                                         </div>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
-                                            Status
-                                        </label>
-                                        <div className="w-full px-3 py-2.5">
-                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${selectedClient?.is_active === 1
-                                                ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-                                                : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
-                                                }`}>
-                                                {selectedClient?.is_active === 1 ? 'Active' : 'Inactive'}
-                                            </span>
-                                        </div>
-                                    </div>
+                                    )}
                                 </div>
                             ) : (
                                 <form
-                                    id="clientForm"
+                                    id="siteForm"
                                     onSubmit={(e) => {
                                         e.preventDefault();
                                         const formData = new FormData(e.currentTarget);
 
                                         if (formMode === 'create') {
-                                            handleCreateClient({
-                                                company_name: formData.get('company_name') as string,
-                                                display_name: formData.get('display_name') as string,
-                                                gst_number: formData.get('gst_number') as string,
-                                                state: formData.get('state') as string,
-                                                address: formData.get('address') as string,
-                                                alternate_address: formData.get('alternate_address') as string || undefined,
+                                            handleCreateSite({
+                                                project: formData.get('project') as string,
+                                                circle: formData.get('circle') as string,
+                                                site_id: formData.get('site_id') as string,
+                                                site_name: formData.get('site_name') as string,
+                                                site_address: formData.get('site_address') as string,
                                             });
                                         } else if (formMode === 'edit') {
-                                            handleUpdateClient({
-                                                company_name: formData.get('company_name') as string,
-                                                display_name: formData.get('display_name') as string,
-                                                gst_number: formData.get('gst_number') as string,
-                                                state: formData.get('state') as string,
-                                                address: formData.get('address') as string,
-                                                alternate_address: formData.get('alternate_address') as string || undefined,
+                                            const selectedProject = projects.find(p => p.name === formData.get('project'));
+                                            const selectedCircle = filteredCircles.find(c => c.code === formData.get('circle'));
+
+                                            handleUpdateSite({
+                                                project: selectedProject ? { id: selectedProject.id, name: selectedProject.name } : undefined,
+                                                circle: selectedCircle ? { id: selectedCircle.id, code: selectedCircle.code, name: selectedCircle.name } : undefined,
+                                                site_id: formData.get('site_id') as string,
+                                                name: formData.get('site_name') as string,
+                                                address: formData.get('site_address') as string,
                                                 is_active: formData.get('is_active') === '1' ? 1 : 0,
                                             });
                                         }
@@ -851,13 +951,71 @@ const ClientList: React.FC = () => {
                                     <div className="space-y-4 flex-1">
                                         <div>
                                             <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-                                                Company Name
+                                                Project <span className="text-red-500">*</span>
+                                            </label>
+                                            <select
+                                                name="project"
+                                                defaultValue={selectedSite?.project?.name || ''}
+                                                onChange={(e) => handleProjectChange(e.target.value)}
+                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white text-sm"
+                                                required
+                                            >
+                                                <option value="">Select Project</option>
+                                                {projects.map((project) => (
+                                                    <option key={project.id} value={project.name}>
+                                                        {project.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                                Circle <span className="text-red-500">*</span>
+                                            </label>
+                                            <select
+                                                name="circle"
+                                                key={`circle-${selectedProjectId || 'none'}`} // Force re-render when project changes
+                                                defaultValue={selectedSite?.circle?.code || ''}
+                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white text-sm"
+                                                required
+                                                disabled={!selectedProjectId || isLoadingCircles}
+                                            >
+                                                <option value="">
+                                                    {!selectedProjectId
+                                                        ? 'Select Project First'
+                                                        : isLoadingCircles
+                                                            ? 'Loading Circles...'
+                                                            : filteredCircles.length === 0
+                                                                ? 'No circles available'
+                                                                : 'Select Circle'
+                                                    }
+                                                </option>
+                                                {filteredCircles.map((circle) => (
+                                                    <option key={circle.id} value={circle.code}>
+                                                        {circle.code} - {circle.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            {selectedProjectId && !isLoadingCircles && (
+                                                <p className="text-xs text-gray-500 mt-1">
+                                                    {filteredCircles.length === 0
+                                                        ? 'No circles found for this project'
+                                                        : `${filteredCircles.length} circle${filteredCircles.length !== 1 ? 's' : ''} available`
+                                                    }
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                                Site ID <span className="text-red-500">*</span>
                                             </label>
                                             <input
                                                 type="text"
-                                                name="company_name"
-                                                placeholder="Enter Company Name"
-                                                defaultValue={selectedClient?.company_name || ''}
+                                                name="site_id"
+                                                placeholder="Enter Site ID"
+                                                defaultValue={selectedSite?.site_id || ''}
                                                 className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
                                                 required
                                             />
@@ -865,13 +1023,13 @@ const ClientList: React.FC = () => {
 
                                         <div>
                                             <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-                                                Display Name
+                                                Site Name <span className="text-red-500">*</span>
                                             </label>
                                             <input
                                                 type="text"
-                                                name="display_name"
-                                                placeholder="Enter Display Name"
-                                                defaultValue={selectedClient?.display_name || ''}
+                                                name="site_name"
+                                                placeholder="Enter Site Name"
+                                                defaultValue={selectedSite?.name || ''}
                                                 className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
                                                 required
                                             />
@@ -879,57 +1037,60 @@ const ClientList: React.FC = () => {
 
                                         <div>
                                             <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-                                                GST Number(GST Treatment)
-                                            </label>
-                                            <input
-                                                type="text"
-                                                name="gst_number"
-                                                placeholder="Enter GST Number"
-                                                defaultValue={selectedClient?.gst_number || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
-                                                required
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-                                                Place of supply(State)
-                                            </label>
-                                            <input
-                                                type="text"
-                                                name="state"
-                                                placeholder="Place of supply"
-                                                defaultValue={selectedClient?.state || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
-                                                required
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-                                                Address1
+                                                Site Address <span className="text-red-500">*</span>
                                             </label>
                                             <textarea
-                                                name="address"
-                                                placeholder="Address1"
+                                                name="site_address"
+                                                placeholder="Enter Site Address"
+                                                defaultValue={selectedSite?.address || ''}
                                                 rows={3}
-                                                defaultValue={selectedClient?.address || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 resize-none text-sm"
+                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
                                                 required
                                             />
                                         </div>
 
+                                        {/* Map Section */}
                                         <div>
                                             <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-                                                Alternate Address (Optional)
+                                                Lat Long
                                             </label>
-                                            <textarea
-                                                name="alternate_address"
-                                                placeholder="Alternate Address"
-                                                rows={2}
-                                                defaultValue={selectedClient?.alternate_address || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 resize-none text-sm"
-                                            />
+                                            <div className="border border-gray-300 dark:border-gray-600 rounded-md p-4">
+                                                <div className="mb-2 flex items-center space-x-2">
+                                                    <svg className="w-4 h-4 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
+                                                        <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
+                                                    </svg>
+                                                    <span className="text-sm text-gray-600 dark:text-gray-400">Select Location</span>
+                                                </div>
+
+                                                {/* Mock Map Container */}
+                                                <div
+                                                    className="w-full h-48 bg-gray-100 dark:bg-gray-700 rounded-md border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-600"
+                                                    onClick={() => {
+                                                        // Mock map click - replace with actual map integration
+                                                        const mockLat = 28.4595 + (Math.random() - 0.5) * 0.1;
+                                                        const mockLng = 77.0266 + (Math.random() - 0.5) * 0.1;
+                                                        handleMapClick(mockLat, mockLng);
+                                                    }}
+                                                >
+                                                    <div className="text-center">
+                                                        <svg className="w-8 h-8 text-gray-400 mx-auto mb-2" fill="currentColor" viewBox="0 0 20 20">
+                                                            <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
+                                                        </svg>
+                                                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                                                            {selectedLocation
+                                                                ? `Lat: ${selectedLocation.lat.toFixed(6)}, Lng: ${selectedLocation.lng.toFixed(6)}`
+                                                                : 'Click to select location on map'
+                                                            }
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                {selectedLocation && (
+                                                    <div className="mt-2 text-xs text-gray-600 dark:text-gray-400">
+                                                        Selected coordinates: {selectedLocation.lat.toFixed(6)}, {selectedLocation.lng.toFixed(6)}
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
 
                                         {formMode === 'edit' && (
@@ -939,7 +1100,7 @@ const ClientList: React.FC = () => {
                                                 </label>
                                                 <select
                                                     name="is_active"
-                                                    defaultValue={selectedClient?.is_active?.toString() || '1'}
+                                                    defaultValue={selectedSite?.is_active?.toString() || '1'}
                                                     className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white text-sm"
                                                 >
                                                     <option value="1">Active</option>
@@ -964,7 +1125,7 @@ const ClientList: React.FC = () => {
                             {formMode !== 'view' && (
                                 <button
                                     type="submit"
-                                    form="clientForm"
+                                    form="siteForm"
                                     className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                     disabled={isProcessing}
                                 >
@@ -979,16 +1140,17 @@ const ClientList: React.FC = () => {
                 </div>
             </div>
 
-            {deleteConfirmOpen && selectedClient && (
+            {/* Delete Confirmation Modal */}
+            {deleteConfirmOpen && selectedSite && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md">
                         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Confirm Delete</h2>
                         <p className="text-gray-600 dark:text-gray-400 mb-4">
-                            Are you sure you want to delete client "{selectedClient.company_name}"? This action cannot be undone.
+                            Are you sure you want to delete site "{selectedSite.name}"? This action cannot be undone.
                         </p>
                         <div className="flex space-x-2">
                             <button
-                                onClick={() => handleDeleteClient(selectedClient.id)}
+                                onClick={() => handleDeleteSite(selectedSite.id)}
                                 disabled={isProcessing}
                                 className="flex-1 py-2 bg-red-500 hover:bg-red-600 text-white rounded-md disabled:opacity-50"
                             >
@@ -997,7 +1159,7 @@ const ClientList: React.FC = () => {
                             <button
                                 onClick={() => {
                                     setDeleteConfirmOpen(false);
-                                    setSelectedClient(null);
+                                    setSelectedSite(null);
                                 }}
                                 className="flex-1 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-md"
                             >
@@ -1008,25 +1170,17 @@ const ClientList: React.FC = () => {
                 </div>
             )}
 
+            {/* Create New Modal */}
             {isModalOpen && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96">
                         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Create New</h2>
                         <div className="space-y-4">
-                            <button
-                                onClick={() => {
-                                    setIsModalOpen(false);
-                                    openSideForm('create');
-                                }}
-                                className="w-full py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-md text-center"
-                            >
-                                Create Client
-                            </button>
                             <Link
-                                href="/admin/circle"
+                                href="/admin/client"
                                 className="w-full py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-md block text-center"
                             >
-                                Create Circle
+                                Create Client
                             </Link>
                             <Link
                                 href="/admin/project"
@@ -1034,6 +1188,15 @@ const ClientList: React.FC = () => {
                             >
                                 Create Project
                             </Link>
+                            <button
+                                onClick={() => {
+                                    setIsModalOpen(false);
+                                    openSideForm('create');
+                                }}
+                                className="w-full py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-md text-center"
+                            >
+                                Create Site
+                            </button>
                         </div>
                         <button
                             onClick={toggleModal}
@@ -1048,4 +1211,4 @@ const ClientList: React.FC = () => {
     );
 };
 
-export default ClientList;
+export default SiteList;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import ClickOutside from "@/components/ClickOutside";
 import { useRouter } from "next/navigation";
+import { signOut } from 'next-auth/react';
 
 const DropdownUser = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -29,6 +30,14 @@ const DropdownUser = () => {
     */
 
     // Redirect to login page
+    //router.push("/");
+    // <button
+    //         onClick={() => signOut({ callbackUrl: '/' })}
+    //         className="text-blue-500 hover:underline"
+    //       >
+    //         Sign Out
+    //       </button>
+    signOut({ callbackUrl: "/" });
     router.push("/");
   };
 
@@ -39,10 +48,10 @@ const DropdownUser = () => {
         className="flex items-center gap-4"
         href="#"
       >
-        <span className="h-10 w-10 rounded-full">
+        <span className="h-8 w-8 rounded-full">
           <Image
-            width={92}
-            height={92}
+            width={50}
+            height={50}
             src="/images/user/user-03.png"
             style={{
               width: "auto",
@@ -53,7 +62,7 @@ const DropdownUser = () => {
           />
         </span>
 
-        <span className="flex items-center gap-2 font-medium text-dark dark:text-dark-6">
+        <span className="flex items-center gap-2 font-medium text-white dark:white">
           <span className="hidden lg:block">Raman</span>
 
           <svg

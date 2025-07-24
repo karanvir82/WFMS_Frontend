@@ -6,6 +6,8 @@ import "@/css/style.css";
 import React, { useEffect, useState } from "react";
 import Loader from "@/components/common/Loader";
 import OfflinePopup from "@/components/Alerts/OfflinePopup";
+import DefaultLayout from "@/components/Layouts/DefaultLaout"; // Import DefaultLayout
+import { SessionProvider } from "next-auth/react"; // Add SessionProvider
 
 export default function RootLayout({
   children,
@@ -15,8 +17,6 @@ export default function RootLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // const pathname = usePathname();
-
   useEffect(() => {
     setTimeout(() => setLoading(false), 1000);
   }, []);
@@ -24,7 +24,16 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body suppressHydrationWarning={true}>
-        {loading ? <Loader /> : children}
+        {loading ? (
+          <Loader />
+        ) : (
+          <SessionProvider>
+            {/* <DefaultLayout> */}
+              {children}
+              
+              {/* </DefaultLayout> */}
+          </SessionProvider>
+        )}
         <OfflinePopup />
       </body>
     </html>

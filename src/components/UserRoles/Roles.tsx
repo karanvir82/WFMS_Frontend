@@ -19,13 +19,18 @@ const RolesTable = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-  const [pageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(10);
+
+  // New state for page size dropdown
+  const [showPageSizeDropdown, setShowPageSizeDropdown] = useState(false);
+
   const router = useRouter();
 
   // Refs for click-outside functionality
   const viewModalRef = useRef<HTMLDivElement>(null);
   const confirmModalRef = useRef<HTMLDivElement>(null);
   const successModalRef = useRef<HTMLDivElement>(null);
+  const pageSizeDropdownRef = useRef<HTMLDivElement>(null);
 
   // Shimmer Loading Component
   const ShimmerRow = () => (
@@ -63,6 +68,11 @@ const RolesTable = () => {
       if (successModalRef.current && !successModalRef.current.contains(target) && showModal) {
         closeModal();
       }
+
+      // Close page size dropdown
+      if (pageSizeDropdownRef.current && !pageSizeDropdownRef.current.contains(target)) {
+        setShowPageSizeDropdown(false);
+      }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
@@ -84,6 +94,7 @@ const RolesTable = () => {
         if (showModal) {
           closeModal();
         }
+        setShowPageSizeDropdown(false);
       }
     };
 
@@ -102,6 +113,13 @@ const RolesTable = () => {
       }, 10);
     }
   }, [showViewModal]);
+
+  // Handle page size change
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize);
+    setCurrentPage(1); // Reset to first page when changing page size
+    setShowPageSizeDropdown(false);
+  };
 
   const refreshAccessToken = async () => {
     try {
@@ -298,35 +316,30 @@ const RolesTable = () => {
 
   if (isLoading) {
     return (
-      <div className="w-[75%] mt-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-16 animate-pulse"></div>
-          <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
-        </div>
+      <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
+            <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-16 animate-pulse mb-4 sm:mb-0"></div>
+            <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
+          </div>
 
-        <div className="relative overflow-x-auto shadow-md sm:rounded-lg mt-8">
-          <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
-            <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
-              <tr>
-                <th className="px-4 py-3">Role Name</th>
-                <th className="px-4 py-3">Description</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Array.from({ length: 8 }).map((_, index) => (
-                <ShimmerRow key={`initial-shimmer-${index}`} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex items-center justify-between px-4 py-2 text-xs bg-white border-t dark:bg-gray-800 dark:text-white">
-          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-32 animate-pulse"></div>
-          <div className="flex items-center space-x-2">
-            <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-16 animate-pulse"></div>
-            <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-16 animate-pulse"></div>
-            <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-12 animate-pulse"></div>
+          <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
+                <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
+                  <tr>
+                    <th className="px-4 py-3">Role Name</th>
+                    <th className="px-4 py-3 hidden sm:table-cell">Description</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Array.from({ length: 8 }).map((_, index) => (
+                    <ShimmerRow key={`initial-shimmer-${index}`} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -334,10 +347,11 @@ const RolesTable = () => {
   }
 
   return (
-    <div className="w-[75%] mt-6">
+    <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 ">
+      {/* <div className="max-w-7xl mx-auto"> */}
       {/* Success/Error Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div
             ref={successModalRef}
             className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full"
@@ -363,7 +377,7 @@ const RolesTable = () => {
 
       {/* Confirmation Modal */}
       {showConfirmModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div
             ref={confirmModalRef}
             className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full"
@@ -374,7 +388,7 @@ const RolesTable = () => {
             <p className="mt-2 text-gray-700 dark:text-gray-300">
               Are you sure you want to delete this role?
             </p>
-            <div className="mt-4 flex justify-end space-x-2">
+            <div className="mt-4 flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-2">
               <button
                 onClick={closeConfirmModal}
                 className="px-4 py-2 bg-gray-300 text-gray-800 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
@@ -407,12 +421,12 @@ const RolesTable = () => {
               ? 'translate-x-0 opacity-100'
               : 'translate-x-full opacity-0'
               }`}
-            style={{ width: "50%", height: "100%" }}
+            style={{ width: "100%", maxWidth: "600px" }}
           >
             <div className="py-6 h-full">
               <div className="flex">
                 <div className="w-full">
-                  <div className="flex items-center justify-between px-6">
+                  <div className="flex items-center justify-between px-6 pt-8">
                     <div className="flex items-center gap-4">
                       <div className="items-start justify-items-start">
                         <h3 className="text-md font-semibold text-gray-900 dark:text-white">
@@ -426,13 +440,13 @@ const RolesTable = () => {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={closeViewModal}
-                        className="text-sm text-gray-500 dark:text-grey-100"
+                        className="text-xl text-gray-500 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
                       >
                         ×
                       </button>
                     </div>
                   </div>
-                  <div className="text-sm border-b border-grey-300 mt-4 px-6 relative after:content-[''] after:absolute after:bottom-[-1px] after:left-[6.3%] after:-translate-x-1/2 after:w-[80px] after:h-[2px] after:bg-blue-500 after:rounded-[2px]">
+                  <div className="text-sm border-b border-gray-300 mt-4 px-6 relative after:content-[''] after:absolute after:bottom-[-1px] after:left-[6.3%] after:-translate-x-1/2 after:w-[80px] after:h-[2px] after:bg-blue-500 after:rounded-[2px]">
                     Permission Details
                   </div>
                   <div className="px-6 py-4 space-y-6 text-xs mt-8">
@@ -505,142 +519,196 @@ const RolesTable = () => {
         </>
       )}
 
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="relative text-md text-[#000] dark:text-gray-100 after:content-[''] after:absolute after:bottom-[-2px] after:left-[28%] after:-translate-x-1/2 after:w-[30px] after:h-[2px] after:bg-[#F7AC25] after:rounded-[2px]">
+      {/* Header Section */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
+        <h2 className="relative text-lg sm:text-xl text-[#000] dark:text-gray-100 mb-4 sm:mb-0 after:content-[''] after:absolute after:bottom-[-4px] after:left-0 after:w-[60px] after:h-[3px] after:bg-[#F7AC25] after:rounded-[2px]">
           Roles
         </h2>
-        <div className="flex space-x-2">
-          <button className="bg-primary text-white px-2 py-1 rounded hover:bg-blue-700 text-sm">
+        <div className="flex">
+          <button className="bg-primary text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium transition-colors duration-200">
             <Link href={{ pathname: "/admin/createroles" }}>New Role</Link>
           </button>
         </div>
       </div>
 
-      <div className="relative overflow-x-auto shadow-md sm:rounded-lg mt-8">
-        <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
-          <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
-            <tr>
-              <th className="px-4 py-3">Role Name</th>
-              <th className="px-4 py-3">Description</th>
-              <th className="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isTableLoading ? (
-              // Show shimmer rows during pagination loading
-              Array.from({ length: 5 }).map((_, index) => (
-                <ShimmerRow key={`shimmer-${index}`} />
-              ))
-            ) : roles.length > 0 ? (
-              roles.map((role: any) => (
-                <tr
-                  key={role.id}
-                  className="bg-white dark:bg-gray-900 border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
-                >
-                  <td className="px-4 py-1 font-medium text-gray-900 dark:text-white">
-                    <button
-                      onClick={() => fetchRolePermissions(role.id, role.role_name)}
-                      className="text-blue-600 dark:text-blue-500 hover:underline transition-colors duration-200"
-                    >
-                      {role.role_name}
-                    </button>
-                  </td>
-                  <td className="px-4 py-1 text-gray-600 dark:text-gray-300">
-                    {role.description || "No description"}
-                  </td>
-                  <td className="pr-10 py-1 text-right">
-                    <div className="flex space-x-2 justify-end text-blue-600 dark:text-blue-500">
-                      <Link
-                        href={{
-                          pathname: "/admin/createroles",
-                          query: { role: JSON.stringify(role) },
-                        }}
-                        className="flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
-                      >
-                        Edit
-                      </Link>
-                      <div className="text-[#666]">|</div>
-                      <button
-                        onClick={() => openConfirmModal(role.id)}
-                        className="flex items-center gap-1 text-[12px] text-red-500 dark:text-red-400 hover:underline transition-colors duration-200"
-                      >
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
+      {/* Table Container */}
+      <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
+            <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
+              <tr>
+                <th className="px-4 py-3 min-w-[150px]">Role Name</th>
+                <th className="px-4 py-3 hidden sm:table-cell">Description</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isTableLoading ? (
+                // Show shimmer rows during pagination loading
+                Array.from({ length: 5 }).map((_, index) => (
+                  <ShimmerRow key={`shimmer-${index}`} />
+                ))
+              ) : roles.length > 0 ? (
+                roles.map((role: any) => (
+                  <tr
+                    key={role.id}
+                    className="bg-white dark:bg-gray-900 border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
+                  >
+                    <td className="px-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <button
+                          onClick={() => fetchRolePermissions(role.id, role.role_name)}
+                          className="font-medium text-blue-600 dark:text-blue-500 hover:underline transition-colors duration-200 text-left"
                         >
-                          <path
-                            d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.4981 17.3152L14.7223 12.7585Z"
-                            fill="#F44336"
-                          />
-                          <path
-                            d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z"
-                            fill="#F44336"
-                          />
-                          <path
-                            fillRule="evenodd"
-                            clipRule="evenodd"
-                            d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.00736 14.9917 2 13.749 2H10.249ZM14.499 5V4.25C14.499 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.191 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.191 7.03807 19.7949L6.42037 9.5Z"
-                            fill="#F44336"
-                          />
-                        </svg>
-                      </button>
-                    </div>
+                          {role.role_name}
+                        </button>
+                        {/* Mobile view additional info */}
+                        <div className="sm:hidden mt-1 text-xs text-gray-600 dark:text-gray-400">
+                          {role.description || "No description"}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-gray-600 dark:text-gray-300 hidden sm:table-cell">
+                      {role.description || "No description"}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex space-x-2 justify-end text-blue-600 dark:text-blue-500">
+                        <Link
+                          href={{
+                            pathname: "/admin/createroles",
+                            query: { role: JSON.stringify(role) },
+                          }}
+                          className="flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
+                        >
+                          Edit
+                        </Link>
+                        <div className="text-[#666]">|</div>
+                        <button
+                          onClick={() => openConfirmModal(role.id)}
+                          className="flex items-center gap-1 text-[12px] text-red-500 dark:text-red-400 hover:underline transition-colors duration-200"
+                          title="Delete Role"
+                        >
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.4981 17.3152L14.7223 12.7585Z"
+                              fill="#F44336"
+                            />
+                            <path
+                              d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z"
+                              fill="#F44336"
+                            />
+                            <path
+                              fillRule="evenodd"
+                              clipRule="evenodd"
+                              d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.00736 14.9917 2 13.749 2H10.249ZM14.499 5V4.25C14.499 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.191 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.191 7.03807 19.7949L6.42037 9.5Z"
+                              fill="#F44336"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={3} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                    No roles found.
                   </td>
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={3} className="px-4 py-4 text-center text-gray-500 dark:text-gray-400">
-                  No roles found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              )}
+            </tbody>
+          </table>
+        </div>
 
-        {/* Pagination */}
-        <div className="flex items-center justify-between px-4 py-2 text-xs bg-white border-t dark:bg-gray-800 dark:text-white">
-          <div>
-            Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalCount)} of {totalCount} entries
+        {/* Footer with Pagination and Page Size Selector */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-3 bg-white border-t dark:bg-gray-800 dark:text-white text-xs gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+            <div>
+              Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalCount)} of {totalCount} entries
+            </div>
+
+            {/* Page Size Selector */}
+            <div className="flex items-center gap-2">
+              <span className="text-gray-600 dark:text-gray-400">Entries per page:</span>
+              <div className="relative" ref={pageSizeDropdownRef}>
+                <button
+                  onClick={() => setShowPageSizeDropdown(!showPageSizeDropdown)}
+                  className="flex items-center gap-1 px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 dark:hover:bg-gray-700 dark:border-gray-600 transition-colors duration-200"
+                >
+                  <span>{pageSize}</span>
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                {showPageSizeDropdown && (
+                  <div className="absolute bottom-full mb-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded shadow-lg z-10 min-w-[80px]">
+                    {[10, 20, 50, 100, 200].map((size) => (
+                      <button
+                        key={size}
+                        onClick={() => handlePageSizeChange(size)}
+                        className={`block w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 ${pageSize === size ? 'bg-blue-50 text-blue-600 dark:bg-blue-900 dark:text-blue-400' : ''
+                          }`}
+                      >
+                        {size}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
+
+          {/* Pagination Controls */}
           <div className="flex items-center space-x-2">
             <button
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage === 1 || isTableLoading}
-              className="px-3 py-1 border rounded hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+              className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
             >
               {isTableLoading && currentPage > 1 ? (
                 <div className="flex items-center gap-1">
                   <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                  Previous
+                  <span className="hidden sm:inline">Previous</span>
+                  <span className="sm:hidden">Prev</span>
                 </div>
               ) : (
-                'Previous'
+                <>
+                  <span className="hidden sm:inline">Previous</span>
+                  <span className="sm:hidden">Prev</span>
+                </>
               )}
             </button>
-            <span className="px-2 text-gray-600 dark:text-gray-400">
+            <span className="px-2 text-gray-600 dark:text-gray-400 whitespace-nowrap">
               {currentPage} of {totalPages}
             </span>
             <button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === totalPages || isTableLoading}
-              className="px-3 py-1 border rounded hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+              className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
             >
               {isTableLoading && currentPage < totalPages ? (
                 <div className="flex items-center gap-1">
-                  Next
+                  <span className="hidden sm:inline">Next</span>
+                  <span className="sm:hidden">Next</span>
                   <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
                 </div>
               ) : (
-                'Next'
+                <>
+                  <span className="hidden sm:inline">Next</span>
+                  <span className="sm:hidden">Next</span>
+                </>
               )}
             </button>
           </div>
         </div>
       </div>
+      {/* </div> */}
     </div>
   );
 };

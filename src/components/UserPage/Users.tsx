@@ -62,7 +62,7 @@ const Users = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-  const [pageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(10);
   const [isLoading, setIsLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -93,6 +93,9 @@ const Users = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUserModalAnimating, setIsUserModalAnimating] = useState(false);
 
+  // New state for page size dropdown
+  const [showPageSizeDropdown, setShowPageSizeDropdown] = useState(false);
+
   // Refs for click outside functionality
   const circleFilterRef = useRef<HTMLDivElement>(null);
   const designationFilterRef = useRef<HTMLDivElement>(null);
@@ -100,6 +103,7 @@ const Users = () => {
   const roleDropdownRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
   const actionDropdownRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
   const userModalRef = useRef<HTMLDivElement>(null);
+  const pageSizeDropdownRef = useRef<HTMLDivElement>(null);
 
   type FilterKey = "circle" | "designation" | "roles";
 
@@ -136,6 +140,11 @@ const Users = () => {
       // Close user modal when clicking outside
       if (userModalRef.current && !userModalRef.current.contains(target) && selectedUser) {
         closeUserModal();
+      }
+
+      // Close page size dropdown
+      if (pageSizeDropdownRef.current && !pageSizeDropdownRef.current.contains(target)) {
+        setShowPageSizeDropdown(false);
       }
 
       // Close filter dropdowns
@@ -204,6 +213,7 @@ const Users = () => {
         });
         setOpenRoleDropdownId(null);
         setOpenDropdownId(null);
+        setShowPageSizeDropdown(false);
       }
     };
 
@@ -234,6 +244,13 @@ const Users = () => {
       fetchUsers(false);
     }
   }, [currentPage, pageSize]);
+
+  // Handle page size change
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize);
+    setCurrentPage(1); // Reset to first page when changing page size
+    setShowPageSizeDropdown(false);
+  };
 
   // Refresh access token
   const refreshAccessToken = async () => {
@@ -644,7 +661,7 @@ const Users = () => {
 
   const sortedUsers = [...filteredUsers].sort((a, b) => {
     if (sortAsc) return a.name.localeCompare(b.name);
-    return b.name.localeCompare(b.name);
+    return b.name.localeCompare(a.name);
   });
 
   const toggleDropdown = (id: number) => {
@@ -671,41 +688,46 @@ const Users = () => {
 
   if (isLoading) {
     return (
-      <div className="w-[75%] mt-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-32 animate-pulse"></div>
-          <div className="flex space-x-2">
-            <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
-            <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-24 animate-pulse"></div>
+      <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
+            <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-32 animate-pulse mb-4 sm:mb-0"></div>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
+              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-24 animate-pulse"></div>
+            </div>
           </div>
-        </div>
-        <div className="relative overflow-x-auto shadow-md sm:rounded-lg mt-8">
-          <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
-            <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
-              <tr>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Circle</th>
-                <th className="px-4 py-3">Designation</th>
-                <th className="px-4 py-3">Roles</th>
-                <th className="px-4 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Array.from({ length: 8 }).map((_, index) => (
-                <ShimmerRow key={`initial-shimmer-${index}`} />
-              ))}
-            </tbody>
-          </table>
+          <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
+                <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
+                  <tr>
+                    <th className="px-4 py-3">Name</th>
+                    <th className="px-4 py-3 hidden sm:table-cell">Circle</th>
+                    <th className="px-4 py-3 hidden md:table-cell">Designation</th>
+                    <th className="px-4 py-3 hidden lg:table-cell">Roles</th>
+                    <th className="px-4 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Array.from({ length: 8 }).map((_, index) => (
+                    <ShimmerRow key={`initial-shimmer-${index}`} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="w-[75%] mt-6">
+    <div className="min-h-screen w-full dark:bg-gray-900">
+      {/* <div className="max-w-7xl mx-auto"> */}
       {/* Success/Error Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
             <h3
               className={`text-lg font-semibold ${isSuccess ? 'text-green-600' : 'text-red-600'} dark:${isSuccess ? 'text-green-400' : 'text-red-400'}`}
@@ -727,7 +749,7 @@ const Users = () => {
 
       {/* Confirmation Modal */}
       {showConfirmModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
               Confirm Action
@@ -753,7 +775,7 @@ const Users = () => {
 
       {/* Bulk Upload Modal */}
       {showBulkUploadModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-md w-full">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
               Bulk Upload Employees
@@ -814,7 +836,7 @@ const Users = () => {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex justify-end space-x-2">
+            <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-2">
               <button
                 onClick={closeBulkUploadModal}
                 className="px-4 py-2 bg-gray-300 text-gray-800 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
@@ -833,221 +855,233 @@ const Users = () => {
         </div>
       )}
 
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="relative text-md text-[#000] dark:text-gray-100 after:content-[''] after:absolute after:bottom-[-2px] after:left-[28%] after:-translate-x-1/2 after:w-[30px] after:h-[2px] after:bg-[#F7AC25] after:rounded-[2px]">
+      {/* Header Section */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
+        <h2 className="relative text-lg sm:text-xl text-[#000] dark:text-gray-100 mb-4 sm:mb-0 after:content-[''] after:absolute after:bottom-[-4px] after:left-0 after:w-[60px] after:h-[3px] after:bg-[#F7AC25] after:rounded-[2px]">
           Employee List
         </h2>
-        <div className="flex space-x-2">
-          <button className="bg-primary text-white px-2 py-1 rounded hover:bg-blue-700 text-sm">
+        <div className="flex flex-col sm:flex-row gap-2">
+          <button className="bg-primary text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium transition-colors duration-200">
             <Link href={{ pathname: "/admin/add" }}>Add User</Link>
           </button>
           <button
             onClick={openBulkUploadModal}
-            className="border-primary border-2 text-primary px-2 py-1 rounded hover:text-blue-700 text-sm"
+            className="border-primary border-2 text-primary px-4 py-2 rounded hover:bg-primary hover:text-white text-sm font-medium transition-colors duration-200"
           >
             Bulk Upload
           </button>
         </div>
       </div>
 
-      <div className="relative overflow-x-auto shadow-md sm:rounded-lg mt-8">
-        <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
-          <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
-            <tr>
-              <th className="px-4 py-3">
-                <div className="flex items-center gap-1">
-                  Name
-                  <button
-                    onClick={() => setSortAsc(!sortAsc)}
-                    className="text-gray-400 text-xs hover:text-black"
-                  >
-                    ↕
-                  </button>
-                </div>
-              </th>
-              <th className="px-4 py-3">
-                <div className="flex items-center gap-1 relative" ref={circleFilterRef}>
-                  Circle
-                  <button
-                    onClick={() => toggleFilter("circle")}
-                    className="text-gray-400 text-xs hover:text-black"
-                  >
-                    ▼
-                  </button>
-                  {showFilter.circle && (
-                    <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs">
-                      {["All", ...Array.from(new Set(users.map(user => user.circle)))].map((val) => (
-                        <div
-                          key={val}
-                          className="cursor-pointer hover:underline p-1"
-                          onClick={() => handleFilterChange("circle", val)}
-                        >
-                          {val}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </th>
-              <th className="px-4 py-3">
-                <div className="flex items-center gap-1 relative" ref={designationFilterRef}>
-                  Designation
-                  <button
-                    onClick={() => toggleFilter("designation")}
-                    className="text-gray-400 text-xs hover:text-black"
-                  >
-                    ▼
-                  </button>
-                  {showFilter.designation && (
-                    <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs">
-                      {["All", ...Array.from(new Set(users.map(user => user.designation)))].map((val) => (
-                        <div
-                          key={val}
-                          className="cursor-pointer hover:underline p-1"
-                          onClick={() => handleFilterChange("designation", val)}
-                        >
-                          {val}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </th>
-              <th className="px-4 py-3">
-                <div className="flex items-center gap-1 relative" ref={rolesFilterRef}>
-                  Roles
-                  <button
-                    onClick={() => toggleFilter("roles")}
-                    className="text-gray-400 text-xs hover:text-black"
-                  >
-                    ▼
-                  </button>
-                  {showFilter.roles && (
-                    <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs">
-                      {["All", ...Array.from(new Set(users.map(user => user.roles)))].map((val) => (
-                        <div
-                          key={val}
-                          className="cursor-pointer hover:underline p-1"
-                          onClick={() => handleFilterChange("roles", val)}
-                        >
-                          {val}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </th>
-              <th className="px-4 py-3 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isTableLoading ? (
-              // Show shimmer rows during pagination loading
-              Array.from({ length: 5 }).map((_, index) => (
-                <ShimmerRow key={`shimmer-${index}`} />
-              ))
-            ) : sortedUsers.length > 0 ? (
-              sortedUsers.map((user) => (
-                <tr
-                  key={user.id}
-                  className="bg-white dark:bg-gray-900 border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
-                >
-                  <td className="px-4 py-1 flex items-center gap-2">
-                    <div
-                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium text-white`}
-                      style={{
-                        backgroundColor: pastelColorFromName(user.name),
-                      }}
+      {/* Table Container */}
+      <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
+            <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
+              <tr>
+                <th className="px-4 py-3 min-w-[200px]">
+                  <div className="flex items-center gap-1">
+                    Name
+                    <button
+                      onClick={() => setSortAsc(!sortAsc)}
+                      className="text-gray-400 text-xs hover:text-black"
                     >
-                      {user.name.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <div className="font-normal text-gray-900 dark:text-white">
-                        {user.name}
-                      </div>
-                      <div className="text-xs text-gray-500">{user.email}</div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-1">{user.circle}</td>
-                  <td className="px-4 py-1">{user.designation}</td>
-                  <td className="px-4 py-1 relative">
-                    <div
-                      className="flex items-center gap-1"
-                      ref={el => roleDropdownRefs.current[user.id] = el}
+                      ↕
+                    </button>
+                  </div>
+                </th>
+                <th className="px-4 py-3 hidden sm:table-cell">
+                  <div className="flex items-center gap-1 relative" ref={circleFilterRef}>
+                    Circle
+                    <button
+                      onClick={() => toggleFilter("circle")}
+                      className="text-gray-400 text-xs hover:text-black"
                     >
-                      <span
-                        className="cursor-pointer hover:underline"
-                        onClick={() => toggleRoleDropdown(user.id)}
-                      >
-                        {user.roles}
-                      </span>
-                      <button
-                        onClick={() => toggleRoleDropdown(user.id)}
-                        className="text-gray-400 text-xs hover:text-black"
-                      >
-                        ▼
-                      </button>
-                    </div>
-                    {openRoleDropdownId === user.id && (
-                      <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs">
-                        {rolesLoading ? (
-                          <div className="p-1 text-gray-500">Loading roles...</div>
-                        ) : availableRoles.length > 0 ? (
-                          availableRoles.map((role) => (
-                            <div
-                              key={role.id}
-                              className="cursor-pointer hover:underline p-1"
-                              onClick={() => confirmUpdateRole(user.id, role.id, role.name)}
-                            >
-                              {role.name}
-                            </div>
-                          ))
-                        ) : (
-                          <div className="p-1 text-gray-500">No roles available</div>
-                        )}
+                      ▼
+                    </button>
+                    {showFilter.circle && (
+                      <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
+                        {["All", ...Array.from(new Set(users.map(user => user.circle)))].map((val) => (
+                          <div
+                            key={val}
+                            className="cursor-pointer hover:underline p-1 whitespace-nowrap"
+                            onClick={() => handleFilterChange("circle", val)}
+                          >
+                            {val}
+                          </div>
+                        ))}
                       </div>
                     )}
-                  </td>
-                  <td className="pr-10 py-1 text-right">
-                    <div ref={el => actionDropdownRefs.current[user.id] = el} className="relative inline-block">
-                      <button
-                        onClick={() => openUserModal(user)}
-                        className="text-gray-600 hover:text-gray-900 dark:text-gray-300"
-                      >
-                        <svg
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 25"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
+                  </div>
+                </th>
+                <th className="px-4 py-3 hidden md:table-cell">
+                  <div className="flex items-center gap-1 relative" ref={designationFilterRef}>
+                    Designation
+                    <button
+                      onClick={() => toggleFilter("designation")}
+                      className="text-gray-400 text-xs hover:text-black"
+                    >
+                      ▼
+                    </button>
+                    {showFilter.designation && (
+                      <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
+                        {["All", ...Array.from(new Set(users.map(user => user.designation)))].map((val) => (
+                          <div
+                            key={val}
+                            className="cursor-pointer hover:underline p-1 whitespace-nowrap"
+                            onClick={() => handleFilterChange("designation", val)}
+                          >
+                            {val}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </th>
+                <th className="px-4 py-3 hidden lg:table-cell">
+                  <div className="flex items-center gap-1 relative" ref={rolesFilterRef}>
+                    Roles
+                    <button
+                      onClick={() => toggleFilter("roles")}
+                      className="text-gray-400 text-xs hover:text-black"
+                    >
+                      ▼
+                    </button>
+                    {showFilter.roles && (
+                      <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
+                        {["All", ...Array.from(new Set(users.map(user => user.roles)))].map((val) => (
+                          <div
+                            key={val}
+                            className="cursor-pointer hover:underline p-1 whitespace-nowrap"
+                            onClick={() => handleFilterChange("roles", val)}
+                          >
+                            {val}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </th>
+                <th className="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isTableLoading ? (
+                // Show shimmer rows during pagination loading
+                Array.from({ length: 5 }).map((_, index) => (
+                  <ShimmerRow key={`shimmer-${index}`} />
+                ))
+              ) : sortedUsers.length > 0 ? (
+                sortedUsers.map((user) => (
+                  <tr
+                    key={user.id}
+                    className="bg-white dark:bg-gray-900 border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
+                  >
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0`}
+                          style={{
+                            backgroundColor: pastelColorFromName(user.name),
+                          }}
                         >
-                          <path
-                            fillRule="evenodd"
-                            clipRule="evenodd"
-                            d="M11.9992 8.7743C9.88118 8.7743 8.16419 10.4913 8.16419 12.6093C8.16419 14.7273 9.88118 16.4443 11.9992 16.4443C14.1172 16.4443 15.8342 14.7273 15.8342 12.6093C15.8342 10.4913 14.1172 8.7743 11.9992 8.7743ZM9.66419 12.6093C9.66419 11.3197 10.7096 10.2743 11.9992 10.2743C13.2888 10.2743 14.3342 11.3197 14.3342 12.6093C14.3342 13.8989 13.2888 14.9443 11.9992 14.9443C10.7096 14.9443 9.66419 13.8989 9.66419 12.6093Z"
-                            fill="#323544"
-                          />
-                          <path
-                            fillRule="evenodd"
-                            clipRule="evenodd"
-                            d="M2.5809 8.9224C1.96404 9.99083 2.33012 11.357 3.39854 11.9739C3.88777 12.2563 3.88776 12.9625 3.39856 13.2449C2.33013 13.8618 1.96407 15.2279 2.58092 16.2964L4.09692 18.9222C4.71391 19.9908 6.08044 20.3568 7.14896 19.7399C7.63844 19.4573 8.25011 19.8106 8.25011 20.3754C8.25011 21.6092 9.2503 22.6094 10.4841 22.6094H13.5165C14.7502 22.6094 15.7501 21.6091 15.7501 20.3756C15.7501 19.8108 16.3615 19.458 16.8503 19.7402C17.9185 20.357 19.2845 19.991 19.9012 18.9227L21.4176 16.2963C22.0344 15.2279 21.6684 13.8617 20.6 13.2449C20.1108 12.9624 20.1108 12.2563 20.6 11.9739C21.8084 11.3571 22.0345 9.99089 21.4176 8.92247L19.9012 6.29604C19.2845 5.2278 17.9185 4.86179 16.8503 5.47854C16.3615 5.76076 15.7501 5.40794 15.7501 4.84314C15.7501 3.60961 14.7502 2.60938 13.5165 2.60938H10.4841C9.2503 2.60938 8.25011 3.60957 8.25011 4.84337C8.25011 5.40822 7.63842 5.76152 7.14894 5.47892C6.08042 4.86201 4.71388 5.22797 4.09689 6.29663L2.5809 8.9224ZM4.14854 10.6748C3.79755 10.4722 3.6773 10.0234 3.87994 9.6724L5.39593 7.04663C5.59863 6.69554 6.04772 6.57518 6.39894 6.77796C7.88811 7.63773 9.75011 6.56327 9.75011 4.84337C9.75011 4.43799 10.0787 4.10937 10.4841 4.10937L13.5165 4.10937C13.9216 4.10937 14.2501 4.43788 14.2501 4.84314C14.2501 6.56227 16.1112 7.63733 17.6003 6.77758C17.9511 6.57504 18.3997 6.69524 18.6022 7.04604L20.1186 9.67247C20.3212 10.0234 20.201 10.4722 19.85 10.6749C18.3608 11.5346 18.3608 13.6841 19.85 14.5439C20.2009 14.7465 20.3212 15.1953 20.1186 15.5463L18.6022 18.1727C18.3996 18.5235 17.9511 18.6437 17.6003 18.4412C16.1112 17.5815 14.2501 18.6565 14.2501 20.3756C14.2501 20.7809 13.9216 21.1094 13.5165 21.1094H10.4841C10.0787 21.1094 9.75011 20.7808 9.75011 20.3754C9.75011 18.6555 7.88812 17.5811 6.39896 18.4408C6.04774 18.6436 5.59866 18.5232 5.39596 18.1722L3.87996 15.5464C3.67732 15.1954 3.79757 14.7466 4.14856 14.5439C5.63778 13.6841 5.63775 11.5346 4.14854 10.6748Z"
-                            fill="#323544"
-                          />
-                        </svg>
-                      </button>
-                    </div>
+                          {user.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-normal text-gray-900 dark:text-white truncate">
+                            {user.name}
+                          </div>
+                          <div className="text-xs text-gray-500 truncate">{user.email}</div>
+                          {/* Mobile view additional info */}
+                          <div className="sm:hidden mt-1 text-xs text-gray-600 dark:text-gray-400">
+                            <div>{user.circle} • {user.designation}</div>
+                            <div className="text-blue-600">{user.roles}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 hidden sm:table-cell">{user.circle}</td>
+                    <td className="px-4 py-3 hidden md:table-cell">{user.designation}</td>
+                    <td className="px-4 py-3 relative hidden lg:table-cell">
+                      <div
+                        className="flex items-center gap-1"
+                        ref={el => roleDropdownRefs.current[user.id] = el}
+                      >
+                        <span
+                          className="cursor-pointer hover:underline"
+                          onClick={() => toggleRoleDropdown(user.id)}
+                        >
+                          {user.roles}
+                        </span>
+                        <button
+                          onClick={() => toggleRoleDropdown(user.id)}
+                          className="text-gray-400 text-xs hover:text-black"
+                        >
+                          ▼
+                        </button>
+                      </div>
+                      {openRoleDropdownId === user.id && (
+                        <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
+                          {rolesLoading ? (
+                            <div className="p-1 text-gray-500">Loading roles...</div>
+                          ) : availableRoles.length > 0 ? (
+                            availableRoles.map((role) => (
+                              <div
+                                key={role.id}
+                                className="cursor-pointer hover:underline p-1 whitespace-nowrap"
+                                onClick={() => confirmUpdateRole(user.id, role.id, role.name)}
+                              >
+                                {role.name}
+                              </div>
+                            ))
+                          ) : (
+                            <div className="p-1 text-gray-500">No roles available</div>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div ref={el => actionDropdownRefs.current[user.id] = el} className="relative inline-block">
+                        <button
+                          onClick={() => openUserModal(user)}
+                          className="text-gray-600 hover:text-gray-900 dark:text-gray-300 p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200"
+                          title="View Details"
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 25"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              clipRule="evenodd"
+                              d="M11.9992 8.7743C9.88118 8.7743 8.16419 10.4913 8.16419 12.6093C8.16419 14.7273 9.88118 16.4443 11.9992 16.4443C14.1172 16.4443 15.8342 14.7273 15.8342 12.6093C15.8342 10.4913 14.1172 8.7743 11.9992 8.7743ZM9.66419 12.6093C9.66419 11.3197 10.7096 10.2743 11.9992 10.2743C13.2888 10.2743 14.3342 11.3197 14.3342 12.6093C14.3342 13.8989 13.2888 14.9443 11.9992 14.9443C10.7096 14.9443 9.66419 13.8989 9.66419 12.6093Z"
+                              fill="#323544"
+                            />
+                            <path
+                              fillRule="evenodd"
+                              clipRule="evenodd"
+                              d="M2.5809 8.9224C1.96404 9.99083 2.33012 11.357 3.39854 11.9739C3.88777 12.2563 3.88776 12.9625 3.39856 13.2449C2.33013 13.8618 1.96407 15.2279 2.58092 16.2964L4.09692 18.9222C4.71391 19.9908 6.08044 20.3568 7.14896 19.7399C7.63844 19.4573 8.25011 19.8106 8.25011 20.3754C8.25011 21.6092 9.2503 22.6094 10.4841 22.6094H13.5165C14.7502 22.6094 15.7501 21.6091 15.7501 20.3756C15.7501 19.8108 16.3615 19.458 16.8503 19.7402C17.9185 20.357 19.2845 19.991 19.9012 18.9227L21.4176 16.2963C22.0344 15.2279 21.6684 13.8617 20.6 13.2449C20.1108 12.9624 20.1108 12.2563 20.6 11.9739C21.8084 11.3571 22.0345 9.99089 21.4176 8.92247L19.9012 6.29604C19.2845 5.2278 17.9185 4.86179 16.8503 5.47854C16.3615 5.76076 15.7501 5.40794 15.7501 4.84314C15.7501 3.60961 14.7502 2.60938 13.5165 2.60938H10.4841C9.2503 2.60938 8.25011 3.60957 8.25011 4.84337C8.25011 5.40822 7.63842 5.76152 7.14894 5.47892C6.08042 4.86201 4.71388 5.22797 4.09689 6.29663L2.5809 8.9224ZM4.14854 10.6748C3.79755 10.4722 3.6773 10.0234 3.87994 9.6724L5.39593 7.04663C5.59863 6.69554 6.04772 6.57518 6.39894 6.77796C7.88811 7.63773 9.75011 6.56327 9.75011 4.84337C9.75011 4.43799 10.0787 4.10937 10.4841 4.10937L13.5165 4.10937C13.9216 4.10937 14.2501 4.43788 14.2501 4.84314C14.2501 6.56227 16.1112 7.63733 17.6003 6.77758C17.9511 6.57504 18.3997 6.69524 18.6022 7.04604L20.1186 9.67247C20.3212 10.0234 20.201 10.4722 19.85 10.6749C18.3608 11.5346 18.3608 13.6841 19.85 14.5439C20.2009 14.7465 20.3212 15.1953 20.1186 15.5463L18.6022 18.1727C18.3996 18.5235 17.9511 18.6437 17.6003 18.4412C16.1112 17.5815 14.2501 18.6565 14.2501 20.3756C14.2501 20.7809 13.9216 21.1094 13.5165 21.1094H10.4841C10.0787 21.1094 9.75011 20.7808 9.75011 20.3754C9.75011 18.6555 7.88812 17.5811 6.39896 18.4408C6.04774 18.6436 5.59866 18.5232 5.39596 18.1722L3.87996 15.5464C3.67732 15.1954 3.79757 14.7466 4.14856 14.5439C5.63778 13.6841 5.63775 11.5346 4.14854 10.6748Z"
+                              fill="#323544"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                    No active employees found.
                   </td>
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={5} className="px-4 py-4 text-center text-gray-500 dark:text-gray-400">
-                  No active employees found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              )}
+            </tbody>
+          </table>
+        </div>
 
         {/* User Detail Modal */}
         {selectedUser && (
@@ -1060,16 +1094,16 @@ const Users = () => {
             {/* Modal */}
             <div
               ref={userModalRef}
-              className={`fixed top-16 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${isUserModalAnimating
+              className={`fixed top-0 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${isUserModalAnimating
                 ? 'translate-x-0 opacity-100'
                 : 'translate-x-full opacity-0'
                 }`}
-              style={{ width: "50%", height: "100%" }}
+              style={{ width: "100%", maxWidth: "500px" }}
             >
               <div className="py-6 h-full">
                 <div className="flex">
                   <div className="w-full">
-                    <div className="flex items-center justify-between px-6">
+                    <div className="flex items-center justify-between px-6 py-12">
                       <div className="flex items-center gap-4">
                         <div
                           className="w-10 h-10 rounded-full flex items-center justify-center text-white text-lg font-medium"
@@ -1097,7 +1131,7 @@ const Users = () => {
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path fillRule="evenodd" clipRule="evenodd" d="M19.3028 3.7801C18.4241 2.90142 16.9995 2.90142 16.1208 7.15833L6.89439 15.1278C6.80735 15.2149 6.74306 15.322 6.70722 15.4398L5.8965 18.1036L8.56029 17.2928C8.67806 17.257 8.7852 17.1927 8.87225 17.1057L16.8417 9.13619L14.8639 7.15833ZM17.9024 8.07553L19.1593 6.81862C19.4522 6.52572 19.4522 6.05085 19.1593 5.75796L18.2421 4.84076C17.9492 4.54787 17.4743 4.54787 17.1814 4.84076L15.9245 6.09767L17.9024 8.07553Z" fill="#FFFFFF" />
                           </svg>
-                          Edit
+                          <span className="ml-1">Edit</span>
                         </button>
                         <button
                           onClick={() => toggleDropdown(selectedUser.id)}
@@ -1123,19 +1157,19 @@ const Users = () => {
                         )}
                         <button
                           onClick={closeUserModal}
-                          className="text-sm text-gray-500 dark:text-grey-100"
+                          className="text-xl text-gray-500 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
                         >
                           ×
                         </button>
                       </div>
                     </div>
-                    <div className="text-sm border-b border-grey-300 mt-4 px-6 relative after:content-[''] after:absolute after:bottom-[-1px] after:left-[6.3%] after:-translate-x-1/2 after:w-[80px] after:h-[2px] after:bg-blue-500 after:rounded-[2px]">
+                    <div className="text-sm border-b border-gray-300 mt-4 px-6 relative after:content-[''] after:absolute after:bottom-[-1px] after:left-[6.3%] after:-translate-x-1/2 after:w-[80px] after:h-[2px] after:bg-blue-500 after:rounded-[2px]">
                       More Details
                     </div>
                     <div className="px-6 py-4 space-y-6 text-xs mt-8">
                       <div className="border border-gray-200 rounded-md shadow-sm overflow-hidden">
                         <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">Employee Information</div>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-white">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-white">
                           <div><span className="font-medium text-sm">Employee Code:</span> {selectedUser.employee_code}</div>
                           <div><span className="font-medium text-sm">Email:</span> {selectedUser.email}</div>
                           <div><span className="font-medium text-sm">Name:</span> {selectedUser.name}</div>
@@ -1147,7 +1181,7 @@ const Users = () => {
                       </div>
                       <div className="border border-gray-200 rounded-md shadow-sm overflow-hidden">
                         <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">Job Details</div>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-white">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-white">
                           <div><span className="font-medium text-sm">Designation:</span> {selectedUser.employeeJobDetail.designation}</div>
                           <div><span className="font-medium text-sm">Circle:</span> {selectedUser.employeeJobDetail.circle}</div>
                           <div><span className="font-medium text-sm">Branch:</span> {selectedUser.employeeJobDetail.branch}</div>
@@ -1174,46 +1208,89 @@ const Users = () => {
           />
         )}
 
-        {/* Pagination */}
-        <div className="flex items-center justify-between px-4 py-2 text-xs bg-white border-t dark:bg-gray-800 dark:text-white">
-          <div>
-            Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalCount)} of {totalCount} entries
+        {/* Footer with Pagination and Page Size Selector */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-3 bg-white border-t dark:bg-gray-800 dark:text-white text-xs gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+            <div>
+              Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalCount)} of {totalCount} entries
+            </div>
+
+            {/* Page Size Selector */}
+            <div className="flex items-center gap-2">
+              <span className="text-gray-600 dark:text-gray-400">Entries per page:</span>
+              <div className="relative" ref={pageSizeDropdownRef}>
+                <button
+                  onClick={() => setShowPageSizeDropdown(!showPageSizeDropdown)}
+                  className="flex items-center gap-1 px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 dark:hover:bg-gray-700 dark:border-gray-600 transition-colors duration-200"
+                >
+                  <span>{pageSize}</span>
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                {showPageSizeDropdown && (
+                  <div className="absolute bottom-full mb-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded shadow-lg z-10 min-w-[80px]">
+                    {[10, 20, 50, 100, 200].map((size) => (
+                      <button
+                        key={size}
+                        onClick={() => handlePageSizeChange(size)}
+                        className={`block w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 ${pageSize === size ? 'bg-blue-50 text-blue-600 dark:bg-blue-900 dark:text-blue-400' : ''
+                          }`}
+                      >
+                        {size}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
+
+          {/* Pagination Controls */}
           <div className="flex items-center space-x-2">
             <button
               onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
               disabled={currentPage === 1 || isTableLoading}
-              className="px-3 py-1 border rounded hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+              className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
             >
               {isTableLoading && currentPage > 1 ? (
                 <div className="flex items-center gap-1">
                   <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                  Previous
+                  <span className="hidden sm:inline">Previous</span>
+                  <span className="sm:hidden">Prev</span>
                 </div>
               ) : (
-                'Previous'
+                <>
+                  <span className="hidden sm:inline">Previous</span>
+                  <span className="sm:hidden">Prev</span>
+                </>
               )}
             </button>
-            <span className="px-2 text-gray-600 dark:text-gray-400">
+            <span className="px-2 text-gray-600 dark:text-gray-400 whitespace-nowrap">
               {currentPage} of {totalPages}
             </span>
             <button
               onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
               disabled={currentPage === totalPages || isTableLoading}
-              className="px-3 py-1 border rounded hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+              className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
             >
               {isTableLoading && currentPage < totalPages ? (
                 <div className="flex items-center gap-1">
-                  Next
+                  <span className="hidden sm:inline">Next</span>
+                  <span className="sm:hidden">Next</span>
                   <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
                 </div>
               ) : (
-                'Next'
+                <>
+                  <span className="hidden sm:inline">Next</span>
+                  <span className="sm:hidden">Next</span>
+                </>
               )}
             </button>
           </div>
         </div>
       </div>
+      {/* </div> */}
     </div>
   );
 };

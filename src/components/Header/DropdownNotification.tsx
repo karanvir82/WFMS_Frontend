@@ -44,9 +44,9 @@ const DropdownNotification = () => {
             setDropdownOpen(!dropdownOpen);
           }}
           href="#"
-          className="relative flex h-10 w-10 items-center justify-center rounded-full border border-stroke bg-gray-2 text-dark hover:text-primary dark:border-dark-4 dark:bg-dark-3 dark:text-white dark:hover:text-white"
+          className="relative flex h-10 w-10 items-center justify-center rounded-full text-dark hover:text-primary dark:border-dark-4 dark:bg-dark-3 dark:text-white dark:hover:text-white"
         >
-          <span className="relative">
+          {/* <span className="relative">
             <svg
               width="22"
               height="22"
@@ -67,7 +67,26 @@ const DropdownNotification = () => {
             >
               <span className="absolute -z-1 inline-flex h-full w-full animate-ping rounded-full bg-red-light opacity-75"></span>
             </span>
+          </span> */}
+
+          <span className="relative h-10 w-6">
+            {/* <Image
+              src="/icons/bell.svg"
+              alt="Notification Icon"
+              width={24}
+              height={24}
+              className="object-contain"
+            /> */}
+
+            <img src="/images/icon/bell.svg" alt="icon" width={18} height={18} />
+
+            {notifying && (
+              <span className="absolute -top-0.5 right-0 z-10 h-2.5 w-2.5 rounded-full bg-red-light border-2 border-white dark:border-dark-3">
+                <span className="absolute -z-10 inline-flex h-full w-full animate-ping rounded-full bg-red-light opacity-75"></span>
+              </span>
+            )}
           </span>
+
         </Link>
 
         {dropdownOpen && (
