@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import PermissionSection from './UserRoles';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 
 interface RoleSection {
     title: string;
@@ -9,6 +10,7 @@ interface RoleSection {
 }
 
 const EditRole: React.FC = () => {
+    const { data: session, status: sessionStatus } = useSession();
     const [roleName, setRoleName] = useState('');
     const [description, setDescription] = useState('');
     const [features, setFeaturesList] = useState<{ id: number; feature_name: string }[]>([]);
@@ -23,6 +25,8 @@ const EditRole: React.FC = () => {
     const [roleId, setRoleId] = useState<number | null>(null);
     const router = useRouter();
     const searchParams = useSearchParams();
+
+    const BASE_URL = "http://69.62.85.16:8000/";
 
     // Refs for click-outside functionality
     const modalRef = useRef<HTMLDivElement>(null);
@@ -92,49 +96,27 @@ const EditRole: React.FC = () => {
         };
     }, [showModal]);
 
-    const refreshAccessToken = async () => {
-        try {
-            const refreshToken = localStorage.getItem('refresh_token');
-            if (!refreshToken) throw new Error('No refresh token available');
-
-            const response = await fetch('http://69.62.85.16:8000/refresh-token', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ refresh_token: refreshToken }),
-            });
-
-            if (!response.ok) throw new Error('Failed to refresh token');
-
-            const data = await response.json();
-            localStorage.setItem('access_token', data.access_token);
-            return data.access_token;
-        } catch (error) {
-            console.error('Error refreshing token:', error);
-            localStorage.removeItem('access_token');
-            localStorage.removeItem('refresh_token');
-            setModalMessage('Session expired. Please log in again.');
-            setIsSuccess(false);
-            setShowModal(true);
-            setTimeout(() => router.push('/login'), 2000);
-            return null;
+    // Fetch with NextAuth token
+    const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
+        if (sessionStatus === "loading" || !session) {
+            throw new Error("Authentication required");
         }
-    };
 
-    const fetchWithAuth = async (url: string, options: RequestInit) => {
-        let token = localStorage.getItem('access_token');
+        const token = session.accessToken;
         const headers = {
-            ...options.headers,
+            "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
+            ...options.headers
         };
 
-        let response = await fetch(url, { ...options, headers });
+        const response = await fetch(url, { ...options, headers });
 
         if (response.status === 401) {
-            token = await refreshAccessToken();
-            if (token) {
-                headers.Authorization = `Bearer ${token}`;
-                response = await fetch(url, { ...options, headers });
-            }
+            setModalMessage("Session expired. Please log in again.");
+            setIsSuccess(false);
+            setShowModal(true);
+            setTimeout(() => router.push("/login"), 2000);
+            throw new Error("Unauthorized");
         }
 
         return response;
@@ -142,11 +124,11 @@ const EditRole: React.FC = () => {
 
     useEffect(() => {
         const fetchData = async () => {
+            if (sessionStatus === "loading" || !session) return;
+
             setLoading(true);
             try {
-                const response = await fetchWithAuth('http://69.62.85.16:8000/features-access', {
-                    headers: { 'Content-Type': 'application/json' },
-                });
+                const response = await fetchWithAuth(`${BASE_URL}features-access`);
 
                 if (!response.ok) throw new Error('Failed to fetch data');
 
@@ -204,8 +186,10 @@ const EditRole: React.FC = () => {
             }
         };
 
-        fetchData();
-    }, [searchParams]);
+        if (sessionStatus === "authenticated" && session) {
+            fetchData();
+        }
+    }, [sessionStatus, session, searchParams]);
 
     const handlePermissionChange = (index: number, updatedPermissions: { [key: string]: boolean }) => {
         setRoleSections((prevSections) => {
@@ -220,6 +204,14 @@ const EditRole: React.FC = () => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (sessionStatus === "loading" || !session) {
+            setModalMessage("Please wait for authentication.");
+            setIsSuccess(false);
+            setShowModal(true);
+            return;
+        }
+
         setIsSubmitting(true);
 
         const featureIdMap = Object.fromEntries(features.map((f) => [f.feature_name, f.id]));
@@ -272,13 +264,12 @@ const EditRole: React.FC = () => {
 
         try {
             const url = isEditing
-                ? `http://69.62.85.16:8000/roles/${roleId}`
-                : 'http://69.62.85.16:8000/roles/create-role';
+                ? `${BASE_URL}roles/${roleId}`
+                : `${BASE_URL}roles/create-role`;
             const method = isEditing ? 'PUT' : 'POST';
 
             const response = await fetchWithAuth(url, {
                 method,
-                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
             });
 
@@ -328,6 +319,36 @@ const EditRole: React.FC = () => {
         setShowModal(false);
         setModalMessage('');
     };
+
+    // Loading state for session
+    if (sessionStatus === "loading") {
+        return (
+            <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+                    <p className="mt-4 text-gray-600 dark:text-gray-400">Loading session...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Unauthenticated state
+    if (sessionStatus === "unauthenticated") {
+        return (
+            <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+                <div className="text-center">
+                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Authentication Required</h2>
+                    <p className="text-gray-600 dark:text-gray-400 mb-4">Please log in to access this page.</p>
+                    <button
+                        onClick={() => router.push("/login")}
+                        className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors duration-200"
+                    >
+                        Go to Login
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     if (loading) {
         return (

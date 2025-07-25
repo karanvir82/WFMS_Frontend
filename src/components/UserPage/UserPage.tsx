@@ -2,8 +2,10 @@
 import React, { useState, useEffect } from 'react';
 import { GoogleMap, LoadScript, Marker } from '@react-google-maps/api';
 import { useRouter } from 'next/navigation';
+import { useSession, signOut } from 'next-auth/react';
 
 const UserPage: React.FC = () => {
+    const { data: session, status: sessionStatus } = useSession();
     const [circle, setCircle] = useState('');
     const [project, setProject] = useState('');
     const [siteId, setSiteId] = useState('');
@@ -25,6 +27,8 @@ const UserPage: React.FC = () => {
     const [isSuccess, setIsSuccess] = useState(true);
     const router = useRouter();
 
+    const BASE_URL = "http://69.62.85.16:8000/";
+
     const mapContainerStyle = {
         width: '100%',
         height: '400px',
@@ -34,48 +38,27 @@ const UserPage: React.FC = () => {
         lng: 77.2090,
     };
 
-    // Refresh access token
-    const refreshAccessToken = async () => {
-        try {
-            const refreshToken = localStorage.getItem('refresh_token');
-            if (!refreshToken) throw new Error('No refresh token available');
-
-            const response = await fetch('http://69.62.85.16:8000/refresh-token', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ refresh_token: refreshToken }),
-            });
-
-            if (!response.ok) throw new Error('Failed to refresh token');
-
-            const data = await response.json();
-            localStorage.setItem('access_token', data.access_token);
-            return data.access_token;
-        } catch (error) {
-            console.error('Error refreshing token:', error);
-            localStorage.removeItem('access_token');
-            localStorage.removeItem('refresh_token');
-            setModalMessage('Session expired. Please log in again.');
-            setIsSuccess(false);
-            setShowModal(true);
-            setTimeout(() => router.push('/login'), 2000);
-            return null;
-        }
-    };
-
-    // Fetch with authentication
+    // Fetch with NextAuth token
     const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-        let token = localStorage.getItem('access_token');
-        const headers = { ...options.headers, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+        if (sessionStatus === "loading" || !session) {
+            throw new Error("Authentication required");
+        }
 
-        let response = await fetch(url, { ...options, headers });
+        const token = session.accessToken;
+        const headers = {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+            ...options.headers
+        };
+
+        const response = await fetch(url, { ...options, headers });
 
         if (response.status === 401) {
-            token = await refreshAccessToken();
-            if (token) {
-                headers.Authorization = `Bearer ${token}`;
-                response = await fetch(url, { ...options, headers });
-            }
+            setModalMessage("Session expired. Please log in again.");
+            setIsSuccess(false);
+            setShowModal(true);
+            setTimeout(() => router.push("/login"), 2000);
+            throw new Error("Unauthorized");
         }
 
         return response;
@@ -84,9 +67,11 @@ const UserPage: React.FC = () => {
     // Fetch dropdown options
     useEffect(() => {
         const fetchData = async () => {
+            if (sessionStatus === "loading" || !session) return;
+
             try {
                 setIsLoading(true);
-                const response = await fetchWithAuth('http://69.62.85.16:8000/employee/all?page=1&page_size=10');
+                const response = await fetchWithAuth(`${BASE_URL}employee/all?page=1&page_size=10`);
 
                 if (!response.ok) {
                     throw new Error('Failed to fetch employee data');
@@ -95,10 +80,11 @@ const UserPage: React.FC = () => {
                 const result = await response.json();
                 if (result.success && result.data.employees) {
                     const employees = result.data.employees;
-                    const circles = Array.from(new Set(employees.map((emp: any) => emp.job_details.circle))).filter(Boolean) as string[];
-                    const branches = Array.from(new Set(employees.map((emp: any) => emp.job_details.branch))).filter(Boolean) as string[];
-                    const departments = Array.from(new Set(employees.map((emp: any) => emp.job_details.department))).filter(Boolean) as string[];
-                    const divisions = Array.from(new Set(employees.map((emp: any) => emp.job_details.division))).filter(Boolean) as string[];
+                    const circles = Array.from(new Set(employees.map((emp: any) => emp.job_details?.circle).filter(Boolean))) as string[];
+                    const branches = Array.from(new Set(employees.map((emp: any) => emp.job_details?.branch).filter(Boolean))) as string[];
+                    const departments = Array.from(new Set(employees.map((emp: any) => emp.job_details?.department).filter(Boolean))) as string[];
+                    const divisions = Array.from(new Set(employees.map((emp: any) => emp.job_details?.division).filter(Boolean))) as string[];
+
                     setCircleOptions(circles.length > 0 ? circles : ['Circle 1', 'Circle 2', 'Circle 3']);
                     setProjectOptions(departments.length > 0 ? departments : ['Project 1', 'Project 2', 'Project 3']);
                     setSiteIdOptions(branches.length > 0 ? branches : ['Site 1', 'Site 2', 'Site 3']);
@@ -117,8 +103,11 @@ const UserPage: React.FC = () => {
                 setIsLoading(false);
             }
         };
-        fetchData();
-    }, []);
+
+        if (sessionStatus === "authenticated" && session) {
+            fetchData();
+        }
+    }, [sessionStatus, session]);
 
     // Check if all fields are filled
     useEffect(() => {
@@ -129,12 +118,50 @@ const UserPage: React.FC = () => {
         }
     }, [circle, project, siteId, activity]);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setSubmitted(true);
-        setEndActivity(true);
-        setShowNextActivityButton(false);
-        setShowLogoutButton(false);
+
+        if (sessionStatus === "loading" || !session) {
+            setModalMessage("Please wait for authentication.");
+            setIsSuccess(false);
+            setShowModal(true);
+            return;
+        }
+
+        try {
+            // Here you can add API call to submit the form data
+            const formData = {
+                circle,
+                project,
+                site_id: siteId,
+                activity,
+                remarks,
+                timestamp: new Date().toISOString()
+            };
+
+            // Example API call to submit activity
+            const response = await fetchWithAuth(`${BASE_URL}activity/submit`, {
+                method: 'POST',
+                body: JSON.stringify(formData),
+            });
+
+            if (response.ok) {
+                setSubmitted(true);
+                setEndActivity(true);
+                setShowNextActivityButton(false);
+                setShowLogoutButton(false);
+                setModalMessage('Activity submitted successfully!');
+                setIsSuccess(true);
+                setShowModal(true);
+            } else {
+                throw new Error('Failed to submit activity');
+            }
+        } catch (error) {
+            console.error('Error submitting activity:', error);
+            setModalMessage('Failed to submit activity. Please try again.');
+            setIsSuccess(false);
+            setShowModal(true);
+        }
     };
 
     const handleNextActivity = () => {
@@ -146,6 +173,7 @@ const UserPage: React.FC = () => {
         setActivity('');
         setRemarks('');
         setShowNextActivityButton(false);
+        setAllFieldsFilled(false);
     };
 
     const handleEndActivity = () => {
@@ -153,17 +181,80 @@ const UserPage: React.FC = () => {
         setShowLogoutButton(true);
     };
 
+    const handleLogout = async () => {
+        try {
+            // Call NextAuth signOut
+            await signOut({
+                callbackUrl: '/login',
+                redirect: true
+            });
+        } catch (error) {
+            console.error('Error during logout:', error);
+            setModalMessage('Error during logout. Please try again.');
+            setIsSuccess(false);
+            setShowModal(true);
+        }
+    };
+
     const closeModal = () => {
         setShowModal(false);
     };
 
-    if (isLoading) return <div className="text-gray-700 dark:text-gray-300">Loading...</div>;
+    // Loading state for session
+    if (sessionStatus === "loading") {
+        return (
+            <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+                    <p className="mt-4 text-gray-600 dark:text-gray-400">Loading session...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Unauthenticated state
+    if (sessionStatus === "unauthenticated") {
+        return (
+            <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+                <div className="text-center">
+                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Authentication Required</h2>
+                    <p className="text-gray-600 dark:text-gray-400 mb-4">Please log in to access this page.</p>
+                    <button
+                        onClick={() => router.push("/login")}
+                        className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors duration-200"
+                    >
+                        Go to Login
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    if (isLoading) {
+        return (
+            <div className="rounded-[10px] border border-stroke bg-white dark:border-dark-3 dark:bg-gray-dark dark:shadow-card shadow-1 p-6">
+                <div className="animate-pulse">
+                    <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-32 mb-4"></div>
+                    <div className="space-y-4">
+                        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
+                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
+                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
+                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
+                        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="rounded-[10px] border border-stroke bg-white dark:border-dark-3 dark:bg-gray-dark dark:shadow-card shadow-1">
             {/* Modal for Errors/Success */}
             {showModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
                         <h3
                             className={`text-lg font-semibold ${isSuccess ? 'text-green-600' : 'text-red-600'} dark:${isSuccess ? 'text-green-400' : 'text-red-400'}`}
@@ -199,7 +290,8 @@ const UserPage: React.FC = () => {
                                 id="circle"
                                 value={circle}
                                 onChange={(e) => setCircle(e.target.value)}
-                                className="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-dark-500 dark:text-gray-300"
+                                className="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300"
+                                required
                             >
                                 <option value="">Select Circle</option>
                                 {circleOptions.map((option, index) => (
@@ -219,7 +311,8 @@ const UserPage: React.FC = () => {
                                 id="project"
                                 value={project}
                                 onChange={(e) => setProject(e.target.value)}
-                                className="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-dark-500 dark:text-gray-300"
+                                className="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300"
+                                required
                             >
                                 <option value="">Select Project</option>
                                 {projectOptions.map((option, index) => (
@@ -239,7 +332,8 @@ const UserPage: React.FC = () => {
                                 id="siteId"
                                 value={siteId}
                                 onChange={(e) => setSiteId(e.target.value)}
-                                className="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-dark-500 dark:text-gray-300"
+                                className="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300"
+                                required
                             >
                                 <option value="">Select Site ID</option>
                                 {siteIdOptions.map((option, index) => (
@@ -259,7 +353,8 @@ const UserPage: React.FC = () => {
                                 id="activity"
                                 value={activity}
                                 onChange={(e) => setActivity(e.target.value)}
-                                className="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-dark-500 dark:text-gray-300"
+                                className="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300"
+                                required
                             >
                                 <option value="">Select Activity</option>
                                 {activityOptions.map((option, index) => (
@@ -280,7 +375,7 @@ const UserPage: React.FC = () => {
                                 value={remarks}
                                 onChange={(e) => setRemarks(e.target.value)}
                                 rows={3}
-                                className="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-dark-500 dark:text-gray-300"
+                                className="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300"
                                 placeholder="Enter any remarks here..."
                             ></textarea>
                         </div>
@@ -290,17 +385,32 @@ const UserPage: React.FC = () => {
                             <button
                                 type="submit"
                                 disabled={!allFieldsFilled}
-                                className={`inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white ${allFieldsFilled ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-400 cursor-not-allowed'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500`}
+                                className={`inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white ${allFieldsFilled ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-400 cursor-not-allowed'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200`}
                             >
-                                Submit
+                                Submit Activity
                             </button>
                         </div>
                     </form>
                 ) : (
                     <div className='mt-4'>
-                        <h4 className="font-semibold text-gray-700 dark:text-gray-300">Summary:</h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                            Circle: {circle}, Project: {project}, Site ID: {siteId}, Activity: {activity}, Remarks: {remarks}
+                        <h4 className="font-semibold text-gray-700 dark:text-gray-300">Activity Summary:</h4>
+                        <div className="mt-2 p-4 bg-gray-50 dark:bg-gray-800 rounded-md">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                                <p><span className="font-medium">Circle:</span> {circle}</p>
+                                <p><span className="font-medium">Project:</span> {project}</p>
+                                <p><span className="font-medium">Site ID:</span> {siteId}</p>
+                                <p><span className="font-medium">Activity:</span> {activity}</p>
+                                {remarks && <p className="md:col-span-2"><span className="font-medium">Remarks:</span> {remarks}</p>}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* User Info */}
+                {session?.user && (
+                    <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900 rounded-md">
+                        <p className="text-sm text-blue-800 dark:text-blue-200">
+                            <span className="font-medium">Logged in as:</span> {session.user.name || session.user.email}
                         </p>
                     </div>
                 )}
@@ -309,7 +419,8 @@ const UserPage: React.FC = () => {
                 {showLogoutButton && (
                     <div className="mt-4">
                         <button
-                            className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                            onClick={handleLogout}
+                            className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors duration-200"
                         >
                             End Day / Log Out
                         </button>
@@ -321,29 +432,29 @@ const UserPage: React.FC = () => {
             {submitted && (
                 <div className="mt-6 bg-gray-100 p-4 rounded-md shadow-sm dark:bg-gray-800">
                     <h4 className="text-lg font-medium text-gray-700 dark:text-gray-300">Map Route Display:</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Route from New Delhi to Gurugram:</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">Route from New Delhi to Gurugram:</p>
 
                     <LoadScript googleMapsApiKey="YOUR_GOOGLE_MAPS_API_KEY">
                         <GoogleMap mapContainerStyle={mapContainerStyle} zoom={10} center={defaultCenter}>
-                            <Marker position={{ lat: 28.6139, lng: 77.2090 }} />
-                            <Marker position={{ lat: 28.4595, lng: 77.0266 }} />
+                            <Marker position={{ lat: 28.6139, lng: 77.2090 }} title="New Delhi" />
+                            <Marker position={{ lat: 28.4595, lng: 77.0266 }} title="Gurugram" />
                         </GoogleMap>
                     </LoadScript>
 
-                    <div className="mt-6 flex justify-between">
+                    <div className="mt-6 flex flex-col sm:flex-row justify-between gap-4">
                         <button
                             onClick={handleEndActivity}
-                            className={`inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white ${endActivity ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-${endActivity ? 'red' : 'green'}-500`}
+                            className={`inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white ${endActivity ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-${endActivity ? 'red' : 'green'}-500 transition-colors duration-200`}
                         >
-                            {endActivity ? 'End Activity' : 'Next Activity'}
+                            {endActivity ? 'End Activity' : 'Complete Activity'}
                         </button>
 
                         {showNextActivityButton && (
                             <button
                                 onClick={handleNextActivity}
-                                className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+                                className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors duration-200"
                             >
-                                Next Activity
+                                Start Next Activity
                             </button>
                         )}
                     </div>
