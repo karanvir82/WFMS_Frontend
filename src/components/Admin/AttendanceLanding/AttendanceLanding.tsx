@@ -1,5 +1,6 @@
-'use client';
+"use client";
 import React, { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 
 interface AttendanceRecord {
     id: number;
@@ -9,7 +10,7 @@ interface AttendanceRecord {
     clock_out: string;
     working_hours: string;
     apply_waiver: string;
-    status: 'approved' | 'rejected' | 'pending';
+    status: "approved" | "rejected" | "pending";
 }
 
 interface User {
@@ -24,15 +25,39 @@ interface User {
     circle: string;
 }
 
-type SortField = 'date' | 'employee_name' | 'clock_in' | 'clock_out' | 'working_hours' | 'apply_waiver';
+interface AttendanceDetail {
+    id: number;
+    employee_id: number;
+    checkin: {
+        time: string;
+        latitude: number;
+        longitude: number;
+    };
+    checkout: {
+        time: string;
+        latitude: number;
+        longitude: number;
+    };
+    work_hours: string;
+    created_at: string;
+}
+
+type SortField = "date" | "employee_name" | "clock_in" | "clock_out" | "working_hours" | "apply_waiver";
 
 const AttendanceStatus: React.FC = () => {
+    const { data: session, status: sessionStatus } = useSession();
     const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
-    const [sortField, setSortField] = useState<SortField>('date');
+    const [sortField, setSortField] = useState<SortField>("date");
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const [isHoverPopupVisible, setIsHoverPopupVisible] = useState(false);
     const [popupPosition, setPopupPosition] = useState({ x: 0, y: 0 });
+    const [isCheckedIn, setIsCheckedIn] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [showModal, setShowModal] = useState(false);
+    const [modalMessage, setModalMessage] = useState("");
+
+    const BASE_URL = "http://69.62.85.16:8000/";
 
     const user: User = {
         name: "Vishal Kumar",
@@ -40,25 +65,230 @@ const AttendanceStatus: React.FC = () => {
         designation: "Technical",
         reported_to: {
             name: "Raghav Menon",
-            avatar: "/api/placeholder/22/21"
+            avatar: "/api/placeholder/22/21",
         },
         avatar_initials: "VK",
-        circle: "Circle-HP"
+        circle: "Circle-HP",
     };
 
+    // Define fetch functions
+    const fetchAttendanceStatus = async () => {
+        if (sessionStatus === "loading" || !session) return;
+
+        const token = session.accessToken;
+        try {
+            const response = await fetch(`${BASE_URL}attendance/checkin/status`, {
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+            const data = await response.json();
+            if (data.success === false && data.code === 400) {
+                setIsCheckedIn(data.data.checked_in);
+            }
+        } catch (error) {
+            console.error("Error fetching attendance status:", error);
+        }
+    };
+
+    const fetchAttendanceDetails = async () => {
+        if (sessionStatus === "loading" || !session) return;
+
+        const token = session.accessToken;
+        try {
+            const response = await fetch(`${BASE_URL}attendance/details?year=2025&month=7`, {
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+            const data = await response.json();
+            if (data.success && data.code === 200) {
+                const records = data.data.records.map((record: AttendanceDetail) => ({
+                    id: record.id,
+                    date: new Date(record.created_at).toLocaleDateString("en-GB", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "2-digit", // Changed from "yy" to "2-digit"
+                    }),
+                    employee_name: `Employee ${record.employee_id}`, // Placeholder, adjust based on your data
+                    clock_in: new Date(record.checkin.time).toLocaleTimeString("en-US", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: true,
+                    }),
+                    clock_out: record.checkout.time
+                        ? new Date(record.checkout.time).toLocaleTimeString("en-US", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: true,
+                        })
+                        : "00:00",
+                    working_hours: record.work_hours,
+                    apply_waiver: record.checkout.time ? "Apply Waiver" : "Forget to mark evening attendance",
+                    status: "pending", // Adjust based on your API logic
+                }));
+                setAttendanceRecords(records);
+            }
+        } catch (error) {
+            console.error("Error fetching attendance details:", error);
+        }
+    };
+
+    // Fetch data on mount
     useEffect(() => {
-        const mockData: AttendanceRecord[] = [
-            { id: 1, date: "01-05-25", employee_name: "Akshay", clock_in: "09:30 AM", clock_out: "06:30 PM", working_hours: "9 Hours", apply_waiver: "Apply Waiver", status: "approved" },
-            { id: 2, date: "02-05-25", employee_name: "Akhil", clock_in: "09:40 AM", clock_out: "07:00 PM", working_hours: "9 Hours", apply_waiver: "Apply Waiver", status: "pending" },
-            { id: 3, date: "05-05-25", employee_name: "Jaspal", clock_in: "09:44 AM", clock_out: "00:00", working_hours: "00:00 Hours", apply_waiver: "Forget to mark evening attendance", status: "rejected" },
-            { id: 4, date: "06-05-25", employee_name: "Aashish", clock_in: "09:30 AM", clock_out: "06:30 PM", working_hours: "9 Hours", apply_waiver: "Apply Waiver", status: "approved" },
-            { id: 5, date: "01-05-25", employee_name: "Simar", clock_in: "09:30 AM", clock_out: "06:30 PM", working_hours: "9 Hours", apply_waiver: "Apply Waiver", status: "pending" },
-            { id: 6, date: "02-05-25", employee_name: "Samit", clock_in: "09:40 AM", clock_out: "07:00 PM", working_hours: "9 Hours", apply_waiver: "Apply Waiver", status: "approved" },
-            { id: 7, date: "05-05-25", employee_name: "Amit", clock_in: "09:44 AM", clock_out: "00:00", working_hours: "00:00 Hours", apply_waiver: "Forget to mark evening attendance", status: "rejected" },
-            { id: 8, date: "06-05-25", employee_name: "Rohan", clock_in: "09:30 AM", clock_out: "06:30 PM", working_hours: "9 Hours", apply_waiver: "Apply Waiver", status: "pending" }
-        ];
-        setAttendanceRecords(mockData);
-    }, []);
+        fetchAttendanceStatus();
+        fetchAttendanceDetails();
+    }, [session, sessionStatus]);
+
+    const getCurrentLocation = (): Promise<{ latitude: number; longitude: number }> => {
+        return new Promise((resolve, reject) => {
+            if (!navigator.geolocation) {
+                reject(new Error("Geolocation is not supported by this browser."));
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    resolve({
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude,
+                    });
+                },
+                (error) => {
+                    console.warn("Location access denied, using default coordinates:", error);
+                    resolve({
+                        latitude: 30.7333,
+                        longitude: 76.7794,
+                    });
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 60000,
+                }
+            );
+        });
+    };
+
+    const handleCheckIn = async () => {
+        if (sessionStatus === "loading" || !session) {
+            setModalMessage("Please wait or log in.");
+            setShowModal(true);
+            setTimeout(() => setShowModal(false), 3000);
+            return;
+        }
+
+        const token = session.accessToken;
+        setIsLoading(true);
+
+        try {
+            const location = await getCurrentLocation();
+
+            const response = await fetch(`${BASE_URL}attendance/checkin`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    latitude: location.latitude,
+                    longitude: location.longitude,
+                }),
+            });
+
+            if (!response.ok) {
+                if (response.status === 401) {
+                    throw new Error("Unauthorized: Please log in again");
+                }
+                throw new Error("Failed to mark attendance");
+            }
+
+            const data = await response.json();
+            if (data.success && data.code === 200) {
+                setIsCheckedIn(true);
+                setModalMessage("Attendance marked");
+                setShowModal(true);
+                setTimeout(() => setShowModal(false), 3000);
+                await fetchAttendanceStatus();
+                await fetchAttendanceDetails();
+            } else {
+                throw new Error(data.message || "Failed to mark attendance");
+            }
+        } catch (error) {
+            console.error("Check-in error:", error);
+            const errorMessage = error instanceof Error ? error.message : "Error marking attendance";
+            setModalMessage(errorMessage);
+            setShowModal(true);
+            setTimeout(() => setShowModal(false), 3000);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleCheckOut = async () => {
+        if (sessionStatus === "loading" || !session) {
+            setModalMessage("Please wait or log in.");
+            setShowModal(true);
+            setTimeout(() => setShowModal(false), 3000);
+            return;
+        }
+
+        const token = session.accessToken;
+        setIsLoading(true);
+
+        try {
+            const location = await getCurrentLocation();
+
+            const response = await fetch(`${BASE_URL}attendance/checkout`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    latitude: location.latitude,
+                    longitude: location.longitude,
+                }),
+            });
+
+            if (!response.ok) {
+                if (response.status === 401) {
+                    throw new Error("Unauthorized: Please log in again");
+                }
+                throw new Error("Failed to mark check-out");
+            }
+
+            const data = await response.json();
+            if (data.success && data.code === 200) {
+                setIsCheckedIn(false);
+                setModalMessage("Check-out marked successfully");
+                setShowModal(true);
+                setTimeout(() => setShowModal(false), 3000);
+                await fetchAttendanceStatus();
+                await fetchAttendanceDetails();
+            } else {
+                throw new Error(data.message || "Failed to mark check-out");
+            }
+        } catch (error) {
+            console.error("Check-out error:", error);
+            const errorMessage = error instanceof Error ? error.message : "Error marking check-out";
+            setModalMessage(errorMessage);
+            setShowModal(true);
+            setTimeout(() => setShowModal(false), 3000);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleAttendanceClick = () => {
+        if (isCheckedIn) {
+            handleCheckOut();
+        } else {
+            handleCheckIn();
+        }
+    };
 
     const totalPages = Math.ceil(attendanceRecords.length / itemsPerPage);
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -73,7 +303,7 @@ const AttendanceStatus: React.FC = () => {
         const rect = (event.target as HTMLElement).getBoundingClientRect();
         setPopupPosition({
             x: rect.left - 280,
-            y: rect.top + window.scrollY
+            y: rect.top + window.scrollY,
         });
         setIsHoverPopupVisible(true);
     };
@@ -85,14 +315,14 @@ const AttendanceStatus: React.FC = () => {
     };
 
     const getStatusToggle = (status: string) => {
-        if (status === 'approved') {
+        if (status === "approved") {
             return (
                 <div className="relative inline-block w-10 h-5">
                     <div className="w-10 h-5 bg-green-500 rounded-full"></div>
                     <div className="absolute top-0.5 right-0.5 w-4 h-4 bg-white rounded-full shadow"></div>
                 </div>
             );
-        } else if (status === 'rejected') {
+        } else if (status === "rejected") {
             return (
                 <div className="relative inline-block w-10 h-5">
                     <div className="w-10 h-5 bg-red-500 rounded-full"></div>
@@ -109,8 +339,16 @@ const AttendanceStatus: React.FC = () => {
         }
     };
 
+    if (sessionStatus === "loading") {
+        return <div className="flex items-center justify-center h-screen">Loading...</div>;
+    }
+
+    if (sessionStatus === "unauthenticated") {
+        return <div className="flex items-center justify-center h-screen">Please log in.</div>;
+    }
+
     return (
-        <div className="relative bg-white min-h-screen" style={{ fontFamily: 'Poppins, sans-serif' }}>
+        <div className="relative bg-white min-h-screen" style={{ fontFamily: "Poppins, sans-serif" }}>
             {/* Header */}
             <div className="flex justify-between items-center mb-2 px-4 pt-4">
                 <div className="flex items-center">
@@ -123,11 +361,45 @@ const AttendanceStatus: React.FC = () => {
                     </svg>
                 </div>
                 <div className="flex gap-2">
-                    <button className="px-6 py-2 bg-[#F7AC25] text-white font-medium text-sm rounded-md hover:bg-[#E8993F] flex items-center gap-2">
-                        Mark Attendance
-                        <div className="w-4 h-4 bg-white rounded-full flex items-center justify-center">
-                            <span className="text-[#F7AC25] text-xs font-bold">+</span>
-                        </div>
+                    <button
+                        onClick={handleAttendanceClick}
+                        disabled={isLoading}
+                        className={`px-6 py-2 ${isCheckedIn ? "bg-red-500 hover:bg-red-600" : "bg-[#F7AC25] hover:bg-[#E8993F]"
+                            } text-white font-medium text-sm rounded-md flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200`}
+                    >
+                        {isLoading ? (
+                            <>
+                                <svg
+                                    className="animate-spin h-4 w-4 text-white"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                    <path
+                                        className="opacity-75"
+                                        fill="currentColor"
+                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                    ></path>
+                                </svg>
+                                Loading...
+                            </>
+                        ) : (
+                            <>
+                                {isCheckedIn ? "End your day" : "Start your day"}
+                                <div
+                                    className={`w-4 h-4 ${isCheckedIn ? "bg-white" : "bg-white"
+                                        } rounded-full flex items-center justify-center`}
+                                >
+                                    <span
+                                        className={`${isCheckedIn ? "text-red-500" : "text-[#F7AC25]"
+                                            } text-xs font-bold`}
+                                    >
+                                        {isCheckedIn ? "−" : "+"}
+                                    </span>
+                                </div>
+                            </>
+                        )}
                     </button>
                     <button className="p-2 border border-gray-300 rounded-md text-gray-600 hover:bg-gray-100">
                         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -136,6 +408,36 @@ const AttendanceStatus: React.FC = () => {
                     </button>
                 </div>
             </div>
+
+            {/* Modal */}
+            {showModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white rounded-lg p-8 max-w-sm w-full mx-4 text-center">
+                        <div className="mb-4">
+                            <svg
+                                className="mx-auto h-12 w-12 text-green-500"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="2"
+                                    d="M5 13l4 4L19 7"
+                                ></path>
+                            </svg>
+                        </div>
+                        <h3 className="text-lg font-medium text-gray-900 mb-4">{modalMessage}</h3>
+                        <div className="w-full bg-gray-200 rounded-full h-1">
+                            <div
+                                className="bg-green-500 h-1 rounded-full animate-pulse"
+                                style={{ width: "100%" }}
+                            ></div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Profile Section */}
             <div className="border border-gray-200 p-5 mb-1 mx-4">
@@ -167,14 +469,20 @@ const AttendanceStatus: React.FC = () => {
                         <div className="space-y-4">
                             <div className="flex items-center gap-8">
                                 <span className="text-sm font-normal w-24">Designation</span>
-                                <span className="text-sm font-semibold bg-gray-100 px-3 py-1 rounded-lg">{user.designation}</span>
+                                <span className="text-sm font-semibold bg-gray-100 px-3 py-1 rounded-lg">
+                                    {user.designation}
+                                </span>
                             </div>
 
                             <div className="flex items-center gap-8">
                                 <span className="text-sm font-normal w-24">Reported to</span>
                                 <div className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-lg">
                                     <div className="w-5 h-5 bg-gray-300 rounded-full overflow-hidden">
-                                        <img src={user.reported_to.avatar} alt="Profile" className="w-full h-full object-cover" />
+                                        <img
+                                            src={user.reported_to.avatar}
+                                            alt="Profile"
+                                            className="w-full h-full object-cover"
+                                        />
                                     </div>
                                     <span className="text-sm font-semibold">{user.reported_to.name}</span>
                                 </div>
@@ -182,7 +490,13 @@ const AttendanceStatus: React.FC = () => {
 
                             <div className="flex items-center gap-8">
                                 <span className="text-sm font-normal w-24">Date</span>
-                                <span className="text-sm font-light bg-gray-100 px-3 py-1 rounded-lg">📅 April 17, 2025</span>
+                                <span className="text-sm font-light bg-gray-100 px-3 py-1 rounded-lg">
+                                    📅 {new Date().toLocaleDateString("en-GB", {
+                                        day: "2-digit",
+                                        month: "2-digit",
+                                        year: "2-digit", // Changed from "yy" to "2-digit"
+                                    })}
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -195,41 +509,63 @@ const AttendanceStatus: React.FC = () => {
                     <thead>
                         <tr className="bg-gray-100">
                             <th className="w-8 px-4 py-3 text-left border-b border-gray-200">
-                                <svg className="w-3 h-3 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
+                                <svg
+                                    className="w-3 h-3 text-gray-600"
+                                    fill="currentColor"
+                                    viewBox="0 0 20 20"
+                                >
                                     <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-.293.707L12 11.414V15a1 1 0 01-.293.707l-2 2A1 1 0 018 17v-5.586L3.293 6.707A1 1 0 013 6V4z" />
                                 </svg>
                             </th>
-                            <th className="px-4 py-3 text-left text-sm font-normal text-gray-700 cursor-pointer hover:bg-gray-200 border-b border-gray-200" onClick={() => handleSort('date')}>
+                            <th
+                                className="px-4 py-3 text-left text-sm font-normal text-gray-700 cursor-pointer hover:bg-gray-200 border-b border-gray-200"
+                                onClick={() => handleSort("date")}
+                            >
                                 <div className="flex items-center gap-1">
                                     <span>Date</span>
                                     <span className="text-gray-400">↕</span>
                                 </div>
                             </th>
-                            <th className="px-4 py-3 text-left text-sm font-normal text-gray-700 cursor-pointer hover:bg-gray-200 border-b border-gray-200" onClick={() => handleSort('employee_name')}>
+                            <th
+                                className="px-4 py-3 text-left text-sm font-normal text-gray-700 cursor-pointer hover:bg-gray-200 border-b border-gray-200"
+                                onClick={() => handleSort("employee_name")}
+                            >
                                 <div className="flex items-center gap-1">
                                     <span>Employee Name</span>
                                     <span className="text-gray-400">↕</span>
                                 </div>
                             </th>
-                            <th className="px-4 py-3 text-left text-sm font-normal text-gray-700 cursor-pointer hover:bg-gray-200 border-b border-gray-200" onClick={() => handleSort('clock_in')}>
+                            <th
+                                className="px-4 py-3 text-left text-sm font-normal text-gray-700 cursor-pointer hover:bg-gray-200 border-b border-gray-200"
+                                onClick={() => handleSort("clock_in")}
+                            >
                                 <div className="flex items-center gap-1">
                                     <span>Clock In</span>
                                     <span className="text-gray-400">↕</span>
                                 </div>
                             </th>
-                            <th className="px-4 py-3 text-left text-sm font-normal text-gray-700 cursor-pointer hover:bg-gray-200 border-b border-gray-200" onClick={() => handleSort('clock_out')}>
+                            <th
+                                className="px-4 py-3 text-left text-sm font-normal text-gray-700 cursor-pointer hover:bg-gray-200 border-b border-gray-200"
+                                onClick={() => handleSort("clock_out")}
+                            >
                                 <div className="flex items-center gap-1">
                                     <span>Clock Out</span>
                                     <span className="text-gray-400">↕</span>
                                 </div>
                             </th>
-                            <th className="px-4 py-3 text-left text-sm font-normal text-gray-700 cursor-pointer hover:bg-gray-200 border-b border-gray-200" onClick={() => handleSort('working_hours')}>
+                            <th
+                                className="px-4 py-3 text-left text-sm font-normal text-gray-700 cursor-pointer hover:bg-gray-200 border-b border-gray-200"
+                                onClick={() => handleSort("working_hours")}
+                            >
                                 <div className="flex items-center gap-1">
                                     <span>Working Hours</span>
                                     <span className="text-gray-400">↕</span>
                                 </div>
                             </th>
-                            <th className="px-4 py-3 text-left text-sm font-normal text-gray-700 cursor-pointer hover:bg-gray-200 border-b border-gray-200" onClick={() => handleSort('apply_waiver')}>
+                            <th
+                                className="px-4 py-3 text-left text-sm font-normal text-gray-700 cursor-pointer hover:bg-gray-200 border-b border-gray-200"
+                                onClick={() => handleSort("apply_waiver")}
+                            >
                                 <div className="flex items-center gap-1">
                                     <span>Apply Waiver</span>
                                     <span className="text-gray-400">↕</span>
@@ -239,15 +575,27 @@ const AttendanceStatus: React.FC = () => {
                                 Approval Status
                             </th>
                             <th className="w-8 px-4 py-3 text-left border-b border-gray-200">
-                                <svg className="w-3 h-3 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
+                                <svg
+                                    className="w-3 h-3 text-gray-600"
+                                    fill="currentColor"
+                                    viewBox="0 0 20 20"
+                                >
+                                    <path
+                                        fillRule="evenodd"
+                                        d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                                        clipRule="evenodd"
+                                    />
                                 </svg>
                             </th>
                         </tr>
                     </thead>
                     <tbody>
                         {currentRecords.map((record, index) => (
-                            <tr key={record.id} className={`border-b border-gray-200 hover:bg-gray-50 h-11 ${index === 1 ? 'bg-blue-50 border-blue-200' : ''}`}>
+                            <tr
+                                key={record.id}
+                                className={`border-b border-gray-200 hover:bg-gray-50 h-11 ${index === 1 ? "bg-blue-50 border-blue-200" : ""
+                                    }`}
+                            >
                                 <td className="px-4 py-3"></td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.date}</td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.employee_name}</td>
@@ -309,7 +657,7 @@ const AttendanceStatus: React.FC = () => {
                     style={{
                         left: `${popupPosition.x}px`,
                         top: `${popupPosition.y}px`,
-                        fontFamily: 'Inter, sans-serif'
+                        fontFamily: "Inter, sans-serif",
                     }}
                     onMouseEnter={() => setIsHoverPopupVisible(true)}
                     onMouseLeave={() => setIsHoverPopupVisible(false)}
@@ -324,11 +672,12 @@ const AttendanceStatus: React.FC = () => {
 
                     {/* Progress List */}
                     <div className="relative ml-5">
-                        <div className="absolute left-[-10px] top-1 bottom-5 w-0.5"
+                        <div
+                            className="absolute left-[-10px] top-1 bottom-5 w-0.5"
                             style={{
-                                background: 'repeating-linear-gradient(to bottom, #1763d0, #1763d0 3px, transparent 4px, transparent 8px)'
-                            }}>
-                        </div>
+                                background: "repeating-linear-gradient(to bottom, #1763d0, #1763d0 3px, transparent 4px, transparent 8px)",
+                            }}
+                        ></div>
 
                         <ul className="space-y-5 list-none">
                             <li className="relative pl-2">
