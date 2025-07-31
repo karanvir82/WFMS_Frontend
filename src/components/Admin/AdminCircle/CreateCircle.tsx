@@ -3,7 +3,19 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-
+// import { Session } from 'next-auth';
+declare module 'next-auth' {
+    interface Session {
+        accessToken: string;
+        refreshToken?: string;
+        // user: {
+        //     id: string;
+        //     name: string | null;
+        //     email: string | null;
+        //     image: string | null;
+        // };
+    }
+}
 interface Circle {
     id: number;
     name: string;
