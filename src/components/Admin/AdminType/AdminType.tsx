@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 
 interface TaskCard {
   id: string;
@@ -12,18 +13,69 @@ interface SiteActivityMap {
   [key: string]: string[];
 }
 
+interface Client {
+  id: number;
+  company_name: string;
+  display_name: string;
+  gst_number: string;
+  state: string;
+  address: string;
+  alternate_address: string | null;
+  is_active: number;
+}
+
+interface Project {
+  id: number;
+  name: string;
+  client: {
+    id: number;
+    company_name: string;
+    display_name: string;
+  };
+  circle: Array<{
+    id: number;
+    code: string;
+    name: string;
+  }>;
+  purchase_orders: Array<{
+    id: number;
+    po_number: string;
+  }>;
+}
+
+interface Circle {
+  id: number;
+  code: string;
+  name: string;
+}
+
+interface Type {
+  id: number;
+  name: string;
+  is_active: number;
+}
+
+interface Employee {
+  employee_id: number;
+  employee_code: string;
+  email: string;
+  first_name: string;
+  middle_name: string | null;
+  last_name: string;
+  short_name: string;
+  phone: string;
+  is_active: number;
+}
+
+// Base URL
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://69.62.85.16:8000';
+
 const TypeActivityCreation: React.FC = () => {
-  const [typeItems, setTypeItems] = useState<string[]>([
-    'J-HP-KNGR-ENT-0057', 'J-HP-RGDP-ENT-0016', 'J-HP-MNGP-ENT-0016',
-    'J-HP-NGM-ENT-0016', 'J-HP-NZWB-ENT-0035', 'J-HP-NZWB-ENT-0036',
-    'J-HP-RGDP-ENT-0018', 'J-HP-MNGP-ENT-0015', 'J-HP-RGDP-ENT-0015'
-  ]);
+  const { data: session, status: sessionStatus } = useSession();
 
-  const [activityItems] = useState<string[]>([
-    'Emp 1', 'Emp 2', 'Emp 3', 'Emp 4', 'Emp 5',
-    'Emp 6', 'Emp 7', 'Emp 8', 'Emp 9'
-  ]);
-
+  // Original states
+  const [typeItems, setTypeItems] = useState<string[]>([]);
+  const [activityItems, setActivityItems] = useState<string[]>([]);
   const [activityItemsTwo] = useState<string[]>([
     'Vend 1', 'Vend 2', 'Vend 3', 'Vend 4', 'Vend 5',
     'Vend 6', 'Vend 7', 'Vend 8', 'Vend 9'
@@ -55,6 +107,339 @@ const TypeActivityCreation: React.FC = () => {
   const [typeSuggestion, setTypeSuggestion] = useState<string>('');
   const [activitySuggestion, setActivitySuggestion] = useState<string>('');
 
+  // API data states
+  const [clients, setClients] = useState<Client[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
+  const [circles, setCircles] = useState<Circle[]>([]);
+  const [types, setTypes] = useState<Type[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [purchaseOrders, setPurchaseOrders] = useState<any[]>([]);
+
+  // Form states
+  const [selectedClient, setSelectedClient] = useState<string>('');
+  const [selectedProject, setSelectedProject] = useState<string>('');
+  const [selectedPO, setSelectedPO] = useState<string>('');
+  const [selectedCircle, setSelectedCircle] = useState<string>('');
+  const [selectedTypeActivity, setSelectedTypeActivity] = useState<string>('');
+
+  // Loading states
+  const [isLoadingClients, setIsLoadingClients] = useState<boolean>(false);
+  const [isLoadingProjects, setIsLoadingProjects] = useState<boolean>(false);
+  const [isLoadingCircles, setIsLoadingCircles] = useState<boolean>(false);
+  const [isLoadingTypes, setIsLoadingTypes] = useState<boolean>(false);
+  const [isLoadingEmployees, setIsLoadingEmployees] = useState<boolean>(false);
+  const [isLoadingPOs, setIsLoadingPOs] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  // Error states
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  // API Helper Functions
+  const getAuthHeaders = () => {
+    const token = session?.accessToken;
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    };
+  };
+
+  const apiCall = async (endpoint: string, options: RequestInit = {}) => {
+    try {
+      const token = session?.accessToken;
+      if (!token) throw new Error("No access token available");
+
+      const headers = { ...getAuthHeaders(), ...options.headers };
+      const response = await fetch(`${BASE_URL}${endpoint}`, {
+        ...options,
+        headers,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'API request failed');
+      }
+
+      return data;
+    } catch (error) {
+      console.error('API Error:', error);
+      throw error;
+    }
+  };
+
+  // Fetch functions
+  const fetchClients = async () => {
+    if (sessionStatus !== "authenticated") return;
+    setIsLoadingClients(true);
+    setApiError(null);
+
+    try {
+      const response = await apiCall('/client/all');
+      if (response.success && response.data) {
+        setClients(response.data.clients || []);
+      }
+    } catch (error) {
+      setApiError('Failed to fetch clients');
+      console.error('Error fetching clients:', error);
+    } finally {
+      setIsLoadingClients(false);
+    }
+  };
+
+  const fetchProjects = async () => {
+    if (sessionStatus !== "authenticated") return;
+    setIsLoadingProjects(true);
+
+    try {
+      const response = await apiCall('/project/all');
+      if (response.success && response.data) {
+        setProjects(response.data.projects || []);
+      }
+    } catch (error) {
+      setApiError('Failed to fetch projects');
+      console.error('Error fetching projects:', error);
+    } finally {
+      setIsLoadingProjects(false);
+    }
+  };
+
+  const fetchCircles = async () => {
+    if (sessionStatus !== "authenticated") return;
+    setIsLoadingCircles(true);
+
+    try {
+      const response = await apiCall('/circle/all');
+      if (response.success && response.data) {
+        setCircles(response.data.circles || []);
+      }
+    } catch (error) {
+      setApiError('Failed to fetch circles');
+      console.error('Error fetching circles:', error);
+    } finally {
+      setIsLoadingCircles(false);
+    }
+  };
+
+  const fetchEmployees = async () => {
+    if (sessionStatus !== "authenticated") return;
+    setIsLoadingEmployees(true);
+
+    try {
+      const response = await apiCall('/employee/all?limit=100&page=1&is_active=1');
+      if (response.success && response.data) {
+        const employeeData = response.data.employees || [];
+        setEmployees(employeeData);
+        // Update activityItems with employee names
+        const employeeNames = employeeData.map((emp: Employee) =>
+          `${emp.first_name} ${emp.last_name} (${emp.employee_code})`
+        );
+        setActivityItems(employeeNames);
+      }
+    } catch (error) {
+      setApiError('Failed to fetch employees');
+      console.error('Error fetching employees:', error);
+      // Fallback to static data
+      setActivityItems([
+        'Emp 1', 'Emp 2', 'Emp 3', 'Emp 4', 'Emp 5',
+        'Emp 6', 'Emp 7', 'Emp 8', 'Emp 9'
+      ]);
+    } finally {
+      setIsLoadingEmployees(false);
+    }
+  };
+
+  const fetchTypes = async () => {
+    if (sessionStatus !== "authenticated") return;
+    setIsLoadingTypes(true);
+
+    try {
+      const response = await apiCall('/type/all');
+      if (response.success && response.data) {
+        const typeData = response.data.types || [];
+        setTypes(typeData);
+        // Update typeItems with API data
+        const typeNames = typeData
+          .filter((type: Type) => type.is_active === 1)
+          .map((type: Type) => type.name);
+        setTypeItems(typeNames);
+      }
+    } catch (error) {
+      setApiError('Failed to fetch types');
+      console.error('Error fetching types:', error);
+      // Fallback to static data
+      setTypeItems([
+        'J-HP-KNGR-ENT-0057', 'J-HP-RGDP-ENT-0016', 'J-HP-MNGP-ENT-0016',
+        'J-HP-NGM-ENT-0016', 'J-HP-NZWB-ENT-0035', 'J-HP-NZWB-ENT-0036',
+        'J-HP-RGDP-ENT-0018', 'J-HP-MNGP-ENT-0015', 'J-HP-RGDP-ENT-0015'
+      ]);
+    } finally {
+      setIsLoadingTypes(false);
+    }
+  };
+
+  const fetchProjectDetails = async (projectId: number) => {
+    if (sessionStatus !== "authenticated") return;
+    setIsLoadingPOs(true);
+
+    try {
+      const response = await apiCall(`/project/${projectId}`);
+      if (response.success && response.data) {
+        const projectData = response.data;
+        setPurchaseOrders(projectData.purchase_orders || []);
+
+        // Update circles based on project
+        if (projectData.circle && projectData.circle.length > 0) {
+          setCircles(projectData.circle);
+        }
+      }
+    } catch (error) {
+      setApiError('Failed to fetch project details');
+      console.error('Error fetching project details:', error);
+    } finally {
+      setIsLoadingPOs(false);
+    }
+  };
+
+  // Handle form changes
+  const handleClientChange = (clientName: string) => {
+    setSelectedClient(clientName);
+    setSelectedProject('');
+    setSelectedPO('');
+    setSelectedCircle('');
+    setPurchaseOrders([]);
+
+    // Filter projects by selected client
+    const clientProjects = projects.filter(project =>
+      project.client.company_name === clientName
+    );
+    setFilteredProjects(clientProjects);
+  };
+
+  const handleProjectChange = (projectName: string) => {
+    setSelectedProject(projectName);
+    setSelectedPO('');
+    setSelectedCircle('');
+
+    const project = projects.find(p => p.name === projectName);
+    if (project) {
+      fetchProjectDetails(project.id);
+    }
+  };
+
+  const handlePOChange = (poNumber: string) => {
+    setSelectedPO(poNumber);
+  };
+
+  const handleCircleChange = (circleCode: string) => {
+    setSelectedCircle(circleCode);
+  };
+
+  const handleTypeActivityChange = (typeActivity: string) => {
+    setSelectedTypeActivity(typeActivity);
+  };
+
+  // Submit function
+  const handleSubmit = async () => {
+    try {
+      setIsSubmitting(true);
+      setApiError(null);
+
+      // Validate required fields
+      if (!selectedClient || !selectedProject || !selectedCircle) {
+        setApiError('Please select Client, Project, and Circle');
+        return;
+      }
+
+      if (taskCards.length === 0) {
+        setApiError('Please create at least one task card');
+        return;
+      }
+
+      // Get IDs from selected values
+      const client = clients.find(c => c.company_name === selectedClient);
+      const project = projects.find(p => p.name === selectedProject);
+      const circle = circles.find(c => c.code === selectedCircle);
+      const po = purchaseOrders.find(p => p.po_number === selectedPO);
+
+      if (!client || !project || !circle) {
+        setApiError('Invalid selection. Please reselect all fields.');
+        return;
+      }
+
+      // Build request body
+      const requestBody = {
+        po_id: po?.id || 0,
+        client_id: client.id,
+        project_id: project.id,
+        circle_id: circle.id,
+        employee: taskCards.map(card => {
+          // Find employee from the card's activities
+          const employeeActivity = card.activities[0]; // Since only one activity per card
+          const employeeMatch = employees.find(emp =>
+            employeeActivity.includes(emp.employee_code) ||
+            employeeActivity.includes(`${emp.first_name} ${emp.last_name}`)
+          );
+
+          // Find type ID
+          const typeObj = types.find(t => t.name === card.type);
+
+          return {
+            id: employeeMatch?.employee_id || 0,
+            site: [
+              {
+                id: 50424281 // This should be dynamically determined based on your site selection
+              }
+            ],
+            type: [
+              {
+                id: typeObj?.id || 0,
+                activity: [
+                  {
+                    id: 39987409 // This should be dynamically determined based on your activity selection
+                  },
+                  {
+                    id: 25383467 // This should be dynamically determined based on your activity selection
+                  }
+                ]
+              }
+            ]
+          };
+        })
+      };
+
+      console.log('Submitting work assignment:', requestBody);
+
+      const response = await apiCall('/work/assign', {
+        method: 'POST',
+        body: JSON.stringify(requestBody)
+      });
+
+      if (response.success) {
+        alert('Work assignment created successfully!');
+        // Reset form
+        setSelectedClient('');
+        setSelectedProject('');
+        setSelectedPO('');
+        setSelectedCircle('');
+        setSelectedTypeActivity('');
+        setTaskCards([]);
+        setSiteActivityMap({});
+        setPurchaseOrders([]);
+        setFilteredProjects([]);
+      } else {
+        throw new Error(response.message || 'Failed to create work assignment');
+      }
+
+    } catch (error) {
+      setApiError('Error creating work assignment: ' + (error instanceof Error ? error.message : 'Unknown error'));
+      console.error('Submit error:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Original component functions (keeping the existing logic)
   useEffect(() => {
     if (selectedCriteria === 'Vendor') {
       setCurrentActivityList(activityItemsTwo);
@@ -273,9 +658,48 @@ const TypeActivityCreation: React.FC = () => {
   };
 
   const moveToTaskCart = () => {
-    // This function would handle the arrow button click
     console.log('Move to task cart clicked');
   };
+
+  // Fetch data on component mount
+  useEffect(() => {
+    if (sessionStatus === "authenticated") {
+      fetchClients();
+      fetchProjects();
+      fetchCircles();
+      fetchTypes();
+      fetchEmployees();
+    }
+  }, [sessionStatus]);
+
+  // Get filtered projects based on selected client
+  const getFilteredProjects = () => {
+    if (!selectedClient) return [];
+    return filteredProjects;
+  };
+
+  // Get filtered circles based on selected project
+  const getFilteredCircles = () => {
+    if (!selectedProject) return circles;
+    const project = projects.find(p => p.name === selectedProject);
+    return project?.circle || circles;
+  };
+
+  if (sessionStatus === "loading") {
+    return (
+      <div className="flex justify-center items-center h-screen bg-gray-50">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      </div>
+    );
+  }
+
+  if (sessionStatus === "unauthenticated") {
+    return (
+      <div className="flex justify-center items-center h-screen bg-gray-50">
+        <p className="text-gray-600">Please log in to access this page.</p>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -347,6 +771,22 @@ const TypeActivityCreation: React.FC = () => {
           </div>
         </div>
 
+        {/* Error display */}
+        {apiError && (
+          <div style={{
+            width: '1424px',
+            padding: '10px',
+            marginTop: '10px',
+            backgroundColor: '#fee2e2',
+            border: '1px solid #fecaca',
+            borderRadius: '6px',
+            color: '#dc2626',
+            fontSize: '14px'
+          }}>
+            {apiError}
+          </div>
+        )}
+
         {/* Container Header */}
         <div style={{
           width: '1424px',
@@ -370,14 +810,26 @@ const TypeActivityCreation: React.FC = () => {
               flexDirection: 'column'
             }}>
               <label>Client Name</label>
-              <select style={{
-                width: '100%',
-                height: '45px',
-                border: '1px solid rgba(227, 227, 227, 1)',
-                color: 'rgba(177, 177, 177, 1)',
-                outline: 'none'
-              }}>
-                <option value="XYZ Pvt. Ltd">XYZ Pvt. Ltd.</option>
+              <select
+                value={selectedClient}
+                onChange={(e) => handleClientChange(e.target.value)}
+                disabled={isLoadingClients}
+                style={{
+                  width: '100%',
+                  height: '45px',
+                  border: '1px solid rgba(227, 227, 227, 1)',
+                  color: selectedClient ? '#000' : 'rgba(177, 177, 177, 1)',
+                  outline: 'none'
+                }}
+              >
+                <option value="">
+                  {isLoadingClients ? 'Loading...' : 'Select Client'}
+                </option>
+                {clients.map((client) => (
+                  <option key={client.id} value={client.company_name}>
+                    {client.company_name}
+                  </option>
+                ))}
               </select>
             </div>
             <div style={{
@@ -390,14 +842,28 @@ const TypeActivityCreation: React.FC = () => {
               flexDirection: 'column'
             }}>
               <label>Project</label>
-              <select style={{
-                width: '100%',
-                height: '45px',
-                border: '1px solid rgba(227, 227, 227, 1)',
-                color: 'rgba(177, 177, 177, 1)',
-                outline: 'none'
-              }}>
-                <option value="12345PRO">12345PRO</option>
+              <select
+                value={selectedProject}
+                onChange={(e) => handleProjectChange(e.target.value)}
+                disabled={isLoadingProjects || !selectedClient}
+                style={{
+                  width: '100%',
+                  height: '45px',
+                  border: '1px solid rgba(227, 227, 227, 1)',
+                  color: selectedProject ? '#000' : 'rgba(177, 177, 177, 1)',
+                  outline: 'none'
+                }}
+              >
+                <option value="">
+                  {!selectedClient ? 'Select Client First' :
+                    isLoadingProjects ? 'Loading...' :
+                      filteredProjects.length === 0 ? 'No Projects Available' : 'Select Project'}
+                </option>
+                {getFilteredProjects().map((project) => (
+                  <option key={project.id} value={project.name}>
+                    {project.name}
+                  </option>
+                ))}
               </select>
             </div>
             <div style={{
@@ -410,14 +876,28 @@ const TypeActivityCreation: React.FC = () => {
               flexDirection: 'column'
             }}>
               <label>PO Number</label>
-              <select style={{
-                width: '100%',
-                height: '45px',
-                border: '1px solid rgba(227, 227, 227, 1)',
-                color: 'rgba(177, 177, 177, 1)',
-                outline: 'none'
-              }}>
-                <option value="12345PRO">12345PRO</option>
+              <select
+                value={selectedPO}
+                onChange={(e) => handlePOChange(e.target.value)}
+                disabled={isLoadingPOs || !selectedProject}
+                style={{
+                  width: '100%',
+                  height: '45px',
+                  border: '1px solid rgba(227, 227, 227, 1)',
+                  color: selectedPO ? '#000' : 'rgba(177, 177, 177, 1)',
+                  outline: 'none'
+                }}
+              >
+                <option value="">
+                  {!selectedProject ? 'Select Project First' :
+                    isLoadingPOs ? 'Loading...' :
+                      purchaseOrders.length === 0 ? 'No POs Available' : 'Select PO'}
+                </option>
+                {purchaseOrders.map((po) => (
+                  <option key={po.id} value={po.po_number}>
+                    {po.po_number}
+                  </option>
+                ))}
               </select>
             </div>
             <div style={{
@@ -430,14 +910,26 @@ const TypeActivityCreation: React.FC = () => {
               flexDirection: 'column'
             }}>
               <label>Circle</label>
-              <select style={{
-                width: '100%',
-                height: '45px',
-                border: '1px solid rgba(227, 227, 227, 1)',
-                color: 'rgba(177, 177, 177, 1)',
-                outline: 'none'
-              }}>
-                <option value="Punjab">Punjab</option>
+              <select
+                value={selectedCircle}
+                onChange={(e) => handleCircleChange(e.target.value)}
+                disabled={isLoadingCircles}
+                style={{
+                  width: '100%',
+                  height: '45px',
+                  border: '1px solid rgba(227, 227, 227, 1)',
+                  color: selectedCircle ? '#000' : 'rgba(177, 177, 177, 1)',
+                  outline: 'none'
+                }}
+              >
+                <option value="">
+                  {isLoadingCircles ? 'Loading...' : 'Select Circle'}
+                </option>
+                {getFilteredCircles().map((circle) => (
+                  <option key={circle.id} value={circle.code}>
+                    {circle.code} - {circle.name}
+                  </option>
+                ))}
               </select>
             </div>
             <div style={{
@@ -450,14 +942,26 @@ const TypeActivityCreation: React.FC = () => {
               flexDirection: 'column'
             }}>
               <label>Type / Activity</label>
-              <select style={{
-                width: '100%',
-                height: '45px',
-                border: '1px solid rgba(227, 227, 227, 1)',
-                color: 'rgba(177, 177, 177, 1)',
-                outline: 'none'
-              }}>
-                <option value="Survey">Survey</option>
+              <select
+                value={selectedTypeActivity}
+                onChange={(e) => handleTypeActivityChange(e.target.value)}
+                disabled={isLoadingTypes}
+                style={{
+                  width: '100%',
+                  height: '45px',
+                  border: '1px solid rgba(227, 227, 227, 1)',
+                  color: selectedTypeActivity ? '#000' : 'rgba(177, 177, 177, 1)',
+                  outline: 'none'
+                }}
+              >
+                <option value="">
+                  {isLoadingTypes ? 'Loading...' : 'Select Type/Activity'}
+                </option>
+                {types.filter(type => type.is_active === 1).map((type) => (
+                  <option key={type.id} value={type.name}>
+                    {type.name}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -809,7 +1313,6 @@ const TypeActivityCreation: React.FC = () => {
                     type="text"
                     placeholder="Select Sites"
                     readOnly
-                    disabled={false}
                     style={{
                       border: 'none',
                       outline: 'none',
@@ -1178,7 +1681,6 @@ const TypeActivityCreation: React.FC = () => {
                               <li
                                 key={index}
                                 style={{
-
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   color: 'black',
@@ -1246,30 +1748,56 @@ const TypeActivityCreation: React.FC = () => {
                   gap: '10px',
                   display: 'flex'
                 }}>
-                  <button style={{
-                    width: '100px',
-                    fontFamily: 'Inter',
-                    fontWeight: 500,
-                    fontSize: '15px',
-                    height: '36px',
-                    padding: '9.99px 6px 9.99px 6px',
-                    background: 'rgba(23, 99, 208, 1)',
-                    color: 'white',
-                    border: 'none',
-                    cursor: 'pointer'
-                  }}>Cancel</button>
-                  <button style={{
-                    width: '100px',
-                    fontFamily: 'Inter',
-                    fontWeight: 500,
-                    fontSize: '15px',
-                    height: '36px',
-                    padding: '9.99px 6px 9.99px 6px',
-                    background: 'rgba(23, 99, 208, 1)',
-                    color: 'white',
-                    border: 'none',
-                    cursor: 'pointer'
-                  }}>Submit</button>
+                  <button
+                    style={{
+                      width: '100px',
+                      fontFamily: 'Inter',
+                      fontWeight: 500,
+                      fontSize: '15px',
+                      height: '36px',
+                      padding: '9.99px 6px 9.99px 6px',
+                      background: 'rgba(108, 117, 125, 1)',
+                      color: 'white',
+                      border: 'none',
+                      cursor: 'pointer',
+                      borderRadius: '4px'
+                    }}
+                    onClick={() => {
+                      // Reset form
+                      setSelectedClient('');
+                      setSelectedProject('');
+                      setSelectedPO('');
+                      setSelectedCircle('');
+                      setSelectedTypeActivity('');
+                      setTaskCards([]);
+                      setSiteActivityMap({});
+                      setPurchaseOrders([]);
+                      setFilteredProjects([]);
+                      setApiError(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    style={{
+                      width: '100px',
+                      fontFamily: 'Inter',
+                      fontWeight: 500,
+                      fontSize: '15px',
+                      height: '36px',
+                      padding: '9.99px 6px 9.99px 6px',
+                      background: isSubmitting ? 'rgba(108, 117, 125, 1)' : 'rgba(23, 99, 208, 1)',
+                      color: 'white',
+                      border: 'none',
+                      cursor: isSubmitting ? 'not-allowed' : 'pointer',
+                      borderRadius: '4px',
+                      opacity: isSubmitting ? 0.6 : 1
+                    }}
+                    onClick={handleSubmit}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? 'Submitting...' : 'Submit'}
+                  </button>
                 </div>
               </div>
             </div>

@@ -5,7 +5,7 @@ import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
 import AdminAttendance from "@/components/Admin/AdminAttendance/AdminAttendance";
-import UserAttendance from "@/components/Admin/UserAttendance/UserAttendance"
+import UserAttendance from "@/components/employee/UserAttendance/UserAttendance"
 
 export const metadata: Metadata = {
     title:

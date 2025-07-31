@@ -93,7 +93,7 @@ const menuGroups = [
                     </svg>
                 ),
                 label: 'My Attendance',
-                route: '/employee/attendance',
+                route: '/employee/attendance/user/test',
             },
             {
                 icon: (
