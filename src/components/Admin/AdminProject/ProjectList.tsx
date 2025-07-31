@@ -1,6 +1,8 @@
-'use client';
+"use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 interface Project {
     id: number;
@@ -63,6 +65,8 @@ type FormMode = 'create' | 'view' | 'edit';
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://69.62.85.16:8000';
 
 const ProjectList: React.FC = () => {
+    const { data: session, status: sessionStatus } = useSession();
+    const router = useRouter();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isSideFormOpen, setIsSideFormOpen] = useState(false);
     const [formMode, setFormMode] = useState<FormMode>('create');
@@ -93,22 +97,51 @@ const ProjectList: React.FC = () => {
 
     // API Helper Functions
     const getAuthHeaders = () => {
-        const token = localStorage.getItem("access_token");
+        const token = session?.accessToken;
         return {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
         };
     };
 
+    const refreshAccessToken = async () => {
+        try {
+            if (!session?.refreshToken) throw new Error("No refresh token available");
+            const response = await fetch(`${BASE_URL}/refresh-token`, {
+                method: "POST",
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ refresh_token: session.refreshToken }),
+            });
+
+            if (!response.ok) throw new Error("Failed to refresh token");
+            const data = await response.json();
+            return data.access_token;
+        } catch (error) {
+            console.error("Error refreshing token:", error);
+            setProjectError("Session expired. Please log in again.");
+            setTimeout(() => router.push("/login"), 2000);
+            return null;
+        }
+    };
+
     const apiCall = async (endpoint: string, options: RequestInit = {}) => {
         try {
-            const response = await fetch(`${BASE_URL}${endpoint}`, {
+            const token = session?.accessToken;
+            if (!token) throw new Error("No access token available");
+
+            const headers = { ...getAuthHeaders(), ...options.headers };
+            let response = await fetch(`${BASE_URL}${endpoint}`, {
                 ...options,
-                headers: {
-                    ...getAuthHeaders(),
-                    ...options.headers
-                }
+                headers,
             });
+
+            if (response.status === 401) {
+                const newToken = await refreshAccessToken();
+                if (newToken) {
+                    headers.Authorization = `Bearer ${newToken}`;
+                    response = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
+                }
+            }
 
             const data = await response.json();
 
@@ -128,12 +161,15 @@ const ProjectList: React.FC = () => {
     };
 
     const openSideForm = (mode: FormMode, project?: Project) => {
+        if (sessionStatus !== "authenticated") {
+            setProjectError("Please log in to perform this action.");
+            return;
+        }
         setFormMode(mode);
         setSelectedProject(project || null);
         setIsSideFormOpen(true);
 
         if (project && mode !== 'create') {
-            // Parse existing type/activities when editing or viewing
             const existingTypes: { [key: string]: string[] } = {};
             if (project.type && project.type.length > 0) {
                 project.type.forEach(type => {
@@ -230,9 +266,7 @@ const ProjectList: React.FC = () => {
     };
 
     const filterProjects = (projectsToFilter: Project[]) => {
-        // Note: The API doesn't seem to have is_active field in the current structure
-        // You might need to check with backend about this field or implement client-side filtering
-        return projectsToFilter; // For now, return all projects
+        return projectsToFilter;
     };
 
     const handleExport = () => {
@@ -285,19 +319,19 @@ const ProjectList: React.FC = () => {
         project_name: string;
         circle: string;
     }) => {
+        if (sessionStatus !== "authenticated") {
+            setProjectError("Please log in to create a project.");
+            return;
+        }
         setIsProcessing(true);
 
         try {
-            // Format type/activities for API
             const types = Object.entries(selectedTypeActivities).map(([typeName, activities]) => ({
                 name: typeName,
                 activity: activities.map(activity => ({ name: activity }))
             }));
 
-            // Find client ID
             const selectedClient = clients.find(c => c.company_name === formData.client_name);
-
-            // Find circle IDs
             const selectedCircles = circles.filter(c =>
                 formData.circle.split(',').map(name => name.trim()).includes(c.name)
             );
@@ -315,14 +349,12 @@ const ProjectList: React.FC = () => {
             });
 
             if (response.success) {
-                // Refresh projects list
                 await fetchProjects();
                 closeSideForm();
                 alert("Project created successfully");
             } else {
                 throw new Error(response.message || 'Failed to create project');
             }
-
         } catch (error) {
             alert("Error creating project: " + (error instanceof Error ? error.message : 'Unknown error'));
             console.error("Create project error:", error);
@@ -332,6 +364,10 @@ const ProjectList: React.FC = () => {
     };
 
     const handleProjectAction = async (action: string, projectId: number) => {
+        if (sessionStatus !== "authenticated") {
+            setProjectError("Please log in to perform this action.");
+            return;
+        }
         setActionMenuOpen(null);
 
         if (action === 'View') {
@@ -381,6 +417,10 @@ const ProjectList: React.FC = () => {
     };
 
     const handleDeleteProject = async (projectId: number) => {
+        if (sessionStatus !== "authenticated") {
+            setProjectError("Please log in to delete a project.");
+            return;
+        }
         setIsProcessing(true);
 
         try {
@@ -389,7 +429,6 @@ const ProjectList: React.FC = () => {
             });
 
             if (response.success) {
-                // Refresh projects list
                 await fetchProjects();
                 setDeleteConfirmOpen(false);
                 setSelectedProject(null);
@@ -406,21 +445,17 @@ const ProjectList: React.FC = () => {
     };
 
     const handleUpdateProject = async (updatedData: Partial<Project>) => {
-        if (!selectedProject) return;
+        if (!selectedProject || sessionStatus !== "authenticated") return;
 
         setIsProcessing(true);
 
         try {
-            // Format type/activities for API
             const types = Object.entries(selectedTypeActivities).map(([typeName, activities]) => ({
                 name: typeName,
                 activity: activities.map(activity => ({ name: activity }))
             }));
 
-            // Find client ID
             const selectedClient = clients.find(c => c.company_name === updatedData.client?.company_name);
-
-            // Find circle IDs
             const circleNames = Array.isArray(updatedData.circle)
                 ? updatedData.circle.map(c => c.name)
                 : [];
@@ -434,12 +469,11 @@ const ProjectList: React.FC = () => {
             };
 
             const response = await apiCall(`/project/${selectedProject.id}`, {
-                method: 'PUT', // or PATCH depending on your API
+                method: 'PUT',
                 body: JSON.stringify(projectData)
             });
 
             if (response.success) {
-                // Refresh projects list
                 await fetchProjects();
                 closeSideForm();
                 alert("Project updated successfully");
@@ -463,8 +497,11 @@ const ProjectList: React.FC = () => {
         }
     };
 
-    // Fetch projects from API
     const fetchProjects = async () => {
+        if (sessionStatus !== "authenticated") {
+            setProjectError("Please log in to fetch projects.");
+            return;
+        }
         setIsLoadingProjects(true);
         setProjectError(null);
 
@@ -489,14 +526,12 @@ const ProjectList: React.FC = () => {
         }
     };
 
-    // Fetch clients and circles (you'll need these APIs as well)
     const fetchClientsAndCircles = async () => {
+        if (sessionStatus !== "authenticated") {
+            setProjectError("Please log in to fetch clients and circles.");
+            return;
+        }
         try {
-            // You'll need to implement these API calls based on your backend
-            // const clientsResponse = await apiCall('/clients');
-            // const circlesResponse = await apiCall('/circles');
-
-            // For now, using mock data - replace with actual API calls
             const mockClients: Client[] = [
                 { id: 14985744, company_name: "Microsoft Softwares. Inc", display_name: "MS-US Inc" },
                 { id: 14629883, company_name: "Truffle cakes", display_name: "Hrdware" },
@@ -519,9 +554,13 @@ const ProjectList: React.FC = () => {
     };
 
     useEffect(() => {
-        fetchProjects();
-        fetchClientsAndCircles();
-    }, []);
+        if (sessionStatus === "authenticated") {
+            fetchProjects();
+            fetchClientsAndCircles();
+        } else if (sessionStatus === "unauthenticated") {
+            setProjectError("Please log in to view projects.");
+        }
+    }, [sessionStatus]);
 
     useEffect(() => {
         const filtered = filterProjects(projects);
@@ -597,6 +636,22 @@ const ProjectList: React.FC = () => {
             </div>
         </th>
     );
+
+    if (sessionStatus === "loading") {
+        return (
+            <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            </div>
+        );
+    }
+
+    if (sessionStatus === "unauthenticated") {
+        return (
+            <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
+                <p className="text-gray-600 dark:text-gray-300">Please log in to view projects.</p>
+            </div>
+        );
+    }
 
     return (
         <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
@@ -843,7 +898,6 @@ const ProjectList: React.FC = () => {
                 )}
             </div>
 
-            {/* Side Form */}
             <div className={`fixed inset-0 z-50 transition-all duration-300 ${isSideFormOpen ? 'visible opacity-100' : 'invisible opacity-0'}`}>
                 <div
                     className={`fixed inset-0 bg-black transition-opacity duration-300 ${isSideFormOpen ? 'bg-opacity-50' : 'bg-opacity-0'}`}
@@ -1003,7 +1057,6 @@ const ProjectList: React.FC = () => {
                                             </select>
                                         </div>
 
-                                        {/* Type/Activity Section */}
                                         <div className="space-y-4">
                                             {Object.entries(selectedTypeActivities).map(([typeKey, activities]) => (
                                                 <div key={typeKey} className="border border-gray-200 dark:border-gray-600 rounded-md p-4">
@@ -1094,13 +1147,23 @@ const ProjectList: React.FC = () => {
                         </div>
 
                         <div className="flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                            {formMode === 'create' && (
+                                <button
+                                    type="button"
+                                    onClick={() => router.push("/admin/projects")}
+                                    className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                                    disabled={isProcessing}
+                                >
+                                    CANCEL
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={closeSideForm}
                                 className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                                 disabled={isProcessing}
                             >
-                                {formMode === 'view' ? 'CLOSE' : 'CANCEL'}
+                                CLOSE
                             </button>
                             {formMode !== 'view' && (
                                 <button
@@ -1120,7 +1183,6 @@ const ProjectList: React.FC = () => {
                 </div>
             </div>
 
-            {/* Delete Confirmation Modal */}
             {deleteConfirmOpen && selectedProject && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md">
@@ -1150,7 +1212,6 @@ const ProjectList: React.FC = () => {
                 </div>
             )}
 
-            {/* Create New Modal */}
             {isModalOpen && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96">

@@ -1,6 +1,8 @@
-'use client';
+"use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 interface Circle {
     id: number;
@@ -23,6 +25,8 @@ type FormMode = 'create' | 'view' | 'edit';
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://69.62.85.16:8000';
 
 const CircleList: React.FC = () => {
+    const { data: session, status: sessionStatus } = useSession();
+    const router = useRouter();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isSideFormOpen, setIsSideFormOpen] = useState(false);
     const [formMode, setFormMode] = useState<FormMode>('create');
@@ -47,22 +51,52 @@ const CircleList: React.FC = () => {
 
     // API Helper Functions
     const getAuthHeaders = () => {
-        const token = localStorage.getItem("access_token");
+        const token = session?.accessToken;
         return {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
         };
     };
 
+    const refreshAccessToken = async () => {
+        try {
+            if (!session?.refreshToken) throw new Error("No refresh token available");
+            const response = await fetch(`${BASE_URL}/refresh-token`, {
+                method: "POST",
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ refresh_token: session.refreshToken }),
+            });
+
+            if (!response.ok) throw new Error("Failed to refresh token");
+            const data = await response.json();
+            // Update session with new token (handled by NextAuth callbacks)
+            return data.access_token;
+        } catch (error) {
+            console.error("Error refreshing token:", error);
+            setCircleError("Session expired. Please log in again.");
+            setTimeout(() => router.push("/login"), 2000);
+            return null;
+        }
+    };
+
     const apiCall = async (endpoint: string, options: RequestInit = {}) => {
         try {
-            const response = await fetch(`${BASE_URL}${endpoint}`, {
+            const token = session?.accessToken;
+            if (!token) throw new Error("No access token available");
+
+            const headers = { ...getAuthHeaders(), ...options.headers };
+            let response = await fetch(`${BASE_URL}${endpoint}`, {
                 ...options,
-                headers: {
-                    ...getAuthHeaders(),
-                    ...options.headers
-                }
+                headers,
             });
+
+            if (response.status === 401) {
+                const newToken = await refreshAccessToken();
+                if (newToken) {
+                    headers.Authorization = `Bearer ${newToken}`;
+                    response = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
+                }
+            }
 
             const data = await response.json();
 
@@ -82,6 +116,10 @@ const CircleList: React.FC = () => {
     };
 
     const openSideForm = (mode: FormMode, circle?: Circle) => {
+        if (sessionStatus !== "authenticated") {
+            setCircleError("Please log in to perform this action.");
+            return;
+        }
         setFormMode(mode);
         setSelectedCircle(circle || null);
         setIsSideFormOpen(true);
@@ -176,6 +214,10 @@ const CircleList: React.FC = () => {
         name: string;
         code: string;
     }) => {
+        if (sessionStatus !== "authenticated") {
+            setCircleError("Please log in to create a circle.");
+            return;
+        }
         setIsProcessing(true);
 
         try {
@@ -206,6 +248,10 @@ const CircleList: React.FC = () => {
     };
 
     const handleCircleAction = async (action: string, circleId: number) => {
+        if (sessionStatus !== "authenticated") {
+            setCircleError("Please log in to perform this action.");
+            return;
+        }
         setActionMenuOpen(null);
 
         if (action === 'View') {
@@ -255,6 +301,10 @@ const CircleList: React.FC = () => {
     };
 
     const handleDeleteCircle = async (circleId: number) => {
+        if (sessionStatus !== "authenticated") {
+            setCircleError("Please log in to delete a circle.");
+            return;
+        }
         setIsProcessing(true);
 
         try {
@@ -279,7 +329,7 @@ const CircleList: React.FC = () => {
     };
 
     const handleUpdateCircle = async (updatedData: Partial<Circle>) => {
-        if (!selectedCircle) return;
+        if (!selectedCircle || sessionStatus !== "authenticated") return;
 
         setIsProcessing(true);
 
@@ -321,6 +371,10 @@ const CircleList: React.FC = () => {
 
     // Fetch circles from API
     const fetchCircles = async () => {
+        if (sessionStatus !== "authenticated") {
+            setCircleError("Please log in to fetch circles.");
+            return;
+        }
         setIsLoadingCircles(true);
         setCircleError(null);
 
@@ -346,71 +400,12 @@ const CircleList: React.FC = () => {
     };
 
     useEffect(() => {
-        // Mock data for now - replace with fetchCircles() when API is ready
-        const mockCircles: Circle[] = [
-            {
-                id: 1,
-                name: "Haryana",
-                code: "HR",
-                is_active: 1,
-                created_at: "2025-07-16T10:05:05.757840"
-            },
-            {
-                id: 2,
-                name: "Punjab",
-                code: "PB",
-                is_active: 1,
-                created_at: "2025-07-15T07:27:27.510045"
-            },
-            {
-                id: 3,
-                name: "Himachal Pradesh",
-                code: "HP",
-                is_active: 1,
-                created_at: "2025-07-14T11:39:20.173900"
-            },
-            {
-                id: 4,
-                name: "Maharashtra",
-                code: "MH",
-                is_active: 1,
-                created_at: "2025-07-13T09:15:30.123456"
-            },
-            {
-                id: 5,
-                name: "Gujarat",
-                code: "GJ",
-                is_active: 1,
-                created_at: "2025-07-12T14:22:18.987654"
-            },
-            {
-                id: 6,
-                name: "Rajasthan",
-                code: "RJ",
-                is_active: 1,
-                created_at: "2025-07-11T16:45:42.654321"
-            },
-            {
-                id: 7,
-                name: "Delhi",
-                code: "DL",
-                is_active: 1,
-                created_at: "2025-07-10T08:30:15.111222"
-            },
-            {
-                id: 8,
-                name: "Uttar Pradesh",
-                code: "UP",
-                is_active: 1,
-                created_at: "2025-07-09T12:18:33.333444"
-            }
-        ];
-
-        setCircles(mockCircles);
-        setFilteredCircles(mockCircles);
-        setSortedCircles(mockCircles);
-        setTotalEntries(mockCircles.length);
-    }, []);
+        if (sessionStatus === "authenticated") {
+            fetchCircles();
+        } else if (sessionStatus === "unauthenticated") {
+            setCircleError("Please log in to view circles.");
+        }
+    }, [sessionStatus]);
 
     useEffect(() => {
         const filtered = filterCircles(circles);
@@ -486,6 +481,22 @@ const CircleList: React.FC = () => {
             </div>
         </th>
     );
+
+    if (sessionStatus === "loading") {
+        return (
+            <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            </div>
+        );
+    }
+
+    if (sessionStatus === "unauthenticated") {
+        return (
+            <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
+                <p className="text-gray-600 dark:text-gray-300">Please log in to view circles.</p>
+            </div>
+        );
+    }
 
     return (
         <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
@@ -847,13 +858,23 @@ const CircleList: React.FC = () => {
                         </div>
 
                         <div className="flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+                            {formMode === 'create' && (
+                                <button
+                                    type="button"
+                                    onClick={() => router.push("/admin/circles")}
+                                    className="px-6 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                                    disabled={isProcessing}
+                                >
+                                    CANCEL
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={closeSideForm}
                                 className="px-6 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                                 disabled={isProcessing}
                             >
-                                CANCEL
+                                CLOSE
                             </button>
                             {formMode !== 'view' && (
                                 <button

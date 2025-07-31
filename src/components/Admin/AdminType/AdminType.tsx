@@ -361,7 +361,7 @@ const TypeActivityCreation: React.FC = () => {
             gap: '9px'
           }}>
             <div style={{
-              width: '417px',
+              width: '277px',
               height: '73px',
               fontFamily: 'Inter',
               fontWeight: 400,
@@ -381,7 +381,7 @@ const TypeActivityCreation: React.FC = () => {
               </select>
             </div>
             <div style={{
-              width: '417px',
+              width: '277px',
               height: '73px',
               fontFamily: 'Inter',
               fontWeight: 400,
@@ -390,6 +390,26 @@ const TypeActivityCreation: React.FC = () => {
               flexDirection: 'column'
             }}>
               <label>Project</label>
+              <select style={{
+                width: '100%',
+                height: '45px',
+                border: '1px solid rgba(227, 227, 227, 1)',
+                color: 'rgba(177, 177, 177, 1)',
+                outline: 'none'
+              }}>
+                <option value="12345PRO">12345PRO</option>
+              </select>
+            </div>
+            <div style={{
+              width: '277px',
+              height: '73px',
+              fontFamily: 'Inter',
+              fontWeight: 400,
+              fontSize: '16px',
+              display: 'flex',
+              flexDirection: 'column'
+            }}>
+              <label>PO Number</label>
               <select style={{
                 width: '100%',
                 height: '45px',

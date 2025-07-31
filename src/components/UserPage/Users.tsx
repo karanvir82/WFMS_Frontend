@@ -140,7 +140,7 @@ const Users = () => {
       const target = event.target as Node;
 
       // Close user modal when clicking outside
-      if (userModalRef.current && !userModalRef.current.contains(target) && selectedUser) {
+      if (userModalRef.current && !userModalRef.current.contains(target) && selectedUser && !isEditModalOpen) {
         closeUserModal();
       }
 
@@ -187,7 +187,7 @@ const Users = () => {
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [selectedUser]);
+  }, [selectedUser, isEditModalOpen]); // Added isEditModalOpen to dependencies
 
   // Handle Escape key to close modals and dropdowns
   useEffect(() => {
@@ -564,7 +564,10 @@ const Users = () => {
     }, 300);
   };
 
-  const handleEditClick = () => {
+  const handleEditClick = (event?: React.MouseEvent) => {
+    if (event) {
+      event.stopPropagation(); // Prevent event bubbling
+    }
     setIsEditModalOpen(true);
   };
 
@@ -574,7 +577,7 @@ const Users = () => {
 
   const handleUserUpdated = () => {
     setCurrentPage(1);
-    setIsEditModalOpen(false);
+    //setIsEditModalOpen(false);
     fetchUsers(false); // Refresh users after update
   };
 
@@ -1124,8 +1127,8 @@ const Users = () => {
               <div
                 ref={userModalRef}
                 className={`fixed top-0 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${isUserModalAnimating
-                    ? 'translate-x-0 opacity-100'
-                    : 'translate-x-full opacity-0'
+                  ? 'translate-x-0 opacity-100'
+                  : 'translate-x-full opacity-0'
                   }`}
                 style={{ width: "100%", maxWidth: "500px" }}
               >

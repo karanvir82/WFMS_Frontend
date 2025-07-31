@@ -1,6 +1,8 @@
-'use client';
+"use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 interface Client {
     id: number;
@@ -23,7 +25,12 @@ type SortDirection = 'asc' | 'desc';
 type FilterStatus = 'all' | 'active' | 'inactive';
 type FormMode = 'create' | 'view' | 'edit';
 
+// Base URL
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://69.62.85.16:8000';
+
 const ClientList: React.FC = () => {
+    const { data: session, status: sessionStatus } = useSession();
+    const router = useRouter();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isSideFormOpen, setIsSideFormOpen] = useState(false);
     const [formMode, setFormMode] = useState<FormMode>('create');
@@ -46,11 +53,77 @@ const ClientList: React.FC = () => {
 
     const itemsPerPage = 10;
 
+    // API Helper Functions
+    const getAuthHeaders = () => {
+        const token = session?.accessToken;
+        return {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        };
+    };
+
+    const refreshAccessToken = async () => {
+        try {
+            if (!session?.refreshToken) throw new Error("No refresh token available");
+            const response = await fetch(`${BASE_URL}/refresh-token`, {
+                method: "POST",
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ refresh_token: session.refreshToken }),
+            });
+
+            if (!response.ok) throw new Error("Failed to refresh token");
+            const data = await response.json();
+            // Update session with new token (handled by NextAuth callbacks)
+            return data.access_token;
+        } catch (error) {
+            console.error("Error refreshing token:", error);
+            setClientError("Session expired. Please log in again.");
+            setTimeout(() => router.push("/login"), 2000);
+            return null;
+        }
+    };
+
+    const apiCall = async (endpoint: string, options: RequestInit = {}) => {
+        try {
+            const token = session?.accessToken;
+            if (!token) throw new Error("No access token available");
+
+            const headers = { ...getAuthHeaders(), ...options.headers };
+            let response = await fetch(`${BASE_URL}${endpoint}`, {
+                ...options,
+                headers,
+            });
+
+            if (response.status === 401) {
+                const newToken = await refreshAccessToken();
+                if (newToken) {
+                    headers.Authorization = `Bearer ${newToken}`;
+                    response = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
+                }
+            }
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'API request failed');
+            }
+
+            return data;
+        } catch (error) {
+            console.error('API Error:', error);
+            throw error;
+        }
+    };
+
     const toggleModal = () => {
         setIsModalOpen(!isModalOpen);
     };
 
     const openSideForm = (mode: FormMode, client?: Client) => {
+        if (sessionStatus !== "authenticated") {
+            setClientError("Please log in to perform this action.");
+            return;
+        }
         setFormMode(mode);
         setSelectedClient(client || null);
         setIsSideFormOpen(true);
@@ -134,32 +207,30 @@ const ClientList: React.FC = () => {
         address: string;
         alternate_address?: string;
     }) => {
-        const token = localStorage.getItem("access_token");
+        if (sessionStatus !== "authenticated") {
+            setClientError("Please log in to create a client.");
+            return;
+        }
         setIsProcessing(true);
 
         try {
-            const response = await fetch("http://69.62.85.16:8000/client/create", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token && { Authorization: `Bearer ${token}` }),
-                },
-                body: JSON.stringify(formData),
+            const response = await apiCall('/client/create', {
+                method: 'POST',
+                body: JSON.stringify(formData)
             });
 
-            const result = await response.json();
-            if (result.success && result.code === 201) {
-                const newClient = result.data;
+            if (response.success && response.code === 201) {
+                const newClient = response.data;
                 const updatedClients = [newClient, ...clients];
                 setClients(updatedClients);
                 setFilteredClients(filterClients(updatedClients));
                 closeSideForm();
                 alert("Client created successfully");
             } else {
-                alert(result.message || "Failed to create client");
+                throw new Error(response.message || 'Failed to create client');
             }
         } catch (error) {
-            alert("Error creating client");
+            alert("Error creating client: " + (error instanceof Error ? error.message : 'Unknown error'));
             console.error("Create client error:", error);
         } finally {
             setIsProcessing(false);
@@ -167,63 +238,52 @@ const ClientList: React.FC = () => {
     };
 
     const handleClientAction = async (action: string, clientId: number) => {
-        const token = localStorage.getItem("access_token");
+        if (sessionStatus !== "authenticated") {
+            setClientError("Please log in to perform this action.");
+            return;
+        }
         setActionMenuOpen(null);
 
         if (action === 'View') {
-            await handleViewClient(clientId, token);
+            await handleViewClient(clientId);
         } else if (action === 'Edit') {
-            await handleEditClient(clientId, token);
+            await handleEditClient(clientId);
         } else if (action === 'Delete') {
             setSelectedClient(clients.find(c => c.id === clientId) || null);
             setDeleteConfirmOpen(true);
         }
     };
 
-    const handleViewClient = async (clientId: number, token: string | null) => {
+    const handleViewClient = async (clientId: number) => {
         setIsProcessing(true);
         try {
-            const response = await fetch(`http://69.62.85.16:8000/client/${clientId}`, {
-                method: "GET",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token && { Authorization: `Bearer ${token}` }),
-                },
-            });
+            const response = await apiCall(`/client/${clientId}`);
 
-            const result = await response.json();
-            if (result.success && result.code === 200) {
-                openSideForm('view', result.data);
+            if (response.success && response.code === 200) {
+                openSideForm('view', response.data);
             } else {
-                alert(result.message || "Failed to fetch client details");
+                throw new Error(response.message || 'Failed to fetch client details');
             }
         } catch (error) {
-            alert("Error fetching client details");
+            alert("Error fetching client details: " + (error instanceof Error ? error.message : 'Unknown error'));
             console.error("View client error:", error);
         } finally {
             setIsProcessing(false);
         }
     };
 
-    const handleEditClient = async (clientId: number, token: string | null) => {
+    const handleEditClient = async (clientId: number) => {
         setIsProcessing(true);
         try {
-            const response = await fetch(`http://69.62.85.16:8000/client/${clientId}`, {
-                method: "GET",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token && { Authorization: `Bearer ${token}` }),
-                },
-            });
+            const response = await apiCall(`/client/${clientId}`);
 
-            const result = await response.json();
-            if (result.success && result.code === 200) {
-                openSideForm('edit', result.data);
+            if (response.success && response.code === 200) {
+                openSideForm('edit', response.data);
             } else {
-                alert(result.message || "Failed to fetch client details");
+                throw new Error(response.message || 'Failed to fetch client details');
             }
         } catch (error) {
-            alert("Error fetching client details");
+            alert("Error fetching client details: " + (error instanceof Error ? error.message : 'Unknown error'));
             console.error("Edit client error:", error);
         } finally {
             setIsProcessing(false);
@@ -231,20 +291,18 @@ const ClientList: React.FC = () => {
     };
 
     const handleDeleteClient = async (clientId: number) => {
-        const token = localStorage.getItem("access_token");
+        if (sessionStatus !== "authenticated") {
+            setClientError("Please log in to delete a client.");
+            return;
+        }
         setIsProcessing(true);
 
         try {
-            const response = await fetch(`http://69.62.85.16:8000/client/${clientId}`, {
-                method: "DELETE",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token && { Authorization: `Bearer ${token}` }),
-                },
+            const response = await apiCall(`/client/${clientId}`, {
+                method: 'DELETE'
             });
 
-            const result = await response.json();
-            if (result.success && result.code === 200) {
+            if (response.success && response.code === 200) {
                 const updatedClients = clients.filter(client => client.id !== clientId);
                 setClients(updatedClients);
                 setFilteredClients(filterClients(updatedClients));
@@ -252,10 +310,10 @@ const ClientList: React.FC = () => {
                 setSelectedClient(null);
                 alert("Client deleted successfully");
             } else {
-                alert(result.message || "Failed to delete client");
+                throw new Error(response.message || 'Failed to delete client');
             }
         } catch (error) {
-            alert("Error deleting client");
+            alert("Error deleting client: " + (error instanceof Error ? error.message : 'Unknown error'));
             console.error("Delete client error:", error);
         } finally {
             setIsProcessing(false);
@@ -263,35 +321,29 @@ const ClientList: React.FC = () => {
     };
 
     const handleUpdateClient = async (updatedData: Partial<Client>) => {
-        if (!selectedClient) return;
+        if (!selectedClient || sessionStatus !== "authenticated") return;
 
-        const token = localStorage.getItem("access_token");
         setIsProcessing(true);
 
         try {
-            const response = await fetch(`http://69.62.85.16:8000/client/${selectedClient.id}`, {
-                method: "PUT",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token && { Authorization: `Bearer ${token}` }),
-                },
-                body: JSON.stringify(updatedData),
+            const response = await apiCall(`/client/${selectedClient.id}`, {
+                method: 'PUT',
+                body: JSON.stringify(updatedData)
             });
 
-            const result = await response.json();
-            if (result.success && result.code === 200) {
+            if (response.success && response.code === 200) {
                 const updatedClients = clients.map(client =>
-                    client.id === selectedClient.id ? { ...client, ...result.data } : client
+                    client.id === selectedClient.id ? { ...client, ...response.data } : client
                 );
                 setClients(updatedClients);
                 setFilteredClients(filterClients(updatedClients));
                 closeSideForm();
                 alert("Client updated successfully");
             } else {
-                alert(result.message || "Failed to update client");
+                throw new Error(response.message || 'Failed to update client');
             }
         } catch (error) {
-            alert("Error updating client");
+            alert("Error updating client: " + (error instanceof Error ? error.message : 'Unknown error'));
             console.error("Update client error:", error);
         } finally {
             setIsProcessing(false);
@@ -307,114 +359,107 @@ const ClientList: React.FC = () => {
         }
     };
 
-    useEffect(() => {
-        const fetchClients = async () => {
-            setIsLoadingClients(true);
-            setClientError(null);
+    // Fetch clients from API
+    const fetchClients = async () => {
+        if (sessionStatus !== "authenticated") {
+            setClientError("Please log in to fetch clients.");
+            return;
+        }
+        setIsLoadingClients(true);
+        setClientError(null);
 
-            const token = localStorage.getItem("access_token");
+        try {
+            const response = await apiCall('/client/all');
 
-            try {
-                const response = await fetch("http://69.62.85.16:8000/client/all", {
-                    method: "GET",
-                    headers: {
-                        "Content-Type": "application/json",
-                        ...(token && { Authorization: `Bearer ${token}` }),
-                    },
-                });
-
-                if (!response.ok) {
-                    if (response.status === 401) {
-                        throw new Error("Unauthorized: Please log in again");
-                    }
-                    throw new Error("Failed to fetch clients");
-                }
-
-                const result = await response.json();
-                if (result.success && result.code === 200) {
-                    const clientData = result.data.clients;
-                    setClients(clientData);
-                    setFilteredClients(clientData);
-                    setSortedClients(clientData);
-                    setTotalEntries(clientData.length);
-                } else {
-                    throw new Error(result.message || "Failed to fetch clients");
-                }
-            } catch (err) {
-                setClientError(err instanceof Error ? err.message : "Clients API is not responding");
-                const mockData: Client[] = [
-                    {
-                        id: 80560131,
-                        company_name: "apple",
-                        display_name: "IT Apple",
-                        gst_number: "22AAAAA0000A1I5",
-                        state: "PB",
-                        address: "Momopur",
-                        alternate_address: "Tibitian Momo Pur",
-                        is_active: 1,
-                        added_by: { id: 95034689, name: "admin" },
-                        created_at: "2025-07-03T10:05:05.757840"
-                    },
-                    {
-                        id: 62197799,
-                        company_name: "Simar companies",
-                        display_name: "Simar 123444",
-                        gst_number: "22AAAAA0000A1Z5",
-                        state: "PB",
-                        address: "Momopur",
-                        alternate_address: "Tibitian Momo Pur",
-                        is_active: 1,
-                        added_by: { id: 95034689, name: "admin" },
-                        created_at: "2025-07-02T07:27:27.510045"
-                    },
-                    {
-                        id: 14985744,
-                        company_name: "Microsoft Softwares. Inc",
-                        display_name: "MS-US Inc",
-                        gst_number: "07ABCDE1234F2Z1",
-                        state: "Delhi",
-                        address: "35 Sector, Chandigarh",
-                        alternate_address: null,
-                        is_active: 0,
-                        added_by: { id: 95034689, name: "admin" },
-                        created_at: "2025-07-01T11:39:20.173900"
-                    },
-                    {
-                        id: 71434320,
-                        company_name: "Google Alphabets",
-                        display_name: "Google",
-                        gst_number: "07ABCDE1234F2Z5",
-                        state: "Punjab",
-                        address: "Sector 70, Punjab",
-                        alternate_address: "35 Sector, Chandigarh",
-                        is_active: 1,
-                        added_by: { id: 95034689, name: "admin" },
-                        created_at: "2025-07-01T11:36:03.865898"
-                    },
-                    {
-                        id: 14629883,
-                        company_name: "Truffle cakes",
-                        display_name: "Hardware",
-                        gst_number: "22AAAAA0000A1Z5",
-                        state: "PB",
-                        address: "Pakode Wali Gali",
-                        alternate_address: null,
-                        is_active: 1,
-                        added_by: { id: 95034689, name: "admin" },
-                        created_at: "2025-06-25T18:36:14.090060"
-                    }
-                ];
-                setClients(mockData);
-                setFilteredClients(mockData);
-                setSortedClients(mockData);
-                setTotalEntries(mockData.length);
-            } finally {
-                setIsLoadingClients(false);
+            if (response.success && response.code === 200) {
+                const clientData = response.data.clients;
+                setClients(clientData);
+                setFilteredClients(clientData);
+                setSortedClients(clientData);
+                setTotalEntries(clientData.length);
+            } else {
+                throw new Error(response.message || 'Failed to fetch clients');
             }
-        };
+        } catch (err) {
+            setClientError(err instanceof Error ? err.message : "Clients API is not responding");
+            const mockData: Client[] = [
+                {
+                    id: 80560131,
+                    company_name: "apple",
+                    display_name: "IT Apple",
+                    gst_number: "22AAAAA0000A1I5",
+                    state: "PB",
+                    address: "Momopur",
+                    alternate_address: "Tibitian Momo Pur",
+                    is_active: 1,
+                    added_by: { id: 95034689, name: "admin" },
+                    created_at: "2025-07-03T10:05:05.757840"
+                },
+                {
+                    id: 62197799,
+                    company_name: "Simar companies",
+                    display_name: "Simar 123444",
+                    gst_number: "22AAAAA0000A1Z5",
+                    state: "PB",
+                    address: "Momopur",
+                    alternate_address: "Tibitian Momo Pur",
+                    is_active: 1,
+                    added_by: { id: 95034689, name: "admin" },
+                    created_at: "2025-07-02T07:27:27.510045"
+                },
+                {
+                    id: 14985744,
+                    company_name: "Microsoft Softwares. Inc",
+                    display_name: "MS-US Inc",
+                    gst_number: "07ABCDE1234F2Z1",
+                    state: "Delhi",
+                    address: "35 Sector, Chandigarh",
+                    alternate_address: null,
+                    is_active: 0,
+                    added_by: { id: 95034689, name: "admin" },
+                    created_at: "2025-07-01T11:39:20.173900"
+                },
+                {
+                    id: 71434320,
+                    company_name: "Google Alphabets",
+                    display_name: "Google",
+                    gst_number: "07ABCDE1234F2Z5",
+                    state: "Punjab",
+                    address: "Sector 70, Punjab",
+                    alternate_address: "35 Sector, Chandigarh",
+                    is_active: 1,
+                    added_by: { id: 95034689, name: "admin" },
+                    created_at: "2025-07-01T11:36:03.865898"
+                },
+                {
+                    id: 14629883,
+                    company_name: "Truffle cakes",
+                    display_name: "Hardware",
+                    gst_number: "22AAAAA0000A1Z5",
+                    state: "PB",
+                    address: "Pakode Wali Gali",
+                    alternate_address: null,
+                    is_active: 1,
+                    added_by: { id: 95034689, name: "admin" },
+                    created_at: "2025-06-25T18:36:14.090060"
+                }
+            ];
+            setClients(mockData);
+            setFilteredClients(mockData);
+            setSortedClients(mockData);
+            setTotalEntries(mockData.length);
+        } finally {
+            setIsLoadingClients(false);
+        }
+    };
 
-        fetchClients();
-    }, []);
+    useEffect(() => {
+        if (sessionStatus === "authenticated") {
+            fetchClients();
+        } else if (sessionStatus === "unauthenticated") {
+            setClientError("Please log in to view clients.");
+        }
+    }, [sessionStatus]);
 
     useEffect(() => {
         const filtered = filterClients(clients);
@@ -490,6 +535,22 @@ const ClientList: React.FC = () => {
             </div>
         </th>
     );
+
+    if (sessionStatus === "loading") {
+        return (
+            <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            </div>
+        );
+    }
+
+    if (sessionStatus === "unauthenticated") {
+        return (
+            <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
+                <p className="text-gray-600 dark:text-gray-300">Please log in to view clients.</p>
+            </div>
+        );
+    }
 
     return (
         <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
@@ -606,6 +667,12 @@ const ClientList: React.FC = () => {
                                 <tr>
                                     <td colSpan={6} className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
                                         Loading clients...
+                                    </td>
+                                </tr>
+                            ) : clientError ? (
+                                <tr>
+                                    <td colSpan={6} className="px-6 py-4 text-center text-red-500 dark:text-red-400">
+                                        Error: {clientError}
                                     </td>
                                 </tr>
                             ) : currentClients.length === 0 ? (
@@ -953,13 +1020,23 @@ const ClientList: React.FC = () => {
                         </div>
 
                         <div className="flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                            {formMode === 'create' && (
+                                <button
+                                    type="button"
+                                    onClick={() => router.push("/admin/clients")}
+                                    className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                                    disabled={isProcessing}
+                                >
+                                    CANCEL
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={closeSideForm}
                                 className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                                 disabled={isProcessing}
                             >
-                                {formMode === 'view' ? 'CLOSE' : 'CANCEL'}
+                                CLOSE
                             </button>
                             {formMode !== 'view' && (
                                 <button

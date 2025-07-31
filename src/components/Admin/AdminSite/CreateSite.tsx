@@ -1,6 +1,8 @@
-'use client';
+"use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 interface Site {
     id: number;
@@ -46,6 +48,8 @@ type FormMode = 'create' | 'view' | 'edit';
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://69.62.85.16:8000';
 
 const SiteList: React.FC = () => {
+    const { data: session, status: sessionStatus } = useSession();
+    const router = useRouter();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isSideFormOpen, setIsSideFormOpen] = useState(false);
     const [formMode, setFormMode] = useState<FormMode>('create');
@@ -78,22 +82,51 @@ const SiteList: React.FC = () => {
 
     // API Helper Functions
     const getAuthHeaders = () => {
-        const token = localStorage.getItem("access_token");
+        const token = session?.accessToken;
         return {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
         };
     };
 
+    const refreshAccessToken = async () => {
+        try {
+            if (!session?.refreshToken) throw new Error("No refresh token available");
+            const response = await fetch(`${BASE_URL}/refresh-token`, {
+                method: "POST",
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ refresh_token: session.refreshToken }),
+            });
+
+            if (!response.ok) throw new Error("Failed to refresh token");
+            const data = await response.json();
+            return data.access_token;
+        } catch (error) {
+            console.error("Error refreshing token:", error);
+            setSiteError("Session expired. Please log in again.");
+            setTimeout(() => router.push("/login"), 2000);
+            return null;
+        }
+    };
+
     const apiCall = async (endpoint: string, options: RequestInit = {}) => {
         try {
-            const response = await fetch(`${BASE_URL}${endpoint}`, {
+            const token = session?.accessToken;
+            if (!token) throw new Error("No access token available");
+
+            const headers = { ...getAuthHeaders(), ...options.headers };
+            let response = await fetch(`${BASE_URL}${endpoint}`, {
                 ...options,
-                headers: {
-                    ...getAuthHeaders(),
-                    ...options.headers
-                }
+                headers,
             });
+
+            if (response.status === 401) {
+                const newToken = await refreshAccessToken();
+                if (newToken) {
+                    headers.Authorization = `Bearer ${newToken}`;
+                    response = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
+                }
+            }
 
             const data = await response.json();
 
@@ -127,7 +160,6 @@ const SiteList: React.FC = () => {
                 }));
                 setFilteredCircles(circlesData);
             } else {
-                // Handle case where data exists but is not an array or is empty
                 setFilteredCircles([]);
                 if (response.success && (!response.data || response.data.length === 0)) {
                     console.log('No circles found for this project');
@@ -136,8 +168,6 @@ const SiteList: React.FC = () => {
         } catch (error) {
             console.error('Error fetching circles by project:', error);
             setFilteredCircles([]);
-            // Optional: Show user-friendly error message
-            // alert('Failed to load circles for this project. Please try again.');
         } finally {
             setIsLoadingCircles(false);
         }
@@ -156,7 +186,6 @@ const SiteList: React.FC = () => {
             setFilteredCircles([]);
         }
 
-        // Reset any existing circle selection in edit mode
         if (formMode === 'edit') {
             const circleSelect = document.querySelector('select[name="circle"]') as HTMLSelectElement;
             if (circleSelect) {
@@ -166,28 +195,33 @@ const SiteList: React.FC = () => {
     };
 
     const toggleModal = () => {
+        if (sessionStatus !== "authenticated") {
+            setSiteError("Please log in to perform this action.");
+            return;
+        }
         setIsModalOpen(!isModalOpen);
     };
 
     const openSideForm = (mode: FormMode, site?: Site) => {
+        if (sessionStatus !== "authenticated") {
+            setSiteError("Please log in to perform this action.");
+            return;
+        }
         setFormMode(mode);
         setSelectedSite(site || null);
         setIsSideFormOpen(true);
 
         if (site) {
-            // Set selected project and fetch its circles
             if (site.project?.id) {
                 setSelectedProjectId(site.project.id);
                 fetchCirclesByProject(site.project.id);
             }
-
             if (site.latitude && site.longitude) {
                 setSelectedLocation({ lat: site.latitude, lng: site.longitude });
             } else {
                 setSelectedLocation(null);
             }
         } else {
-            // Reset for new creation
             setSelectedProjectId(null);
             setFilteredCircles([]);
             setSelectedLocation(null);
@@ -297,6 +331,10 @@ const SiteList: React.FC = () => {
         site_name: string;
         site_address: string;
     }) => {
+        if (sessionStatus !== "authenticated") {
+            setSiteError("Please log in to create a site.");
+            return;
+        }
         setIsProcessing(true);
 
         try {
@@ -335,6 +373,10 @@ const SiteList: React.FC = () => {
     };
 
     const handleSiteAction = async (action: string, siteId: number) => {
+        if (sessionStatus !== "authenticated") {
+            setSiteError("Please log in to perform this action.");
+            return;
+        }
         setActionMenuOpen(null);
 
         if (action === 'View') {
@@ -384,6 +426,10 @@ const SiteList: React.FC = () => {
     };
 
     const handleDeleteSite = async (siteId: number) => {
+        if (sessionStatus !== "authenticated") {
+            setSiteError("Please log in to delete a site.");
+            return;
+        }
         setIsProcessing(true);
 
         try {
@@ -408,7 +454,7 @@ const SiteList: React.FC = () => {
     };
 
     const handleUpdateSite = async (updatedData: Partial<Site>) => {
-        if (!selectedSite) return;
+        if (!selectedSite || sessionStatus !== "authenticated") return;
 
         setIsProcessing(true);
 
@@ -453,13 +499,15 @@ const SiteList: React.FC = () => {
         }
     };
 
-    // Mock map click handler - you'll need to integrate with actual map
     const handleMapClick = (lat: number, lng: number) => {
         setSelectedLocation({ lat, lng });
     };
 
-    // Fetch sites from API
     const fetchSites = async () => {
+        if (sessionStatus !== "authenticated") {
+            setSiteError("Please log in to fetch sites.");
+            return;
+        }
         setIsLoadingSites(true);
         setSiteError(null);
 
@@ -484,10 +532,12 @@ const SiteList: React.FC = () => {
         }
     };
 
-    // Fetch projects and all circles
     const fetchProjectsAndCircles = async () => {
+        if (sessionStatus !== "authenticated") {
+            setSiteError("Please log in to fetch projects and circles.");
+            return;
+        }
         try {
-            // Fetch projects from API
             const projectsResponse = await apiCall('/project/all');
             if (projectsResponse.success && projectsResponse.data) {
                 const projectsData = projectsResponse.data.projects.map((project: any) => ({
@@ -497,7 +547,6 @@ const SiteList: React.FC = () => {
                 setProjects(projectsData);
             }
 
-            // Fetch all circles from API (for reference)
             const circlesResponse = await apiCall('/circle/all');
             if (circlesResponse.success && circlesResponse.data) {
                 const circlesData = circlesResponse.data.circles.map((circle: any) => ({
@@ -509,16 +558,19 @@ const SiteList: React.FC = () => {
             }
         } catch (error) {
             console.error('Error fetching projects/circles:', error);
-            // Fallback to empty arrays
             setProjects([]);
             setAllCircles([]);
         }
     };
 
     useEffect(() => {
-        fetchSites();
-        fetchProjectsAndCircles();
-    }, []);
+        if (sessionStatus === "authenticated") {
+            fetchSites();
+            fetchProjectsAndCircles();
+        } else if (sessionStatus === "unauthenticated") {
+            setSiteError("Please log in to view sites.");
+        }
+    }, [sessionStatus]);
 
     useEffect(() => {
         const filtered = filterSites(sites);
@@ -594,6 +646,22 @@ const SiteList: React.FC = () => {
             </div>
         </th>
     );
+
+    if (sessionStatus === "loading") {
+        return (
+            <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            </div>
+        );
+    }
+
+    if (sessionStatus === "unauthenticated") {
+        return (
+            <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
+                <p className="text-gray-600 dark:text-gray-300">Please log in to view sites.</p>
+            </div>
+        );
+    }
 
     return (
         <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
@@ -836,7 +904,6 @@ const SiteList: React.FC = () => {
                 )}
             </div>
 
-            {/* Side Form */}
             <div className={`fixed inset-0 z-50 transition-all duration-300 ${isSideFormOpen ? 'visible opacity-100' : 'invisible opacity-0'}`}>
                 <div
                     className={`fixed inset-0 bg-black transition-opacity duration-300 ${isSideFormOpen ? 'bg-opacity-50' : 'bg-opacity-0'}`}
@@ -975,7 +1042,7 @@ const SiteList: React.FC = () => {
                                             </label>
                                             <select
                                                 name="circle"
-                                                key={`circle-${selectedProjectId || 'none'}`} // Force re-render when project changes
+                                                key={`circle-${selectedProjectId || 'none'}`}
                                                 defaultValue={selectedSite?.circle?.code || ''}
                                                 className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white text-sm"
                                                 required
@@ -1049,7 +1116,6 @@ const SiteList: React.FC = () => {
                                             />
                                         </div>
 
-                                        {/* Map Section */}
                                         <div>
                                             <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
                                                 Lat Long
@@ -1062,11 +1128,9 @@ const SiteList: React.FC = () => {
                                                     <span className="text-sm text-gray-600 dark:text-gray-400">Select Location</span>
                                                 </div>
 
-                                                {/* Mock Map Container */}
                                                 <div
                                                     className="w-full h-48 bg-gray-100 dark:bg-gray-700 rounded-md border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-600"
                                                     onClick={() => {
-                                                        // Mock map click - replace with actual map integration
                                                         const mockLat = 28.4595 + (Math.random() - 0.5) * 0.1;
                                                         const mockLng = 77.0266 + (Math.random() - 0.5) * 0.1;
                                                         handleMapClick(mockLat, mockLng);
@@ -1114,6 +1178,16 @@ const SiteList: React.FC = () => {
                         </div>
 
                         <div className="flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                            {formMode === 'create' && (
+                                <button
+                                    type="button"
+                                    onClick={() => router.push("/admin/sites")}
+                                    className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                                    disabled={isProcessing}
+                                >
+                                    CANCEL
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={closeSideForm}
@@ -1140,7 +1214,6 @@ const SiteList: React.FC = () => {
                 </div>
             </div>
 
-            {/* Delete Confirmation Modal */}
             {deleteConfirmOpen && selectedSite && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md">
@@ -1170,7 +1243,6 @@ const SiteList: React.FC = () => {
                 </div>
             )}
 
-            {/* Create New Modal */}
             {isModalOpen && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96">
