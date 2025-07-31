@@ -78,6 +78,10 @@ const SiteList: React.FC = () => {
     const [selectedLocation, setSelectedLocation] = useState<{ lat: number, lng: number } | null>(null);
     const [isLoadingCircles, setIsLoadingCircles] = useState(false);
 
+    // Manual lat/long input states
+    const [manualLatitude, setManualLatitude] = useState<string>('');
+    const [manualLongitude, setManualLongitude] = useState<string>('');
+
     const itemsPerPage = 10;
 
     // API Helper Functions
@@ -194,6 +198,27 @@ const SiteList: React.FC = () => {
         }
     };
 
+    // Handle manual lat/long input changes
+    const handleManualLatitudeChange = (value: string) => {
+        setManualLatitude(value);
+        const lat = parseFloat(value);
+        const lng = selectedLocation?.lng || (manualLongitude ? parseFloat(manualLongitude) : 0);
+
+        if (!isNaN(lat) && !isNaN(lng)) {
+            setSelectedLocation({ lat, lng });
+        }
+    };
+
+    const handleManualLongitudeChange = (value: string) => {
+        setManualLongitude(value);
+        const lng = parseFloat(value);
+        const lat = selectedLocation?.lat || (manualLatitude ? parseFloat(manualLatitude) : 0);
+
+        if (!isNaN(lat) && !isNaN(lng)) {
+            setSelectedLocation({ lat, lng });
+        }
+    };
+
     const toggleModal = () => {
         if (sessionStatus !== "authenticated") {
             setSiteError("Please log in to perform this action.");
@@ -218,13 +243,19 @@ const SiteList: React.FC = () => {
             }
             if (site.latitude && site.longitude) {
                 setSelectedLocation({ lat: site.latitude, lng: site.longitude });
+                setManualLatitude(site.latitude.toString());
+                setManualLongitude(site.longitude.toString());
             } else {
                 setSelectedLocation(null);
+                setManualLatitude('');
+                setManualLongitude('');
             }
         } else {
             setSelectedProjectId(null);
             setFilteredCircles([]);
             setSelectedLocation(null);
+            setManualLatitude('');
+            setManualLongitude('');
         }
     };
 
@@ -235,6 +266,8 @@ const SiteList: React.FC = () => {
         setSelectedLocation(null);
         setSelectedProjectId(null);
         setFilteredCircles([]);
+        setManualLatitude('');
+        setManualLongitude('');
     };
 
     const toggleMenu = () => {
@@ -501,6 +534,8 @@ const SiteList: React.FC = () => {
 
     const handleMapClick = (lat: number, lng: number) => {
         setSelectedLocation({ lat, lng });
+        setManualLatitude(lat.toString());
+        setManualLongitude(lng.toString());
     };
 
     const fetchSites = async () => {
@@ -727,6 +762,14 @@ const SiteList: React.FC = () => {
                     </button>
 
                     <div className="relative main-menu">
+                        <button
+                            onClick={toggleMenu}
+                            className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+                        >
+                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010" />
+                            </svg>
+                        </button>
                         <button
                             onClick={toggleMenu}
                             className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -1121,11 +1164,41 @@ const SiteList: React.FC = () => {
                                                 Lat Long
                                             </label>
                                             <div className="border border-gray-300 dark:border-gray-600 rounded-md p-4">
+                                                {/* Manual Latitude and Longitude Input Fields */}
+                                                <div className="mb-4 grid grid-cols-2 gap-4">
+                                                    <div>
+                                                        <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                                            Latitude
+                                                        </label>
+                                                        <input
+                                                            type="number"
+                                                            step="any"
+                                                            placeholder="Enter Latitude"
+                                                            value={manualLatitude}
+                                                            onChange={(e) => handleManualLatitudeChange(e.target.value)}
+                                                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
+                                                        />
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                                            Longitude
+                                                        </label>
+                                                        <input
+                                                            type="number"
+                                                            step="any"
+                                                            placeholder="Enter Longitude"
+                                                            value={manualLongitude}
+                                                            onChange={(e) => handleManualLongitudeChange(e.target.value)}
+                                                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
+                                                        />
+                                                    </div>
+                                                </div>
+
                                                 <div className="mb-2 flex items-center space-x-2">
                                                     <svg className="w-4 h-4 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
                                                         <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
                                                     </svg>
-                                                    <span className="text-sm text-gray-600 dark:text-gray-400">Select Location</span>
+                                                    <span className="text-sm text-gray-600 dark:text-gray-400">Or Select Location on Map</span>
                                                 </div>
 
                                                 <div
@@ -1178,16 +1251,6 @@ const SiteList: React.FC = () => {
                         </div>
 
                         <div className="flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-                            {formMode === 'create' && (
-                                <button
-                                    type="button"
-                                    onClick={() => router.push("/admin/sites")}
-                                    className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
-                                    disabled={isProcessing}
-                                >
-                                    CANCEL
-                                </button>
-                            )}
                             <button
                                 type="button"
                                 onClick={closeSideForm}
