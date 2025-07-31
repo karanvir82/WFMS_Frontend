@@ -96,7 +96,7 @@ const refreshAccessToken = async (router: ReturnType<typeof useRouter>, setError
     } catch (error) {
         console.error("Error refreshing token:", error);
         setError("Session expired. Please log in again.");
-        setTimeout(() => router.push("/login"), 2000);
+        setTimeout(() => router.push("/"), 2000);
         return null;
     }
 };

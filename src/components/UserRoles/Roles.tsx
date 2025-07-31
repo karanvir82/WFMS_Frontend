@@ -143,7 +143,7 @@ const RolesTable = () => {
       setModalMessage("Session expired. Please log in again.");
       setIsSuccess(false);
       setShowModal(true);
-      setTimeout(() => router.push("/login"), 2000);
+      setTimeout(() => router.push("/"), 2000);
       throw new Error("Unauthorized");
     }
 
@@ -321,7 +321,7 @@ const RolesTable = () => {
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Authentication Required</h2>
           <p className="text-gray-600 dark:text-gray-400 mb-4">Please log in to access this page.</p>
           <button
-            onClick={() => router.push("/login")}
+            onClick={() => router.push("/")}
             className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors duration-200"
           >
             Go to Login

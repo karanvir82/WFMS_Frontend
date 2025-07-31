@@ -174,7 +174,7 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({ user, onClose, on
             localStorage.removeItem('access_token');
             localStorage.removeItem('refresh_token');
             setError('Session expired. Please log in again.');
-            setTimeout(() => router.push('/login'), 2000);
+            setTimeout(() => router.push('/'), 2000);
             return null;
         }
     };

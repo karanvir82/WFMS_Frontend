@@ -78,7 +78,7 @@ const ClientList: React.FC = () => {
         } catch (error) {
             console.error("Error refreshing token:", error);
             setClientError("Session expired. Please log in again.");
-            setTimeout(() => router.push("/login"), 2000);
+            setTimeout(() => router.push("/"), 2000);
             return null;
         }
     };

@@ -119,7 +119,7 @@ const ProjectList: React.FC = () => {
         } catch (error) {
             console.error("Error refreshing token:", error);
             setProjectError("Session expired. Please log in again.");
-            setTimeout(() => router.push("/login"), 2000);
+            setTimeout(() => router.push("/"), 2000);
             return null;
         }
     };
