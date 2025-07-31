@@ -1,22 +1,43 @@
 'use client'
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+
+import { useSession } from "next-auth/react";
 import {
   Grid,
   List,
   MoreVertical,
-  ChevronDown
+  ChevronDown,
+  X
 } from 'lucide-react';
 
+
+
 // Types
-interface TaskCard {
-  id: string;
-  siteId: string;
-  survey: string;
-  description: string;
-  date: string;
-  priority: 'High' | 'Medium' | 'Low';
-  avatars: string[];
+interface Task {
+  id: number;
+  site: {
+    name: string;
+  };
+  project: {
+    name: string;
+  };
+  circle?: {
+    name: string;
+  };
+  type: {
+    id: number;
+    name: string;
+    activity: { name: string }[];
+  }[];
+  status: string;
+}
+
+interface Props {
+  task: Task;
+  handleAcceptTask: (taskId: number) => void;
+  handleStartTask: (taskId: number) => void;
+  handleEndWork: (taskId: number, statusCode: number, remarks: string) => void;
 }
 
 interface OpenTask {
@@ -28,7 +49,302 @@ interface OpenTask {
   status: 'WIP' | 'Completed' | 'Pending';
 }
 
+// End Work Modal Component
+const EndWorkModal: React.FC<{
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (statusCode: number, remarks: string) => void;
+  taskName: string;
+}> = ({ isOpen, onClose, onSubmit, taskName }) => {
+  const [statusCode, setStatusCode] = useState<number>(5); // Default to COMPLETED
+  const [remarks, setRemarks] = useState('');
+
+  const statusOptions = [
+    { code: 3, name: "WIP" },
+    { code: 4, name: "ACCESS ISSUE" },
+    { code: 5, name: "COMPLETED" },
+    { code: 6, name: "REVISIT" },
+    { code: 7, name: "REJECTED" }
+  ];
+
+  const handleSubmit = () => {
+    onSubmit(statusCode, remarks);
+    onClose();
+    setRemarks('');
+    setStatusCode(5);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-lg font-semibold text-gray-900">End Work</h3>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="mb-4">
+          <p className="text-sm text-gray-600 mb-4">
+            Task: <span className="font-medium">{taskName}</span>
+          </p>
+
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Status
+            </label>
+            <select
+              value={statusCode}
+              onChange={(e) => setStatusCode(Number(e.target.value))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              {statusOptions.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="mb-6">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Remarks
+            </label>
+            <textarea
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              placeholder="Enter your remarks..."
+              className="w-full px-3 py-2 border border-gray-300 rounded-md h-24 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        <div className="flex gap-3 justify-end">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 text-sm border border-gray-300 rounded-md text-gray-600 hover:bg-gray-50 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSubmit}
+            className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+          >
+            Submit
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const TaskDashboard: React.FC = () => {
+  
+  const [assignedTasks, setAssignedTasks] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { data: session } = useSession();
+  const [endWorkModal, setEndWorkModal] = useState<{
+    isOpen: boolean;
+    taskId: number | null;
+    taskName: string;
+  }>({
+    isOpen: false,
+    taskId: null,
+    taskName: ''
+  });
+
+
+const updateTaskStatus = (taskId: number, newStatus: string) => {
+  setAssignedTasks(prevTasks =>
+    prevTasks.map(task =>
+      task.id === taskId ? { ...task, status: newStatus } : task
+    )
+  );
+};
+
+const handleTaskAction = async (taskId: number, nextStatus: number) => {
+  const url =
+    nextStatus === 1
+      ? "/work/accept"
+      : nextStatus === 2
+      ? "/work/start"
+      : "/work/end";
+
+  const res = await fetch(`http://69.62.85.16:8000${url}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${session?.accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ work_id: taskId }),
+  });
+
+  if (res.ok) {
+    setAssignedTasks(prev =>
+      prev.map(task =>
+        task.id === taskId ? { ...task, status: nextStatus } : task
+      )
+    );
+  }
+};
+
+// Fetch Assigned Work from API
+const fetchAssignedTasks = async () => {
+  if (!session?.accessToken) return;
+
+  setLoading(true);
+  try {
+    const res = await fetch('http://69.62.85.16:8000/work/all', {
+      headers: {
+        'Authorization': `Bearer ${session.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+    });
+    const json = await res.json();
+    setAssignedTasks(json.data.records || []);
+  } catch (error) {
+    console.error('Failed to fetch assigned tasks:', error);
+  } finally {
+    setLoading(false);
+  }
+};
+
+
+// useEffect(() => {
+//   fetchAssignedTasks();
+// }, []);
+useEffect(() => {
+  if (session?.accessToken) {
+    fetchAssignedTasks();
+  }
+}, [session]);
+// Action Handlers
+const handleAcceptTask = async (taskId: number) => {
+  if (!session?.accessToken) return;
+
+  try {
+    const res = await fetch(`http://69.62.85.16:8000/work/accept/${taskId}`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+      },
+    });
+
+    if (res.ok) {
+      updateTaskStatus(taskId, 'ACCEPTED');
+    }
+  } catch (err) {
+    console.error(err);
+  }
+};
+
+
+const getCurrentLocation = (): Promise<{ latitude: string; longitude: string }> => {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('Geolocation not supported'));
+    } else {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          resolve({ latitude: latitude.toString(), longitude: longitude.toString() });
+        },
+        (err) => reject(err)
+      );
+    }
+  });
+};
+
+const handleStartTask = async (taskId: number) => {
+  if (!session?.accessToken) return;
+
+  try {
+    const { latitude, longitude } = await getCurrentLocation();
+    const formData = new FormData();
+
+    formData.append('work_id', taskId.toString());
+    formData.append('latitude', latitude);
+    formData.append('longitude', longitude);
+    formData.append('photo', new Blob(['dummy'], { type: 'image/jpeg' }), 'dummy.jpg');
+
+    const res = await fetch('http://69.62.85.16:8000/work/start', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+      },
+      body: formData,
+    });
+
+    if (res.ok) {
+      updateTaskStatus(taskId, 'WIP');
+    }
+  } catch (err) {
+    console.error('Start work error:', err);
+  }
+};
+
+// Updated handleEndWork function
+const handleEndWork = async (taskId: number, statusCode: number, remarks: string) => {
+  if (!session?.accessToken) return;
+
+  try {
+    const { latitude, longitude } = await getCurrentLocation();
+
+    const payload = {
+      work_id: taskId,
+      latitude: parseFloat(latitude),
+      longitude: parseFloat(longitude),
+      status: statusCode,
+      remarks: remarks || 'Task completed',
+    };
+
+    const res = await fetch('http://69.62.85.16:8000/work/end', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (res.ok) {
+      // Map status code to status name for UI
+      const statusMapping: { [key: number]: string } = {
+        3: 'WIP',
+        4: 'ACCESS ISSUE',
+        5: 'COMPLETED',
+        6: 'REVISIT',
+        7: 'REJECTED'
+      };
+      updateTaskStatus(taskId, statusMapping[statusCode] || 'COMPLETED');
+    }
+  } catch (err) {
+    console.error('End work error:', err);
+  }
+};
+
+// Function to open the modal
+const openEndWorkModal = (taskId: number, taskName: string) => {
+  setEndWorkModal({
+    isOpen: true,
+    taskId: taskId,
+    taskName: taskName
+  });
+};
+
+// Function to handle modal submission
+const handleEndWorkSubmit = (statusCode: number, remarks: string) => {
+  if (endWorkModal.taskId) {
+    handleEndWork(endWorkModal.taskId, statusCode, remarks);
+  }
+};
+
+  
   const [selectedPage, setSelectedPage] = useState('Assign Task');
   const [activeTab, setActiveTab] = useState('upcoming');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -42,46 +358,6 @@ const TaskDashboard: React.FC = () => {
     activity: '',
     remark: ''
   });
-
-  // Sample data
-  const taskCards: TaskCard[] = [
-    {
-      id: '1',
-      siteId: 'SiteID I-HP-KNGR-ENT-0057',
-      survey: 'Survey:',
-      description: 'Line of Sight (LOS) survey RF (Radio Frequency) survey',
-      date: '08/07/2025',
-      priority: 'High',
-      avatars: ['/api/placeholder/24/24', '/api/placeholder/24/24', '/api/placeholder/24/24']
-    },
-    {
-      id: '2',
-      siteId: 'SiteID I-HP-KNGR-ENT-0057',
-      survey: 'Survey:',
-      description: 'Line of Sight (LOS) survey RF (Radio Frequency) survey',
-      date: '08/07/2025',
-      priority: 'High',
-      avatars: ['/api/placeholder/24/24', '/api/placeholder/24/24', '/api/placeholder/24/24']
-    },
-    {
-      id: '3',
-      siteId: 'SiteID I-HP-KNGR-ENT-0057',
-      survey: 'Survey:',
-      description: 'Line of Sight (LOS) survey RF (Radio Frequency) survey',
-      date: '08/07/2025',
-      priority: 'High',
-      avatars: ['/api/placeholder/24/24', '/api/placeholder/24/24', '/api/placeholder/24/24']
-    },
-    {
-      id: '4',
-      siteId: 'SiteID I-HP-KNGR-ENT-0057',
-      survey: 'Survey:',
-      description: 'Line of Sight (LOS) survey RF (Radio Frequency) survey',
-      date: '08/07/2025',
-      priority: 'High',
-      avatars: ['/api/placeholder/24/24', '/api/placeholder/24/24', '/api/placeholder/24/24']
-    }
-  ];
 
   const openTasks: OpenTask[] = [
     {
@@ -133,69 +409,88 @@ const TaskDashboard: React.FC = () => {
     }));
   };
 
-  const handleAccept = (taskId: string) => {
-    console.log('Accept task:', taskId);
-  };
-
-  const handleReject = (taskId: string) => {
-    console.log('Reject task:', taskId);
-  };
-
-  const TaskCardComponent: React.FC<{ task: TaskCard }> = ({ task }) => (
-    <div className="w-80 h-42 border border-gray-300 rounded-lg p-3 bg-white">
-      <div className="flex justify-between items-start mb-2">
-        <h4 className="text-sm font-medium text-gray-900 flex-1 mr-2">{task.siteId}</h4>
+// Memoized TaskCardComponent to prevent unnecessary re-renders
+const TaskCardComponent: React.FC<Props> = React.memo(({
+  task,
+  handleAcceptTask,
+  handleStartTask,
+  handleEndWork,
+}) => {
+  return (
+    <div className="w-full border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
+      <div className="flex justify-between items-start mb-1">
+        <h4 className="text-sm font-medium text-gray-900 flex-1 mr-2">
+          {task.site.name}
+        </h4>
         <button className="text-gray-400 hover:text-gray-600">
           <MoreVertical size={14} />
         </button>
       </div>
 
-      <div className="mb-3">
-        <span className="text-xs text-blue-600 font-normal">{task.survey}</span>
-        <p className="text-xs text-gray-600 mt-1 leading-tight">{task.description}</p>
+      <p className="text-xs text-gray-600 mb-1">
+        Project: <strong>{task.project.name}</strong>
+      </p>
+      <p className="text-xs text-gray-500 mb-1">
+        Circle: {task.circle?.name || "N/A"}
+      </p>
+
+      <div className="mb-1">
+        {task.type.map((type) => (
+          <div key={type.id} className="text-xs text-gray-600">
+            Type: {type.name} | Activities:{" "}
+            {type.activity.map((a) => a.name).join(", ")}
+          </div>
+        ))}
       </div>
 
-      <div className="flex items-center gap-1 mb-3">
-        <span className="inline-flex items-center px-2 py-1 text-xs border border-gray-400 rounded-lg text-gray-600">
-          Date: {task.date}
-        </span>
-        <span className="inline-flex items-center px-2 py-1 text-xs border border-gray-300 rounded-lg text-orange-600">
-          {task.priority}
-        </span>
-      </div>
+      <p className="text-xs mb-2">
+        Status:{" "}
+        <span className="text-blue-600 font-semibold">{task.status}</span>
+      </p>
 
-      <div className="flex justify-between items-center">
-        <div className="flex -space-x-1">
-          {task.avatars.map((avatar, index) => (
-            <img
-              key={index}
-              src={avatar}
-              alt={`Avatar ${index + 1}`}
-              className="w-5 h-5 rounded-full border border-white"
-            />
-          ))}
-        </div>
-
-        <div className="flex gap-1">
+      <div className="flex gap-2 mt-2">
+        {task.status === "OPEN" && (
           <button
-            onClick={() => handleAccept(task.id)}
-            className="px-3 py-1 text-xs border border-green-600 rounded-lg text-green-600 hover:bg-green-50 transition-colors"
+            onClick={() => handleAcceptTask(task.id)}
+            className="px-2 py-1 text-xs text-green-600 border border-green-600 rounded hover:bg-green-50 transition"
           >
             Accept
           </button>
+        )}
+
+        {task.status === "ACCEPTED" && (
           <button
-            onClick={() => handleReject(task.id)}
-            className="px-3 py-1 text-xs border border-red-500 rounded-lg text-red-500 hover:bg-red-50 transition-colors"
+            onClick={() => handleStartTask(task.id)}
+            className="px-2 py-1 text-xs text-blue-600 border border-blue-600 rounded hover:bg-blue-50 transition"
           >
-            Reject
+            Start Work
           </button>
-        </div>
+        )}
+
+        {task.status === "WIP" && (
+          <button
+            onClick={() => openEndWorkModal(task.id, task.site.name)}
+            className="px-2 py-1 text-xs text-orange-600 border border-orange-600 rounded hover:bg-orange-50 transition"
+          >
+            End Work
+          </button>
+        )}
       </div>
     </div>
   );
+});
+
 
   return (
     <div className="min-h-screen bg-gray-50 font-['Poppins',_sans-serif]">
+      {/* End Work Modal */}
+      <EndWorkModal
+        isOpen={endWorkModal.isOpen}
+        onClose={() => setEndWorkModal({ isOpen: false, taskId: null, taskName: '' })}
+        onSubmit={handleEndWorkSubmit}
+        taskName={endWorkModal.taskName}
+      />
+
       {/* <div className="max-w-7xl mx-auto"> */}
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
@@ -228,7 +523,7 @@ const TaskDashboard: React.FC = () => {
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         <div className="flex gap-6 mb-8">
           {/* Assigned Tasks Section */}
-          <div className="flex-1">
+           <div className="flex-1">
             <h3 className="text-lg font-semibold text-black mb-3">Assigned Task</h3>
 
             <div className="border border-gray-300 rounded-lg p-4 h-96 overflow-y-auto">
@@ -277,20 +572,26 @@ const TaskDashboard: React.FC = () => {
                     className={`p-1 rounded ${viewMode === 'list' ? 'text-blue-600' : 'text-gray-400'
                       }`}
                   >
-                    <List size={15} />
+                    <List size={15}
+                     />
                   </button>
                 </div>
               </div>
 
               {/* Task Cards */}
               <div className="grid grid-cols-2 gap-4">
-                {taskCards.map((task) => (
-                  <TaskCardComponent key={task.id} task={task} />
-                ))}
+               {assignedTasks.map((task) => (
+  <TaskCardComponent
+    key={task.id}
+    task={task}
+    handleAcceptTask={handleAcceptTask}
+    handleStartTask={handleStartTask}
+    handleEndWork={(taskId, statusCode, remarks) => handleEndWork(taskId, statusCode, remarks)}
+  />
+))}
               </div>
             </div>
           </div>
-
           {/* Self Assign Section */}
           <div className="flex-1">
             <h3 className="text-lg font-semibold text-black mb-3">Self Assign</h3>
@@ -430,7 +731,6 @@ const TaskDashboard: React.FC = () => {
           </div>
         </div>
       </div>
-      {/* </div> */}
     </div>
   );
 };

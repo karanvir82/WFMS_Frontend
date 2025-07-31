@@ -118,7 +118,7 @@ const menuGroups = [
                     </svg>
                 ),
                 label: 'My Tasks',
-                route: '/employee/tasks',
+                route: '/employee/assigntask',
             },
         ],
     },
