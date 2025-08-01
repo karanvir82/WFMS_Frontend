@@ -278,6 +278,7 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
+  // FIXED: Enhanced fetchProjectDetails function
   const fetchProjectDetails = async (projectId: number) => {
     if (sessionStatus !== "authenticated") return;
     setIsLoadingPOs(true);
@@ -286,12 +287,20 @@ const TypeActivityCreation: React.FC = () => {
       const response = await apiCall(`/project/${projectId}`);
       if (response.success && response.data) {
         const projectData = response.data;
+
+        // Set purchase orders
         setPurchaseOrders(projectData.purchase_orders || []);
 
         // Update circles based on project
         if (projectData.circle && projectData.circle.length > 0) {
           setCircles(projectData.circle);
         }
+
+        console.log('Project details loaded:', {
+          projectId,
+          purchaseOrders: projectData.purchase_orders,
+          circles: projectData.circle
+        });
       }
     } catch (error) {
       setApiError('Failed to fetch project details');
@@ -301,7 +310,7 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  // Handle form changes
+  // FIXED: Handle form changes
   const handleClientChange = (clientName: string) => {
     setSelectedClient(clientName);
     setSelectedProject('');
@@ -316,6 +325,7 @@ const TypeActivityCreation: React.FC = () => {
     setFilteredProjects(clientProjects);
   };
 
+  // FIXED: handleProjectChange function
   const handleProjectChange = (projectName: string) => {
     setSelectedProject(projectName);
     setSelectedPO('');
@@ -324,9 +334,15 @@ const TypeActivityCreation: React.FC = () => {
     const project = projects.find(p => p.name === projectName);
     if (project) {
       fetchProjectDetails(project.id);
+
+      // Also set circles from the project data immediately if available
+      if (project.circle && project.circle.length > 0) {
+        setCircles(project.circle);
+      }
     }
   };
 
+  // FIXED: handlePOChange function
   const handlePOChange = (poNumber: string) => {
     setSelectedPO(poNumber);
   };
@@ -339,7 +355,7 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedTypeActivity(typeActivity);
   };
 
-  // Submit function
+  // FIXED: Submit function with proper project and PO ID matching
   const handleSubmit = async () => {
     try {
       setIsSubmitting(true);
@@ -360,29 +376,48 @@ const TypeActivityCreation: React.FC = () => {
       const client = clients.find(c => c.company_name === selectedClient);
       const project = projects.find(p => p.name === selectedProject);
       const circle = circles.find(c => c.code === selectedCircle);
+
+      // Find PO by po_number from the purchaseOrders array (not by name)
       const po = purchaseOrders.find(p => p.po_number === selectedPO);
 
       if (!client || !project || !circle) {
-        setApiError('Invalid selection. Please reselect all fields.');
+        setApiError('Invalid selection. Please reselect Client, Project, and Circle.');
         return;
       }
 
+      console.log('Selected values:', {
+        client: client,
+        project: project,
+        circle: circle,
+        po: po,
+        selectedPO: selectedPO
+      });
+
       // Build request body
       const requestBody = {
-        po_id: po?.id || 0,
+        po_id: po?.id || null, // Use null instead of 0 if no PO selected
         client_id: client.id,
         project_id: project.id,
         circle_id: circle.id,
         employee: taskCards.map(card => {
           // Find employee from the card's activities
           const employeeActivity = card.activities[0]; // Since only one activity per card
-          const employeeMatch = employees.find(emp =>
-            employeeActivity.includes(emp.employee_code) ||
-            employeeActivity.includes(`${emp.first_name} ${emp.last_name}`)
-          );
+          const employeeMatch = employees.find(emp => {
+            const fullName = `${emp.first_name} ${emp.last_name} (${emp.employee_code})`;
+            return employeeActivity === fullName ||
+              employeeActivity.includes(emp.employee_code) ||
+              employeeActivity.includes(`${emp.first_name} ${emp.last_name}`);
+          });
 
           // Find type ID
           const typeObj = types.find(t => t.name === card.type);
+
+          if (!employeeMatch) {
+            console.warn('No employee match found for:', employeeActivity);
+          }
+          if (!typeObj) {
+            console.warn('No type match found for:', card.type);
+          }
 
           return {
             id: employeeMatch?.employee_id || 0,

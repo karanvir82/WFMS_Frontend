@@ -43,7 +43,7 @@ export default function DefaultLayout({
     localStorage.removeItem("saved_password");
 
     // Sign out using next-auth and redirect to home
-    await signOut({ callbackUrl: "${process.env.NEXT_PUBLIC_BASE_URL}/" });
+    await signOut({ callbackUrl: "/" });
     router.push("/");
   };
 
