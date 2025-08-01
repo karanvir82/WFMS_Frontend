@@ -163,7 +163,7 @@ const menuGroups = [
           { label: "Project", route: "/admin/project" },
           { label: "Circle", route: "/admin/circle" },
           { label: "Site", route: "/admin/site" },
-          { label: "Type", route: "/admin/type" },
+          // { label: "Type", route: "/admin/type" },
 
         ]
       },
