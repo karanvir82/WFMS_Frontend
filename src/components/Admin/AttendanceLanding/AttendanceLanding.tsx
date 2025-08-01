@@ -1,13 +1,11 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 
 interface AttendanceRecord {
     id: number;
     date: string;
     employee_name: string;
-    employee_id: number;
     clock_in: string;
     clock_out: string;
     working_hours: string;
@@ -48,7 +46,6 @@ type SortField = "date" | "employee_name" | "clock_in" | "clock_out" | "working_
 
 const AttendanceStatus: React.FC = () => {
     const { data: session, status: sessionStatus } = useSession();
-    const router = useRouter();
     const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
     const [sortField, setSortField] = useState<SortField>("date");
     const [currentPage, setCurrentPage] = useState(1);
@@ -113,10 +110,9 @@ const AttendanceStatus: React.FC = () => {
                     date: new Date(record.created_at).toLocaleDateString("en-GB", {
                         day: "2-digit",
                         month: "2-digit",
-                        year: "2-digit",
+                        year: "2-digit", // Changed from "yy" to "2-digit"
                     }),
-                    employee_name: `Employee ${record.employee_id}`,
-                    employee_id: record.employee_id,
+                    employee_name: `Employee ${record.employee_id}`, // Placeholder, adjust based on your data
                     clock_in: new Date(record.checkin.time).toLocaleTimeString("en-US", {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -292,10 +288,6 @@ const AttendanceStatus: React.FC = () => {
         } else {
             handleCheckIn();
         }
-    };
-
-    const handleEmployeeClick = (employeeId: number) => {
-        router.push(`/admin/attendance/${employeeId}`);
     };
 
     const totalPages = Math.ceil(attendanceRecords.length / itemsPerPage);
@@ -502,7 +494,7 @@ const AttendanceStatus: React.FC = () => {
                                     📅 {new Date().toLocaleDateString("en-GB", {
                                         day: "2-digit",
                                         month: "2-digit",
-                                        year: "2-digit",
+                                        year: "2-digit", // Changed from "yy" to "2-digit"
                                     })}
                                 </span>
                             </div>
@@ -606,14 +598,7 @@ const AttendanceStatus: React.FC = () => {
                             >
                                 <td className="px-4 py-3"></td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.date}</td>
-                                <td className="px-4 py-3 text-sm">
-                                    <button
-                                        onClick={() => handleEmployeeClick(record.employee_id)}
-                                        className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
-                                    >
-                                        {record.employee_name}
-                                    </button>
-                                </td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{record.employee_name}</td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.clock_in}</td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.clock_out}</td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.working_hours}</td>
