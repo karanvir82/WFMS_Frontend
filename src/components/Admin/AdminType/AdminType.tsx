@@ -6,6 +6,8 @@ interface TaskCard {
   id: string;
   type: string;
   activities: string[];
+  sites: string[];
+  employees: string[];
   isSelected: boolean;
 }
 
@@ -53,6 +55,46 @@ interface Type {
   id: number;
   name: string;
   is_active: number;
+  created_by: {
+    id: number;
+    name: string;
+  };
+  created_at: string;
+}
+
+interface Activity {
+  id: number;
+  name: string;
+  is_active: number;
+  created_by: {
+    id: number;
+    name: string;
+  };
+  created_at: string;
+}
+
+interface Site {
+  id: number;
+  site_id: string;
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  circle: {
+    id: number;
+    code: string;
+    name: string;
+  };
+  project: {
+    id: number;
+    name: string;
+  } | null;
+  is_active: number;
+  added_by: {
+    id: number;
+    name: string;
+  };
+  created_at: string;
 }
 
 interface Employee {
@@ -74,7 +116,6 @@ const TypeActivityCreation: React.FC = () => {
   const { data: session, status: sessionStatus } = useSession();
 
   // Original states
-  const [typeItems, setTypeItems] = useState<string[]>([]);
   const [activityItems, setActivityItems] = useState<string[]>([]);
   const [activityItemsTwo] = useState<string[]>([
     'Vend 1', 'Vend 2', 'Vend 3', 'Vend 4', 'Vend 5',
@@ -88,24 +129,26 @@ const TypeActivityCreation: React.FC = () => {
   const [siteActivityMap, setSiteActivityMap] = useState<SiteActivityMap>({});
 
   // Dropdown states
-  const [typeDropdownOpen, setTypeDropdownOpen] = useState<boolean>(false);
   const [activityDropdownOpen, setActivityDropdownOpen] = useState<boolean>(false);
+  const [siteDropdownOpen, setSiteDropdownOpen] = useState<boolean>(false);
+  const [typeActivityDropdownOpen, setTypeActivityDropdownOpen] = useState<boolean>(false);
 
   // Search inputs
-  const [typeSearch, setTypeSearch] = useState<string>('');
   const [activitySearch, setActivitySearch] = useState<string>('');
+  const [siteSearch, setSiteSearch] = useState<string>('');
+  const [typeActivitySearch, setTypeActivitySearch] = useState<string>('');
 
   // New item inputs
-  const [typeNewInput, setTypeNewInput] = useState<string>('');
   const [activityNewInput, setActivityNewInput] = useState<string>('');
+  const [siteNewInput, setSiteNewInput] = useState<string>('');
 
   // Show new input wrappers
-  const [showTypeNewWrapper, setShowTypeNewWrapper] = useState<boolean>(false);
   const [showActivityNewWrapper, setShowActivityNewWrapper] = useState<boolean>(false);
+  const [showSiteNewWrapper, setShowSiteNewWrapper] = useState<boolean>(false);
 
   // Suggestion states
-  const [typeSuggestion, setTypeSuggestion] = useState<string>('');
   const [activitySuggestion, setActivitySuggestion] = useState<string>('');
+  const [siteSuggestion, setSiteSuggestion] = useState<string>('');
 
   // API data states
   const [clients, setClients] = useState<Client[]>([]);
@@ -113,6 +156,8 @@ const TypeActivityCreation: React.FC = () => {
   const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
   const [circles, setCircles] = useState<Circle[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [sites, setSites] = useState<Site[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [purchaseOrders, setPurchaseOrders] = useState<any[]>([]);
 
@@ -123,11 +168,17 @@ const TypeActivityCreation: React.FC = () => {
   const [selectedCircle, setSelectedCircle] = useState<string>('');
   const [selectedTypeActivity, setSelectedTypeActivity] = useState<string>('');
 
+  // New states for Type/Activity dropdown
+  const [expandedTypeId, setExpandedTypeId] = useState<number | null>(null);
+  const [selectedActivities, setSelectedActivities] = useState<{ [typeId: number]: number[] }>({});
+
   // Loading states
   const [isLoadingClients, setIsLoadingClients] = useState<boolean>(false);
   const [isLoadingProjects, setIsLoadingProjects] = useState<boolean>(false);
   const [isLoadingCircles, setIsLoadingCircles] = useState<boolean>(false);
   const [isLoadingTypes, setIsLoadingTypes] = useState<boolean>(false);
+  const [isLoadingActivities, setIsLoadingActivities] = useState<boolean>(false);
+  const [isLoadingSites, setIsLoadingSites] = useState<boolean>(false);
   const [isLoadingEmployees, setIsLoadingEmployees] = useState<boolean>(false);
   const [isLoadingPOs, setIsLoadingPOs] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -230,7 +281,6 @@ const TypeActivityCreation: React.FC = () => {
       if (response.success && response.data) {
         const employeeData = response.data.employees || [];
         setEmployees(employeeData);
-        // Update activityItems with employee names
         const employeeNames = employeeData.map((emp: Employee) =>
           `${emp.first_name} ${emp.last_name} (${emp.employee_code})`
         );
@@ -239,7 +289,6 @@ const TypeActivityCreation: React.FC = () => {
     } catch (error) {
       setApiError('Failed to fetch employees');
       console.error('Error fetching employees:', error);
-      // Fallback to static data
       setActivityItems([
         'Emp 1', 'Emp 2', 'Emp 3', 'Emp 4', 'Emp 5',
         'Emp 6', 'Emp 7', 'Emp 8', 'Emp 9'
@@ -256,29 +305,50 @@ const TypeActivityCreation: React.FC = () => {
     try {
       const response = await apiCall('/type/all');
       if (response.success && response.data) {
-        const typeData = response.data.types || [];
-        setTypes(typeData);
-        // Update typeItems with API data
-        const typeNames = typeData
-          .filter((type: Type) => type.is_active === 1)
-          .map((type: Type) => type.name);
-        setTypeItems(typeNames);
+        setTypes(response.data.types || []);
       }
     } catch (error) {
       setApiError('Failed to fetch types');
       console.error('Error fetching types:', error);
-      // Fallback to static data
-      setTypeItems([
-        'J-HP-KNGR-ENT-0057', 'J-HP-RGDP-ENT-0016', 'J-HP-MNGP-ENT-0016',
-        'J-HP-NGM-ENT-0016', 'J-HP-NZWB-ENT-0035', 'J-HP-NZWB-ENT-0036',
-        'J-HP-RGDP-ENT-0018', 'J-HP-MNGP-ENT-0015', 'J-HP-RGDP-ENT-0015'
-      ]);
     } finally {
       setIsLoadingTypes(false);
     }
   };
 
-  // FIXED: Enhanced fetchProjectDetails function
+  const fetchActivities = async () => {
+    if (sessionStatus !== "authenticated") return;
+    setIsLoadingActivities(true);
+
+    try {
+      const response = await apiCall('/activity/all');
+      if (response.success && response.data) {
+        setActivities(response.data.activities || []);
+      }
+    } catch (error) {
+      setApiError('Failed to fetch activities');
+      console.error('Error fetching activities:', error);
+    } finally {
+      setIsLoadingActivities(false);
+    }
+  };
+
+  const fetchSites = async () => {
+    if (sessionStatus !== "authenticated") return;
+    setIsLoadingSites(true);
+
+    try {
+      const response = await apiCall('/site/all');
+      if (response.success && response.data) {
+        setSites(response.data.sites || []);
+      }
+    } catch (error) {
+      setApiError('Failed to fetch sites');
+      console.error('Error fetching sites:', error);
+    } finally {
+      setIsLoadingSites(false);
+    }
+  };
+
   const fetchProjectDetails = async (projectId: number) => {
     if (sessionStatus !== "authenticated") return;
     setIsLoadingPOs(true);
@@ -287,20 +357,11 @@ const TypeActivityCreation: React.FC = () => {
       const response = await apiCall(`/project/${projectId}`);
       if (response.success && response.data) {
         const projectData = response.data;
-
-        // Set purchase orders
         setPurchaseOrders(projectData.purchase_orders || []);
 
-        // Update circles based on project
         if (projectData.circle && projectData.circle.length > 0) {
           setCircles(projectData.circle);
         }
-
-        console.log('Project details loaded:', {
-          projectId,
-          purchaseOrders: projectData.purchase_orders,
-          circles: projectData.circle
-        });
       }
     } catch (error) {
       setApiError('Failed to fetch project details');
@@ -310,7 +371,7 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  // FIXED: Handle form changes
+  // Handle form changes
   const handleClientChange = (clientName: string) => {
     setSelectedClient(clientName);
     setSelectedProject('');
@@ -318,14 +379,12 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedCircle('');
     setPurchaseOrders([]);
 
-    // Filter projects by selected client
     const clientProjects = projects.filter(project =>
       project.client.company_name === clientName
     );
     setFilteredProjects(clientProjects);
   };
 
-  // FIXED: handleProjectChange function
   const handleProjectChange = (projectName: string) => {
     setSelectedProject(projectName);
     setSelectedPO('');
@@ -335,14 +394,12 @@ const TypeActivityCreation: React.FC = () => {
     if (project) {
       fetchProjectDetails(project.id);
 
-      // Also set circles from the project data immediately if available
       if (project.circle && project.circle.length > 0) {
         setCircles(project.circle);
       }
     }
   };
 
-  // FIXED: handlePOChange function
   const handlePOChange = (poNumber: string) => {
     setSelectedPO(poNumber);
   };
@@ -355,126 +412,207 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedTypeActivity(typeActivity);
   };
 
-  // FIXED: Submit function with proper project and PO ID matching
-  const handleSubmit = async () => {
-    try {
-      setIsSubmitting(true);
-      setApiError(null);
+  // Type/Activity dropdown functions
+  const toggleTypeActivityDropdown = () => {
+    setTypeActivityDropdownOpen(!typeActivityDropdownOpen);
+    setActivityDropdownOpen(false);
+    setSiteDropdownOpen(false);
+  };
 
-      // Validate required fields
-      if (!selectedClient || !selectedProject || !selectedCircle) {
-        setApiError('Please select Client, Project, and Circle');
-        return;
+  const toggleTypeExpansion = (typeId: number) => {
+    setExpandedTypeId(expandedTypeId === typeId ? null : typeId);
+  };
+
+  const handleActivitySelection = (typeId: number, activityId: number) => {
+    setSelectedActivities(prev => {
+      const typeActivities = prev[typeId] || [];
+      const isSelected = typeActivities.includes(activityId);
+
+      if (isSelected) {
+        return {
+          ...prev,
+          [typeId]: typeActivities.filter(id => id !== activityId)
+        };
+      } else {
+        return {
+          ...prev,
+          [typeId]: [...typeActivities, activityId]
+        };
       }
+    });
+  };
 
-      if (taskCards.length === 0) {
-        setApiError('Please create at least one task card');
-        return;
-      }
+  const addTypeWithActivities = () => {
+    if (!expandedTypeId || !selectedActivities[expandedTypeId]?.length) {
+      alert('Please select a type and at least one activity');
+      return;
+    }
 
-      // Get IDs from selected values
-      const client = clients.find(c => c.company_name === selectedClient);
-      const project = projects.find(p => p.name === selectedProject);
-      const circle = circles.find(c => c.code === selectedCircle);
+    const type = types.find(t => t.id === expandedTypeId);
+    const selectedActivityIds = selectedActivities[expandedTypeId];
+    const selectedActivityNames = activities.filter(a => selectedActivityIds.includes(a.id)).map(a => a.name);
 
-      // Find PO by po_number from the purchaseOrders array (not by name)
-      const po = purchaseOrders.find(p => p.po_number === selectedPO);
-
-      if (!client || !project || !circle) {
-        setApiError('Invalid selection. Please reselect Client, Project, and Circle.');
-        return;
-      }
-
-      console.log('Selected values:', {
-        client: client,
-        project: project,
-        circle: circle,
-        po: po,
-        selectedPO: selectedPO
-      });
-
-      // Build request body
-      const requestBody = {
-        po_id: po?.id || null, // Use null instead of 0 if no PO selected
-        client_id: client.id,
-        project_id: project.id,
-        circle_id: circle.id,
-        employee: taskCards.map(card => {
-          // Find employee from the card's activities
-          const employeeActivity = card.activities[0]; // Since only one activity per card
-          const employeeMatch = employees.find(emp => {
-            const fullName = `${emp.first_name} ${emp.last_name} (${emp.employee_code})`;
-            return employeeActivity === fullName ||
-              employeeActivity.includes(emp.employee_code) ||
-              employeeActivity.includes(`${emp.first_name} ${emp.last_name}`);
-          });
-
-          // Find type ID
-          const typeObj = types.find(t => t.name === card.type);
-
-          if (!employeeMatch) {
-            console.warn('No employee match found for:', employeeActivity);
-          }
-          if (!typeObj) {
-            console.warn('No type match found for:', card.type);
-          }
-
-          return {
-            id: employeeMatch?.employee_id || 0,
-            site: [
-              {
-                id: 50424281 // This should be dynamically determined based on your site selection
-              }
-            ],
-            type: [
-              {
-                id: typeObj?.id || 0,
-                activity: [
-                  {
-                    id: 39987409 // This should be dynamically determined based on your activity selection
-                  },
-                  {
-                    id: 25383467 // This should be dynamically determined based on your activity selection
-                  }
-                ]
-              }
-            ]
-          };
-        })
+    if (type) {
+      const newCard: TaskCard = {
+        id: `card-${type.id}-${Date.now()}`,
+        type: type.name,
+        activities: selectedActivityNames,
+        sites: [],
+        employees: [],
+        isSelected: true
       };
 
-      console.log('Submitting work assignment:', requestBody);
+      setTaskCards(prev => prev.map(card => ({ ...card, isSelected: false })));
+      setTaskCards(prev => [...prev, newCard]);
+      setSelectedType(type.name);
+      setTypeActivityDropdownOpen(false);
+      setExpandedTypeId(null);
 
-      const response = await apiCall('/work/assign', {
-        method: 'POST',
-        body: JSON.stringify(requestBody)
-      });
-
-      if (response.success) {
-        alert('Work assignment created successfully!');
-        // Reset form
-        setSelectedClient('');
-        setSelectedProject('');
-        setSelectedPO('');
-        setSelectedCircle('');
-        setSelectedTypeActivity('');
-        setTaskCards([]);
-        setSiteActivityMap({});
-        setPurchaseOrders([]);
-        setFilteredProjects([]);
-      } else {
-        throw new Error(response.message || 'Failed to create work assignment');
-      }
-
-    } catch (error) {
-      setApiError('Error creating work assignment: ' + (error instanceof Error ? error.message : 'Unknown error'));
-      console.error('Submit error:', error);
-    } finally {
-      setIsSubmitting(false);
+      // Clear selected activities for this type
+      setSelectedActivities(prev => ({
+        ...prev,
+        [expandedTypeId]: []
+      }));
     }
   };
 
-  // Original component functions (keeping the existing logic)
+  // Employee/Vendor functions
+  const addEmployeeToCard = (employeeName: string) => {
+    if (!selectedType) {
+      alert('⚠ Please select a task card first.');
+      return;
+    }
+
+    const selectedCard = taskCards.find(card => card.isSelected);
+    if (!selectedCard) return;
+
+    if (selectedCard.employees.includes(employeeName)) {
+      alert(`⚠ Employee "${employeeName}" is already added to this card.`);
+      return;
+    }
+
+    setTaskCards(prev => prev.map(card =>
+      card.id === selectedCard.id
+        ? { ...card, employees: [...card.employees, employeeName] }
+        : card
+    ));
+
+    setActivityDropdownOpen(false);
+  };
+
+  const addSiteToCard = (siteName: string) => {
+    if (!selectedType) {
+      alert('⚠ Please select a task card first.');
+      return;
+    }
+
+    const selectedCard = taskCards.find(card => card.isSelected);
+    if (!selectedCard) return;
+
+    if (selectedCard.sites.includes(siteName)) {
+      alert(`⚠ Site "${siteName}" is already added to this card.`);
+      return;
+    }
+
+    setTaskCards(prev => prev.map(card =>
+      card.id === selectedCard.id
+        ? { ...card, sites: [...card.sites, siteName] }
+        : card
+    ));
+
+    setSiteDropdownOpen(false);
+  };
+
+  // Dropdown functions
+  const toggleDropdown = (section: 'activity' | 'site') => {
+    if (section === 'activity') {
+      setActivityDropdownOpen(!activityDropdownOpen);
+      setSiteDropdownOpen(false);
+      setTypeActivityDropdownOpen(false);
+    } else {
+      setSiteDropdownOpen(!siteDropdownOpen);
+      setActivityDropdownOpen(false);
+      setTypeActivityDropdownOpen(false);
+    }
+
+    setShowActivityNewWrapper(false);
+    setShowSiteNewWrapper(false);
+    setActivitySuggestion('');
+    setSiteSuggestion('');
+  };
+
+  // Filter and suggestion functions
+  const filterList = (section: 'activity' | 'site', value: string) => {
+    const items = section === 'activity' ? currentActivityList :
+      sites.map(s => `${s.site_id} - ${s.name}`);
+
+    if (section === 'activity') {
+      setActivitySearch(value);
+    } else {
+      setSiteSearch(value);
+    }
+
+    const matchesPrefix = items.some(item => item.toLowerCase().startsWith(value.toLowerCase()));
+
+    if (!matchesPrefix && value.trim()) {
+      if (section === 'activity') {
+        setActivitySuggestion(value);
+        setShowActivityNewWrapper(false);
+      } else {
+        setSiteSuggestion(value);
+        setShowSiteNewWrapper(false);
+      }
+    } else {
+      if (section === 'activity') {
+        setActivitySuggestion('');
+        setShowActivityNewWrapper(false);
+      } else {
+        setSiteSuggestion('');
+        setShowSiteNewWrapper(false);
+      }
+    }
+  };
+
+  const handleYes = (section: 'activity' | 'site', value: string) => {
+    if (section === 'activity') {
+      setActivitySuggestion('');
+      setShowActivityNewWrapper(true);
+      setActivityNewInput(value);
+    } else {
+      setSiteSuggestion('');
+      setShowSiteNewWrapper(true);
+      setSiteNewInput(value);
+    }
+  };
+
+  const cancelAddSuggestion = (section: 'activity' | 'site') => {
+    if (section === 'activity') {
+      setActivitySuggestion('');
+      setShowActivityNewWrapper(false);
+    } else {
+      setSiteSuggestion('');
+      setShowSiteNewWrapper(false);
+    }
+  };
+
+  const addNewItem = (section: 'activity' | 'site') => {
+    const value = section === 'activity' ? activityNewInput.trim() : siteNewInput.trim();
+    if (!value) return;
+
+    if (section === 'activity') {
+      if (!currentActivityList.includes(value)) {
+        setCurrentActivityList([...currentActivityList, value]);
+      }
+      addEmployeeToCard(value);
+      setActivityNewInput('');
+      setShowActivityNewWrapper(false);
+    } else {
+      setSiteNewInput('');
+      setShowSiteNewWrapper(false);
+    }
+  };
+
+  // Original component functions
   useEffect(() => {
     if (selectedCriteria === 'Vendor') {
       setCurrentActivityList(activityItemsTwo);
@@ -485,170 +623,6 @@ const TypeActivityCreation: React.FC = () => {
 
   const handleCriteriaChange = (criteria: string) => {
     setSelectedCriteria(criteria);
-  };
-
-  const toggleDropdown = (section: 'type' | 'activity') => {
-    if (section === 'type') {
-      setTypeDropdownOpen(!typeDropdownOpen);
-      setActivityDropdownOpen(false);
-    } else {
-      setActivityDropdownOpen(!activityDropdownOpen);
-      setTypeDropdownOpen(false);
-    }
-
-    setShowTypeNewWrapper(false);
-    setShowActivityNewWrapper(false);
-    setTypeSuggestion('');
-    setActivitySuggestion('');
-  };
-
-  const filterList = (section: 'type' | 'activity', value: string) => {
-    const items = section === 'type' ? typeItems : currentActivityList;
-
-    if (section === 'type') {
-      setTypeSearch(value);
-    } else {
-      setActivitySearch(value);
-    }
-
-    const matchesPrefix = items.some(item => item.startsWith(value));
-
-    if (!matchesPrefix && value.trim()) {
-      if (section === 'type') {
-        setTypeSuggestion(value);
-        setShowTypeNewWrapper(false);
-      } else {
-        setActivitySuggestion(value);
-        setShowActivityNewWrapper(false);
-      }
-    } else {
-      if (section === 'type') {
-        setTypeSuggestion('');
-        setShowTypeNewWrapper(false);
-      } else {
-        setActivitySuggestion('');
-        setShowActivityNewWrapper(false);
-      }
-    }
-  };
-
-  const handleYes = (section: 'type' | 'activity', value: string) => {
-    if (section === 'type') {
-      setTypeSuggestion('');
-      setShowTypeNewWrapper(true);
-      setTypeNewInput(value);
-    } else {
-      setActivitySuggestion('');
-      setShowActivityNewWrapper(true);
-      setActivityNewInput(value);
-    }
-  };
-
-  const cancelAddSuggestion = (section: 'type' | 'activity') => {
-    if (section === 'type') {
-      setTypeSuggestion('');
-      setShowTypeNewWrapper(false);
-    } else {
-      setActivitySuggestion('');
-      setShowActivityNewWrapper(false);
-    }
-  };
-
-  const addItemFromList = (section: 'type' | 'activity', item: string) => {
-    if (section === 'type') {
-      if (!typeItems.includes(item)) {
-        setTypeItems([...typeItems, item]);
-      }
-      renderTaskCard(item);
-      setTypeDropdownOpen(false);
-    } else {
-      if (!selectedType) {
-        alert('⚠ Please select a task card first.');
-        return;
-      }
-      if (!currentActivityList.includes(item)) {
-        setCurrentActivityList([...currentActivityList, item]);
-      }
-      appendActivityToCard(selectedType, item);
-      setActivityDropdownOpen(false);
-    }
-  };
-
-  const addNewItem = (section: 'type' | 'activity') => {
-    const value = section === 'type' ? typeNewInput.trim() : activityNewInput.trim();
-    if (!value) return;
-
-    if (section === 'type') {
-      if (!typeItems.includes(value)) {
-        setTypeItems([...typeItems, value]);
-      }
-      renderTaskCard(value);
-      setTypeNewInput('');
-      setShowTypeNewWrapper(false);
-    } else {
-      if (!currentActivityList.includes(value)) {
-        setCurrentActivityList([...currentActivityList, value]);
-      }
-      if (selectedType) {
-        appendActivityToCard(selectedType, value);
-      } else {
-        alert('⚠ Please select a task card first.');
-      }
-      setActivityNewInput('');
-      setShowActivityNewWrapper(false);
-    }
-  };
-
-  const renderTaskCard = (type: string) => {
-    // Remove empty cards
-    setTaskCards(prev => prev.filter(card => card.activities.length > 0));
-
-    // Deselect all cards
-    setTaskCards(prev => prev.map(card => ({ ...card, isSelected: false })));
-
-    // Create new card
-    const newCard: TaskCard = {
-      id: `card-${type}`,
-      type: type,
-      activities: [],
-      isSelected: true
-    };
-
-    setTaskCards(prev => [...prev, newCard]);
-    setSelectedType(type);
-  };
-
-  const appendActivityToCard = (type: string, activity: string) => {
-    const cleanActivity = activity.replace(/^>>\s*/, '');
-
-    const selectedCard = taskCards.find(card => card.isSelected);
-    if (!selectedCard) return;
-
-    // Only one item per card
-    if (selectedCard.activities.length >= 1) {
-      alert('⚠ Only one Employee or Vendor can be added per card.');
-      return;
-    }
-
-    // Check if activity already exists for this site
-    const existingActivities = siteActivityMap[selectedCard.type] || [];
-    if (existingActivities.includes(cleanActivity)) {
-      alert(`⚠ Card with site "${selectedCard.type}" already has "${cleanActivity}".`);
-      return;
-    }
-
-    // Update task cards
-    setTaskCards(prev => prev.map(card =>
-      card.id === selectedCard.id
-        ? { ...card, activities: [...card.activities, cleanActivity] }
-        : card
-    ));
-
-    // Update site activity mapping
-    setSiteActivityMap(prev => ({
-      ...prev,
-      [selectedCard.type]: [...(prev[selectedCard.type] || []), cleanActivity]
-    }));
   };
 
   const toggleCardSelection = (cardId: string, type: string) => {
@@ -663,37 +637,140 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedType(isCurrentlySelected ? null : type);
   };
 
-  const removeCard = (type: string) => {
-    setTaskCards(prev => prev.filter(card => card.type !== type));
-    if (selectedType === type) {
+  const removeCard = (cardId: string) => {
+    setTaskCards(prev => prev.filter(card => card.id !== cardId));
+    const cardToRemove = taskCards.find(card => card.id === cardId);
+    if (cardToRemove && selectedType === cardToRemove.type) {
       setSelectedType(null);
     }
-
-    // Remove from site activity mapping
-    setSiteActivityMap(prev => {
-      const newMap = { ...prev };
-      delete newMap[type];
-      return newMap;
-    });
   };
 
-  const getFilteredItems = (section: 'type' | 'activity') => {
-    const items = section === 'type' ? typeItems : currentActivityList;
-    const searchValue = section === 'type' ? typeSearch : activitySearch;
-
-    if (!searchValue.trim()) return items;
-    return items.filter(item => item === searchValue);
+  const removeSiteFromCard = (cardId: string, siteToRemove: string) => {
+    setTaskCards(prev => prev.map(card =>
+      card.id === cardId
+        ? { ...card, sites: card.sites.filter(site => site !== siteToRemove) }
+        : card
+    ));
   };
 
-  const generateRandomBoxContent = (activityName: string) => {
-    const dummyNames = ['Alice', 'Bob', 'Charlie', 'Daisy', 'Eve', 'Frank', 'Grace'];
-    const shuffled = dummyNames.sort(() => 0.5 - Math.random());
-    const selected = shuffled.slice(0, 3);
-    return `${activityName} related: ${selected.join(', ')}`;
+  const removeEmployeeFromCard = (cardId: string, employeeToRemove: string) => {
+    setTaskCards(prev => prev.map(card =>
+      card.id === cardId
+        ? { ...card, employees: card.employees.filter(emp => emp !== employeeToRemove) }
+        : card
+    ));
   };
 
-  const moveToTaskCart = () => {
-    console.log('Move to task cart clicked');
+  const handleSubmit = async () => {
+    try {
+      setIsSubmitting(true);
+      setApiError(null);
+
+      // Validation
+      if (!selectedClient || !selectedProject || !selectedCircle) {
+        setApiError('Please select Client, Project, and Circle');
+        return;
+      }
+
+      if (taskCards.length === 0) {
+        setApiError('Please create at least one task card');
+        return;
+      }
+
+      // Find IDs for client, project, circle, and PO
+      const selectedClientObj = clients.find(c => c.company_name === selectedClient);
+      const selectedProjectObj = projects.find(p => p.name === selectedProject);
+      const selectedCircleObj = circles.find(c => c.code === selectedCircle);
+      const selectedPOObj = purchaseOrders.find(po => po.po_number === selectedPO);
+
+      if (!selectedClientObj || !selectedProjectObj || !selectedCircleObj) {
+        setApiError('Invalid Client, Project, or Circle selection');
+        return;
+      }
+
+      // Construct the employee array for the API payload
+      const employeePayload = taskCards.map(card => {
+        // Find type
+        const typeObj = types.find(t => t.name === card.type);
+        if (!typeObj) {
+          throw new Error(`Type ${card.type} not found`);
+        }
+
+        // Find activities
+        const activityIds = card.activities.map(activityName => {
+          const activityObj = activities.find(a => a.name === activityName);
+          if (!activityObj) {
+            throw new Error(`Activity ${activityName} not found`);
+          }
+          return { id: activityObj.id };
+        });
+
+        // Find sites
+        const siteIds = card.sites.map(siteName => {
+          const siteObj = sites.find(s => `${s.site_id} - ${s.name}` === siteName);
+          if (!siteObj) {
+            throw new Error(`Site ${siteName} not found`);
+          }
+          return { id: siteObj.id };
+        });
+
+        // Find employee
+        const employeeObj = employees.find(e =>
+          `${e.first_name} ${e.last_name} (${e.employee_code})` === card.employees[0]
+        );
+        if (!employeeObj) {
+          throw new Error(`Employee ${card.employees[0]} not found`);
+        }
+
+        return {
+          id: employeeObj.employee_id,
+          site: siteIds,
+          type: [{
+            id: typeObj.id,
+            activity: activityIds
+          }]
+        };
+      });
+
+      // Construct the API payload
+      const payload = {
+        po_id: selectedPOObj?.id || null,
+        client_id: selectedClientObj.id,
+        project_id: selectedProjectObj.id,
+        circle_id: selectedCircleObj.id,
+        employee: employeePayload
+      };
+
+      // Make API call
+      const response = await apiCall('/work/assign', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+
+      if (response.success) {
+        alert(response.message || 'Work assignment created successfully!');
+
+        // Reset form
+        setSelectedClient('');
+        setSelectedProject('');
+        setSelectedPO('');
+        setSelectedCircle('');
+        setSelectedTypeActivity('');
+        setTaskCards([]);
+        setSiteActivityMap({});
+        setPurchaseOrders([]);
+        setFilteredProjects([]);
+        setSelectedActivities({});
+      } else {
+        throw new Error(response.message || 'Failed to create work assignment');
+      }
+
+    } catch (error) {
+      setApiError('Error creating work assignment: ' + (error instanceof Error ? error.message : 'Unknown error'));
+      console.error('Submit error:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Fetch data on component mount
@@ -703,21 +780,47 @@ const TypeActivityCreation: React.FC = () => {
       fetchProjects();
       fetchCircles();
       fetchTypes();
+      fetchActivities();
+      fetchSites();
       fetchEmployees();
     }
   }, [sessionStatus]);
 
-  // Get filtered projects based on selected client
+  // Get filtered functions
   const getFilteredProjects = () => {
     if (!selectedClient) return [];
     return filteredProjects;
   };
 
-  // Get filtered circles based on selected project
   const getFilteredCircles = () => {
     if (!selectedProject) return circles;
     const project = projects.find(p => p.name === selectedProject);
     return project?.circle || circles;
+  };
+
+  const getFilteredSites = () => {
+    return sites.filter(site =>
+      site.is_active === 1 &&
+      (!siteSearch || site.name.toLowerCase().includes(siteSearch.toLowerCase()) ||
+        site.site_id.toLowerCase().includes(siteSearch.toLowerCase()))
+    );
+  };
+
+  const getFilteredItems = (section: 'activity' | 'site') => {
+    if (section === 'activity') {
+      return currentActivityList.filter(item =>
+        !activitySearch || item.toLowerCase().includes(activitySearch.toLowerCase())
+      );
+    } else {
+      return getFilteredSites();
+    }
+  };
+
+  const getFilteredTypes = () => {
+    return types.filter(type =>
+      type.is_active === 1 &&
+      (!typeActivitySearch || type.name.toLowerCase().includes(typeActivitySearch.toLowerCase()))
+    );
   };
 
   if (sessionStatus === "loading") {
@@ -967,6 +1070,8 @@ const TypeActivityCreation: React.FC = () => {
                 ))}
               </select>
             </div>
+
+            {/* Enhanced Type/Activity Dropdown */}
             <div style={{
               width: '360px',
               height: '73px',
@@ -974,34 +1079,169 @@ const TypeActivityCreation: React.FC = () => {
               fontWeight: 400,
               fontSize: '16px',
               display: 'flex',
-              flexDirection: 'column'
+              flexDirection: 'column',
+              position: 'relative'
             }}>
               <label>Type / Activity</label>
-              <select
-                value={selectedTypeActivity}
-                onChange={(e) => handleTypeActivityChange(e.target.value)}
-                disabled={isLoadingTypes}
+              <div
+                onClick={toggleTypeActivityDropdown}
                 style={{
                   width: '100%',
                   height: '45px',
                   border: '1px solid rgba(227, 227, 227, 1)',
                   color: selectedTypeActivity ? '#000' : 'rgba(177, 177, 177, 1)',
-                  outline: 'none'
+                  outline: 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: '0 12px',
+                  cursor: 'pointer',
+                  background: 'white'
                 }}
               >
-                <option value="">
-                  {isLoadingTypes ? 'Loading...' : 'Select Type/Activity'}
-                </option>
-                {types.filter(type => type.is_active === 1).map((type) => (
-                  <option key={type.id} value={type.name}>
-                    {type.name}
-                  </option>
-                ))}
-              </select>
+                <span style={{ flex: 1 }}>
+                  {isLoadingTypes || isLoadingActivities ? 'Loading...' : 'Select Type & Activities'}
+                </span>
+                <i className={`fa fa-chevron-${typeActivityDropdownOpen ? 'up' : 'down'}`}></i>
+              </div>
+
+              {/* Custom Type/Activity Dropdown */}
+              {typeActivityDropdownOpen && (
+                <div style={{
+                  position: 'absolute',
+                  top: '73px',
+                  left: 0,
+                  width: '100%',
+                  maxHeight: '400px',
+                  backgroundColor: 'white',
+                  border: '1px solid rgba(227, 227, 227, 1)',
+                  borderTop: 'none',
+                  zIndex: 1000,
+                  overflowY: 'auto',
+                  boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
+                }}>
+                  {/* Search Box */}
+                  <div style={{
+                    padding: '10px',
+                    borderBottom: '1px solid rgba(227, 227, 227, 1)'
+                  }}>
+                    <input
+                      type="text"
+                      placeholder="Search Types..."
+                      value={typeActivitySearch}
+                      onChange={(e) => setTypeActivitySearch(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '8px',
+                        border: '1px solid rgba(227, 227, 227, 1)',
+                        borderRadius: '4px',
+                        outline: 'none',
+                        fontSize: '14px'
+                      }}
+                    />
+                  </div>
+
+                  {/* Types List */}
+                  <div style={{ padding: '5px' }}>
+                    {getFilteredTypes().map((type) => (
+                      <div key={type.id} style={{ marginBottom: '5px' }}>
+                        {/* Type Header */}
+                        <div
+                          onClick={() => toggleTypeExpansion(type.id)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '8px 12px',
+                            backgroundColor: expandedTypeId === type.id ? '#f0f8ff' : '#f9f9f9',
+                            border: '1px solid #e0e0e0',
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                            fontSize: '14px'
+                          }}
+                        >
+                          <span style={{ fontWeight: 500, color: '#333' }}>
+                            {type.name || 'Unnamed Type'}
+                          </span>
+                          <i className={`fa fa-chevron-${expandedTypeId === type.id ? 'up' : 'down'}`}
+                            style={{ color: '#1d4ed8', fontSize: '12px' }}></i>
+                        </div>
+
+                        {/* Activities List */}
+                        {expandedTypeId === type.id && (
+                          <div style={{
+                            marginTop: '5px',
+                            padding: '10px',
+                            border: '1px solid #e0e0e0',
+                            borderRadius: '4px',
+                            backgroundColor: 'white'
+                          }}>
+                            <div style={{
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              color: '#666',
+                              marginBottom: '8px',
+                              borderBottom: '1px solid #f0f0f0',
+                              paddingBottom: '5px'
+                            }}>
+                              Select Activities (Multiple):
+                            </div>
+
+                            {activities.filter(activity => activity.is_active === 1).map((activity) => (
+                              <div key={activity.id} style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                padding: '4px 0',
+                                cursor: 'pointer'
+                              }}>
+                                <input
+                                  type="checkbox"
+                                  checked={selectedActivities[type.id]?.includes(activity.id) || false}
+                                  onChange={() => handleActivitySelection(type.id, activity.id)}
+                                  style={{ marginRight: '8px' }}
+                                />
+                                <span style={{
+                                  fontSize: '13px',
+                                  color: '#555'
+                                }}>
+                                  {activity.name || 'Unnamed Activity'}
+                                </span>
+                              </div>
+                            ))}
+
+                            <div style={{
+                              marginTop: '10px',
+                              paddingTop: '10px',
+                              borderTop: '1px solid #f0f0f0',
+                              display: 'flex',
+                              justifyContent: 'flex-end'
+                            }}>
+                              <button
+                                onClick={addTypeWithActivities}
+                                disabled={!selectedActivities[type.id]?.length}
+                                style={{
+                                  padding: '6px 12px',
+                                  backgroundColor: selectedActivities[type.id]?.length ? '#1d4ed8' : '#ccc',
+                                  color: 'white',
+                                  border: 'none',
+                                  borderRadius: '4px',
+                                  fontSize: '12px',
+                                  cursor: selectedActivities[type.id]?.length ? 'pointer' : 'not-allowed'
+                                }}
+                              >
+                                Add to Cart
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Container */}
+          {/* Container - Now with 2 columns instead of 3 */}
           <div style={{
             display: 'flex',
             marginLeft: '26px',
@@ -1053,7 +1293,7 @@ const TypeActivityCreation: React.FC = () => {
                 borderBottom: '1px solid rgba(231, 231, 231, 1)'
               }}></div>
 
-              {/* Dropdown */}
+              {/* Employee/Vendor Dropdown */}
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <div
                   onClick={() => toggleDropdown('activity')}
@@ -1193,7 +1433,7 @@ const TypeActivityCreation: React.FC = () => {
                       }}>
                         <input
                           type="text"
-                          placeholder="New Type"
+                          placeholder="New Employee/Vendor"
                           value={activityNewInput}
                           onChange={(e) => setActivityNewInput(e.target.value)}
                           style={{
@@ -1224,7 +1464,7 @@ const TypeActivityCreation: React.FC = () => {
                       </div>
                     )}
 
-                    <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                    <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: '300px', overflowY: 'auto' }}>
                       {getFilteredItems('activity').map((item, index) => (
                         <li
                           key={index}
@@ -1255,7 +1495,7 @@ const TypeActivityCreation: React.FC = () => {
                             const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
                             if (btn) btn.style.display = 'none';
                           }}
-                          onClick={() => addItemFromList('activity', item)}
+                          onClick={() => addEmployeeToCard(item)}
                         >
                           <span style={{ marginRight: '0px', fontFamily: 'inter', fontSize: '12px', fontWeight: 300 }}>
                             &gt;&gt;
@@ -1267,7 +1507,7 @@ const TypeActivityCreation: React.FC = () => {
                             className="list-add-btn"
                             onClick={(e) => {
                               e.stopPropagation();
-                              addItemFromList('activity', item);
+                              addEmployeeToCard(item);
                             }}
                             style={{
                               display: 'none',
@@ -1323,10 +1563,10 @@ const TypeActivityCreation: React.FC = () => {
                 borderBottom: '1px solid rgba(231, 231, 231, 1)'
               }}></div>
 
-              {/* Dropdown */}
+              {/* Site Dropdown */}
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <div
-                  onClick={() => toggleDropdown('type')}
+                  onClick={() => toggleDropdown('site')}
                   style={{
                     width: '381px',
                     height: '45px',
@@ -1363,7 +1603,7 @@ const TypeActivityCreation: React.FC = () => {
                   <i className="fa fa-chevron-down"></i>
                 </div>
 
-                {typeDropdownOpen && (
+                {siteDropdownOpen && (
                   <div style={{ display: 'flex', flexDirection: 'column', background: 'transparent', margin: 0 }}>
                     <div style={{
                       display: 'flex',
@@ -1380,9 +1620,9 @@ const TypeActivityCreation: React.FC = () => {
                       <i className="fa fa-search" style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}></i>
                       <input
                         type="text"
-                        placeholder="Search"
-                        value={typeSearch}
-                        onChange={(e) => filterList('type', e.target.value)}
+                        placeholder="Search Sites"
+                        value={siteSearch}
+                        onChange={(e) => filterList('site', e.target.value)}
                         style={{
                           flex: 1,
                           border: 'none',
@@ -1393,12 +1633,12 @@ const TypeActivityCreation: React.FC = () => {
                       />
                       <i
                         className="fa fa-plus"
-                        onClick={() => setShowTypeNewWrapper(true)}
+                        onClick={() => setShowSiteNewWrapper(true)}
                         style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}
                       ></i>
                     </div>
 
-                    {typeSuggestion && (
+                    {siteSuggestion && (
                       <div style={{
                         display: 'flex',
                         marginLeft: '18px',
@@ -1422,7 +1662,7 @@ const TypeActivityCreation: React.FC = () => {
                         }}>Not found. Add item</span>
                         <div style={{ display: 'flex', gap: '3px', marginLeft: '20px' }}>
                           <button
-                            onClick={() => handleYes('type', typeSuggestion)}
+                            onClick={() => handleYes('site', siteSuggestion)}
                             style={{
                               width: '40px',
                               height: '42px',
@@ -1435,7 +1675,7 @@ const TypeActivityCreation: React.FC = () => {
                             }}
                           >Yes</button>
                           <button
-                            onClick={() => cancelAddSuggestion('type')}
+                            onClick={() => cancelAddSuggestion('site')}
                             style={{
                               width: '40px',
                               height: '42px',
@@ -1451,7 +1691,7 @@ const TypeActivityCreation: React.FC = () => {
                       </div>
                     )}
 
-                    {showTypeNewWrapper && (
+                    {showSiteNewWrapper && (
                       <div style={{
                         width: '391px',
                         height: '45px',
@@ -1463,9 +1703,9 @@ const TypeActivityCreation: React.FC = () => {
                       }}>
                         <input
                           type="text"
-                          placeholder="New Activity"
-                          value={typeNewInput}
-                          onChange={(e) => setTypeNewInput(e.target.value)}
+                          placeholder="New Site"
+                          value={siteNewInput}
+                          onChange={(e) => setSiteNewInput(e.target.value)}
                           style={{
                             marginLeft: '-5px',
                             width: '341px',
@@ -1478,7 +1718,7 @@ const TypeActivityCreation: React.FC = () => {
                           }}
                         />
                         <button
-                          onClick={() => addNewItem('type')}
+                          onClick={() => addNewItem('site')}
                           style={{
                             width: '40px',
                             height: '45px',
@@ -1494,13 +1734,12 @@ const TypeActivityCreation: React.FC = () => {
                       </div>
                     )}
 
-                    <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                      {getFilteredItems('type').map((item, index) => (
+                    <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: '400px', overflowY: 'auto' }}>
+                      {getFilteredSites().map((site) => (
                         <li
-                          key={index}
+                          key={site.id}
                           style={{
                             width: '381px',
-                            height: '35px',
                             marginTop: '7px',
                             marginLeft: '18px',
                             color: 'rgba(0, 0, 0, 1)',
@@ -1525,19 +1764,21 @@ const TypeActivityCreation: React.FC = () => {
                             const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
                             if (btn) btn.style.display = 'none';
                           }}
-                          onClick={() => addItemFromList('type', item)}
+                          onClick={() => addSiteToCard(`${site.site_id} - ${site.name}`)}
                         >
                           <span style={{ marginRight: '0px', fontFamily: 'inter', fontSize: '12px', fontWeight: 300 }}>
                             &gt;&gt;
                           </span>
-                          <span style={{ flex: 1, fontWeight: 300, fontSize: '15px', fontFamily: 'Inter' }}>
-                            {item}
-                          </span>
+                          <div style={{ flex: 1, fontWeight: 300, fontSize: '13px', fontFamily: 'Inter' }}>
+                            <div style={{ fontWeight: 500, color: '#1d4ed8' }}>{site.site_id}</div>
+                            <div style={{ fontSize: '11px', color: '#666' }}>{site.name}</div>
+                            <div style={{ fontSize: '10px', color: '#999' }}>{site.address}</div>
+                          </div>
                           <button
                             className="list-add-btn"
                             onClick={(e) => {
                               e.stopPropagation();
-                              addItemFromList('type', item);
+                              addSiteToCard(`${site.site_id} - ${site.name}`);
                             }}
                             style={{
                               display: 'none',
@@ -1576,7 +1817,6 @@ const TypeActivityCreation: React.FC = () => {
               justifyContent: 'center'
             }}>
               <div
-                onClick={moveToTaskCart}
                 style={{
                   height: '60px',
                   width: '100%',
@@ -1655,7 +1895,7 @@ const TypeActivityCreation: React.FC = () => {
                         backgroundColor: 'white',
                         border: card.isSelected ? '2px solid #1d4ed8' : '1px solid rgba(227, 227, 227, 1)',
                         boxShadow: card.isSelected ? '0 0 6px rgba(29, 78, 216, 0.4)' : 'none',
-                        height: '150px',
+                        minHeight: '250px',
                         marginTop: '10px',
                         marginBottom: '14px',
                         borderRadius: '4px',
@@ -1681,7 +1921,7 @@ const TypeActivityCreation: React.FC = () => {
                         <span
                           onClick={(e) => {
                             e.stopPropagation();
-                            removeCard(card.type);
+                            removeCard(card.id);
                           }}
                           style={{
                             background: 'none',
@@ -1697,71 +1937,161 @@ const TypeActivityCreation: React.FC = () => {
                         >×</span>
                       </div>
 
-                      {card.activities.length === 0 ? (
+                      {/* Activities Section */}
+                      <div style={{ padding: '10px' }}>
                         <div style={{
-                          textAlign: 'center',
-                          fontSize: '14px',
-                          color: '#999',
-                          paddingLeft: '10px',
-                          fontFamily: 'inter',
-                          fontWeight: 100,
-                          marginTop: '20px'
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          color: '#666',
+                          marginBottom: '5px'
                         }}>
-                          Please add Employee or Vendor
+                          Activities:
                         </div>
-                      ) : (
-                        <div>
-                          <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                        {card.activities.length === 0 ? (
+                          <div style={{
+                            fontSize: '12px',
+                            color: '#999',
+                            fontFamily: 'inter',
+                            fontWeight: 100
+                          }}>
+                            No activities selected
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
                             {card.activities.map((activity, index) => (
-                              <li
+                              <span
                                 key={index}
                                 style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  color: 'black',
-                                  marginTop: '8px',
-                                  marginLeft: '10px',
-                                  outline: 'none',
-                                  border: 'none',
-                                  fontWeight: 500,
-                                  position: 'relative',
-                                  fontFamily: 'Inter',
-                                  fontSize: '12px'
+                                  backgroundColor: '#e3f2fd',
+                                  color: '#1565c0',
+                                  padding: '2px 6px',
+                                  borderRadius: '3px',
+                                  fontSize: '11px',
+                                  fontFamily: 'Inter'
                                 }}
                               >
                                 {activity}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Employees Section */}
+                      <div style={{ padding: '10px', borderTop: '1px solid #f0f0f0' }}>
+                        <div style={{
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          color: '#666',
+                          marginBottom: '5px'
+                        }}>
+                          {selectedCriteria}s:
+                        </div>
+                        {card.employees.length === 0 ? (
+                          <div style={{
+                            fontSize: '12px',
+                            color: '#999',
+                            fontFamily: 'inter',
+                            fontWeight: 100
+                          }}>
+                            Please add {selectedCriteria.toLowerCase()}s
+                          </div>
+                        ) : (
+                          <div>
+                            {card.employees.map((employee, index) => (
+                              <div
+                                key={index}
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  backgroundColor: '#fff3e0',
+                                  padding: '5px 8px',
+                                  marginBottom: '3px',
+                                  borderRadius: '3px',
+                                  fontSize: '11px',
+                                  fontFamily: 'Inter'
+                                }}
+                              >
+                                <span>{employee}</span>
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    // Remove activity logic could go here
+                                    removeEmployeeFromCard(card.id, employee);
                                   }}
                                   style={{
                                     background: 'none',
                                     border: 'none',
-                                    color: 'black',
-                                    marginLeft: '8px',
+                                    color: '#d32f2f',
                                     cursor: 'pointer',
-                                    fontSize: '10px'
+                                    fontSize: '10px',
+                                    padding: '0',
+                                    marginLeft: '5px'
                                   }}
                                 >×</button>
-                              </li>
+                              </div>
                             ))}
-                          </ul>
-                          <div style={{
-                            marginTop: '10px',
-                            padding: '8px',
-                            border: '1px solid #ccc',
-                            backgroundColor: '#f9f9f9',
-                            borderRadius: '6px',
-                            fontSize: '14px',
-                            margin: '10px',
-                            fontFamily: 'inter'
-                          }}>
-                            <strong>{card.activities[0]} related:</strong><br />
-                            {generateRandomBoxContent(card.activities[0]).split(': ')[1]}
                           </div>
+                        )}
+                      </div>
+
+                      {/* Sites Section */}
+                      <div style={{ padding: '10px', borderTop: '1px solid #f0f0f0' }}>
+                        <div style={{
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          color: '#666',
+                          marginBottom: '5px'
+                        }}>
+                          Sites:
                         </div>
-                      )}
+                        {card.sites.length === 0 ? (
+                          <div style={{
+                            fontSize: '12px',
+                            color: '#999',
+                            fontFamily: 'inter',
+                            fontWeight: 100
+                          }}>
+                            Please add sites
+                          </div>
+                        ) : (
+                          <div>
+                            {card.sites.map((site, index) => (
+                              <div
+                                key={index}
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  backgroundColor: '#f0f8ff',
+                                  padding: '5px 8px',
+                                  marginBottom: '3px',
+                                  borderRadius: '3px',
+                                  fontSize: '11px',
+                                  fontFamily: 'Inter'
+                                }}
+                              >
+                                <span>{site}</span>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeSiteFromCard(card.id, site);
+                                  }}
+                                  style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    color: '#d32f2f',
+                                    cursor: 'pointer',
+                                    fontSize: '10px',
+                                    padding: '0',
+                                    marginLeft: '5px'
+                                  }}
+                                >×</button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   ))
                 )}
@@ -1808,6 +2138,7 @@ const TypeActivityCreation: React.FC = () => {
                       setSiteActivityMap({});
                       setPurchaseOrders([]);
                       setFilteredProjects([]);
+                      setSelectedActivities({});
                       setApiError(null);
                     }}
                   >

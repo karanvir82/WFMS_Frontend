@@ -1,45 +1,114 @@
-'use client'
-import { useState } from "react";
+'use client';
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import ClickOutside from "@/components/ClickOutside";
 import { useRouter } from "next/navigation";
-import { signOut } from 'next-auth/react';
+import { useSession, signOut } from "next-auth/react";
+
+interface EmployeeData {
+  employee_id: number;
+  employee_code: string;
+  name: string;
+  short_name: string;
+  dob: string;
+  gender: string | null;
+  email: string;
+  role: string;
+  permissions: Array<{
+    feature_id: number;
+    feature_name: string;
+    access_levels: Array<{
+      access_id: number;
+      access: string;
+    }>;
+  }>;
+  team: string | null;
+}
 
 const DropdownUser = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [userData, setUserData] = useState<EmployeeData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { data: session, status } = useSession();
   const router = useRouter();
 
-  const handleLogout = () => {
-    // Clear user-related data from localStorage
+  // Fetch user data from /employee/me when authenticated
+  useEffect(() => {
+    const fetchUserData = async () => {
+      if (status !== "authenticated" || !session) return;
+
+      setLoading(true);
+      setError(null);
+
+      try {
+        const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://69.62.85.16:3000";
+        const response = await fetch(`${baseUrl}/employee/me`, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch employee data");
+        }
+
+        const result = await response.json();
+        if (result.success && result.data) {
+          setUserData(result.data);
+        } else {
+          throw new Error(result.message || "Invalid response format");
+        }
+      } catch (err: any) {
+        console.error("Error fetching employee data:", err);
+        setError(err.message || "Failed to load user data");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUserData();
+  }, [status, session]);
+
+  // Redirect to login if unauthenticated
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://69.62.85.16:3000";
+      router.push(`${baseUrl}/auth/signin`);
+    }
+  }, [status, router]);
+
+  const handleLogout = async () => {
+    // Clear localStorage
     localStorage.removeItem("access_token");
     localStorage.removeItem("user_role");
     localStorage.removeItem("saved_email");
     localStorage.removeItem("saved_password");
 
-    // Optional: Make an API call to invalidate the session (uncomment if needed)
-    /*
-    try {
-      await fetch("http://69.62.85.16:8000/logout", {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch (error) {
-      console.error("Logout API error:", error);
-    }
-    */
-
-    // Redirect to login page
-    //router.push("/");
-    // <button
-    //         onClick={() => signOut({ callbackUrl: '/' })}
-    //         className="text-blue-500 hover:underline"
-    //       >
-    //         Sign Out
-    //       </button>
-    signOut({ callbackUrl: "/" });
-    router.push("/");
+    // Sign out and redirect
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://69.62.85.16:3000";
+    await signOut({ callbackUrl: `${baseUrl}/` });
   };
+
+  // Handle loading and unauthenticated states
+  if (status === "loading" || loading) {
+    return (
+      <div className="flex items-center justify-center">
+        <p className="text-sm text-gray-600 dark:text-gray-300">Loading...</p>
+      </div>
+    );
+  }
+
+  if (status === "unauthenticated") {
+    return null;
+  }
+
+  // Fallback data if API fails
+  const displayName = userData?.name || session?.user?.name || "User";
+  const displayEmail = userData?.email || session?.user?.email || "user@example.com";
 
   return (
     <ClickOutside onClick={() => setDropdownOpen(false)} className="relative">
@@ -63,8 +132,7 @@ const DropdownUser = () => {
         </span>
 
         <span className="flex items-center gap-2 font-medium text-white dark:white">
-          <span className="hidden lg:block">Raman</span>
-
+          <span className="hidden lg:block">{displayName}</span>
           <svg
             className={`fill-current duration-200 ease-in ${dropdownOpen && "rotate-180"}`}
             width="20"
@@ -83,10 +151,9 @@ const DropdownUser = () => {
         </span>
       </Link>
 
-      {/* <!-- Dropdown Start --> */}
       {dropdownOpen && (
         <div
-          className={`absolute right-0 mt-7.5 flex w-[280px] flex-col rounded-lg border-[0.5px] border-stroke bg-white shadow-default dark:border-dark-3 dark:bg-gray-dark`}
+          className="absolute right-0 mt-7.5 flex w-[280px] flex-col rounded-lg border-[0.5px] border-stroke bg-white shadow-default dark:border-dark-3 dark:bg-gray-dark"
         >
           <div className="flex items-center gap-2.5 px-5 pb-5.5 pt-3.5">
             <span className="relative block h-12 w-12 rounded-full">
@@ -101,16 +168,20 @@ const DropdownUser = () => {
                 alt="User"
                 className="overflow-hidden rounded-full"
               />
-
               <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-green dark:border-gray-dark"></span>
             </span>
 
             <span className="block">
               <span className="block font-medium text-dark dark:text-white">
-                Raman
+                {displayName}
               </span>
               <span className="block font-medium text-dark-5 dark:text-dark-6">
-                raman@atvantiq.com
+                {displayEmail}
+                {/* {error && (
+                  <span className="block text-xs text-red-500">
+                    Error: {error}
+                  </span>
+                )} */}
               </span>
             </span>
           </div>
@@ -131,7 +202,7 @@ const DropdownUser = () => {
                   <path
                     fillRule="evenodd"
                     clipRule="evenodd"
-                    d="M8.99998 0.9375C7.03246 0.9375 5.43748 2.53249 5.43748 4.5C5.43748 6.46751 7.03246 8.0625 8.99998 8.0625C10.9675 8.0625 12.5625 6.46751 12.5625 4.5C12.5625 2.53249 10.9675 0.9375 8.99998 0.9375ZM6.56248 4.5C6.56248 3.15381 7.65378 2.0625 8.99998 2.0625C10.3462 2.0625 11.4375 3.15381 11.4375 4.5C11.4375 5.84619 10.3462 6.9375 8.99998 6.9375C7.65378 6.9375 6.56248 5.84619 6.56248 4.5Z"
+                    d="M8.99998 0.9375C7.4467 0.9375 6.1875 2.1967 6.1875 3.75C6.1875 5.3033 7.4467 6.5625 8.99998 6.5625C10.5533 6.5625 11.8125 5.3033 11.8125 3.75C11.8125 2.1967 10.5533 0.9375 8.99998 0.9375ZM7.3125 3.75C7.3125 2.81802 8.06802 2.0625 8.99998 2.0625C9.93198 2.0625 10.6875 2.81802 10.6875 3.75C10.6875 4.68198 9.93198 5.4375 8.99998 5.4375C8.06802 5.4375 7.3125 4.68198 7.3125 3.75Z"
                     fill=""
                   />
                   <path
@@ -144,7 +215,6 @@ const DropdownUser = () => {
                 View profile
               </Link>
             </li>
-
             <li>
               <Link
                 href="/pages/settings"
@@ -209,7 +279,6 @@ const DropdownUser = () => {
           </div>
         </div>
       )}
-      {/* <!-- Dropdown End --> */}
     </ClickOutside>
   );
 };
