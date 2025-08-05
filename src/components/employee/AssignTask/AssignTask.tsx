@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState, useEffect } from 'react';
-
 import { useSession } from "next-auth/react";
 import {
   Grid,
@@ -10,8 +9,6 @@ import {
   ChevronDown,
   X
 } from 'lucide-react';
-
-
 
 // Types
 interface Task {
@@ -47,6 +44,56 @@ interface OpenTask {
   siteId: string;
   type: string;
   status: 'WIP' | 'Completed' | 'Pending';
+}
+
+interface PO {
+  id: number;
+  po_number: string;
+}
+
+interface Client {
+  id: number;
+  company_name: string;
+  display_name: string;
+}
+
+interface Project {
+  id: number;
+  name: string;
+  client_id: number;
+}
+
+interface Circle {
+  id: number;
+  name: string;
+  code: string;
+}
+
+interface Site {
+  id: number;
+  name: string;
+}
+
+interface Type {
+  id: number;
+  name: string;
+}
+
+interface Activity {
+  id: number;
+  name: string;
+  type_id: number;
+}
+
+interface FormData {
+  po: string;
+  client: string;
+  project: string;
+  circle: string;
+  siteId: string;
+  type: string;
+  activity: string;
+  remark: string;
 }
 
 // End Work Modal Component
@@ -144,10 +191,11 @@ const EndWorkModal: React.FC<{
 };
 
 const TaskDashboard: React.FC = () => {
-  
   const [assignedTasks, setAssignedTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const { data: session } = useSession();
+  const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://69.62.85.16:8000';
+
   const [endWorkModal, setEndWorkModal] = useState<{
     isOpen: boolean;
     taskId: number | null;
@@ -158,206 +206,56 @@ const TaskDashboard: React.FC = () => {
     taskName: ''
   });
 
-
-const updateTaskStatus = (taskId: number, newStatus: string) => {
-  setAssignedTasks(prevTasks =>
-    prevTasks.map(task =>
-      task.id === taskId ? { ...task, status: newStatus } : task
-    )
-  );
-};
-
-const handleTaskAction = async (taskId: number, nextStatus: number) => {
-  const url =
-    nextStatus === 1
-      ? "/work/accept"
-      : nextStatus === 2
-      ? "/work/start"
-      : "/work/end";
-
-  const res = await fetch(`http://69.62.85.16:8000${url}`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${session?.accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ work_id: taskId }),
+  // Self Assign Form States
+  const [formData, setFormData] = useState<FormData>({
+    po: '',
+    client: '',
+    project: '',
+    circle: '',
+    siteId: '',
+    type: '',
+    activity: '',
+    remark: ''
   });
 
-  if (res.ok) {
-    setAssignedTasks(prev =>
-      prev.map(task =>
-        task.id === taskId ? { ...task, status: nextStatus } : task
-      )
-    );
-  }
-};
-
-// Fetch Assigned Work from API
-const fetchAssignedTasks = async () => {
-  if (!session?.accessToken) return;
-
-  setLoading(true);
-  try {
-    const res = await fetch('http://69.62.85.16:8000/work/all', {
-      headers: {
-        'Authorization': `Bearer ${session.accessToken}`,
-        'Content-Type': 'application/json',
-      },
-    });
-    const json = await res.json();
-    setAssignedTasks(json.data.records || []);
-  } catch (error) {
-    console.error('Failed to fetch assigned tasks:', error);
-  } finally {
-    setLoading(false);
-  }
-};
-
-
-// useEffect(() => {
-//   fetchAssignedTasks();
-// }, []);
-useEffect(() => {
-  if (session?.accessToken) {
-    fetchAssignedTasks();
-  }
-}, [session]);
-// Action Handlers
-const handleAcceptTask = async (taskId: number) => {
-  if (!session?.accessToken) return;
-
-  try {
-    const res = await fetch(`http://69.62.85.16:8000/work/accept/${taskId}`, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${session.accessToken}`,
-      },
-    });
-
-    if (res.ok) {
-      updateTaskStatus(taskId, 'ACCEPTED');
-    }
-  } catch (err) {
-    console.error(err);
-  }
-};
-
-
-const getCurrentLocation = (): Promise<{ latitude: string; longitude: string }> => {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error('Geolocation not supported'));
-    } else {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const { latitude, longitude } = position.coords;
-          resolve({ latitude: latitude.toString(), longitude: longitude.toString() });
-        },
-        (err) => reject(err)
-      );
-    }
+  // Selected IDs state (for API calls and submission)
+  const [selectedIds, setSelectedIds] = useState({
+    poId: null as number | null,
+    clientId: null as number | null,
+    projectId: null as number | null,
+    circleId: null as number | null,
+    siteId: null as number | null,
+    typeId: null as number | null,
+    activityId: null as number | null,
   });
-};
 
-const handleStartTask = async (taskId: number) => {
-  if (!session?.accessToken) return;
-
-  try {
-    const { latitude, longitude } = await getCurrentLocation();
-    const formData = new FormData();
-
-    formData.append('work_id', taskId.toString());
-    formData.append('latitude', latitude);
-    formData.append('longitude', longitude);
-    formData.append('photo', new Blob(['dummy'], { type: 'image/jpeg' }), 'dummy.jpg');
-
-    const res = await fetch('http://69.62.85.16:8000/work/start', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${session.accessToken}`,
-      },
-      body: formData,
-    });
-
-    if (res.ok) {
-      updateTaskStatus(taskId, 'WIP');
-    }
-  } catch (err) {
-    console.error('Start work error:', err);
-  }
-};
-
-// Updated handleEndWork function
-const handleEndWork = async (taskId: number, statusCode: number, remarks: string) => {
-  if (!session?.accessToken) return;
-
-  try {
-    const { latitude, longitude } = await getCurrentLocation();
-
-    const payload = {
-      work_id: taskId,
-      latitude: parseFloat(latitude),
-      longitude: parseFloat(longitude),
-      status: statusCode,
-      remarks: remarks || 'Task completed',
-    };
-
-    const res = await fetch('http://69.62.85.16:8000/work/end', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${session.accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (res.ok) {
-      // Map status code to status name for UI
-      const statusMapping: { [key: number]: string } = {
-        3: 'WIP',
-        4: 'ACCESS ISSUE',
-        5: 'COMPLETED',
-        6: 'REVISIT',
-        7: 'REJECTED'
-      };
-      updateTaskStatus(taskId, statusMapping[statusCode] || 'COMPLETED');
-    }
-  } catch (err) {
-    console.error('End work error:', err);
-  }
-};
-
-// Function to open the modal
-const openEndWorkModal = (taskId: number, taskName: string) => {
-  setEndWorkModal({
-    isOpen: true,
-    taskId: taskId,
-    taskName: taskName
+  // Dropdown options state
+  const [options, setOptions] = useState({
+    pos: [] as PO[],
+    clients: [] as Client[],
+    projects: [] as Project[],
+    circles: [] as Circle[],
+    sites: [] as Site[],
+    types: [] as Type[],
+    activities: [] as Activity[],
   });
-};
 
-// Function to handle modal submission
-const handleEndWorkSubmit = (statusCode: number, remarks: string) => {
-  if (endWorkModal.taskId) {
-    handleEndWork(endWorkModal.taskId, statusCode, remarks);
-  }
-};
+  // Loading states
+  const [apiLoading, setApiLoading] = useState({
+    pos: false,
+    clients: false,
+    projects: false,
+    circles: false,
+    sites: false,
+    types: false,
+    activities: false,
+    submitting: false,
+  });
 
-  
   const [selectedPage, setSelectedPage] = useState('Assign Task');
   const [activeTab, setActiveTab] = useState('upcoming');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [openTaskTab, setOpenTaskTab] = useState('open');
-
-  // Form states
-  const [formData, setFormData] = useState({
-    project: '',
-    type: '',
-    siteId: '',
-    activity: '',
-    remark: ''
-  });
 
   const openTasks: OpenTask[] = [
     {
@@ -402,84 +300,528 @@ const handleEndWorkSubmit = (statusCode: number, remarks: string) => {
     }
   ];
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
+  // API helper function
+  const apiCall = async (endpoint: string, options: RequestInit = {}) => {
+    try {
+      const token = session?.accessToken;
+      if (!token) throw new Error("No access token available");
+
+      const headers = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+        ...options.headers,
+      };
+
+      const response = await fetch(`${BASE_URL}${endpoint}`, {
+        ...options,
+        headers,
+      });
+
+      if (!response.ok) {
+        throw new Error(`API request failed: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error("API Error:", error);
+      throw error;
+    }
   };
 
-// Memoized TaskCardComponent to prevent unnecessary re-renders
-const TaskCardComponent: React.FC<Props> = React.memo(({
-  task,
-  handleAcceptTask,
-  handleStartTask,
-  handleEndWork,
-}) => {
-  return (
-    <div className="w-full border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
-      <div className="flex justify-between items-start mb-1">
-        <h4 className="text-sm font-medium text-gray-900 flex-1 mr-2">
-          {task.site.name}
-        </h4>
-        <button className="text-gray-400 hover:text-gray-600">
-          <MoreVertical size={14} />
-        </button>
-      </div>
+  // Fetch functions for Self Assign form
+  const fetchPOs = async (projectId: number) => {
+    setApiLoading(prev => ({ ...prev, pos: true }));
+    try {
+      const response = await apiCall(`/po/rec/${projectId}`);
+      setOptions(prev => ({ ...prev, pos: response.data || [] }));
+    } catch (error) {
+      console.error('Error fetching POs:', error);
+    } finally {
+      setApiLoading(prev => ({ ...prev, pos: false }));
+    }
+  };
 
-      <p className="text-xs text-gray-600 mb-1">
-        Project: <strong>{task.project.name}</strong>
-      </p>
-      <p className="text-xs text-gray-500 mb-1">
-        Circle: {task.circle?.name || "N/A"}
-      </p>
+  const fetchClients = async () => {
+    setApiLoading(prev => ({ ...prev, clients: true }));
+    try {
+      const response = await apiCall('/client/all');
+      setOptions(prev => ({ ...prev, clients: response.data?.clients || [] }));
+    } catch (error) {
+      console.error('Error fetching clients:', error);
+    } finally {
+      setApiLoading(prev => ({ ...prev, clients: false }));
+    }
+  };
 
-      <div className="mb-1">
-        {task.type.map((type) => (
-          <div key={type.id} className="text-xs text-gray-600">
-            Type: {type.name} | Activities:{" "}
-            {type.activity.map((a) => a.name).join(", ")}
-          </div>
-        ))}
-      </div>
+  const fetchProjects = async (clientId: number) => {
+    setApiLoading(prev => ({ ...prev, projects: true }));
+    try {
+      const response = await apiCall(`/project/client/${clientId}`);
+      setOptions(prev => ({ ...prev, projects: response.data || [] }));
+    } catch (error) {
+      console.error('Error fetching projects:', error);
+      setOptions(prev => ({ ...prev, projects: [] }));
+    } finally {
+      setApiLoading(prev => ({ ...prev, projects: false }));
+    }
+  };
 
-      <p className="text-xs mb-2">
-        Status:{" "}
-        <span className="text-blue-600 font-semibold">{task.status}</span>
-      </p>
+  const fetchCircles = async (projectId: number) => {
+    setApiLoading(prev => ({ ...prev, circles: true }));
+    try {
+      const response = await apiCall(`/project/circle/${projectId}`);
+      setOptions(prev => ({ ...prev, circles: response.data || [] }));
+    } catch (error) {
+      console.error('Error fetching circles:', error);
+      setOptions(prev => ({ ...prev, circles: [] }));
+    } finally {
+      setApiLoading(prev => ({ ...prev, circles: false }));
+    }
+  };
 
-      <div className="flex gap-2 mt-2">
-        {task.status === "OPEN" && (
-          <button
-            onClick={() => handleAcceptTask(task.id)}
-            className="px-2 py-1 text-xs text-green-600 border border-green-600 rounded hover:bg-green-50 transition"
-          >
-            Accept
+  const fetchSites = async (projectId: number) => {
+    setApiLoading(prev => ({ ...prev, sites: true }));
+    try {
+      const response = await apiCall(`/site/project/${projectId}`);
+      setOptions(prev => ({ ...prev, sites: response.data || [] }));
+    } catch (error) {
+      console.error('Error fetching sites:', error);
+      setOptions(prev => ({ ...prev, sites: [] }));
+    } finally {
+      setApiLoading(prev => ({ ...prev, sites: false }));
+    }
+  };
+
+  const fetchTypes = async (projectId: number) => {
+    setApiLoading(prev => ({ ...prev, types: true }));
+    try {
+      const response = await apiCall(`/type/project/${projectId}`);
+      setOptions(prev => ({ ...prev, types: response.data || [] }));
+    } catch (error) {
+      console.error('Error fetching types:', error);
+      setOptions(prev => ({ ...prev, types: [] }));
+    } finally {
+      setApiLoading(prev => ({ ...prev, types: false }));
+    }
+  };
+
+  const fetchActivities = async (projectId: number, typeId: number) => {
+    setApiLoading(prev => ({ ...prev, activities: true }));
+    try {
+      const response = await apiCall(`/activity/project-type?project_id=${projectId}&type_id=${typeId}`);
+      setOptions(prev => ({ ...prev, activities: response.data || [] }));
+    } catch (error) {
+      console.error('Error fetching activities:', error);
+      setOptions(prev => ({ ...prev, activities: [] }));
+    } finally {
+      setApiLoading(prev => ({ ...prev, activities: false }));
+    }
+  };
+
+  // Load initial data
+  useEffect(() => {
+    if (session?.accessToken) {
+      fetchAssignedTasks();
+      fetchClients();
+    }
+  }, [session?.accessToken]);
+
+  const updateTaskStatus = (taskId: number, newStatus: string) => {
+    setAssignedTasks(prevTasks =>
+      prevTasks.map(task =>
+        task.id === taskId ? { ...task, status: newStatus } : task
+      )
+    );
+  };
+
+  const handleTaskAction = async (taskId: number, nextStatus: number) => {
+    const url =
+      nextStatus === 1
+        ? "/work/accept"
+        : nextStatus === 2
+          ? "/work/start"
+          : "/work/end";
+
+    const res = await fetch(`${BASE_URL}${url}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${session?.accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ work_id: taskId }),
+    });
+
+    if (res.ok) {
+      setAssignedTasks(prev =>
+        prev.map(task =>
+          task.id === taskId ? { ...task, status: nextStatus } : task
+        )
+      );
+    }
+  };
+
+  // Fetch Assigned Work from API
+  const fetchAssignedTasks = async () => {
+    if (!session?.accessToken) return;
+
+    setLoading(true);
+    try {
+      const res = await fetch(`${BASE_URL}/work/all`, {
+        headers: {
+          'Authorization': `Bearer ${session.accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      const json = await res.json();
+      setAssignedTasks(json.data.records || []);
+    } catch (error) {
+      console.error('Failed to fetch assigned tasks:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Action Handlers
+  const handleAcceptTask = async (taskId: number) => {
+    if (!session?.accessToken) return;
+
+    try {
+      const res = await fetch(`${BASE_URL}/work/accept/${taskId}`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${session.accessToken}`,
+        },
+      });
+
+      if (res.ok) {
+        updateTaskStatus(taskId, 'ACCEPTED');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const getCurrentLocation = (): Promise<{ latitude: string; longitude: string }> => {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Geolocation not supported'));
+      } else {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const { latitude, longitude } = position.coords;
+            resolve({ latitude: latitude.toString(), longitude: longitude.toString() });
+          },
+          (err) => reject(err)
+        );
+      }
+    });
+  };
+
+  const handleStartTask = async (taskId: number) => {
+    if (!session?.accessToken) return;
+
+    try {
+      const { latitude, longitude } = await getCurrentLocation();
+      const formData = new FormData();
+
+      formData.append('work_id', taskId.toString());
+      formData.append('latitude', latitude);
+      formData.append('longitude', longitude);
+      formData.append('photo', new Blob(['dummy'], { type: 'image/jpeg' }), 'dummy.jpg');
+
+      const res = await fetch(`${BASE_URL}/work/start`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.accessToken}`,
+        },
+        body: formData,
+      });
+
+      if (res.ok) {
+        updateTaskStatus(taskId, 'WIP');
+      }
+    } catch (err) {
+      console.error('Start work error:', err);
+    }
+  };
+
+  // Updated handleEndWork function
+  const handleEndWork = async (taskId: number, statusCode: number, remarks: string) => {
+    if (!session?.accessToken) return;
+
+    try {
+      const { latitude, longitude } = await getCurrentLocation();
+
+      const payload = {
+        work_id: taskId,
+        latitude: parseFloat(latitude),
+        longitude: parseFloat(longitude),
+        status: statusCode,
+        remarks: remarks || 'Task completed',
+      };
+
+      const res = await fetch(`${BASE_URL}/work/end`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        // Map status code to status name for UI
+        const statusMapping: { [key: number]: string } = {
+          3: 'WIP',
+          4: 'ACCESS ISSUE',
+          5: 'COMPLETED',
+          6: 'REVISIT',
+          7: 'REJECTED'
+        };
+        updateTaskStatus(taskId, statusMapping[statusCode] || 'COMPLETED');
+      }
+    } catch (err) {
+      console.error('End work error:', err);
+    }
+  };
+
+  // Function to open the modal
+  const openEndWorkModal = (taskId: number, taskName: string) => {
+    setEndWorkModal({
+      isOpen: true,
+      taskId: taskId,
+      taskName: taskName
+    });
+  };
+
+  // Function to handle modal submission
+  const handleEndWorkSubmit = (statusCode: number, remarks: string) => {
+    if (endWorkModal.taskId) {
+      handleEndWork(endWorkModal.taskId, statusCode, remarks);
+    }
+  };
+
+  // Handle input changes with cascading effects for Self Assign form
+  const handleInputChange = (field: keyof FormData, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+
+    // Handle cascading dropdown effects
+    switch (field) {
+      case 'po':
+        const selectedPO = options.pos.find(po => po.po_number === value);
+        setSelectedIds(prev => ({ ...prev, poId: selectedPO?.id || null }));
+        break;
+
+      case 'client':
+        const selectedClient = options.clients.find(client => client.company_name === value);
+        if (selectedClient) {
+          setSelectedIds(prev => ({ ...prev, clientId: selectedClient?.id || null }));
+          setFormData(prev => ({ ...prev, project: '' }));
+          setSelectedIds(prev => ({
+            ...prev,
+            projectId: null,
+          }));
+          setOptions(prev => ({
+            ...prev,
+            projects: [],
+          }));
+          // Fetch dependent data
+          fetchProjects(selectedClient.id);
+        }
+        break;
+
+      case 'project':
+        const selectedProject = options.projects.find(project => project.name === value);
+        if (selectedProject) {
+          setSelectedIds(prev => ({ ...prev, projectId: selectedProject.id }));
+          // Reset dependent fields
+          setFormData(prev => ({ ...prev, po: '', circle: '', siteId: '', type: '', activity: '' }));
+          setSelectedIds(prev => ({
+            ...prev,
+            poId: null,
+            circleId: null,
+            siteId: null,
+            typeId: null,
+            activityId: null
+          }));
+          setOptions(prev => ({
+            ...prev,
+            pos: [],
+            circles: [],
+            sites: [],
+            types: [],
+            activities: []
+          }));
+          // Fetch dependent data
+          fetchPOs(selectedProject.id);
+          fetchSites(selectedProject.id);
+          fetchCircles(selectedProject.id);
+          fetchTypes(selectedProject.id);
+        }
+        break;
+
+      case 'circle':
+        const selectedCircle = options.circles.find(circle => circle.name === value);
+        setSelectedIds(prev => ({ ...prev, circleId: selectedCircle?.id || null }));
+        break;
+
+      case 'siteId':
+        const selectedSite = options.sites.find(site => site.name === value);
+        setSelectedIds(prev => ({ ...prev, siteId: selectedSite?.id || null }));
+        break;
+
+      case 'type':
+        const selectedType = options.types.find(type => type.name === value);
+        if (selectedType && selectedIds.projectId) {
+          setSelectedIds(prev => ({ ...prev, typeId: selectedType.id }));
+          // Reset activity
+          setFormData(prev => ({ ...prev, activity: '' }));
+          setSelectedIds(prev => ({ ...prev, activityId: null }));
+          setOptions(prev => ({ ...prev, activities: [] }));
+          // Fetch activities
+          fetchActivities(selectedIds.projectId, selectedType.id);
+        }
+        break;
+
+      case 'activity':
+        const selectedActivity = options.activities.find(activity => activity.name === value);
+        setSelectedIds(prev => ({ ...prev, activityId: selectedActivity?.id || null }));
+        break;
+    }
+  };
+
+  // Handle Self Assign form submission
+  const handleSelfAssignSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Validate required fields
+    if (!selectedIds.poId || !selectedIds.clientId || !selectedIds.projectId ||
+      !selectedIds.circleId || !selectedIds.siteId || !selectedIds.typeId ||
+      !selectedIds.activityId) {
+      alert('Please fill in all required fields');
+      return;
+    }
+
+    setApiLoading(prev => ({ ...prev, submitting: true }));
+
+    try {
+      const requestBody = {
+        po_id: selectedIds.poId,
+        client_id: selectedIds.clientId,
+        project_id: selectedIds.projectId,
+        circle_id: selectedIds.circleId,
+        site: [{ id: selectedIds.siteId }],
+        type: [{
+          id: selectedIds.typeId,
+          activity: [{ id: selectedIds.activityId }]
+        }],
+        remark: formData.remark || null
+      };
+
+      const response = await apiCall('/work/self-assign', {
+        method: 'POST',
+        body: JSON.stringify(requestBody)
+      });
+
+      if (response.success) {
+        alert(response.message || 'Task assigned successfully!');
+        // Reset form
+        setFormData({
+          po: '', client: '', project: '', circle: '', siteId: '',
+          type: '', activity: '', remark: ''
+        });
+        setSelectedIds({
+          poId: null, clientId: null, projectId: null, circleId: null,
+          siteId: null, typeId: null, activityId: null
+        });
+        setOptions(prev => ({
+          ...prev,
+          circles: [], sites: [], types: [], activities: []
+        }));
+        // Refresh assigned tasks
+        fetchAssignedTasks();
+      } else {
+        throw new Error(response.message || 'Failed to assign task');
+      }
+    } catch (error) {
+      console.error('Error submitting form:', error);
+      alert('Error assigning task: ' + (error instanceof Error ? error.message : 'Unknown error'));
+    } finally {
+      setApiLoading(prev => ({ ...prev, submitting: false }));
+    }
+  };
+
+  // Memoized TaskCardComponent to prevent unnecessary re-renders
+  const TaskCardComponent: React.FC<Props> = React.memo(({
+    task,
+    handleAcceptTask,
+    handleStartTask,
+    handleEndWork,
+  }) => {
+    return (
+      <div className="w-full border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
+        <div className="flex justify-between items-start mb-1">
+          <h4 className="text-sm font-medium text-gray-900 flex-1 mr-2">
+            {task.site.name}
+          </h4>
+          <button className="text-gray-400 hover:text-gray-600">
+            <MoreVertical size={14} />
           </button>
-        )}
+        </div>
 
-        {task.status === "ACCEPTED" && (
-          <button
-            onClick={() => handleStartTask(task.id)}
-            className="px-2 py-1 text-xs text-blue-600 border border-blue-600 rounded hover:bg-blue-50 transition"
-          >
-            Start Work
-          </button>
-        )}
+        <p className="text-xs text-gray-600 mb-1">
+          Project: <strong>{task.project.name}</strong>
+        </p>
+        <p className="text-xs text-gray-500 mb-1">
+          Circle: {task.circle?.name || "N/A"}
+        </p>
 
-        {task.status === "WIP" && (
-          <button
-            onClick={() => openEndWorkModal(task.id, task.site.name)}
-            className="px-2 py-1 text-xs text-orange-600 border border-orange-600 rounded hover:bg-orange-50 transition"
-          >
-            End Work
-          </button>
-        )}
+        <div className="mb-1">
+          {task.type.map((type) => (
+            <div key={type.id} className="text-xs text-gray-600">
+              Type: {type.name} | Activities:{" "}
+              {type.activity.map((a) => a.name).join(", ")}
+            </div>
+          ))}
+        </div>
+
+        <p className="text-xs mb-2">
+          Status:{" "}
+          <span className="text-blue-600 font-semibold">{task.status}</span>
+        </p>
+
+        <div className="flex gap-2 mt-2">
+          {task.status === "OPEN" && (
+            <button
+              onClick={() => handleAcceptTask(task.id)}
+              className="px-2 py-1 text-xs text-green-600 border border-green-600 rounded hover:bg-green-50 transition"
+            >
+              Accept
+            </button>
+          )}
+
+          {task.status === "ACCEPTED" && (
+            <button
+              onClick={() => handleStartTask(task.id)}
+              className="px-2 py-1 text-xs text-blue-600 border border-blue-600 rounded hover:bg-blue-50 transition"
+            >
+              Start Work
+            </button>
+          )}
+
+          {task.status === "WIP" && (
+            <button
+              onClick={() => openEndWorkModal(task.id, task.site.name)}
+              className="px-2 py-1 text-xs text-orange-600 border border-orange-600 rounded hover:bg-orange-50 transition"
+            >
+              End Work
+            </button>
+          )}
+        </div>
       </div>
-    </div>
-  );
-});
-
+    );
+  });
 
   return (
     <div className="min-h-screen bg-gray-50 font-['Poppins',_sans-serif]">
@@ -491,39 +833,12 @@ const TaskCardComponent: React.FC<Props> = React.memo(({
         taskName={endWorkModal.taskName}
       />
 
-      {/* <div className="max-w-7xl mx-auto"> */}
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div className="relative">
-          <select
-            value={selectedPage}
-            onChange={(e) => setSelectedPage(e.target.value)}
-            className="text-2xl font-medium bg-transparent border-none outline-none cursor-pointer text-black pr-8 appearance-none"
-          >
-            <option>Assign Task</option>
-            <option>Attendance</option>
-          </select>
-          <ChevronDown className="absolute right-0 top-1/2 transform -translate-y-1/2 w-5 h-5 pointer-events-none" />
-        </div>
-
-        <div className="flex gap-3">
-          <button className="px-4 py-2 border border-gray-300 rounded-md text-gray-600 hover:bg-gray-50 transition-colors">
-            Sample File
-          </button>
-          <button className="px-4 py-2 bg-[#F7AC25] text-white rounded-md hover:bg-[#E8993F] transition-colors">
-            Bulk Upload
-          </button>
-          <button className="px-3 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors">
-            ...
-          </button>
-        </div>
-      </div>
 
       {/* Main Content */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         <div className="flex gap-6 mb-8">
           {/* Assigned Tasks Section */}
-           <div className="flex-1">
+          <div className="flex-1">
             <h3 className="text-lg font-semibold text-black mb-3">Assigned Task</h3>
 
             <div className="border border-gray-300 rounded-lg p-4 h-96 overflow-y-auto">
@@ -537,7 +852,7 @@ const TaskCardComponent: React.FC<Props> = React.memo(({
                       : 'border-gray-300 text-gray-600 hover:bg-gray-50'
                       }`}
                   >
-                    Upcoming (6)
+                    Upcoming ({assignedTasks.filter(task => task.status === 'OPEN' || task.status === 'ACCEPTED').length})
                   </button>
                   <button
                     onClick={() => setActiveTab('overdue')}
@@ -546,7 +861,7 @@ const TaskCardComponent: React.FC<Props> = React.memo(({
                       : 'border-gray-300 text-gray-600 hover:bg-gray-50'
                       }`}
                   >
-                    Overdue (2)
+                    Overdue ({assignedTasks.filter(task => task.status === 'OVERDUE').length})
                   </button>
                   <button
                     onClick={() => setActiveTab('completed')}
@@ -555,7 +870,7 @@ const TaskCardComponent: React.FC<Props> = React.memo(({
                       : 'border-gray-300 text-gray-600 hover:bg-gray-50'
                       }`}
                   >
-                    Completed (5)
+                    Completed ({assignedTasks.filter(task => task.status === 'COMPLETED').length})
                   </button>
                 </div>
 
@@ -572,80 +887,193 @@ const TaskCardComponent: React.FC<Props> = React.memo(({
                     className={`p-1 rounded ${viewMode === 'list' ? 'text-blue-600' : 'text-gray-400'
                       }`}
                   >
-                    <List size={15}
-                     />
+                    <List size={15} />
                   </button>
                 </div>
               </div>
 
               {/* Task Cards */}
-              <div className="grid grid-cols-2 gap-4">
-               {assignedTasks.map((task) => (
-  <TaskCardComponent
-    key={task.id}
-    task={task}
-    handleAcceptTask={handleAcceptTask}
-    handleStartTask={handleStartTask}
-    handleEndWork={(taskId, statusCode, remarks) => handleEndWork(taskId, statusCode, remarks)}
-  />
-))}
-              </div>
+              {loading ? (
+                <div className="flex justify-center items-center h-32">
+                  <div className="text-gray-500">Loading tasks...</div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-4">
+                  {assignedTasks
+                    .filter(task => {
+                      if (activeTab === 'upcoming') return task.status === 'OPEN' || task.status === 'ACCEPTED' || task.status === 'WIP';
+                      if (activeTab === 'overdue') return task.status === 'OVERDUE';
+                      if (activeTab === 'completed') return task.status === 'COMPLETED';
+                      return true;
+                    })
+                    .map((task) => (
+                      <TaskCardComponent
+                        key={task.id}
+                        task={task}
+                        handleAcceptTask={handleAcceptTask}
+                        handleStartTask={handleStartTask}
+                        handleEndWork={(taskId, statusCode, remarks) => handleEndWork(taskId, statusCode, remarks)}
+                      />
+                    ))}
+                  {assignedTasks.filter(task => {
+                    if (activeTab === 'upcoming') return task.status === 'OPEN' || task.status === 'ACCEPTED' || task.status === 'WIP';
+                    if (activeTab === 'overdue') return task.status === 'OVERDUE';
+                    if (activeTab === 'completed') return task.status === 'COMPLETED';
+                    return true;
+                  }).length === 0 && (
+                      <div className="col-span-2 text-center text-gray-500 py-8">
+                        No tasks found for this category
+                      </div>
+                    )}
+                </div>
+              )}
             </div>
           </div>
+
           {/* Self Assign Section */}
           <div className="flex-1">
             <h3 className="text-lg font-semibold text-black mb-3">Self Assign</h3>
 
-            <div className="border border-gray-300 rounded-lg p-4 h-96">
-              <a href="#" className="text-blue-600 text-base hover:underline mb-4 inline-block">
-                Add Task
-              </a>
-
-              <div className="space-y-4">
+            <div className="border border-gray-300 rounded-lg p-4 h-96 overflow-y-auto">
+              <form onSubmit={handleSelfAssignSubmit} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
+                    <label className="block text-base text-black mb-1">Client</label>
+                    <select
+                      value={formData.client}
+                      onChange={(e) => handleInputChange('client', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                      disabled={apiLoading.clients}
+                    >
+                      <option value="">Select Client</option>
+                      {options.clients.map((client) => (
+                        <option key={client.id} value={client.company_name}>
+                          {client.company_name}
+                        </option>
+                      ))}
+                    </select>
+                    {apiLoading.clients && <span className="text-xs text-gray-500">Loading clients...</span>}
+                  </div>
+
+                  <div>
                     <label className="block text-base text-black mb-1">Project</label>
-                    <input
-                      type="text"
-                      placeholder="Select Project"
+                    <select
                       value={formData.project}
                       onChange={(e) => handleInputChange('project', e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                      required
+                      disabled={apiLoading.projects || !selectedIds.clientId}
+                    >
+                      <option value="">Select Project</option>
+                      {options.projects.map((project) => (
+                        <option key={project.id} value={project.name}>
+                          {project.name}
+                        </option>
+                      ))}
+                    </select>
+                    {apiLoading.projects && <span className="text-xs text-gray-500">Loading projects...</span>}
                   </div>
+                </div>
+
+
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-base text-black mb-1">Type</label>
-                    <input
-                      type="text"
-                      placeholder="Type"
-                      value={formData.type}
-                      onChange={(e) => handleInputChange('type', e.target.value)}
+                    <label className="block text-base text-black mb-1">PO</label>
+                    <select
+                      value={formData.po}
+                      onChange={(e) => handleInputChange('po', e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                      required
+                      disabled={apiLoading.pos || !selectedIds.projectId}
+                    >
+                      <option value="">Select PO</option>
+                      {options.pos.map((po) => (
+                        <option key={po.id} value={po.po_number}>
+                          {po.po_number}
+                        </option>
+                      ))}
+                    </select>
+                    {apiLoading.pos && <span className="text-xs text-gray-500">Loading POs...</span>}
+                  </div>
+
+                  <div>
+                    <label className="block text-base text-black mb-1">Circle</label>
+                    <select
+                      value={formData.circle}
+                      onChange={(e) => handleInputChange('circle', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                      disabled={apiLoading.circles || !selectedIds.projectId}
+                    >
+                      <option value="">Select Circle</option>
+                      {options.circles.map((circle) => (
+                        <option key={circle.id} value={circle.name}>
+                          {circle.name}
+                        </option>
+                      ))}
+                    </select>
+                    {apiLoading.circles && <span className="text-xs text-gray-500">Loading circles...</span>}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-base text-black mb-1">Site ID</label>
-                    <input
-                      type="text"
-                      placeholder="Site"
+                    <label className="block text-base text-black mb-1">Site</label>
+                    <select
                       value={formData.siteId}
                       onChange={(e) => handleInputChange('siteId', e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                      required
+                      disabled={apiLoading.sites || !selectedIds.circleId}
+                    >
+                      <option value="">Select Site</option>
+                      {options.sites.map((site) => (
+                        <option key={site.id} value={site.name}>
+                          {site.name}
+                        </option>
+                      ))}
+                    </select>
+                    {apiLoading.sites && <span className="text-xs text-gray-500">Loading sites...</span>}
                   </div>
+
                   <div>
-                    <label className="block text-base text-black mb-1">Activity</label>
-                    <input
-                      type="text"
-                      placeholder="Activity"
-                      value={formData.activity}
-                      onChange={(e) => handleInputChange('activity', e.target.value)}
+                    <label className="block text-base text-black mb-1">Type</label>
+                    <select
+                      value={formData.type}
+                      onChange={(e) => handleInputChange('type', e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                      required
+                      disabled={apiLoading.types || !selectedIds.projectId}
+                    >
+                      <option value="">Select Type</option>
+                      {options.types.map((type) => (
+                        <option key={type.id} value={type.name}>
+                          {type.name}
+                        </option>
+                      ))}
+                    </select>
+                    {apiLoading.types && <span className="text-xs text-gray-500">Loading types...</span>}
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-base text-black mb-1">Activity</label>
+                  <select
+                    value={formData.activity}
+                    onChange={(e) => handleInputChange('activity', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                    disabled={apiLoading.activities || !selectedIds.typeId}
+                  >
+                    <option value="">Select Activity</option>
+                    {options.activities.map((activity) => (
+                      <option key={activity.id} value={activity.name}>
+                        {activity.name}
+                      </option>
+                    ))}
+                  </select>
+                  {apiLoading.activities && <span className="text-xs text-gray-500">Loading activities...</span>}
                 </div>
 
                 <div>
@@ -657,7 +1085,38 @@ const TaskCardComponent: React.FC<Props> = React.memo(({
                     className="w-full px-3 py-2 border border-gray-300 rounded h-20 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
-              </div>
+
+                <div className="flex justify-end space-x-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormData({
+                        po: '', client: '', project: '', circle: '', siteId: '',
+                        type: '', activity: '', remark: ''
+                      });
+                      setSelectedIds({
+                        poId: null, clientId: null, projectId: null, circleId: null,
+                        siteId: null, typeId: null, activityId: null
+                      });
+                      setOptions(prev => ({
+                        ...prev,
+                        circles: [], sites: [], types: [], activities: []
+                      }));
+                    }}
+                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    disabled={apiLoading.submitting}
+                  >
+                    Reset
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={apiLoading.submitting}
+                  >
+                    {apiLoading.submitting ? 'Submitting...' : 'Assign Task'}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         </div>
@@ -677,7 +1136,7 @@ const TaskCardComponent: React.FC<Props> = React.memo(({
                     : 'border-gray-300 text-gray-600 hover:bg-gray-50'
                     }`}
                 >
-                  Open Task (6)
+                  Open Task ({assignedTasks.filter(task => task.status === 'OPEN' || task.status === 'WIP').length})
                 </button>
                 <button
                   onClick={() => setOpenTaskTab('all')}
@@ -686,7 +1145,7 @@ const TaskCardComponent: React.FC<Props> = React.memo(({
                     : 'border-gray-300 text-gray-600 hover:bg-gray-50'
                     }`}
                 >
-                  All Task (20)
+                  All Task ({assignedTasks.length})
                 </button>
               </div>
 
@@ -694,7 +1153,7 @@ const TaskCardComponent: React.FC<Props> = React.memo(({
                 <Grid size={12} className="text-gray-600" />
                 <span className="text-sm text-gray-600">Customize Columns</span>
                 <div className="w-6 h-6 bg-pink-100 rounded-full flex items-center justify-center text-xs text-gray-600">
-                  6
+                  {assignedTasks.length}
                 </div>
               </div>
             </div>
@@ -712,19 +1171,39 @@ const TaskCardComponent: React.FC<Props> = React.memo(({
                   </tr>
                 </thead>
                 <tbody>
-                  {openTasks.map((task) => (
+                  {(openTaskTab === 'open'
+                    ? assignedTasks.filter(task => task.status === 'OPEN' || task.status === 'WIP' || task.status === 'ACCEPTED')
+                    : assignedTasks
+                  ).map((task) => (
                     <tr key={task.id} className="border-b border-gray-200 hover:bg-gray-50">
-                      <td className="p-4 text-sm text-gray-600">{task.startDate}</td>
-                      <td className="p-4 text-sm text-gray-600">{task.project}</td>
-                      <td className="p-4 text-sm text-gray-600">{task.siteId}</td>
-                      <td className="p-4 text-sm text-gray-600">{task.type}</td>
+                      <td className="p-4 text-sm text-gray-600">{task.created_at ? new Date(task.created_at).toLocaleDateString() : 'N/A'}</td>
+                      <td className="p-4 text-sm text-gray-600">{task.project?.name || 'N/A'}</td>
+                      <td className="p-4 text-sm text-gray-600">{task.site?.name || 'N/A'}</td>
+                      <td className="p-4 text-sm text-gray-600">
+                        {task.type?.map((t: { id: number; name: string; activity: { name: string }[] }) => t.name).join(', ') || 'N/A'}
+                      </td>
                       <td className="p-4">
-                        <span className="inline-flex items-center px-3 py-1 text-xs border border-orange-400 rounded-lg text-orange-400">
+                        <span className={`inline-flex items-center px-3 py-1 text-xs border rounded-lg ${task.status === 'COMPLETED' ? 'border-green-400 text-green-400' :
+                          task.status === 'WIP' ? 'border-orange-400 text-orange-400' :
+                            task.status === 'OPEN' ? 'border-blue-400 text-blue-400' :
+                              task.status === 'ACCEPTED' ? 'border-purple-400 text-purple-400' :
+                                'border-gray-400 text-gray-400'
+                          }`}>
                           {task.status}
                         </span>
                       </td>
                     </tr>
                   ))}
+                  {(openTaskTab === 'open'
+                    ? assignedTasks.filter(task => task.status === 'OPEN' || task.status === 'WIP' || task.status === 'ACCEPTED')
+                    : assignedTasks
+                  ).length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="p-8 text-center text-gray-500">
+                          No tasks found
+                        </td>
+                      </tr>
+                    )}
                 </tbody>
               </table>
             </div>
