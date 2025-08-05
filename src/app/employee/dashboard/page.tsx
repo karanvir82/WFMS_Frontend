@@ -1,4 +1,4 @@
-import Dashboard from "@/components/Dashboard/Admin";
+import Employee from "@/components/Dashboard/Employee";
 import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout"; // Fixed typo
 import React from "react";
@@ -13,7 +13,7 @@ export default function Home() {
     return (
         <DefaultLayout>
             {/* <Breadcrumb pageName="Admin Dashboard" userRole="admin" /> */}
-            <Dashboard />
+            <Employee />
         </DefaultLayout>
     );
 }

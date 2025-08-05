@@ -1495,19 +1495,19 @@ const TypeActivityCreation: React.FC = () => {
                             const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
                             if (btn) btn.style.display = 'none';
                           }}
-                          onClick={() => addEmployeeToCard(item)}
+                          onClick={() => addEmployeeToCard(typeof item === 'string' ? item : (item && typeof item === 'object' && 'site_id' in item && 'name' in item ? `${item.site_id} - ${item.name}` : String(item)))}
                         >
                           <span style={{ marginRight: '0px', fontFamily: 'inter', fontSize: '12px', fontWeight: 300 }}>
                             &gt;&gt;
                           </span>
                           <span style={{ flex: 1, fontWeight: 300, fontSize: '15px', fontFamily: 'Inter' }}>
-                            {item}
+                            {typeof item === 'string' ? item : (item && typeof item === 'object' && 'site_id' in item && 'name' in item ? `${item.site_id} - ${item.name}` : String(item))}
                           </span>
                           <button
                             className="list-add-btn"
                             onClick={(e) => {
                               e.stopPropagation();
-                              addEmployeeToCard(item);
+                              addEmployeeToCard(typeof item === 'string' ? item : (item && typeof item === 'object' && 'site_id' in item && 'name' in item ? `${item.site_id} - ${item.name}` : String(item)));
                             }}
                             style={{
                               display: 'none',
