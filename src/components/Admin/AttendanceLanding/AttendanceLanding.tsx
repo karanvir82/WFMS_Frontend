@@ -15,21 +15,30 @@ interface AttendanceRecord {
     status: "approved" | "rejected" | "pending";
 }
 
-interface User {
+interface EmployeeData {
+    employee_id: number;
+    employee_code: string;
     name: string;
-    phone: string;
-    designation: string;
-    reported_to: {
-        name: string;
-        avatar: string;
-    };
-    avatar_initials: string;
-    circle: string;
+    short_name: string;
+    dob: string;
+    gender: string | null;
+    email: string;
+    role: string;
+    permissions: Array<{
+        feature_id: number;
+        feature_name: string;
+        access_levels: Array<{
+            access_id: number;
+            access: string;
+        }>;
+    }>;
+    team: string | null;
 }
 
 interface AttendanceDetail {
     id: number;
     employee_id: number;
+    employee_name?: string; // Add employee_name to interface
     checkin: {
         time: string;
         latitude: number;
@@ -42,6 +51,7 @@ interface AttendanceDetail {
     };
     work_hours: string;
     created_at: string;
+    status?: string; // Add status to interface
 }
 
 type SortField = "date" | "employee_name" | "clock_in" | "clock_out" | "working_hours" | "apply_waiver";
@@ -50,31 +60,51 @@ const AttendanceStatus: React.FC = () => {
     const { data: session, status: sessionStatus } = useSession();
     const router = useRouter();
     const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
+    const [employeeData, setEmployeeData] = useState<EmployeeData | null>(null);
     const [sortField, setSortField] = useState<SortField>("date");
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const [isHoverPopupVisible, setIsHoverPopupVisible] = useState(false);
     const [popupPosition, setPopupPosition] = useState({ x: 0, y: 0 });
     const [isCheckedIn, setIsCheckedIn] = useState(false);
+    const [hasCompletedDay, setHasCompletedDay] = useState(false); // Track if user completed check-in and check-out
     const [isLoading, setIsLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [modalMessage, setModalMessage] = useState("");
 
     const BASE_URL = "http://69.62.85.16:8000/";
 
-    const user: User = {
-        name: "Vishal Kumar",
-        phone: "+91 67686-52551",
-        designation: "Technical",
-        reported_to: {
-            name: "Raghav Menon",
-            avatar: "/api/placeholder/22/21",
-        },
-        avatar_initials: "VK",
-        circle: "Circle-HP",
+    // Function to get initials from name
+    const getInitials = (name: string): string => {
+        return name
+            .split(' ')
+            .map(word => word.charAt(0))
+            .join('')
+            .toUpperCase()
+            .slice(0, 2);
     };
 
-    // Define fetch functions
+    // Fetch employee data
+    const fetchEmployeeData = async () => {
+        if (sessionStatus === "loading" || !session) return;
+
+        const token = session.accessToken;
+        try {
+            const response = await fetch(`${BASE_URL}employee/me`, {
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+            const data = await response.json();
+            if (data.success && data.code === 200) {
+                setEmployeeData(data.data);
+            }
+        } catch (error) {
+            console.error("Error fetching employee data:", error);
+        }
+    };
+
     const fetchAttendanceStatus = async () => {
         if (sessionStatus === "loading" || !session) return;
 
@@ -87,11 +117,36 @@ const AttendanceStatus: React.FC = () => {
                 },
             });
             const data = await response.json();
+
+            // Handle both success and error responses for check-in status
             if (data.success === false && data.code === 400) {
+                setIsCheckedIn(data.data.checked_in);
+            } else if (data.success === true && data.code === 200) {
                 setIsCheckedIn(data.data.checked_in);
             }
         } catch (error) {
             console.error("Error fetching attendance status:", error);
+        }
+    };
+
+    // Check if user has completed both check-in and check-out for today
+    const checkTodayAttendanceCompletion = () => {
+        if (!employeeData || !attendanceRecords.length) return;
+
+        const today = new Date().toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "2-digit",
+        });
+
+        const todayRecord = attendanceRecords.find(
+            record => record.date === today && record.employee_id === employeeData.employee_id
+        );
+
+        if (todayRecord && todayRecord.clock_out !== "Not marked") {
+            setHasCompletedDay(true);
+        } else {
+            setHasCompletedDay(false);
         }
     };
 
@@ -100,7 +155,11 @@ const AttendanceStatus: React.FC = () => {
 
         const token = session.accessToken;
         try {
-            const response = await fetch(`${BASE_URL}attendance/details?year=2025&month=7`, {
+            const currentDate = new Date();
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth() + 1; // getMonth() returns 0-11, so add 1
+
+            const response = await fetch(`${BASE_URL}attendance/details?year=${year}&month=${month}`, {
                 headers: {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${token}`,
@@ -115,7 +174,7 @@ const AttendanceStatus: React.FC = () => {
                         month: "2-digit",
                         year: "2-digit",
                     }),
-                    employee_name: `Employee ${record.employee_id}`,
+                    employee_name: record.employee_name || `Employee ${record.employee_id}`, // Use employee_name from API
                     employee_id: record.employee_id,
                     clock_in: new Date(record.checkin.time).toLocaleTimeString("en-US", {
                         hour: "2-digit",
@@ -128,10 +187,10 @@ const AttendanceStatus: React.FC = () => {
                             minute: "2-digit",
                             hour12: true,
                         })
-                        : "00:00",
-                    working_hours: record.work_hours,
+                        : "Not marked",
+                    working_hours: record.work_hours || "0:00",
                     apply_waiver: record.checkout.time ? "Apply Waiver" : "Forget to mark evening attendance",
-                    status: "pending", // Adjust based on your API logic
+                    status: record.status || "pending", // Use status from API if available
                 }));
                 setAttendanceRecords(records);
             }
@@ -142,9 +201,23 @@ const AttendanceStatus: React.FC = () => {
 
     // Fetch data on mount
     useEffect(() => {
-        fetchAttendanceStatus();
-        fetchAttendanceDetails();
+        if (sessionStatus === "authenticated" && session) {
+            fetchEmployeeData();
+            fetchAttendanceStatus();
+        }
     }, [session, sessionStatus]);
+
+    // Fetch attendance details after employee data is loaded
+    useEffect(() => {
+        if (employeeData && sessionStatus === "authenticated" && session) {
+            fetchAttendanceDetails();
+        }
+    }, [employeeData, session, sessionStatus]);
+
+    // Check attendance completion when records or employee data changes
+    useEffect(() => {
+        checkTodayAttendanceCompletion();
+    }, [attendanceRecords, employeeData]);
 
     const getCurrentLocation = (): Promise<{ latitude: number; longitude: number }> => {
         return new Promise((resolve, reject) => {
@@ -212,9 +285,10 @@ const AttendanceStatus: React.FC = () => {
             const data = await response.json();
             if (data.success && data.code === 200) {
                 setIsCheckedIn(true);
-                setModalMessage("Attendance marked");
+                setModalMessage("Check-in successful!");
                 setShowModal(true);
                 setTimeout(() => setShowModal(false), 3000);
+                // Refresh data after successful check-in
                 await fetchAttendanceStatus();
                 await fetchAttendanceDetails();
             } else {
@@ -267,9 +341,10 @@ const AttendanceStatus: React.FC = () => {
             const data = await response.json();
             if (data.success && data.code === 200) {
                 setIsCheckedIn(false);
-                setModalMessage("Check-out marked successfully");
+                setModalMessage("Check-out successful!");
                 setShowModal(true);
                 setTimeout(() => setShowModal(false), 3000);
+                // Refresh data after successful check-out
                 await fetchAttendanceStatus();
                 await fetchAttendanceDetails();
             } else {
@@ -287,6 +362,8 @@ const AttendanceStatus: React.FC = () => {
     };
 
     const handleAttendanceClick = () => {
+        if (hasCompletedDay) return; // Don't allow any action if day is completed
+
         if (isCheckedIn) {
             handleCheckOut();
         } else {
@@ -294,7 +371,7 @@ const AttendanceStatus: React.FC = () => {
         }
     };
 
-    const handleEmployeeClick = (employeeId: number) => {
+    const handleRowClick = (employeeId: number) => {
         router.push(`/admin/attendance/${employeeId}`);
     };
 
@@ -371,8 +448,12 @@ const AttendanceStatus: React.FC = () => {
                 <div className="flex gap-2">
                     <button
                         onClick={handleAttendanceClick}
-                        disabled={isLoading}
-                        className={`px-6 py-2 ${isCheckedIn ? "bg-red-500 hover:bg-red-600" : "bg-[#F7AC25] hover:bg-[#E8993F]"
+                        disabled={isLoading || hasCompletedDay}
+                        className={`px-6 py-2 ${hasCompletedDay
+                            ? "bg-gray-400 cursor-not-allowed"
+                            : isCheckedIn
+                                ? "bg-red-500 hover:bg-red-600"
+                                : "bg-[#F7AC25] hover:bg-[#E8993F]"
                             } text-white font-medium text-sm rounded-md flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200`}
                     >
                         {isLoading ? (
@@ -394,16 +475,23 @@ const AttendanceStatus: React.FC = () => {
                             </>
                         ) : (
                             <>
-                                {isCheckedIn ? "End your day" : "Start your day"}
+                                {hasCompletedDay
+                                    ? "Day Completed"
+                                    : isCheckedIn
+                                        ? "End your day"
+                                        : "Start your day"}
                                 <div
-                                    className={`w-4 h-4 ${isCheckedIn ? "bg-white" : "bg-white"
-                                        } rounded-full flex items-center justify-center`}
+                                    className={`w-4 h-4 bg-white rounded-full flex items-center justify-center`}
                                 >
                                     <span
-                                        className={`${isCheckedIn ? "text-red-500" : "text-[#F7AC25]"
+                                        className={`${hasCompletedDay
+                                            ? "text-gray-400"
+                                            : isCheckedIn
+                                                ? "text-red-500"
+                                                : "text-[#F7AC25]"
                                             } text-xs font-bold`}
                                     >
-                                        {isCheckedIn ? "−" : "+"}
+                                        {hasCompletedDay ? "✓" : isCheckedIn ? "−" : "+"}
                                     </span>
                                 </div>
                             </>
@@ -454,16 +542,22 @@ const AttendanceStatus: React.FC = () => {
                     <div className="flex flex-col">
                         <div className="flex items-start gap-3">
                             <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center text-xl font-semibold text-blue-800">
-                                {user.avatar_initials}
+                                {employeeData ? getInitials(employeeData.name) : "?"}
                             </div>
                             <div>
-                                <h4 className="text-xl font-semibold text-[#071c50] mb-1">{user.name}</h4>
-                                <p className="text-gray-500 text-base opacity-50">{user.phone}</p>
+                                <h4 className="text-xl font-semibold text-[#071c50] mb-1">
+                                    {employeeData?.name || "Loading..."}
+                                </h4>
+                                <p className="text-gray-500 text-base opacity-50">
+                                    {employeeData?.email || "Loading..."}
+                                </p>
                             </div>
                         </div>
                         <div className="flex gap-4 mt-5">
                             <a href="#" className="text-[#7d9be7] font-semibold text-sm underline">Edit</a>
-                            <a href="#" className="text-[#7d9be7] font-semibold text-sm">{user.circle}</a>
+                            <a href="#" className="text-[#7d9be7] font-semibold text-sm">
+                                {employeeData?.employee_code || "Loading..."}
+                            </a>
                         </div>
                     </div>
 
@@ -476,23 +570,18 @@ const AttendanceStatus: React.FC = () => {
 
                         <div className="space-y-4">
                             <div className="flex items-center gap-8">
-                                <span className="text-sm font-normal w-24">Designation</span>
+                                <span className="text-sm font-normal w-24">Role</span>
                                 <span className="text-sm font-semibold bg-gray-100 px-3 py-1 rounded-lg">
-                                    {user.designation}
+                                    {employeeData?.role || "Loading..."}
                                 </span>
                             </div>
 
                             <div className="flex items-center gap-8">
-                                <span className="text-sm font-normal w-24">Reported to</span>
+                                <span className="text-sm font-normal w-24">Team</span>
                                 <div className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-lg">
-                                    <div className="w-5 h-5 bg-gray-300 rounded-full overflow-hidden">
-                                        <img
-                                            src={user.reported_to.avatar}
-                                            alt="Profile"
-                                            className="w-full h-full object-cover"
-                                        />
-                                    </div>
-                                    <span className="text-sm font-semibold">{user.reported_to.name}</span>
+                                    <span className="text-sm font-semibold">
+                                        {employeeData?.team || "No Team Assigned"}
+                                    </span>
                                 </div>
                             </div>
 
@@ -601,18 +690,14 @@ const AttendanceStatus: React.FC = () => {
                         {currentRecords.map((record, index) => (
                             <tr
                                 key={record.id}
-                                className={`border-b border-gray-200 hover:bg-gray-50 h-11 ${index === 1 ? "bg-blue-50 border-blue-200" : ""
+                                className={`border-b border-gray-200 hover:bg-gray-50 h-11 cursor-pointer ${index === 1 ? "bg-blue-50 border-blue-200" : ""
                                     }`}
+                                onClick={() => handleRowClick(record.employee_id)}
                             >
                                 <td className="px-4 py-3"></td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.date}</td>
-                                <td className="px-4 py-3 text-sm">
-                                    <button
-                                        onClick={() => handleEmployeeClick(record.employee_id)}
-                                        className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
-                                    >
-                                        {record.employee_name}
-                                    </button>
+                                <td className="px-4 py-3 text-sm text-blue-600">
+                                    {record.employee_name}
                                 </td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.clock_in}</td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.clock_out}</td>
@@ -623,6 +708,7 @@ const AttendanceStatus: React.FC = () => {
                                         className="cursor-pointer"
                                         onMouseEnter={handleToggleHover}
                                         onMouseLeave={handleToggleLeave}
+                                        onClick={(e) => e.stopPropagation()} // Prevent row click when clicking on status
                                     >
                                         {getStatusToggle(record.status)}
                                     </span>
@@ -727,8 +813,8 @@ const AttendanceStatus: React.FC = () => {
                             <img src="/api/placeholder/22/21" alt="User" className="w-full h-full object-cover" />
                         </div>
                         <div className="flex-1">
-                            <div className="text-xs font-normal">Raghav Menon</div>
-                            <div className="text-xs font-light">Engineer</div>
+                            <div className="text-xs font-normal">{employeeData?.name || "Loading..."}</div>
+                            <div className="text-xs font-light">{employeeData?.role || "Loading..."}</div>
                         </div>
                         <div className="flex gap-1">
                             <div className="w-5 h-3 bg-green-500 rounded-full"></div>
