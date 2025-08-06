@@ -700,7 +700,7 @@ const SiteList: React.FC = () => {
 
     return (
         <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
-            <div className="flex justify-between items-center mb-2 mt-[-8px]">
+            <div className="flex justify-between items-center mb-2 ">
                 <div className="flex items-center space-x-2">
                     <div className="relative status-dropdown">
                         <button
