@@ -700,7 +700,7 @@ const SiteList: React.FC = () => {
 
     return (
         <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
-            <div className="flex justify-between items-center mb-2">
+            <div className="flex justify-between items-center mb-2 mt-[-8px]">
                 <div className="flex items-center space-x-2">
                     <div className="relative status-dropdown">
                         <button
@@ -748,14 +748,14 @@ const SiteList: React.FC = () => {
                         )}
                     </div>
                 </div>
-                <div className="flex space-x-2">
-                    <button className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-1 text-sm">
+                <div className="flex items-center space-x-2">
+                    <button className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 gap-1 dark:hover:bg-gray-700 flex items-center space-x-1 text-sm">
                         <span>Add Filter</span>
                         <span className="bg-white dark:bg-gray-600 text-xs px-1 rounded">+</span>
                     </button>
                     <button
                         onClick={() => openSideForm('create')}
-                        className="px-3 py-1.5 bg-[#F7AC25] hover:bg-[#E8993F] text-white font-medium rounded-md flex items-center space-x-1 text-sm"
+                        className="px-4 py-1.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] text-white font-medium rounded-md flex items-center space-x-1 text-sm"
                     >
                         <span>New</span>
                         <span className="bg-white text-xs text-[#F7AC25] px-1 rounded">+</span>
@@ -764,9 +764,9 @@ const SiteList: React.FC = () => {
                     <div className="relative main-menu">
                         <button
                             onClick={toggleMenu}
-                            className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+                            className="px-2 py-1.5 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
                         >
-                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
                             </svg>
                         </button>
@@ -945,11 +945,11 @@ const SiteList: React.FC = () => {
                     onClick={closeSideForm}
                 ></div>
 
-                <div className={`fixed right-0 top-14 bottom-auto h-auto w-[580px] bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${isSideFormOpen ? 'translate-x-0' : 'translate-x-full'
+                <div className={`fixed right-0 top-14 bottom-0 h-[calc(100vh-3.5rem)] w-[580px] bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${isSideFormOpen ? 'translate-x-0' : 'translate-x-full'
                     }`}>
                     <div className="flex flex-col h-full max-h-[90vh]">
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-                            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{getFormTitle()}</h2>
+                        <div className="flex items-center justify-between px-3 py-1 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                            <h2 className="text-lg font-medium text-[#1763d0] dark:text-[#1753d0]">{getFormTitle()}</h2>
                             <button
                                 onClick={closeSideForm}
                                 className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
@@ -960,60 +960,60 @@ const SiteList: React.FC = () => {
                             </button>
                         </div>
 
-                        <div className="flex-1 px-6 py-4 overflow-y-auto">
+                        <div className="flex-1 px-3 py-1 overflow-y-auto">
                             {formMode === 'view' ? (
-                                <div className="space-y-4">
+                                <div className="space-y-3">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Project
                                         </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
+                                        <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black dark:text-gray-100 text-xs">
                                             {selectedSite?.project?.name || '-'}
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Circle
                                         </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
+                                        <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black dark:text-gray-100 text-xs">
                                             {selectedSite?.circle?.code || '-'}
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Site ID
                                         </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
+                                        <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black dark:text-gray-100 text-xs">
                                             {selectedSite?.site_id || '-'}
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Site Name
                                         </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
+                                        <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black dark:text-gray-100 text-xs">
                                             {selectedSite?.name || '-'}
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Site Address
                                         </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
+                                        <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black dark:text-gray-100 text-xs">
                                             {selectedSite?.address || '-'}
                                         </div>
                                     </div>
 
                                     {selectedSite?.latitude && selectedSite?.longitude && (
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                            <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                                 Location
                                             </label>
-                                            <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
+                                            <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black dark:text-gray-100 text-xs">
                                                 Lat: {selectedSite.latitude}, Lng: {selectedSite.longitude}
                                             </div>
                                         </div>
@@ -1050,16 +1050,16 @@ const SiteList: React.FC = () => {
                                     }}
                                     className="h-full flex flex-col"
                                 >
-                                    <div className="space-y-4 flex-1">
+                                    <div className="space-y-3 flex-1">
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                            <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                                 Project <span className="text-red-500">*</span>
                                             </label>
                                             <select
                                                 name="project"
                                                 defaultValue={selectedSite?.project?.name || ''}
                                                 onChange={(e) => handleProjectChange(e.target.value)}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white text-sm"
+                                                className="w-full px-2 py-1 placeholder-[#b1b1b1] border border-gray-300 dark:border-gray-600 text-black rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white text-xs"
                                                 required
                                             >
                                                 <option value="">Select Project</option>
@@ -1072,14 +1072,14 @@ const SiteList: React.FC = () => {
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                            <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                                 Circle <span className="text-red-500">*</span>
                                             </label>
                                             <select
                                                 name="circle"
                                                 key={`circle-${selectedProjectId || 'none'}`}
                                                 defaultValue={selectedSite?.circle?.code || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white text-sm"
+                                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600  text-black rounded-sm placholder-[#b1b1b1] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white text-xs"
                                                 required
                                                 disabled={!selectedProjectId || isLoadingCircles}
                                             >
@@ -1110,7 +1110,7 @@ const SiteList: React.FC = () => {
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                            <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                                 Site ID <span className="text-red-500">*</span>
                                             </label>
                                             <input
@@ -1118,13 +1118,14 @@ const SiteList: React.FC = () => {
                                                 name="site_id"
                                                 placeholder="Enter Site ID"
                                                 defaultValue={selectedSite?.site_id || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
+                                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
                                                 required
                                             />
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                            <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
+
                                                 Site Name <span className="text-red-500">*</span>
                                             </label>
                                             <input
@@ -1132,34 +1133,39 @@ const SiteList: React.FC = () => {
                                                 name="site_name"
                                                 placeholder="Enter Site Name"
                                                 defaultValue={selectedSite?.name || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
+                                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+
                                                 required
                                             />
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                            <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
+
                                                 Site Address <span className="text-red-500">*</span>
                                             </label>
                                             <textarea
                                                 name="site_address"
                                                 placeholder="Enter Site Address"
                                                 defaultValue={selectedSite?.address || ''}
-                                                rows={3}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
+                                                rows={2}
+                                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+
                                                 required
                                             />
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                            <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
+
                                                 Lat Long
                                             </label>
                                             <div className="border border-gray-300 dark:border-gray-600 rounded-md p-4">
                                                 {/* Manual Latitude and Longitude Input Fields */}
                                                 <div className="mb-4 grid grid-cols-2 gap-4">
                                                     <div>
-                                                        <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
+
                                                             Latitude
                                                         </label>
                                                         <input
@@ -1168,11 +1174,13 @@ const SiteList: React.FC = () => {
                                                             placeholder="Enter Latitude"
                                                             value={manualLatitude}
                                                             onChange={(e) => handleManualLatitudeChange(e.target.value)}
-                                                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
+                                                            className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+
                                                         />
                                                     </div>
                                                     <div>
-                                                        <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
+
                                                             Longitude
                                                         </label>
                                                         <input
@@ -1181,7 +1189,8 @@ const SiteList: React.FC = () => {
                                                             placeholder="Enter Longitude"
                                                             value={manualLongitude}
                                                             onChange={(e) => handleManualLongitudeChange(e.target.value)}
-                                                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
+                                                            className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+
                                                         />
                                                     </div>
                                                 </div>
@@ -1194,7 +1203,7 @@ const SiteList: React.FC = () => {
                                                 </div>
 
                                                 <div
-                                                    className="w-full h-48 bg-gray-100 dark:bg-gray-700 rounded-md border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-600"
+                                                    className="w-full h-20 bg-gray-100 dark:bg-gray-700 rounded-md border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-600"
                                                     onClick={() => {
                                                         const mockLat = 28.4595 + (Math.random() - 0.5) * 0.1;
                                                         const mockLng = 77.0266 + (Math.random() - 0.5) * 0.1;
@@ -1205,7 +1214,7 @@ const SiteList: React.FC = () => {
                                                         <svg className="w-8 h-8 text-gray-400 mx-auto mb-2" fill="currentColor" viewBox="0 0 20 20">
                                                             <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
                                                         </svg>
-                                                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                                                        <p className="text-sm text-[#b1b1b1] dark:text-[#b1b1b1]">
                                                             {selectedLocation
                                                                 ? `Lat: ${selectedLocation.lat.toFixed(6)}, Lng: ${selectedLocation.lng.toFixed(6)}`
                                                                 : 'Click to select location on map'
@@ -1224,13 +1233,13 @@ const SiteList: React.FC = () => {
 
                                         {formMode === 'edit' && (
                                             <div>
-                                                <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                                <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                                     Status
                                                 </label>
                                                 <select
                                                     name="is_active"
                                                     defaultValue={selectedSite?.is_active?.toString() || '1'}
-                                                    className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white text-sm"
+                                                    className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white text-sm"
                                                 >
                                                     <option value="1">Active</option>
                                                     <option value="0">Inactive</option>
@@ -1243,19 +1252,11 @@ const SiteList: React.FC = () => {
                         </div>
 
                         <div className="flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-                            <button
-                                type="button"
-                                onClick={closeSideForm}
-                                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
-                                disabled={isProcessing}
-                            >
-                                {formMode === 'view' ? 'CLOSE' : 'CANCEL'}
-                            </button>
                             {formMode !== 'view' && (
                                 <button
                                     type="submit"
                                     form="siteForm"
-                                    className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    className="px-4 py-2 text-sm font-medium text-white bg-blue-700 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                     disabled={isProcessing}
                                 >
                                     {isProcessing
@@ -1264,6 +1265,15 @@ const SiteList: React.FC = () => {
                                     }
                                 </button>
                             )}
+                            <button
+                                type="button"
+                                onClick={closeSideForm}
+                                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                                disabled={isProcessing}
+                            >
+                                {formMode === 'view' ? 'CLOSE' : 'CANCEL'}
+                            </button>
+
                         </div>
                     </div>
                 </div>

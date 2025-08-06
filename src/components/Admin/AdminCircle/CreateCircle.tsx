@@ -560,14 +560,14 @@ const CircleList: React.FC = () => {
                         )}
                     </div>
                 </div>
-                <div className="flex space-x-2">
+                <div className="flex items-center space-x-2">
                     <button className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-1 text-sm">
                         <span>Add Filter</span>
                         <span className="bg-white dark:bg-gray-600 text-xs px-1 rounded">+</span>
                     </button>
                     <button
                         onClick={() => openSideForm('create')}
-                        className="px-3 py-1.5 bg-[#F7AC25] hover:bg-[#E8993F] text-white font-medium rounded-md flex items-center space-x-1 text-sm"
+                        className="px-4 py-1.5 bg-[#F7AC25] hover:bg-[#E8993F] text-white font-medium rounded-md flex items-center space-x-1 text-sm gap-1"
                     >
                         <span>New</span>
                         <span className="bg-white text-xs text-[#F7AC25] px-1 rounded">+</span>
@@ -576,7 +576,7 @@ const CircleList: React.FC = () => {
                     <div className="relative main-menu">
                         <button
                             onClick={toggleMenu}
-                            className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+                            className="px-2 py-1.5 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
                         >
                             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
@@ -750,11 +750,11 @@ const CircleList: React.FC = () => {
                     onClick={closeSideForm}
                 ></div>
 
-                <div className={`fixed right-0 top-0 bottom-0 w-[580px] bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${isSideFormOpen ? 'translate-x-0' : 'translate-x-full'
+                <div className={`fixed right-0 top-14 bottom-0 w-[580px] h-[calc(100vh-3.5rem)] bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${isSideFormOpen ? 'translate-x-0' : 'translate-x-full'
                     }`}>
                     <div className="flex flex-col h-full">
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-                            <h2 className="text-lg font-semibold text-blue-600 dark:text-blue-400">{getFormTitle()}</h2>
+                        <div className="flex items-center justify-between px-3 py-1 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                            <h2 className="text-lg font-medium text-[#1763D0] dark:text-[#1753d0]">{getFormTitle()}</h2>
                             <button
                                 onClick={closeSideForm}
                                 className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
@@ -765,33 +765,34 @@ const CircleList: React.FC = () => {
                             </button>
                         </div>
 
-                        <div className="flex-1 px-6 py-8 overflow-y-auto">
+                        <div className="flex-1 px-3 py-1 overflow-y-auto">
                             {formMode === 'view' ? (
-                                <div className="space-y-6">
+                                <div className="space-y-3">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Circle Name
                                         </label>
-                                        <div className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                                        <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-xs">
                                             {selectedCircle?.name || '-'}
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Circle Code
                                         </label>
-                                        <div className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                                        <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-xs">
+
                                             {selectedCircle?.code || '-'}
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        <label className="block text-sm font-normal text-gray-700 dark:text-gray-300 mb-0.5">
                                             Status
                                         </label>
-                                        <div className="w-full px-4 py-3">
-                                            <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${selectedCircle?.is_active === 1
+                                        <div className="w-full py-1">
+                                            <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-thin ${selectedCircle?.is_active === 1
                                                 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                                                 : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
                                                 }`}>
@@ -820,45 +821,45 @@ const CircleList: React.FC = () => {
                                             });
                                         }
                                     }}
-                                    className="space-y-6"
+                                    className="space-y-3"
                                 >
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                            Circle Name
+                                        <label className="block text-sm font-normal text-gray-900 dark:text-gray-100 mb-0.5">
+                                            Circle Name <span className='text-red-500'>*</span >
                                         </label>
                                         <input
                                             type="text"
                                             name="name"
                                             placeholder="Enter Circle Name"
                                             defaultValue={selectedCircle?.name || ''}
-                                            className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400"
+                                            className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm text-black focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1]"
                                             required
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                            Circle Code
+                                        <label className="block text-sm font-normal text-gray-900 dark:text-gray-100 mb-0.5">
+                                            Circle Code <span className='text-red-500'>*</span >
                                         </label>
                                         <input
                                             type="text"
                                             name="code"
                                             placeholder="Enter Circle Code"
                                             defaultValue={selectedCircle?.code || ''}
-                                            className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400"
+                                            className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm text-black focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1]"
                                             required
                                         />
                                     </div>
 
                                     {formMode === 'edit' && (
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            <label className="block text-sm font-normal text-gray-900 dark:text-gray-100 mb-0.5">
                                                 Status
                                             </label>
                                             <select
                                                 name="is_active"
                                                 defaultValue={selectedCircle?.is_active?.toString() || '1'}
-                                                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm text-black focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
                                             >
                                                 <option value="1">Active</option>
                                                 <option value="0">Inactive</option>
@@ -869,7 +870,7 @@ const CircleList: React.FC = () => {
                             )}
                         </div>
 
-                        <div className="flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+                        <div className="flex justify-end space-x-3 px-3 py-1 border-t border-gray-200 dark:border-gray-700 bg-[#f3f3f3] dark:bg-gray-800">
                             {/* {formMode === 'create' && (
                                 <button
                                     type="button"
@@ -880,27 +881,31 @@ const CircleList: React.FC = () => {
                                     CANCEL
                                 </button>
                             )} */}
-                            <button
-                                type="button"
-                                onClick={closeSideForm}
-                                className="px-6 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
-                                disabled={isProcessing}
-                            >
-                                CLOSE
-                            </button>
                             {formMode !== 'view' && (
                                 <button
                                     type="submit"
                                     form="circleForm"
-                                    className="px-6 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all"
                                     disabled={isProcessing}
                                 >
                                     {isProcessing
-                                        ? (formMode === 'create' ? 'Creating...' : 'Updating...')
-                                        : 'SUBMIT'
-                                    }
+                                        ? formMode === "create"
+                                            ? "Creating..."
+                                            : "Updating..."
+                                        : formMode === "create"
+                                            ? "Submit"
+                                            : "Update"}
                                 </button>
                             )}
+                            <button
+                                type="button"
+                                onClick={closeSideForm}
+                                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black-500 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all"
+                                disabled={isProcessing}
+                            >
+                                {formMode === "view" ? "Close" : "Cancel"}
+                            </button>
+
                         </div>
                     </div>
                 </div>

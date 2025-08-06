@@ -602,14 +602,14 @@ const ClientList: React.FC = () => {
                         )}
                     </div>
                 </div>
-                <div className="flex space-x-2">
-                    <button className="px-6 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2 text-sm min-w-[140px]">
-                        <span>Bulk Upload</span>
+                <div className="flex items-center space-x-2">
+                    <button className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center  text-sm gap-1">
+                        <span>Add Filter</span>
                         <span className="bg-white dark:bg-gray-600 text-xs px-1 rounded">+</span>
                     </button>
                     <button
                         onClick={() => openSideForm('create')}
-                        className="px-6 py-2 bg-[#F7AC25] hover:bg-[#E8993F] text-white font-medium rounded-md flex items-center space-x-2 text-sm min-w-[100px]"
+                        className="px-4 py-1.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] text-white font-medium rounded-md flex items-center  text-sm "
                     >
                         <span>New</span>
                         <span className="bg-white text-xs text-[#F7AC25] px-1 rounded">+</span>
@@ -618,9 +618,9 @@ const ClientList: React.FC = () => {
                     <div className="relative main-menu">
                         <button
                             onClick={toggleMenu}
-                            className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+                            className="px-2 py-1.5 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
                         >
-                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
                             </svg>
                         </button>
@@ -799,11 +799,11 @@ const ClientList: React.FC = () => {
                     onClick={closeSideForm}
                 ></div>
 
-                <div className={`fixed right-0 top-14 bottom-auto h-auto w-[460px] bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${isSideFormOpen ? 'translate-x-0' : 'translate-x-full'
+                <div className={`fixed right-0 top-14 bottom-auto  w-[460px] h-[calc(100vh-3.5rem)] bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${isSideFormOpen ? 'translate-x-0' : 'translate-x-full'
                     }`}>
                     <div className="flex flex-col h-full">
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-                            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{getFormTitle()}</h2>
+                        <div className="flex items-center justify-between px-3 py-1 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                            <h2 className="text-lg font-semibold text-[#1763D0] dark:text-[#1753d0]">{getFormTitle()}</h2>
                             <button
                                 onClick={closeSideForm}
                                 className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
@@ -814,69 +814,71 @@ const ClientList: React.FC = () => {
                             </button>
                         </div>
 
-                        <div className="flex-1 px-6 py-4 overflow-y-auto">
+                        <div className="flex-1 px-3 py-1 overflow-y-auto">
                             {formMode === 'view' ? (
-                                <div className="space-y-4">
+                                <div className="space-y-3">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Company Name
                                         </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
+                                        <div className="w-full px-2 py-1 border text-black border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 dark:text-gray-100 text-xs">
                                             {selectedClient?.company_name || '-'}
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Display Name
                                         </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
+                                        <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black dark:text-gray-100 text-xs">
                                             {selectedClient?.display_name || '-'}
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             GST Number(GST Treatment)
                                         </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
+                                        <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black dark:text-gray-100 text-xs">
                                             {selectedClient?.gst_number || '-'}
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
+
                                             Place of supply(State)
                                         </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
+                                        <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black dark:text-gray-100 text-xs">
+
                                             {selectedClient?.state || '-'}
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Address1
                                         </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm min-h-[80px]">
+                                        <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black text-[12px] dark:text-gray-100 min-h-[80px]">
                                             {selectedClient?.address || '-'}
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                        <label className="mt-[-4px] block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Alternate Address
                                         </label>
-                                        <div className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm min-h-[60px]">
+                                        <div className="w-full px-2 pb-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black text-[12px] dark:text-gray-100  min-h-[60px]">
                                             {selectedClient?.alternate_address || '-'}
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                        <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Status
                                         </label>
-                                        <div className="w-full px-3 py-2.5">
-                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${selectedClient?.is_active === 1
+                                        <div className="w-full  py-1">
+                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-thin ${selectedClient?.is_active === 1
                                                 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                                                 : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
                                                 }`}>
@@ -915,9 +917,9 @@ const ClientList: React.FC = () => {
                                     }}
                                     className="h-full flex flex-col"
                                 >
-                                    <div className="space-y-4 flex-1">
+                                    <div className="space-y-3 flex-1">
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                            <label className="block text-sm font-normal text-gray-900 dark:text-gray-100 mb-0.5">
                                                 Company Name
                                             </label>
                                             <input
@@ -925,7 +927,7 @@ const ClientList: React.FC = () => {
                                                 name="company_name"
                                                 placeholder="Enter Company Name"
                                                 defaultValue={selectedClient?.company_name || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
+                                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
                                                 required
                                             />
                                         </div>
@@ -939,7 +941,7 @@ const ClientList: React.FC = () => {
                                                 name="display_name"
                                                 placeholder="Enter Display Name"
                                                 defaultValue={selectedClient?.display_name || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
+                                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
                                                 required
                                             />
                                         </div>
@@ -953,7 +955,7 @@ const ClientList: React.FC = () => {
                                                 name="gst_number"
                                                 placeholder="Enter GST Number"
                                                 defaultValue={selectedClient?.gst_number || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
+                                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
                                                 required
                                             />
                                         </div>
@@ -967,27 +969,27 @@ const ClientList: React.FC = () => {
                                                 name="state"
                                                 placeholder="Place of supply"
                                                 defaultValue={selectedClient?.state || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 text-sm"
+                                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
                                                 required
                                             />
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                            <label className="block text-sm font-nomal text-gray-900 dark:text-gray-100 mb-0.5">
                                                 Address1
                                             </label>
                                             <textarea
                                                 name="address"
                                                 placeholder="Address1"
-                                                rows={3}
+                                                rows={2}
                                                 defaultValue={selectedClient?.address || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 resize-none text-sm"
+                                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-[12px]"
                                                 required
                                             />
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                            <label className="block text-sm font-normal text-gray-900 dark:text-gray-100 mb-0.5">
                                                 Alternate Address (Optional)
                                             </label>
                                             <textarea
@@ -995,13 +997,14 @@ const ClientList: React.FC = () => {
                                                 placeholder="Alternate Address"
                                                 rows={2}
                                                 defaultValue={selectedClient?.alternate_address || ''}
-                                                className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 resize-none text-sm"
+                                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-[12px]"
+
                                             />
                                         </div>
 
                                         {formMode === 'edit' && (
                                             <div>
-                                                <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                                                <label className="block text-sm font-normal text-gray-900 dark:text-gray-100 mb-0.5">
                                                     Status
                                                 </label>
                                                 <select
@@ -1019,7 +1022,7 @@ const ClientList: React.FC = () => {
                             )}
                         </div>
 
-                        <div className="flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                        <div className="flex justify-end space-x-3 px-1 py-2 border-t border-gray-200 dark:border-gray-700 bg-[#f3f3f3] dark:bg-gray-800">
                             {/* {formMode === 'create' && (
                                 <button
                                     type="button"
@@ -1030,19 +1033,11 @@ const ClientList: React.FC = () => {
                                     CANCEL
                                 </button>
                             )} */}
-                            <button
-                                type="button"
-                                onClick={closeSideForm}
-                                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
-                                disabled={isProcessing}
-                            >
-                                CLOSE
-                            </button>
                             {formMode !== 'view' && (
                                 <button
                                     type="submit"
                                     form="clientForm"
-                                    className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                     disabled={isProcessing}
                                 >
                                     {isProcessing
@@ -1051,6 +1046,15 @@ const ClientList: React.FC = () => {
                                     }
                                 </button>
                             )}
+                            <button
+                                type="button"
+                                onClick={closeSideForm}
+                                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                                disabled={isProcessing}
+                            >
+                                {formMode === "view"? "close":"cancel"}
+                            </button>
+
                         </div>
                     </div>
                 </div>

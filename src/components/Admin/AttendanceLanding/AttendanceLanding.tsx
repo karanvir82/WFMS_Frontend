@@ -433,23 +433,23 @@ const AttendanceStatus: React.FC = () => {
     }
 
     return (
-        <div className="relative bg-white min-h-screen" style={{ fontFamily: "Poppins, sans-serif" }}>
+        <div className="relative bg-white min-h-screen mx-[-17px]" style={{ fontFamily: "Poppins, sans-serif" }}>
             {/* Header */}
-            <div className="flex justify-between items-center mb-2 px-4 pt-4">
+            <div className="flex justify-between items-center mb-2 px-4">
                 <div className="flex items-center">
-                    <select className="text-2xl font-medium bg-transparent border-none outline-none cursor-pointer text-black">
+                    <select className="pr-6 text-2xl font-medium bg-transparent border-none outline-none cursor-pointer text-black">
                         <option>Attendance Record</option>
                         <option>Attendance Status</option>
                     </select>
-                    <svg className="w-4 h-4 ml-2 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    {/* <svg className="w-4 h-4 ml-2 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                    </svg>
+                    </svg> */}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex item-center space-x-2">
                     <button
                         onClick={handleAttendanceClick}
                         disabled={isLoading || hasCompletedDay}
-                        className={`px-6 py-2 ${hasCompletedDay
+                        className={`px-4 py-1.5 ${hasCompletedDay
                             ? "bg-gray-400 cursor-not-allowed"
                             : isCheckedIn
                                 ? "bg-red-500 hover:bg-red-600"
@@ -481,7 +481,7 @@ const AttendanceStatus: React.FC = () => {
                                         ? "End your day"
                                         : "Start your day"}
                                 <div
-                                    className={`w-4 h-4 bg-white rounded-full flex items-center justify-center`}
+                                    className={`w-5 h-5 bg-white rounded-full flex items-center justify-center`}
                                 >
                                     <span
                                         className={`${hasCompletedDay
@@ -497,7 +497,7 @@ const AttendanceStatus: React.FC = () => {
                             </>
                         )}
                     </button>
-                    <button className="p-2 border border-gray-300 rounded-md text-gray-600 hover:bg-gray-100">
+                    <button className="px-2 py-1.5 border border-gray-300 rounded-md text-gray-500 hover:bg-gray-200">
                         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                             <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
                         </svg>
@@ -536,7 +536,7 @@ const AttendanceStatus: React.FC = () => {
             )}
 
             {/* Profile Section */}
-            <div className="border border-gray-200 p-5 mb-1 mx-4">
+            <div className="border border-gray-200 pt-5 px-5 mb-1 mx-4">
                 <div className="flex justify-between">
                     {/* Left Profile Section */}
                     <div className="flex flex-col">
@@ -553,7 +553,7 @@ const AttendanceStatus: React.FC = () => {
                                 </p>
                             </div>
                         </div>
-                        <div className="flex gap-4 mt-5">
+                        <div className="flex gap-4 mt-4 pb-2">
                             <a href="#" className="text-[#7d9be7] font-semibold text-sm underline">Edit</a>
                             <a href="#" className="text-[#7d9be7] font-semibold text-sm">
                                 {employeeData?.employee_code || "Loading..."}
@@ -566,28 +566,28 @@ const AttendanceStatus: React.FC = () => {
 
                     {/* Right Profile Section */}
                     <div className="flex flex-col text-[#071c50]">
-                        <h4 className="text-base font-semibold mb-4">Current Status</h4>
+                        <h4 className="text-base font-semibold mb-1 mt-[-8px]">Current Status</h4>
 
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-8">
-                                <span className="text-sm font-normal w-24">Role</span>
-                                <span className="text-sm font-semibold bg-gray-100 px-3 py-1 rounded-lg">
+                        <div className="mb-[5px]">
+                            <div className="flex items-start gap-8">
+                                <span className="text-sm font-normal w-24 opacity-50">Role</span>
+                                <span className="text-sm font-semibold px-3 py-1 rounded-lg ml-[-10px]">
                                     {employeeData?.role || "Loading..."}
                                 </span>
                             </div>
 
-                            <div className="flex items-center gap-8">
-                                <span className="text-sm font-normal w-24">Team</span>
-                                <div className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-lg">
+                            <div className="flex items-start gap-8">
+                                <span className="text-sm font-normal w-24 opacity-50">Team</span>
+                                <div className="text-sm font-semibold px-3 py-1 rounded-lg ml-[-10px]">
                                     <span className="text-sm font-semibold">
                                         {employeeData?.team || "No Team Assigned"}
                                     </span>
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-8">
-                                <span className="text-sm font-normal w-24">Date</span>
-                                <span className="text-sm font-light bg-gray-100 px-3 py-1 rounded-lg">
+                            <div className="flex items-start gap-8">
+                                <span className="text-sm font-normal w-24 opacity-50">Date</span>
+                                <span className="text-sm font-light px-3 py-1 rounded-lg ml-[-10px]">
                                     📅 {new Date().toLocaleDateString("en-GB", {
                                         day: "2-digit",
                                         month: "2-digit",
