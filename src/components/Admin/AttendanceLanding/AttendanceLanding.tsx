@@ -2,6 +2,8 @@
 import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import Lottie from "react-lottie-player";
+import loadingSpinner from '@/assets/animations/Loading-Spinner.json';
 
 interface AttendanceRecord {
     id: number;
@@ -12,7 +14,8 @@ interface AttendanceRecord {
     clock_out: string;
     working_hours: string;
     apply_waiver: string;
-    status: "approved" | "rejected" | "pending";
+    status: string;
+    isHigherHierarchyApproved: boolean;
 }
 
 interface EmployeeData {
@@ -38,7 +41,7 @@ interface EmployeeData {
 interface AttendanceDetail {
     id: number;
     employee_id: number;
-    employee_name?: string; // Add employee_name to interface
+    employee_name?: string;
     checkin: {
         time: string;
         latitude: number;
@@ -51,12 +54,68 @@ interface AttendanceDetail {
     };
     work_hours: string;
     created_at: string;
-    status?: string; // Add status to interface
+    status?: string;
+    isHigherHierarchyApproved?: boolean;
+}
+
+const status_map: Record<number, string> = {
+    1: "present",
+    2: "absent",
+    3: "sick leave",
+    4: "idle",
+};
+
+interface Props {
+    recordId: number;
+    currentStatus: string;
+    isHigherHierarchyApproved: boolean;
+    handleApprovalToggle: (recordId: number, newStatus: string) => void;
 }
 
 type SortField = "date" | "employee_name" | "clock_in" | "clock_out" | "working_hours" | "apply_waiver";
 
-const AttendanceStatus: React.FC = () => {
+const StatusDropdown: React.FC<Props> = ({
+    recordId,
+    currentStatus,
+    isHigherHierarchyApproved,
+    handleApprovalToggle,
+}) => {
+    const [selectedStatus, setSelectedStatus] = useState(currentStatus);
+
+    return (
+        <div className="flex items-center gap-2">
+            <div className="relative inline-block">
+                <select
+                    value={selectedStatus}
+                    onChange={(e) => setSelectedStatus(e.target.value)}
+                    disabled={!isHigherHierarchyApproved}
+                    className={`p-1 border border-gray-400 rounded text-sm ${
+                        isHigherHierarchyApproved ? "bg-white" : "bg-gray-200 cursor-not-allowed"
+                    }`}
+                >
+                    <option value={currentStatus}>{currentStatus}</option>
+                    {Object.values(status_map)
+                        .filter((status) => status !== currentStatus)
+                        .map((status) => (
+                            <option key={status} value={status}>
+                                {status}
+                            </option>
+                        ))}
+                </select>
+                {isHigherHierarchyApproved && (
+                    <button
+                        onClick={() => handleApprovalToggle(recordId, selectedStatus)}
+                        className="ml-2 bg-blue-500 hover:bg-blue-600 text-white text-xs py-1 px-2 rounded"
+                    >
+                        Submit
+                    </button>
+                )}
+            </div>
+        </div>
+    );
+};
+
+const AttendanceLanding: React.FC = () => {
     const { data: session, status: sessionStatus } = useSession();
     const router = useRouter();
     const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
@@ -64,15 +123,24 @@ const AttendanceStatus: React.FC = () => {
     const [sortField, setSortField] = useState<SortField>("date");
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
-    const [isHoverPopupVisible, setIsHoverPopupVisible] = useState(false);
-    const [popupPosition, setPopupPosition] = useState({ x: 0, y: 0 });
     const [isCheckedIn, setIsCheckedIn] = useState(false);
-    const [hasCompletedDay, setHasCompletedDay] = useState(false); // Track if user completed check-in and check-out
+    const [hasCompletedDay, setHasCompletedDay] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [modalMessage, setModalMessage] = useState("");
+    const [isApprovingAttendance, setIsApprovingAttendance] = useState(false);
+    const [isAnimationReady, setIsAnimationReady] = useState(false);
 
     const BASE_URL = "http://69.62.85.16:8000/";
+
+    // Preload Lottie JSON
+    useEffect(() => {
+        // Simulate preloading the JSON file
+        const preload = new Image();
+        preload.src = '/animations/loading-spinner.json';
+        preload.onload = () => setIsAnimationReady(true);
+        preload.onerror = () => setIsAnimationReady(true); // Fallback to SVG if JSON fails
+    }, []);
 
     // Function to get initials from name
     const getInitials = (name: string): string => {
@@ -118,7 +186,6 @@ const AttendanceStatus: React.FC = () => {
             });
             const data = await response.json();
 
-            // Handle both success and error responses for check-in status
             if (data.success === false && data.code === 400) {
                 setIsCheckedIn(data.data.checked_in);
             } else if (data.success === true && data.code === 200) {
@@ -154,10 +221,11 @@ const AttendanceStatus: React.FC = () => {
         if (sessionStatus === "loading" || !session) return;
 
         const token = session.accessToken;
+        setIsLoading(true); // Set loading to true before fetching
         try {
             const currentDate = new Date();
             const year = currentDate.getFullYear();
-            const month = currentDate.getMonth() + 1; // getMonth() returns 0-11, so add 1
+            const month = currentDate.getMonth() + 1;
 
             const response = await fetch(`${BASE_URL}attendance/details?year=${year}&month=${month}`, {
                 headers: {
@@ -174,7 +242,7 @@ const AttendanceStatus: React.FC = () => {
                         month: "2-digit",
                         year: "2-digit",
                     }),
-                    employee_name: record.employee_name || `Employee ${record.employee_id}`, // Use employee_name from API
+                    employee_name: record.employee_name || `Employee ${record.employee_id}`,
                     employee_id: record.employee_id,
                     clock_in: new Date(record.checkin.time).toLocaleTimeString("en-US", {
                         hour: "2-digit",
@@ -190,12 +258,65 @@ const AttendanceStatus: React.FC = () => {
                         : "Not marked",
                     working_hours: record.work_hours || "0:00",
                     apply_waiver: record.checkout.time ? "Apply Waiver" : "Forget to mark evening attendance",
-                    status: record.status || "pending", // Use status from API if available
+                    status: status_map[Number(record.status)] || "pending",
+                    isHigherHierarchyApproved: record.isHigherHierarchyApproved || false,
                 }));
                 setAttendanceRecords(records);
             }
         } catch (error) {
             console.error("Error fetching attendance details:", error);
+        } finally {
+            setIsLoading(false); // Set loading to false after fetching
+        }
+    };
+
+    // API call for attendance approval
+    const approveAttendance = async (attendanceId: number, status: string, remarks: string = "") => {
+        if (sessionStatus === "loading" || !session) return;
+
+        const token = session.accessToken;
+        setIsApprovingAttendance(true);
+
+        try {
+            const statusNumber = Object.keys(status_map).find(
+                key => status_map[Number(key)] === status
+            ) || "1";
+
+            const response = await fetch(`${BASE_URL}attendance/approve/${attendanceId}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    status: Number(statusNumber),
+                    remarks: remarks,
+                }),
+            });
+
+            const data = await response.json();
+            if (response.ok && data.success) {
+                setAttendanceRecords(prevRecords =>
+                    prevRecords.map(record =>
+                        record.id === attendanceId
+                            ? { ...record, status }
+                            : record
+                    )
+                );
+                setModalMessage(`Attendance ${status} successfully!`);
+                setShowModal(true);
+                setTimeout(() => setShowModal(false), 3000);
+            } else {
+                throw new Error(data.message || "Failed to update attendance status");
+            }
+        } catch (error) {
+            console.error("Error approving attendance:", error);
+            const errorMessage = error instanceof Error ? error.message : "Error updating attendance status";
+            setModalMessage(errorMessage);
+            setShowModal(true);
+            setTimeout(() => setShowModal(false), 3000);
+        } finally {
+            setIsApprovingAttendance(false);
         }
     };
 
@@ -288,7 +409,6 @@ const AttendanceStatus: React.FC = () => {
                 setModalMessage("Check-in successful!");
                 setShowModal(true);
                 setTimeout(() => setShowModal(false), 3000);
-                // Refresh data after successful check-in
                 await fetchAttendanceStatus();
                 await fetchAttendanceDetails();
             } else {
@@ -344,7 +464,6 @@ const AttendanceStatus: React.FC = () => {
                 setModalMessage("Check-out successful!");
                 setShowModal(true);
                 setTimeout(() => setShowModal(false), 3000);
-                // Refresh data after successful check-out
                 await fetchAttendanceStatus();
                 await fetchAttendanceDetails();
             } else {
@@ -362,7 +481,7 @@ const AttendanceStatus: React.FC = () => {
     };
 
     const handleAttendanceClick = () => {
-        if (hasCompletedDay) return; // Don't allow any action if day is completed
+        if (hasCompletedDay) return;
 
         if (isCheckedIn) {
             handleCheckOut();
@@ -384,48 +503,28 @@ const AttendanceStatus: React.FC = () => {
         setSortField(field);
     };
 
-    const handleToggleHover = (event: React.MouseEvent) => {
-        const rect = (event.target as HTMLElement).getBoundingClientRect();
-        setPopupPosition({
-            x: rect.left - 280,
-            y: rect.top + window.scrollY,
-        });
-        setIsHoverPopupVisible(true);
+    const handleApprovalToggle = async (recordId: number, newStatus: string) => {
+        await approveAttendance(recordId, newStatus, "Status updated via dropdown");
     };
 
-    const handleToggleLeave = () => {
-        setTimeout(() => {
-            setIsHoverPopupVisible(false);
-        }, 200);
-    };
-
-    const getStatusToggle = (status: string) => {
-        if (status === "approved") {
-            return (
-                <div className="relative inline-block w-10 h-5">
-                    <div className="w-10 h-5 bg-green-500 rounded-full"></div>
-                    <div className="absolute top-0.5 right-0.5 w-4 h-4 bg-white rounded-full shadow"></div>
-                </div>
-            );
-        } else if (status === "rejected") {
-            return (
-                <div className="relative inline-block w-10 h-5">
-                    <div className="w-10 h-5 bg-red-500 rounded-full"></div>
-                    <div className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow"></div>
-                </div>
-            );
-        } else {
-            return (
-                <div className="relative inline-block w-10 h-5">
-                    <div className="w-10 h-5 bg-gray-300 rounded-full"></div>
-                    <div className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow"></div>
-                </div>
-            );
-        }
-    };
+    const Loader = () => (
+        <div className="absolute inset-0 bg-white flex items-center justify-center z-50">
+            
+                <Lottie
+                    animationData={loadingSpinner}
+                    play
+                    loop
+                    style={{ width: 150, height: 150 }}
+                />
+        </div>
+    );
 
     if (sessionStatus === "loading") {
-        return <div className="flex items-center justify-center h-screen">Loading...</div>;
+        return (
+            <div className="relative w-full h-full bg-white">
+                <Loader />
+            </div>
+        );
     }
 
     if (sessionStatus === "unauthenticated") {
@@ -433,7 +532,43 @@ const AttendanceStatus: React.FC = () => {
     }
 
     return (
-        <div className="relative bg-white min-h-screen" style={{ fontFamily: "Poppins, sans-serif" }}>
+        <div className="relative w-full min-h-screen bg-white" style={{ fontFamily: "Poppins, sans-serif" }}>
+            {/* Preload Lottie JSON */}
+            <link rel="preload" href="/animations/loading-spinner.json" as="fetch" crossOrigin="anonymous" />
+
+            {/* Content-area Loader */}
+            {isLoading && <Loader />}
+
+            {/* Modal */}
+            {showModal && (
+                <div className="absolute inset-0 bg-white flex items-center justify-center z-50">
+                    <div className="bg-white rounded-lg p-8 max-w-sm w-full mx-4 text-center shadow-lg">
+                        <div className="mb-4">
+                            <svg
+                                className="mx-auto h-12 w-12 text-green-500"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="2"
+                                    d="M5 13l4 4L19 7"
+                                ></path>
+                            </svg>
+                        </div>
+                        <h3 className="text-lg font-medium text-gray-900 mb-4">{modalMessage}</h3>
+                        <div className="w-full bg-gray-200 rounded-full h-1">
+                            <div
+                                className="bg-green-500 h-1 rounded-full animate-pulse"
+                                style={{ width: "100%" }}
+                            ></div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Header */}
             <div className="flex justify-between items-center mb-2 px-4 pt-4">
                 <div className="flex items-center">
@@ -504,36 +639,6 @@ const AttendanceStatus: React.FC = () => {
                     </button>
                 </div>
             </div>
-
-            {/* Modal */}
-            {showModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-lg p-8 max-w-sm w-full mx-4 text-center">
-                        <div className="mb-4">
-                            <svg
-                                className="mx-auto h-12 w-12 text-green-500"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth="2"
-                                    d="M5 13l4 4L19 7"
-                                ></path>
-                            </svg>
-                        </div>
-                        <h3 className="text-lg font-medium text-gray-900 mb-4">{modalMessage}</h3>
-                        <div className="w-full bg-gray-200 rounded-full h-1">
-                            <div
-                                className="bg-green-500 h-1 rounded-full animate-pulse"
-                                style={{ width: "100%" }}
-                            ></div>
-                        </div>
-                    </div>
-                </div>
-            )}
 
             {/* Profile Section */}
             <div className="border border-gray-200 p-5 mb-1 mx-4">
@@ -690,28 +795,30 @@ const AttendanceStatus: React.FC = () => {
                         {currentRecords.map((record, index) => (
                             <tr
                                 key={record.id}
-                                className={`border-b border-gray-200 hover:bg-gray-50 h-11 cursor-pointer ${index === 1 ? "bg-blue-50 border-blue-200" : ""
-                                    }`}
+                                className={`border-b border-gray-200 hover:bg-gray-50 h-11 cursor-pointer ${index === 1 ? "bg-blue-50 border-blue-200" : ""}`}
                                 onClick={() => handleRowClick(record.employee_id)}
                             >
                                 <td className="px-4 py-3"></td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.date}</td>
-                                <td className="px-4 py-3 text-sm text-blue-600">
-                                    {record.employee_name}
-                                </td>
+                                <td className="px-4 py-3 text-sm text-blue-600">{record.employee_name}</td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.clock_in}</td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.clock_out}</td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.working_hours}</td>
                                 <td className="px-4 py-3 text-sm text-gray-600">{record.apply_waiver}</td>
                                 <td className="px-4 py-3">
-                                    <span
+                                    {/* <span
                                         className="cursor-pointer"
-                                        onMouseEnter={handleToggleHover}
+                                        onMouseEnter={(e) => handleToggleHover(e, record.id)}
                                         onMouseLeave={handleToggleLeave}
-                                        onClick={(e) => e.stopPropagation()} // Prevent row click when clicking on status
                                     >
-                                        {getStatusToggle(record.status)}
-                                    </span>
+                                        {getStatusToggle(record.status, record.id, false)}
+                                    </span> */}
+                                    <StatusDropdown
+                                        recordId={record.id}
+                                        currentStatus={record.status}
+                                        isHigherHierarchyApproved={record.isHigherHierarchyApproved}
+                                        handleApprovalToggle={handleApprovalToggle}
+                                    />
                                 </td>
                                 <td className="px-4 py-3"></td>
                             </tr>
@@ -750,28 +857,28 @@ const AttendanceStatus: React.FC = () => {
                     </div>
                 </div>
             </div>
-
-            {/* Hover Popup Card */}
-            {isHoverPopupVisible && (
+            {/* Hover Popup Card
+            {isHoverPopupVisible && hoveredRecord && (
                 <div
-                    className="fixed bg-white border border-gray-300 rounded-2xl shadow-lg p-3 w-64 z-50"
+                    className="fixed bg-white border border-gray-300 rounded-2xl shadow-xl p-3 w-64 z-30"
                     style={{
-                        left: `${popupPosition.x}px`,
-                        top: `${popupPosition.y}px`,
+                        left: `${Math.max(10, popupPosition.x)}px`, // Ensure minimum left margin
+                        top: `${Math.max(10, popupPosition.y)}px`, // Ensure minimum top margin
                         fontFamily: "Inter, sans-serif",
+                        overflow: "visible"
                     }}
-                    onMouseEnter={() => setIsHoverPopupVisible(true)}
-                    onMouseLeave={() => setIsHoverPopupVisible(false)}
+                    onMouseEnter={handlePopupMouseEnter}
+                    onMouseLeave={handlePopupMouseLeave}
                 >
                     <h4 className="text-xs font-medium text-black mb-2">Circle: HP</h4>
                     <a href="#" className="text-xs text-blue-600 block mb-3 hover:underline">I-HR-SIWA-ENB-9010</a>
 
-                    {/* Map Preview */}
+                    Map Preview
                     <div className="w-full h-24 bg-gray-200 border border-blue-100 rounded mb-3 flex items-center justify-center">
                         <span className="text-xs text-gray-500">Map Preview</span>
                     </div>
 
-                    {/* Progress List */}
+                    Progress List
                     <div className="relative ml-5">
                         <div
                             className="absolute left-[-10px] top-1 bottom-5 w-0.5"
@@ -807,24 +914,29 @@ const AttendanceStatus: React.FC = () => {
                         </ul>
                     </div>
 
-                    {/* User Info at Bottom */}
-                    <div className="flex items-center gap-2 mt-4">
+                    User Info at Bottom
+                    <div className="flex items-center gap-2 mt-4 p-2 bg-gray-50 rounded-lg">
                         <div className="w-6 h-6 bg-gray-300 rounded-full border-2 border-blue-600 overflow-hidden">
-                            <img src="/api/placeholder/22/21" alt="User" className="w-full h-full object-cover" />
+                            <div className="w-full h-full bg-blue-100 flex items-center justify-center text-xs font-semibold text-blue-800">
+                                {hoveredRecord.employee_name ? getInitials(hoveredRecord.employee_name) : "?"}
+                            </div>
                         </div>
                         <div className="flex-1">
-                            <div className="text-xs font-normal">{employeeData?.name || "Loading..."}</div>
+                            <div className="text-xs font-normal">{hoveredRecord.employee_name || "Loading..."}</div>
                             <div className="text-xs font-light">{employeeData?.role || "Loading..."}</div>
                         </div>
-                        <div className="flex gap-1">
-                            <div className="w-5 h-3 bg-green-500 rounded-full"></div>
-                            <div className="w-5 h-3 bg-red-500 rounded-full"></div>
+                        <div className="relative">
+                           <StatusDropdown
+  recordId={hoveredRecord.id}
+  currentStatus={hoveredRecord.status}
+  handleApprovalToggle={handleApprovalToggle}
+/>
                         </div>
                     </div>
                 </div>
-            )}
+            )} */}
         </div>
     );
 };
 
-export default AttendanceStatus;
+export default AttendanceLanding;
