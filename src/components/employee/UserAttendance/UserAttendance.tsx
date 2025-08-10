@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://69.62.85.16:8000';
 
@@ -58,6 +59,7 @@ interface AttendanceResponse {
 }
 
 const AttendanceRecordPage: React.FC = () => {
+    const router = useRouter();
     const { data: session, status } = useSession();
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -74,6 +76,17 @@ const AttendanceRecordPage: React.FC = () => {
     const [isAttendanceLoading, setIsAttendanceLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [modalMessage, setModalMessage] = useState("");
+
+    const formatDateForURL = (isoString: string) => {
+  return new Date(isoString).toISOString().split('T')[0]; // Returns YYYY-MM-DD
+};
+    const handleRowClick = (created_at: string) => {
+        const formattedDate = formatDateForURL(created_at);
+
+  // Use employee ID from the employee data (if available) or remove /user/[employeeId] if not needed
+  const employeeId = employee?.employee_id || 'test';
+  router.push(`/employee/attendance/user/${employeeId}/${formattedDate}`);
+  };
 
     // Format time from ISO string to readable format
     const formatTime = (isoString: string) => {
@@ -625,7 +638,7 @@ const AttendanceRecordPage: React.FC = () => {
                         <tbody className="bg-white">
                             {attendanceData && attendanceData.length > 0 ? (
                                 attendanceData.map((record) => (
-                                    <tr key={record.id} className="border-b border-gray-100 hover:bg-gray-50">
+                                    <tr key={record.id} onClick={() => handleRowClick(record.created_at)} className="border-b border-gray-100 hover:bg-gray-50">
                                         <td className="py-4 px-6 text-sm text-gray-900">
                                             {formatDate(record.created_at)}
                                         </td>

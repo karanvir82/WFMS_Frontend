@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
 
+// Interfaces based on API response and existing structure
 interface MaterialItem {
     id: number;
     materialName: string;
@@ -20,6 +21,7 @@ interface SiteVisit {
     activity: string;
     startTime: string;
     endTime: string;
+    status: string;
 }
 
 interface User {
@@ -45,107 +47,43 @@ interface TimeSummary {
     activity: string;
     visitNumber: number;
     note: string;
+    workSiteId: number; // Added to store work_site_id for approval
 }
 
-interface Employee {
-    core: {
-        employee_id: number;
-        employee_code: string;
-        email: string;
-        first_name: string;
-        middle_name: string;
-        last_name: string;
-        short_name: string;
-        phone: string;
-        dob: string;
-        gender: string;
-        is_active: number;
-        created_at: string;
-        role: string | null;
-    };
-    emp_details: {
-        fathers_name: string;
-        mothers_name: string;
-        marital_status: string;
-        spouse_name: string | null;
-        alternate_phone: string;
-        pan_no: string;
-        adhar_no: string;
-    };
-    addresses: {
-        type: string;
-        res_no: string;
-        res_name: string;
-        road_street: string;
-        locality_area: string;
-        city: string;
-        state: string;
-        pincode: number;
-    }[];
-    job_details: {
-        designation: string | null;
-        circle: string | null;
-        branch: string | null;
-        department: string | null;
-        division: string | null;
-        date_of_joining: string | null;
-        date_of_leaving: string | null;
-    };
-}
-
-interface WorkDetail {
-    id: number;
-    project: {
-        id: number;
-        client: string;
-        name: string;
-    };
-    site: {
-        id: number;
-        name: string;
-    };
-    type: {
-        id: number;
-        name: string;
-        activity: {
-            id: number;
-            name: string;
-        }[];
-    }[];
+interface WorkRecord {
+    work_site_id: number;
+    started_at: string;
+    ended_at: string;
     status: string;
-    assigned_by: {
-        id: number;
-        name: string;
-    };
-    assigned_at: string;
-    start_work: {
-        time: string;
-        latitude: number | null;
-        longitude: number | null;
-    };
-    end_work: {
-        time: string;
-        latitude: number | null;
-        longitude: number | null;
-    };
     remarks: string;
+    total_working_hours: number;
+    site_id: string;
+    site_name: string;
+    project_name: string;
+    type: string;
+    activity: string;
 }
 
-interface AttendanceDetail {
-    id: number;
+interface ApiResponse {
+    code: number;
+    message: string;
+    data: {
+        employee_id: number;
+        employee_name: string;
+        phone: string | null;
+        circle: string;
+        designation: string;
+        reported_to: string | null;
+        site: WorkRecord[];
+    };
+    success: boolean;
+}
+
+interface ApproveRequest {
+    work_site_id: number;
     employee_id: number;
-    checkin: {
-        time: string;
-        latitude: number;
-        longitude: number;
-    };
-    checkout: {
-        time: string;
-        latitude: number;
-        longitude: number;
-    };
-    work_hours: string;
-    created_at: string;
+    status: number;
+    remarks: string;
 }
 
 const AttendanceDetail: React.FC = () => {
@@ -157,24 +95,7 @@ const AttendanceDetail: React.FC = () => {
     const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
     const [siteVisits, setSiteVisits] = useState<SiteVisit[]>([]);
     const [timeSummary, setTimeSummary] = useState<TimeSummary | null>(null);
-    const [employee, setEmployee] = useState<Employee | null>(null);
-    const [workDetails, setWorkDetails] = useState<WorkDetail[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-
-    const BASE_URL = "http://69.62.85.16:8000/";
-
-    // Create user object from employee data
-    const user: User = employee ? {
-        name: `${employee.core.first_name} ${employee.core.middle_name} ${employee.core.last_name}`.trim(),
-        phone: employee.core.phone,
-        designation: employee.job_details.designation || employee.core.role || "Not assigned",
-        reported_to: {
-            name: "Raghav Menon",
-            avatar: "/api/placeholder/22/21"
-        },
-        avatar_initials: `${employee.core.first_name[0]}${employee.core.last_name[0]}`.toUpperCase(),
-        circle: employee.job_details.circle || "Circle-HP"
-    } : {
+    const [user, setUser] = useState<User>({
         name: "Loading...",
         phone: "+91 67686-52551",
         designation: "Technical",
@@ -184,152 +105,162 @@ const AttendanceDetail: React.FC = () => {
         },
         avatar_initials: "UK",
         circle: "Circle-HP"
-    };
+    });
+    const [isLoading, setIsLoading] = useState(true);
 
-    // Fetch employee data by ID
-    const fetchEmployeeData = async () => {
+    const BASE_URL = "http://69.62.85.16:8000/";
+
+    // Fetch work records from API
+    const fetchWorkRecords = async () => {
         if (sessionStatus === "loading" || !session || !employeeId || isNaN(employeeId)) return;
-
-        const token = session.accessToken;
-        try {
-            const response = await fetch(`${BASE_URL}employee/${employeeId}`, {
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-            const data = await response.json();
-            if (data.success && data.code === 200) {
-                setEmployee(data.data);
-            } else {
-                console.error("Failed to fetch employee data:", data.message);
-            }
-        } catch (error) {
-            console.error("Error fetching employee data:", error);
-        }
-    };
-
-    // Fetch work details for today's date
-    const fetchWorkDetails = async () => {
-        if (sessionStatus === "loading" || !session) return;
 
         const token = session.accessToken;
         const today = new Date().toISOString().split('T')[0];
 
         try {
-            const response = await fetch(`${BASE_URL}work/details?date=${today}`, {
+            const response = await fetch(`${BASE_URL}work/emp/records?employee_id=${employeeId}&work_date=${today}`, {
                 headers: {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${token}`,
                 },
             });
-            const data = await response.json();
-            if (data.success && data.code === 200) {
-                // Transform work details to site visits format
-                const visits = data.data
-                    .filter((work: WorkDetail) => work.assigned_by.id === employeeId) // Filter by employee if needed
-                    .map((work: WorkDetail, index: number) => {
-                        const startTime = work.start_work?.time ? new Date(work.start_work.time) : new Date();
-                        const endTime = work.end_work?.time ? new Date(work.end_work.time) : new Date();
-                        const totalHours = work.end_work?.time ?
-                            Math.abs(endTime.getTime() - startTime.getTime()) / (1000 * 60 * 60) : 0;
+            const data: ApiResponse = await response.json();
 
-                        return {
-                            id: work.id,
-                            circle: employee?.job_details.circle || "Circle-HP",
-                            totalSpendHours: `${totalHours.toFixed(2)} Hours`,
-                            project: work.project.name,
-                            siteId: work.site.id.toString(),
-                            activity: work.type[0]?.activity[0]?.name || "ATP",
-                            startTime: work.start_work?.time ?
-                                new Date(work.start_work.time).toLocaleTimeString("en-US", {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                    hour12: true,
-                                }) : "10:10 AM",
-                            endTime: work.end_work?.time ?
-                                new Date(work.end_work.time).toLocaleTimeString("en-US", {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                    hour12: true,
-                                }) : "12:10 PM"
-                        };
-                    });
+            if (data.success && data.code === 200) {
+                // Update user data
+                setUser({
+                    name: data.data.employee_name,
+                    phone: data.data.phone || "+91 67686-52551",
+                    designation: data.data.designation || "Technical",
+                    reported_to: {
+                        name: data.data.reported_to || "Raghav Menon",
+                        avatar: "/api/placeholder/22/21"
+                    },
+                    avatar_initials: data.data.employee_name
+                        ? `${data.data.employee_name.split(' ')[0][0]}${data.data.employee_name.split(' ').slice(-1)[0][0]}`.toUpperCase()
+                        : "UK",
+                    circle: data.data.circle || "Circle-HP"
+                });
+
+                // Transform work records to site visits
+                const visits = data.data.site.map((record: WorkRecord) => ({
+                    id: record.work_site_id,
+                    circle: data.data.circle || "Circle-HP",
+                    totalSpendHours: `${record.total_working_hours.toFixed(2)} Hours`,
+                    project: record.project_name,
+                    siteId: record.site_id,
+                    activity: record.activity,
+                    startTime: new Date(record.started_at).toLocaleTimeString("en-US", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: true,
+                    }),
+                    endTime: new Date(record.ended_at).toLocaleTimeString("en-US", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: true,
+                    }),
+                    status: record.status
+                }));
 
                 setSiteVisits(visits);
-                setWorkDetails(data.data);
-            }
-        } catch (error) {
-            console.error("Error fetching work details:", error);
-            // Fallback to mock data
-            setSiteVisits([
-                { id: 1, circle: "Circle- HP", totalSpendHours: "04:40 Hours", project: "BSNL-Tower", siteId: "445213", activity: "ATP", startTime: "10:10 AM", endTime: "12:10 PM" },
-                { id: 2, circle: "Circle- HP", totalSpendHours: "04:40 Hours", project: "BSNL-Tower", siteId: "445213", activity: "I&C", startTime: "10:10 AM", endTime: "12:10 PM" }
-            ]);
-        }
-    };
 
-    // Fetch attendance details for today
-    const fetchAttendanceDetails = async () => {
-        if (sessionStatus === "loading" || !session) return;
-
-        const token = session.accessToken;
-        const today = new Date();
-        const year = today.getFullYear();
-        const month = today.getMonth() + 1;
-
-        try {
-            const response = await fetch(`${BASE_URL}attendance/details?year=${year}&month=${month}`, {
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-            const data = await response.json();
-            if (data.success && data.code === 200) {
-                // Filter records for the specific employee and today's date
-                const todayRecords = data.data.records
-                    .filter((record: AttendanceDetail) => {
-                        const recordDate = new Date(record.created_at).toDateString();
-                        const todayDate = today.toDateString();
-                        return record.employee_id === employeeId && recordDate === todayDate;
-                    });
-
-                if (todayRecords.length > 0) {
-                    const record = todayRecords[0];
-                    const checkInTime = new Date(record.checkin.time);
-                    const checkOutTime = record.checkout.time ? new Date(record.checkout.time) : null;
-
-                    // Calculate distance (mock for now, you can integrate with location API)
-                    const distance = "105 Km";
-
-                    const summary: TimeSummary = {
-                        distance: distance,
-                        signInTime: checkInTime.toLocaleTimeString("en-US", {
+                // Set time summary using the first record
+                if (visits.length > 0) {
+                    const firstRecord = data.data.site[0];
+                    setTimeSummary({
+                        distance: "105 Km", // Mock data as not provided by API
+                        signInTime: new Date(firstRecord.started_at).toLocaleTimeString("en-US", {
                             hour: "2-digit",
                             minute: "2-digit",
                             hour12: true,
                         }),
-                        signOutTime: checkOutTime ? checkOutTime.toLocaleTimeString("en-US", {
+                        signOutTime: new Date(firstRecord.ended_at).toLocaleTimeString("en-US", {
                             hour: "2-digit",
                             minute: "2-digit",
                             hour12: true,
-                        }) : "05:30 pm",
-                        totalWorkingHours: record.work_hours || "08:40 Hours",
-                        project: workDetails[0]?.project.name || "BSNL-Tower",
-                        siteId: workDetails[0]?.site.id.toString() || "445213",
-                        type: workDetails[0]?.type[0]?.name || "Survey",
-                        activity: workDetails[0]?.type[0]?.activity[0]?.name || "ATP",
-                        visitNumber: siteVisits.length || 2,
-                        note: workDetails[0]?.remarks || "Description or remarks by Project Manager"
-                    };
-
-                    setTimeSummary(summary);
+                        }),
+                        totalWorkingHours: `${firstRecord.total_working_hours.toFixed(2)} Hours`,
+                        project: firstRecord.project_name,
+                        siteId: firstRecord.site_id,
+                        type: firstRecord.type,
+                        activity: firstRecord.activity,
+                        visitNumber: visits.length,
+                        note: firstRecord.remarks,
+                        workSiteId: firstRecord.work_site_id // Added for approval
+                    });
+                } else {
+                    // Set null if no records to prevent empty Time Summary
+                    setTimeSummary(null);
                 }
+            } else {
+                console.error("Failed to fetch work records:", data.message);
+                // Fallback to mock data
+                setSiteVisits([
+                    {
+                        id: 1,
+                        circle: "Circle-HP",
+                        totalSpendHours: "04:40 Hours",
+                        project: "BSNL-Tower",
+                        siteId: "445213",
+                        activity: "ATP",
+                        startTime: "10:10 AM",
+                        endTime: "12:10 PM",
+                        status: "COMPLETED"
+                    },
+                    {
+                        id: 2,
+                        circle: "Circle-HP",
+                        totalSpendHours: "04:40 Hours",
+                        project: "BSNL-Tower",
+                        siteId: "445213",
+                        activity: "I&C",
+                        startTime: "10:10 AM",
+                        endTime: "12:10 PM",
+                        status: "OPEN"
+                    }
+                ]);
+                setTimeSummary({
+                    distance: "105 Km",
+                    signInTime: "09:10 am",
+                    signOutTime: "05:30 pm",
+                    totalWorkingHours: "08:40 Hours",
+                    project: "BSNL-Tower",
+                    siteId: "445213",
+                    type: "Survey",
+                    activity: "ATP",
+                    visitNumber: 2,
+                    note: "Description or remarks by Project Manager",
+                    workSiteId: 1
+                });
             }
         } catch (error) {
-            console.error("Error fetching attendance details:", error);
+            console.error("Error fetching work records:", error);
             // Fallback to mock data
+            setSiteVisits([
+                {
+                    id: 1,
+                    circle: "Circle-HP",
+                    totalSpendHours: "04:40 Hours",
+                    project: "BSNL-Tower",
+                    siteId: "445213",
+                    activity: "ATP",
+                    startTime: "10:10 AM",
+                    endTime: "12:10 PM",
+                    status: "COMPLETED"
+                },
+                {
+                    id: 2,
+                    circle: "Circle-HP",
+                    totalSpendHours: "04:40 Hours",
+                    project: "BSNL-Tower",
+                    siteId: "445213",
+                    activity: "I&C",
+                    startTime: "10:10 AM",
+                    endTime: "12:10 PM",
+                    status: "OPEN"
+                }
+            ]);
             setTimeSummary({
                 distance: "105 Km",
                 signInTime: "09:10 am",
@@ -340,14 +271,53 @@ const AttendanceDetail: React.FC = () => {
                 type: "Survey",
                 activity: "ATP",
                 visitNumber: 2,
-                note: "Description or remarks by Project Manager"
+                note: "Description or remarks by Project Manager",
+                workSiteId: 1
             });
         }
     };
 
-    // Mock material data (you can add API call for this too if available)
+    // Approve or reject work record
+    const handleApproveReject = async (status: number) => {
+        if (!session || !timeSummary || !employeeId) {
+            alert("Cannot process request: Missing session or data");
+            return;
+        }
+
+        const token = session.accessToken;
+        const requestBody: ApproveRequest = {
+            work_site_id: timeSummary.workSiteId,
+            employee_id: employeeId,
+            status: status, // 1 for Approve, 2 for Reject
+            remarks: timeSummary.note || "No additional remarks"
+        };
+
+        try {
+            const response = await fetch(`${BASE_URL}work/approve`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(requestBody),
+            });
+            const data = await response.json();
+
+            if (data.success && data.code === 200) {
+                alert(status === 1 ? "Attendance Approved!" : "Attendance Rejected!");
+                // Refresh data after approval/rejection
+                await fetchWorkRecords();
+            } else {
+                alert(`Failed to ${status === 1 ? "approve" : "reject"} attendance: ${data.message}`);
+            }
+        } catch (error) {
+            console.error(`Error ${status === 1 ? "approving" : "rejecting"} attendance:`, error);
+            alert(`Error ${status === 1 ? "approving" : "rejecting"} attendance. Please try again.`);
+        }
+    };
+
+    // Mock material data
     const fetchMaterialData = () => {
-        // This would be replaced with actual API call when backend provides material endpoint
         const mockMaterials: MaterialItem[] = [
             { id: 1, materialName: "Cable", unit: "Meters", materialCode: "540078681", consumedQuantity: "20 meters" },
             { id: 2, materialName: "Fiber", unit: "Meters", materialCode: "540078682", consumedQuantity: "15 meters" },
@@ -360,9 +330,7 @@ const AttendanceDetail: React.FC = () => {
     useEffect(() => {
         const fetchData = async () => {
             setIsLoading(true);
-            await fetchEmployeeData();
-            await fetchWorkDetails();
-            await fetchAttendanceDetails();
+            await fetchWorkRecords();
             fetchMaterialData();
             setIsLoading(false);
         };
@@ -373,11 +341,11 @@ const AttendanceDetail: React.FC = () => {
     }, [session, sessionStatus, employeeId]);
 
     const handleApprove = () => {
-        alert("Attendance Approved!");
+        handleApproveReject(1);
     };
 
     const handleReject = () => {
-        alert("Attendance Rejected!");
+        handleApproveReject(2);
     };
 
     if (sessionStatus === "loading" || isLoading) {
@@ -423,12 +391,6 @@ const AttendanceDetail: React.FC = () => {
                             <div>
                                 <h4 className="text-xl font-semibold text-[#071c50] mb-1">{user.name}</h4>
                                 <p className="text-gray-500 text-base opacity-50">{user.phone}</p>
-                                {employee && (
-                                    <>
-                                        <p className="text-gray-500 text-sm opacity-50">{employee.core.email}</p>
-                                        <p className="text-gray-500 text-xs opacity-50">ID: {employee.core.employee_code}</p>
-                                    </>
-                                )}
                             </div>
                         </div>
                         <div className="flex gap-4 mt-5">
@@ -443,13 +405,11 @@ const AttendanceDetail: React.FC = () => {
                     {/* Right Profile Section */}
                     <div className="flex flex-col text-[#071c50]">
                         <h4 className="text-base font-semibold mb-4">Current Status</h4>
-
                         <div className="space-y-4">
                             <div className="flex items-center gap-8">
                                 <span className="text-sm font-normal w-24">Designation</span>
                                 <span className="text-sm font-semibold bg-gray-100 px-3 py-1 rounded-lg">{user.designation}</span>
                             </div>
-
                             <div className="flex items-center gap-8">
                                 <span className="text-sm font-normal w-24">Reported to</span>
                                 <div className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-lg">
@@ -459,7 +419,6 @@ const AttendanceDetail: React.FC = () => {
                                     <span className="text-sm font-semibold">{user.reported_to.name}</span>
                                 </div>
                             </div>
-
                             <div className="flex items-center gap-8">
                                 <span className="text-sm font-normal w-24">Date</span>
                                 <span className="text-sm font-light bg-gray-100 px-3 py-1 rounded-lg">📅 {new Date().toLocaleDateString("en-US", {
@@ -476,7 +435,6 @@ const AttendanceDetail: React.FC = () => {
             {/* Shift Details Box */}
             <div className="mx-4 p-6 border-2 border-blue-400 rounded-lg bg-white">
                 <h3 className="text-lg font-bold mb-6 text-gray-900">Shift Details</h3>
-
                 <div className="flex gap-6">
                     {/* Left Column */}
                     <div className="flex-1">
@@ -485,15 +443,13 @@ const AttendanceDetail: React.FC = () => {
                             <div className="bg-blue-50 border-l-4 border-blue-500 p-3 mb-4">
                                 <h4 className="text-base font-semibold text-blue-700">Sites Visit Today</h4>
                             </div>
-
                             {siteVisits.map((visit, index) => (
                                 <div key={visit.id} className="mb-4 p-4 bg-gray-50 rounded-lg">
                                     <div className="flex items-center gap-2 mb-3">
                                         <span className="bg-gray-800 text-white px-2 py-1 rounded-full text-sm font-medium w-6 h-6 flex items-center justify-center">{index + 1}</span>
                                         <span className="text-orange-500 font-medium text-sm">{visit.circle}</span>
                                     </div>
-
-                                    <div className="grid grid-cols-6 gap-4 text-sm">
+                                    <div className="grid grid-cols-7 gap-4 text-sm">
                                         <div>
                                             <div className="text-gray-600 mb-1 text-xs">Total Spend Hours</div>
                                             <div className="font-medium text-gray-900">{visit.totalSpendHours}</div>
@@ -518,6 +474,12 @@ const AttendanceDetail: React.FC = () => {
                                             <div className="text-gray-600 mb-1 text-xs">End Time</div>
                                             <div className="font-medium text-gray-900">{visit.endTime}</div>
                                         </div>
+                                        <div>
+                                            <div className="text-gray-600 mb-1 text-xs">Status</div>
+                                            <div className={`font-medium ${visit.status === 'COMPLETED' ? 'text-green-600' : 'text-yellow-600'}`}>
+                                                {visit.status}
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             ))}
@@ -529,7 +491,6 @@ const AttendanceDetail: React.FC = () => {
                                 <h4 className="text-base font-semibold text-blue-700">Material List</h4>
                             </div>
                             <p className="text-sm text-gray-600 mb-4">Description from the employee or user regarding the material use will mention in this place.</p>
-
                             <div className="overflow-x-auto">
                                 <table className="w-full">
                                     <thead>
@@ -546,7 +507,9 @@ const AttendanceDetail: React.FC = () => {
                                             <tr key={item.id} className="hover:bg-gray-50">
                                                 <td className="px-4 py-3 text-sm text-gray-900 border-b border-gray-200">{index + 1}</td>
                                                 <td className="px-4 py-3 text-sm text-blue-600 border-b border-gray-200">{item.materialName}</td>
-                                                <td className="px-4 py-3 text-sm text-gray-600 border-b border-gray-200">{item.unit}</td>
+                                                <td className="px-4 py-3
+
+ text-sm text-gray-600 border-b border-gray-200">{item.unit}</td>
                                                 <td className="px-4 py-3 text-sm text-gray-600 border-b border-gray-200">{item.materialCode}</td>
                                                 <td className="px-4 py-3 text-sm font-semibold text-blue-600 border-b border-gray-200">{item.consumedQuantity}</td>
                                             </tr>
@@ -567,11 +530,11 @@ const AttendanceDetail: React.FC = () => {
                         </div>
 
                         {/* Time Summary */}
-                        {timeSummary && (
+                        {timeSummary ? (
                             <div className="bg-white border border-gray-200 rounded-lg p-4">
                                 {/* Header */}
                                 <div className="flex justify-between items-center mb-4">
-                                    <h4 className="text-base font-semibold text-gray-900">Time Summary</h4>
+                                    <h4 className="text-base_shop font-semibold text-gray-900">Time Summary</h4>
                                     <span className="text-orange-500 font-medium">{user.circle}</span>
                                 </div>
 
@@ -586,7 +549,9 @@ const AttendanceDetail: React.FC = () => {
                                     <div className="flex justify-between items-center">
                                         <span className="flex items-center text-sm text-gray-700">
                                             <svg className="w-4 h-4 mr-2 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-                                                <path fillRule="evenodd" d="M3 3a1 1 0 011 1v12a1 1 0 11-2 0V4a1 1 0 011-1zm7.707 3.293a1 1 0 010 1.414L9.414 9H17a1 1 0 110 2H9.414l1.293 1.293a1 1 0 01-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0z" clipRule="evenodd" />
+                                                <path fillRule="evenodd" d="M3 3a
+
+ 1 1 0 011 1v12a1 1 0 11-2 0V4a1 1 0 011-1zm7.707 3.293a1 1 0 010 1.414L9.414 9H17a1 1 0 110 2H9.414l1.293 1.293a1 1 0 01-1 Silvio414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0z" clipRule="evenodd" />
                                             </svg>
                                             Sign In Time
                                         </span>
@@ -656,6 +621,11 @@ const AttendanceDetail: React.FC = () => {
                                         Reject
                                     </button>
                                 </div>
+                            </div>
+                        ) : (
+                            <div className="bg-white border border-gray-200 rounded-lg p-4">
+                                <h4 className="text-base font-semibold text-gray-900 mb-4">Time Summary</h4>
+                                <p className="text-sm text-gray-600">No work records available for today.</p>
                             </div>
                         )}
                     </div>
