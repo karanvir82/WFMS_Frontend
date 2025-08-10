@@ -681,7 +681,7 @@ const EmployeeInput: React.FC = () => {
                 middle_name: formData.middle_name || "",
                 last_name: formData.last_name || "",
                 short_name: formData.short_name || "",
-                phone: formData.phone || "",
+                phone: "+91" + formData.phone || "",
                 date_of_birth: formData.date_of_birth || "",
                 gender: formData.gender || "",
             },
@@ -699,7 +699,7 @@ const EmployeeInput: React.FC = () => {
                 mothers_name: formData.mothers_name || "",
                 marital_status: formData.marital_status || "",
                 spouse_name: formData.spouse_name || "",
-                alternate_phone: formData.alternate_phone || "",
+                alternate_phone: formData.alternate_phone ? "+91" + formData.alternate_phone : "",
                 pan_no: formData.pan_no || "",
                 adhar_no: formData.adhar_no || "",
             },
@@ -744,7 +744,8 @@ const EmployeeInput: React.FC = () => {
                 }
             }
         } catch (err) {
-            setError("An error occurred while submitting the form.");
+            setError("Server is down. We are working on it, please try again later.");
+            console.error("Error submitting form:", err);
         } finally {
             setIsLoading(false);
         }
