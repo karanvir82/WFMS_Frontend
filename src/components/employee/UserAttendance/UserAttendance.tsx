@@ -78,15 +78,15 @@ const AttendanceRecordPage: React.FC = () => {
     const [modalMessage, setModalMessage] = useState("");
 
     const formatDateForURL = (isoString: string) => {
-  return new Date(isoString).toISOString().split('T')[0]; // Returns YYYY-MM-DD
-};
+        return new Date(isoString).toISOString().split('T')[0]; // Returns YYYY-MM-DD
+    };
     const handleRowClick = (created_at: string) => {
         const formattedDate = formatDateForURL(created_at);
 
-  // Use employee ID from the employee data (if available) or remove /user/[employeeId] if not needed
-  const employeeId = employee?.employee_id || 'test';
-  router.push(`/employee/attendance/user/${employeeId}/${formattedDate}`);
-  };
+        // Use employee ID from the employee data (if available) or remove /user/[employeeId] if not needed
+        const employeeId = employee?.employee_id || 'test';
+        router.push(`/employee/attendance/user/${employeeId}/${formattedDate}`);
+    };
 
     // Format time from ISO string to readable format
     const formatTime = (isoString: string) => {
@@ -638,7 +638,7 @@ const AttendanceRecordPage: React.FC = () => {
                         <tbody className="bg-white">
                             {attendanceData && attendanceData.length > 0 ? (
                                 attendanceData.map((record) => (
-                                    <tr key={record.id} onClick={() => handleRowClick(record.created_at)} className="border-b border-gray-100 hover:bg-gray-50">
+                                    <tr key={record.id} onClick={() => handleRowClick(record.created_at)} className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer">
                                         <td className="py-4 px-6 text-sm text-gray-900">
                                             {formatDate(record.created_at)}
                                         </td>
