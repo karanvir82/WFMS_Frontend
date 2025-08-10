@@ -47,7 +47,7 @@ interface TimeSummary {
     activity: string;
     visitNumber: number;
     note: string;
-    workSiteId: number; // Added to store work_site_id for approval
+    workSiteId: number;
 }
 
 interface WorkRecord {
@@ -107,10 +107,10 @@ const AttendanceDetail: React.FC = () => {
         circle: "Circle-HP"
     });
     const [isLoading, setIsLoading] = useState(true);
+    const [remark, setRemark] = useState<string>(""); // Added state for remark input
 
     const BASE_URL = "http://69.62.85.16:8000/";
 
-    // Fetch work records from API
     const fetchWorkRecords = async () => {
         if (sessionStatus === "loading" || !session || !employeeId || isNaN(employeeId)) return;
 
@@ -127,7 +127,6 @@ const AttendanceDetail: React.FC = () => {
             const data: ApiResponse = await response.json();
 
             if (data.success && data.code === 200) {
-                // Update user data
                 setUser({
                     name: data.data.employee_name,
                     phone: data.data.phone || "+91 67686-52551",
@@ -142,7 +141,6 @@ const AttendanceDetail: React.FC = () => {
                     circle: data.data.circle || "Circle-HP"
                 });
 
-                // Transform work records to site visits
                 const visits = data.data.site.map((record: WorkRecord) => ({
                     id: record.work_site_id,
                     circle: data.data.circle || "Circle-HP",
@@ -165,11 +163,10 @@ const AttendanceDetail: React.FC = () => {
 
                 setSiteVisits(visits);
 
-                // Set time summary using the first record
                 if (visits.length > 0) {
                     const firstRecord = data.data.site[0];
                     setTimeSummary({
-                        distance: "105 Km", // Mock data as not provided by API
+                        distance: "105 Km",
                         signInTime: new Date(firstRecord.started_at).toLocaleTimeString("en-US", {
                             hour: "2-digit",
                             minute: "2-digit",
@@ -187,15 +184,13 @@ const AttendanceDetail: React.FC = () => {
                         activity: firstRecord.activity,
                         visitNumber: visits.length,
                         note: firstRecord.remarks,
-                        workSiteId: firstRecord.work_site_id // Added for approval
+                        workSiteId: firstRecord.work_site_id
                     });
                 } else {
-                    // Set null if no records to prevent empty Time Summary
                     setTimeSummary(null);
                 }
             } else {
                 console.error("Failed to fetch work records:", data.message);
-                // Fallback to mock data
                 setSiteVisits([
                     {
                         id: 1,
@@ -236,7 +231,6 @@ const AttendanceDetail: React.FC = () => {
             }
         } catch (error) {
             console.error("Error fetching work records:", error);
-            // Fallback to mock data
             setSiteVisits([
                 {
                     id: 1,
@@ -277,7 +271,6 @@ const AttendanceDetail: React.FC = () => {
         }
     };
 
-    // Approve or reject work record
     const handleApproveReject = async (status: number) => {
         if (!session || !timeSummary || !employeeId) {
             alert("Cannot process request: Missing session or data");
@@ -288,8 +281,8 @@ const AttendanceDetail: React.FC = () => {
         const requestBody: ApproveRequest = {
             work_site_id: timeSummary.workSiteId,
             employee_id: employeeId,
-            status: status, // 1 for Approve, 2 for Reject
-            remarks: timeSummary.note || "No additional remarks"
+            status: status,
+            remarks: remark || "No remarks provided" // Use user-entered remark
         };
 
         try {
@@ -305,7 +298,7 @@ const AttendanceDetail: React.FC = () => {
 
             if (data.success && data.code === 200) {
                 alert(status === 1 ? "Attendance Approved!" : "Attendance Rejected!");
-                // Refresh data after approval/rejection
+                setRemark(""); // Clear remark input after submission
                 await fetchWorkRecords();
             } else {
                 alert(`Failed to ${status === 1 ? "approve" : "reject"} attendance: ${data.message}`);
@@ -316,7 +309,6 @@ const AttendanceDetail: React.FC = () => {
         }
     };
 
-    // Mock material data
     const fetchMaterialData = () => {
         const mockMaterials: MaterialItem[] = [
             { id: 1, materialName: "Cable", unit: "Meters", materialCode: "540078681", consumedQuantity: "20 meters" },
@@ -358,7 +350,6 @@ const AttendanceDetail: React.FC = () => {
 
     return (
         <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
-            {/* Header */}
             <div className="flex justify-between items-center mb-2 px-4 pt-4">
                 <div className="flex items-center space-x-2">
                     <div className="relative">
@@ -379,10 +370,8 @@ const AttendanceDetail: React.FC = () => {
                 </div>
             </div>
 
-            {/* Profile Section */}
             <div className="border border-gray-200 p-5 mb-1 mx-4">
                 <div className="flex justify-between">
-                    {/* Left Profile Section */}
                     <div className="flex flex-col">
                         <div className="flex items-start gap-3">
                             <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center text-xl font-semibold text-blue-800">
@@ -399,10 +388,8 @@ const AttendanceDetail: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Divider */}
                     <div className="w-px bg-[#e5edf9] mx-20"></div>
 
-                    {/* Right Profile Section */}
                     <div className="flex flex-col text-[#071c50]">
                         <h4 className="text-base font-semibold mb-4">Current Status</h4>
                         <div className="space-y-4">
@@ -432,13 +419,10 @@ const AttendanceDetail: React.FC = () => {
                 </div>
             </div>
 
-            {/* Shift Details Box */}
             <div className="mx-4 p-6 border-2 border-blue-400 rounded-lg bg-white">
                 <h3 className="text-lg font-bold mb-6 text-gray-900">Shift Details</h3>
                 <div className="flex gap-6">
-                    {/* Left Column */}
                     <div className="flex-1">
-                        {/* Sites Visit Today */}
                         <div className="mb-8">
                             <div className="bg-blue-50 border-l-4 border-blue-500 p-3 mb-4">
                                 <h4 className="text-base font-semibold text-blue-700">Sites Visit Today</h4>
@@ -485,7 +469,6 @@ const AttendanceDetail: React.FC = () => {
                             ))}
                         </div>
 
-                        {/* Material List */}
                         <div>
                             <div className="bg-blue-50 border-l-4 border-blue-500 p-3 mb-4">
                                 <h4 className="text-base font-semibold text-blue-700">Material List</h4>
@@ -507,9 +490,7 @@ const AttendanceDetail: React.FC = () => {
                                             <tr key={item.id} className="hover:bg-gray-50">
                                                 <td className="px-4 py-3 text-sm text-gray-900 border-b border-gray-200">{index + 1}</td>
                                                 <td className="px-4 py-3 text-sm text-blue-600 border-b border-gray-200">{item.materialName}</td>
-                                                <td className="px-4 py-3
-
- text-sm text-gray-600 border-b border-gray-200">{item.unit}</td>
+                                                <td className="px-4 py-3 text-sm text-gray-600 border-b border-gray-200">{item.unit}</td>
                                                 <td className="px-4 py-3 text-sm text-gray-600 border-b border-gray-200">{item.materialCode}</td>
                                                 <td className="px-4 py-3 text-sm font-semibold text-blue-600 border-b border-gray-200">{item.consumedQuantity}</td>
                                             </tr>
@@ -520,38 +501,30 @@ const AttendanceDetail: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Right Column */}
                     <div className="w-96">
-                        {/* Map */}
                         <div className="mb-4">
                             <div className="w-full h-64 bg-green-100 border border-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
                                 <img src="/api/placeholder/400/256" alt="Map" className="w-full h-full object-cover" />
                             </div>
                         </div>
 
-                        {/* Time Summary */}
                         {timeSummary ? (
                             <div className="bg-white border border-gray-200 rounded-lg p-4">
-                                {/* Header */}
                                 <div className="flex justify-between items-center mb-4">
-                                    <h4 className="text-base_shop font-semibold text-gray-900">Time Summary</h4>
+                                    <h4 className="text-base font-semibold text-gray-900">Time Summary</h4>
                                     <span className="text-orange-500 font-medium">{user.circle}</span>
                                 </div>
 
-                                {/* Distance */}
                                 <div className="mb-4">
                                     <span className="text-xl font-bold text-gray-900">{timeSummary.distance}</span>
                                     <span className="text-gray-600 ml-2">- today</span>
                                 </div>
 
-                                {/* Sign In/Out Times */}
                                 <div className="space-y-3 mb-4">
                                     <div className="flex justify-between items-center">
                                         <span className="flex items-center text-sm text-gray-700">
                                             <svg className="w-4 h-4 mr-2 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-                                                <path fillRule="evenodd" d="M3 3a
-
- 1 1 0 011 1v12a1 1 0 11-2 0V4a1 1 0 011-1zm7.707 3.293a1 1 0 010 1.414L9.414 9H17a1 1 0 110 2H9.414l1.293 1.293a1 1 0 01-1 Silvio414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0z" clipRule="evenodd" />
+                                                <path fillRule="evenodd" d="M3 3a1 1 0 011 1v12a1 1 0 11-2 0V4a1 1 0 011-1zm7.707 3.293a1 1 0 010 1.414L9.414 9H17a1 1 0 110 2H9.414l1.293 1.293a1 1 0 01-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0z" clipRule="evenodd" />
                                             </svg>
                                             Sign In Time
                                         </span>
@@ -568,7 +541,6 @@ const AttendanceDetail: React.FC = () => {
                                     </div>
                                 </div>
 
-                                {/* Details */}
                                 <div className="mb-4">
                                     <h5 className="text-sm font-semibold text-gray-900 mb-3">Details</h5>
                                     <div className="space-y-2 text-sm">
@@ -599,14 +571,26 @@ const AttendanceDetail: React.FC = () => {
                                     </div>
                                 </div>
 
-                                {/* Note */}
                                 <div className="mb-4">
                                     <p className="text-sm text-gray-700">
                                         <strong>Note:</strong> {timeSummary.note}
                                     </p>
                                 </div>
 
-                                {/* Action Buttons */}
+                                <div className="mb-4">
+                                    <label htmlFor="remark" className="block text-sm font-semibold text-gray-900 mb-2">
+                                        Remarks
+                                    </label>
+                                    <textarea
+                                        id="remark"
+                                        value={remark}
+                                        onChange={(e) => setRemark(e.target.value)}
+                                        className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        rows={4}
+                                        placeholder="Enter your remarks here..."
+                                    />
+                                </div>
+
                                 <div className="flex gap-3">
                                     <button
                                         onClick={handleApprove}
