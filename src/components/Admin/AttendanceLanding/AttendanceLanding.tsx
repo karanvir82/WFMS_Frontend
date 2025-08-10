@@ -128,9 +128,8 @@ const StatusDropdown: React.FC<Props> = ({
             setSelectedStatus(e.target.value);
           }}
           disabled={statusMap.length === 0}
-          className={`p-1 border border-gray-400 rounded text-sm ${
-            statusMap.length > 0 ? "bg-white" : "bg-gray-200 cursor-not-allowed"
-          }`}
+          className={`p-1 border border-gray-400 rounded text-sm ${statusMap.length > 0 ? "bg-white" : "bg-gray-200 cursor-not-allowed"
+            }`}
         >
           {statusMap.length === 0 ? (
             <option value={currentStatus}>{currentStatus}</option>
@@ -318,10 +317,10 @@ const AttendanceLanding: React.FC = () => {
           }),
           clock_out: record.checkout.time
             ? new Date(record.checkout.time).toLocaleTimeString("en-US", {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-              })
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: true,
+            })
             : "Not marked",
           working_hours: record.work_hours || "0:00",
           apply_waiver: record.checkout.time
@@ -560,78 +559,78 @@ const AttendanceLanding: React.FC = () => {
 
   const handleAttendanceClick = () => {
     if (hasCompletedDay) return;
-    return (
-        <div className="relative bg-white min-h-screen mx-[-17px]" style={{ fontFamily: "Poppins, sans-serif" }}>
-            {/* Header */}
-            <div className="flex justify-between items-center mb-2 px-4">
-                <div className="flex items-center">
-                    <select className="pr-6 text-2xl font-medium bg-transparent border-none outline-none cursor-pointer text-black">
-                        <option>Attendance Record</option>
-                        <option>Attendance Status</option>
-                    </select>
-                    {/* <svg className="w-4 h-4 ml-2 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                    </svg> */}
-                </div>
-                <div className="flex item-center space-x-2">
-                    <button
-                        onClick={handleAttendanceClick}
-                        disabled={isLoading || hasCompletedDay}
-                        className={`px-4 py-1.5 ${hasCompletedDay
-                            ? "bg-gray-400 cursor-not-allowed"
-                            : isCheckedIn
-                                ? "bg-red-500 hover:bg-red-600"
-                                : "bg-[#F7AC25] hover:bg-[#E8993F]"
-                            } text-white font-medium text-sm rounded-md flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200`}
-                    >
-                        {isLoading ? (
-                            <>
-                                <svg
-                                    className="animate-spin h-4 w-4 text-white"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                    <path
-                                        className="opacity-75"
-                                        fill="currentColor"
-                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                    ></path>
-                                </svg>
-                                Loading...
-                            </>
-                        ) : (
-                            <>
-                                {hasCompletedDay
-                                    ? "Day Completed"
-                                    : isCheckedIn
-                                        ? "End your day"
-                                        : "Start your day"}
-                                <div
-                                    className={`w-5 h-5 bg-white rounded-full flex items-center justify-center`}
-                                >
-                                    <span
-                                        className={`${hasCompletedDay
-                                            ? "text-gray-400"
-                                            : isCheckedIn
-                                                ? "text-red-500"
-                                                : "text-[#F7AC25]"
-                                            } text-xs font-bold`}
-                                    >
-                                        {hasCompletedDay ? "✓" : isCheckedIn ? "−" : "+"}
-                                    </span>
-                                </div>
-                            </>
-                        )}
-                    </button>
-                    <button className="px-2 py-1.5 border border-gray-300 rounded-md text-gray-500 hover:bg-gray-200">
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                        </svg>
-                    </button>
-                </div>
-            </div>
+    // return (
+    //     <div className="relative bg-white min-h-screen mx-[-17px]" style={{ fontFamily: "Poppins, sans-serif" }}>
+    //         {/* Header */}
+    //         <div className="flex justify-between items-center mb-2 px-4">
+    //             <div className="flex items-center">
+    //                 <select className="pr-6 text-2xl font-medium bg-transparent border-none outline-none cursor-pointer text-black">
+    //                     <option>Attendance Record</option>
+    //                     <option>Attendance Status</option>
+    //                 </select>
+    //                 {/* <svg className="w-4 h-4 ml-2 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    //                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+    //                 </svg> */}
+    //             </div>
+    //             <div className="flex item-center space-x-2">
+    //                 <button
+    //                     onClick={handleAttendanceClick}
+    //                     disabled={isLoading || hasCompletedDay}
+    //                     className={`px-4 py-1.5 ${hasCompletedDay
+    //                         ? "bg-gray-400 cursor-not-allowed"
+    //                         : isCheckedIn
+    //                             ? "bg-red-500 hover:bg-red-600"
+    //                             : "bg-[#F7AC25] hover:bg-[#E8993F]"
+    //                         } text-white font-medium text-sm rounded-md flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200`}
+    //                 >
+    //                     {isLoading ? (
+    //                         <>
+    //                             <svg
+    //                                 className="animate-spin h-4 w-4 text-white"
+    //                                 xmlns="http://www.w3.org/2000/svg"
+    //                                 fill="none"
+    //                                 viewBox="0 0 24 24"
+    //                             >
+    //                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+    //                                 <path
+    //                                     className="opacity-75"
+    //                                     fill="currentColor"
+    //                                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+    //                                 ></path>
+    //                             </svg>
+    //                             Loading...
+    //                         </>
+    //                     ) : (
+    //                         <>
+    //                             {hasCompletedDay
+    //                                 ? "Day Completed"
+    //                                 : isCheckedIn
+    //                                     ? "End your day"
+    //                                     : "Start your day"}
+    //                             <div
+    //                                 className={`w-5 h-5 bg-white rounded-full flex items-center justify-center`}
+    //                             >
+    //                                 <span
+    //                                     className={`${hasCompletedDay
+    //                                         ? "text-gray-400"
+    //                                         : isCheckedIn
+    //                                             ? "text-red-500"
+    //                                             : "text-[#F7AC25]"
+    //                                         } text-xs font-bold`}
+    //                                 >
+    //                                     {hasCompletedDay ? "✓" : isCheckedIn ? "−" : "+"}
+    //                                 </span>
+    //                             </div>
+    //                         </>
+    //                     )}
+    //                 </button>
+    //                 <button className="px-2 py-1.5 border border-gray-300 rounded-md text-gray-500 hover:bg-gray-200">
+    //                     <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+    //                         <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+    //                     </svg>
+    //                 </button>
+    //             </div>
+    //         </div>
 
 
     if (isCheckedIn) {
@@ -754,13 +753,12 @@ const AttendanceLanding: React.FC = () => {
           <button
             onClick={handleAttendanceClick}
             disabled={isLoading || hasCompletedDay}
-            className={`px-6 py-2 ${
-              hasCompletedDay
+            className={`px-6 py-2 ${hasCompletedDay
                 ? "bg-gray-400 cursor-not-allowed"
                 : isCheckedIn
-                ? "bg-red-500 hover:bg-red-600"
-                : "bg-[#F7AC25] hover:bg-[#E8993F]"
-            } text-white font-medium text-sm rounded-md flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200`}
+                  ? "bg-red-500 hover:bg-red-600"
+                  : "bg-[#F7AC25] hover:bg-[#E8993F]"
+              } text-white font-medium text-sm rounded-md flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200`}
           >
             {isLoading ? (
               <>
@@ -791,19 +789,18 @@ const AttendanceLanding: React.FC = () => {
                 {hasCompletedDay
                   ? "Day Completed"
                   : isCheckedIn
-                  ? "End your day"
-                  : "Start your day"}
+                    ? "End your day"
+                    : "Start your day"}
                 <div
                   className={`w-4 h-4 bg-white rounded-full flex items-center justify-center`}
                 >
                   <span
-                    className={`${
-                      hasCompletedDay
+                    className={`${hasCompletedDay
                         ? "text-gray-400"
                         : isCheckedIn
-                        ? "text-red-500"
-                        : "text-[#F7AC25]"
-                    } text-xs font-bold`}
+                          ? "text-red-500"
+                          : "text-[#F7AC25]"
+                      } text-xs font-bold`}
                   >
                     {hasCompletedDay ? "✓" : isCheckedIn ? "−" : "+"}
                   </span>
@@ -979,9 +976,8 @@ const AttendanceLanding: React.FC = () => {
               {currentRecords.map((record, index) => (
                 <tr
                   key={record.id}
-                  className={`border-b border-gray-200 hover:bg-gray-50 h-11 cursor-pointer ${
-                    index === 1 ? "bg-blue-50 border-blue-200" : ""
-                  }`}
+                  className={`border-b border-gray-200 hover:bg-gray-50 h-11 cursor-pointer ${index === 1 ? "bg-blue-50 border-blue-200" : ""
+                    }`}
                   onClick={() => handleRowClick(record.employee_id)}
                 >
                   <td className="px-4 py-3"></td>

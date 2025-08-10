@@ -2,6 +2,8 @@
 import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
+import Lottie from "react-lottie-player";
+import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
 
 // Interfaces based on API response and existing structure
 interface MaterialItem {
@@ -73,7 +75,7 @@ interface ApiResponse {
         phone: string | null;
         circle: string;
         designation: string;
-        reported_to: string | null;
+        reported_to: { id: number, name: string };
         site: WorkRecord[];
     };
     success: boolean;
@@ -132,7 +134,7 @@ const AttendanceDetail: React.FC = () => {
                     phone: data.data.phone || "+91 67686-52551",
                     designation: data.data.designation || "Technical",
                     reported_to: {
-                        name: data.data.reported_to || "Raghav Menon",
+                        name: data.data.reported_to ? data.data.reported_to.name : "Raghav Menon",
                         avatar: "/api/placeholder/22/21"
                     },
                     avatar_initials: data.data.employee_name
@@ -339,9 +341,18 @@ const AttendanceDetail: React.FC = () => {
     const handleReject = () => {
         handleApproveReject(2);
     };
-
+    const Loader = () => (
+        <div className="absolute inset-0 bg-white flex items-center justify-center z-50">
+            <Lottie
+                animationData={loadingSpinner}
+                play
+                loop
+                style={{ width: 150, height: 150 }}
+            />
+        </div>
+    );
     if (sessionStatus === "loading" || isLoading) {
-        return <div className="flex items-center justify-center h-screen">Loading...</div>;
+        return <div className="flex items-center justify-center h-screen"><Loader /> </div>;
     }
 
     if (sessionStatus === "unauthenticated") {
