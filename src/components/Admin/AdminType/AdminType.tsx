@@ -238,12 +238,12 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  const fetchProjects = async () => {
+  const fetchProjects = async (clientId: number) => {
     if (sessionStatus !== "authenticated") return;
     setIsLoadingProjects(true);
 
     try {
-      const response = await apiCall('/project/all');
+      const response = await apiCall(`/project/client/${clientId}`);
       if (response.success && response.data) {
         setProjects(response.data.projects || []);
       }
@@ -255,12 +255,12 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  const fetchCircles = async () => {
+  const fetchCircles = async (projectId: number) => {
     if (sessionStatus !== "authenticated") return;
     setIsLoadingCircles(true);
 
     try {
-      const response = await apiCall('/circle/all');
+      const response = await apiCall(`/project/circle/${projectId}`);
       if (response.success && response.data) {
         setCircles(response.data.circles || []);
       }
@@ -272,12 +272,12 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  const fetchEmployees = async () => {
+  const fetchEmployees = async (circleCode: string) => {
     if (sessionStatus !== "authenticated") return;
     setIsLoadingEmployees(true);
 
     try {
-      const response = await apiCall('/employee/all?limit=100&page=1&is_active=1');
+      const response = await apiCall(`/circle/employee ?code=${circleCode}`);
       if (response.success && response.data) {
         const employeeData = response.data.employees || [];
         setEmployees(employeeData);
@@ -298,12 +298,12 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  const fetchTypes = async () => {
+  const fetchTypes = async (projectId:number) => {
     if (sessionStatus !== "authenticated") return;
     setIsLoadingTypes(true);
 
     try {
-      const response = await apiCall('/type/all');
+      const response = await apiCall(`/type/project/${projectId}`);
       if (response.success && response.data) {
         setTypes(response.data.types || []);
       }
@@ -315,12 +315,12 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  const fetchActivities = async () => {
+  const fetchActivities = async (projectId: number, typeId: number) => {
     if (sessionStatus !== "authenticated") return;
     setIsLoadingActivities(true);
 
     try {
-      const response = await apiCall('/activity/all');
+      const response = await apiCall(`/activity/project-type?project_id=${projectId}&type_id=${typeId}`);
       if (response.success && response.data) {
         setActivities(response.data.activities || []);
       }
@@ -332,12 +332,12 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  const fetchSites = async () => {
+  const fetchSites = async (projectId:number) => {
     if (sessionStatus !== "authenticated") return;
     setIsLoadingSites(true);
 
     try {
-      const response = await apiCall('/site/all');
+      const response = await apiCall(`/site/project/${projectId}`);
       if (response.success && response.data) {
         setSites(response.data.sites || []);
       }
@@ -354,7 +354,7 @@ const TypeActivityCreation: React.FC = () => {
     setIsLoadingPOs(true);
 
     try {
-      const response = await apiCall(`/project/${projectId}`);
+      const response = await apiCall(`/po/rec/${projectId}`);
       if (response.success && response.data) {
         const projectData = response.data;
         setPurchaseOrders(projectData.purchase_orders || []);
@@ -379,6 +379,10 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedCircle('');
     setPurchaseOrders([]);
 
+    const client = clients.find(c => c.company_name === clientName);
+    if (client) {
+      fetchProjects(client.id);
+    }
     const clientProjects = projects.filter(project =>
       project.client.company_name === clientName
     );
@@ -393,6 +397,9 @@ const TypeActivityCreation: React.FC = () => {
     const project = projects.find(p => p.name === projectName);
     if (project) {
       fetchProjectDetails(project.id);
+      fetchCircles(project.id);
+      fetchTypes(project.id);
+      fetchSites(project.id);
 
       if (project.circle && project.circle.length > 0) {
         setCircles(project.circle);
@@ -406,6 +413,7 @@ const TypeActivityCreation: React.FC = () => {
 
   const handleCircleChange = (circleCode: string) => {
     setSelectedCircle(circleCode);
+    fetchEmployees(circleCode);
   };
 
   const handleTypeActivityChange = (typeActivity: string) => {
@@ -420,8 +428,14 @@ const TypeActivityCreation: React.FC = () => {
   };
 
   const toggleTypeExpansion = (typeId: number) => {
-    setExpandedTypeId(expandedTypeId === typeId ? null : typeId);
-  };
+  setExpandedTypeId(expandedTypeId === typeId ? null : typeId);
+  if (expandedTypeId !== typeId) {
+    const project = projects.find(p => p.name === selectedProject);
+    if (project) {
+      fetchActivities(project.id, typeId);
+    }
+  }
+};
 
   const handleActivitySelection = (typeId: number, activityId: number) => {
     setSelectedActivities(prev => {
@@ -777,12 +791,12 @@ const TypeActivityCreation: React.FC = () => {
   useEffect(() => {
     if (sessionStatus === "authenticated") {
       fetchClients();
-      fetchProjects();
-      fetchCircles();
-      fetchTypes();
-      fetchActivities();
-      fetchSites();
-      fetchEmployees();
+      //fetchProjects();
+      //fetchCircles();
+      //fetchTypes();
+      //fetchActivities();
+      //fetchSites();
+      //fetchEmployees();
     }
   }, [sessionStatus]);
 
