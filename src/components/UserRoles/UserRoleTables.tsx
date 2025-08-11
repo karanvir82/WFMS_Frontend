@@ -150,7 +150,7 @@ const EditRole: React.FC = () => {
                     };
                 });
 
-                const roleQuery = searchParams.get('role');
+                const roleQuery = searchParams ? searchParams.get('role') : null;
                 if (roleQuery) {
                     const role = JSON.parse(roleQuery);
                     setIsEditing(true);
