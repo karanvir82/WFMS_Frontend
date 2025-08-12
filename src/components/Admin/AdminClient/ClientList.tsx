@@ -28,6 +28,54 @@ type FormMode = 'create' | 'view' | 'edit';
 // Base URL
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://69.62.85.16:8000';
 
+// AlertModal component for displaying messages
+const AlertModal: React.FC<{
+    isOpen: boolean;
+    message: string;
+    isError: boolean;
+    onClose: () => void;
+}> = ({ isOpen, message, isError, onClose }) => {
+    useEffect(() => {
+        if (isOpen) {
+            const timer = setTimeout(() => {
+                onClose();
+            }, 3000); // Auto-close after 3 seconds
+            return () => clearTimeout(timer);
+        }
+    }, [isOpen, onClose]);
+
+    if (!isOpen) return null;
+
+    return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md border ${isError ? 'border-red-500' : 'border-green-500'}`}>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+                    {isError ? 'Error' : 'Success'}
+                </h2>
+                <p className="text-gray-600 dark:text-gray-400 mb-4">{message}</p>
+                <div className="flex justify-end">
+                    <button
+                        onClick={onClose}
+                        className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md"
+                    >
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+// New LoadingOverlay component for form preparation
+const LoadingOverlay: React.FC = () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg flex items-center space-x-2">
+            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
+            <span className="text-gray-600 dark:text-gray-300">Loading client details...</span>
+        </div>
+    </div>
+);
+
 const ClientList: React.FC = () => {
     const { data: session, status: sessionStatus } = useSession();
     const router = useRouter();
@@ -50,6 +98,11 @@ const ClientList: React.FC = () => {
     const [sortField, setSortField] = useState<SortField>('id');
     const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
     const [filterStatus, setFilterStatus] = useState<FilterStatus>('all');
+    const [alertModal, setAlertModal] = useState<{
+        isOpen: boolean;
+        message: string;
+        isError: boolean;
+    }>({ isOpen: false, message: '', isError: false });
 
     const itemsPerPage = 10;
 
@@ -73,7 +126,6 @@ const ClientList: React.FC = () => {
 
             if (!response.ok) throw new Error("Failed to refresh token");
             const data = await response.json();
-            // Update session with new token (handled by NextAuth callbacks)
             return data.access_token;
         } catch (error) {
             console.error("Error refreshing token:", error);
@@ -133,6 +185,8 @@ const ClientList: React.FC = () => {
         setIsSideFormOpen(false);
         setSelectedClient(null);
         setFormMode('create');
+        const form = document.getElementById('clientForm') as HTMLFormElement;
+        if (form) form.reset();
     };
 
     const toggleMenu = () => {
@@ -225,12 +279,22 @@ const ClientList: React.FC = () => {
                 setClients(updatedClients);
                 setFilteredClients(filterClients(updatedClients));
                 closeSideForm();
-                alert("Client created successfully");
+                setAlertModal({
+                    isOpen: true,
+                    message: "Client created successfully",
+                    isError: false
+                });
+                const form = document.getElementById('clientForm') as HTMLFormElement;
+                if (form) form.reset();
             } else {
                 throw new Error(response.message || 'Failed to create client');
             }
         } catch (error) {
-            alert("Error creating client: " + (error instanceof Error ? error.message : 'Unknown error'));
+            setAlertModal({
+                isOpen: true,
+                message: error instanceof Error ? error.message : 'Failed to create client',
+                isError: true
+            });
             console.error("Create client error:", error);
         } finally {
             setIsProcessing(false);
@@ -265,7 +329,11 @@ const ClientList: React.FC = () => {
                 throw new Error(response.message || 'Failed to fetch client details');
             }
         } catch (error) {
-            alert("Error fetching client details: " + (error instanceof Error ? error.message : 'Unknown error'));
+            setAlertModal({
+                isOpen: true,
+                message: error instanceof Error ? error.message : 'Failed to fetch client details',
+                isError: true
+            });
             console.error("View client error:", error);
         } finally {
             setIsProcessing(false);
@@ -283,7 +351,11 @@ const ClientList: React.FC = () => {
                 throw new Error(response.message || 'Failed to fetch client details');
             }
         } catch (error) {
-            alert("Error fetching client details: " + (error instanceof Error ? error.message : 'Unknown error'));
+            setAlertModal({
+                isOpen: true,
+                message: error instanceof Error ? error.message : 'Failed to fetch client details',
+                isError: true
+            });
             console.error("Edit client error:", error);
         } finally {
             setIsProcessing(false);
@@ -308,12 +380,20 @@ const ClientList: React.FC = () => {
                 setFilteredClients(filterClients(updatedClients));
                 setDeleteConfirmOpen(false);
                 setSelectedClient(null);
-                alert("Client deleted successfully");
+                setAlertModal({
+                    isOpen: true,
+                    message: "Client deleted successfully",
+                    isError: false
+                });
             } else {
                 throw new Error(response.message || 'Failed to delete client');
             }
         } catch (error) {
-            alert("Error deleting client: " + (error instanceof Error ? error.message : 'Unknown error'));
+            setAlertModal({
+                isOpen: true,
+                message: error instanceof Error ? error.message : 'Failed to delete client',
+                isError: true
+            });
             console.error("Delete client error:", error);
         } finally {
             setIsProcessing(false);
@@ -338,12 +418,20 @@ const ClientList: React.FC = () => {
                 setClients(updatedClients);
                 setFilteredClients(filterClients(updatedClients));
                 closeSideForm();
-                alert("Client updated successfully");
+                setAlertModal({
+                    isOpen: true,
+                    message: "Client updated successfully",
+                    isError: false
+                });
             } else {
                 throw new Error(response.message || 'Failed to update client');
             }
         } catch (error) {
-            alert("Error updating client: " + (error instanceof Error ? error.message : 'Unknown error'));
+            setAlertModal({
+                isOpen: true,
+                message: error instanceof Error ? error.message : 'Failed to update client',
+                isError: true
+            });
             console.error("Update client error:", error);
         } finally {
             setIsProcessing(false);
@@ -603,13 +691,13 @@ const ClientList: React.FC = () => {
                     </div>
                 </div>
                 <div className="flex items-center space-x-2">
-                    <button className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center  text-sm gap-1">
+                    <button className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-sm gap-1">
                         <span>Add Filter</span>
                         <span className="bg-white dark:bg-gray-600 text-xs px-1 rounded">+</span>
                     </button>
                     <button
                         onClick={() => openSideForm('create')}
-                        className="px-4 py-1.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] text-white font-medium rounded-md flex items-center  text-sm "
+                        className="px-4 py-1.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] text-white font-medium rounded-md flex items-center text-sm"
                     >
                         <span>New</span>
                         <span className="bg-white text-xs text-[#F7AC25] px-1 rounded">+</span>
@@ -647,7 +735,7 @@ const ClientList: React.FC = () => {
                 </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
+            <div className="table-container bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
                 <div className="overflow-x-auto overflow-visible">
                     <table className="w-full">
                         <thead className="bg-[#F4F8FB] dark:bg-gray-700">
@@ -678,7 +766,7 @@ const ClientList: React.FC = () => {
                             ) : currentClients.length === 0 ? (
                                 <tr>
                                     <td colSpan={6} className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
-                                        No clients available. Check if the Clients API is working properly.
+                                        No clients found. Please refresh or try again later.
                                     </td>
                                 </tr>
                             ) : (
@@ -703,16 +791,26 @@ const ClientList: React.FC = () => {
                                             <div className="relative action-menu">
                                                 <button
                                                     onClick={() => toggleActionMenu(client.id)}
-                                                    className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                                                    className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
                                                     disabled={isProcessing}
                                                 >
-                                                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                                                        <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                                                    </svg>
+                                                    {isProcessing && actionMenuOpen === client.id ? (
+                                                        <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-blue-500"></div>
+                                                    ) : (
+                                                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                                            <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                                                        </svg>
+                                                    )}
                                                 </button>
 
                                                 {actionMenuOpen === client.id && (
-                                                    <div className="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+                                                    <div
+                                                        className="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-[1000]"
+                                                        style={{
+                                                            top: index >= currentClients.length - 2 ? 'auto' : '100%',
+                                                            bottom: index >= currentClients.length - 2 ? '100%' : 'auto',
+                                                        }}
+                                                    >
                                                         <div className="py-1 flex flex-col">
                                                             <button
                                                                 onClick={() => handleClientAction('View', client.id)}
@@ -793,14 +891,16 @@ const ClientList: React.FC = () => {
                 )}
             </div>
 
+            {/* Loading Overlay for Form Preparation */}
+            {isProcessing && !isSideFormOpen && <LoadingOverlay />}
+
             <div className={`fixed inset-0 z-50 transition-all duration-300 ${isSideFormOpen ? 'visible opacity-100' : 'invisible opacity-0'}`}>
                 <div
                     className={`fixed inset-0 bg-black transition-opacity duration-300 ${isSideFormOpen ? 'bg-opacity-50' : 'bg-opacity-0'}`}
                     onClick={closeSideForm}
                 ></div>
 
-                <div className={`fixed right-0 top-14 bottom-auto  w-[460px] h-[calc(100vh-3.5rem)] bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${isSideFormOpen ? 'translate-x-0' : 'translate-x-full'
-                    }`}>
+                <div className={`fixed right-0 top-14 bottom-auto w-[460px] h-[calc(100vh-3.5rem)] bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${isSideFormOpen ? 'translate-x-0' : 'translate-x-full'}`}>
                     <div className="flex flex-col h-full">
                         <div className="flex items-center justify-between px-3 py-1 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
                             <h2 className="text-lg font-semibold text-[#1763D0] dark:text-[#1753d0]">{getFormTitle()}</h2>
@@ -815,7 +915,12 @@ const ClientList: React.FC = () => {
                         </div>
 
                         <div className="flex-1 px-3 py-1 overflow-y-auto">
-                            {formMode === 'view' ? (
+                            {isProcessing && (formMode === 'view' || formMode === 'edit') ? (
+                                <div className="flex justify-center items-center h-full">
+                                    <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
+                                    <span className="ml-2 text-gray-600 dark:text-gray-400">Loading client details...</span>
+                                </div>
+                            ) : formMode === 'view' ? (
                                 <div className="space-y-3">
                                     <div>
                                         <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
@@ -846,11 +951,9 @@ const ClientList: React.FC = () => {
 
                                     <div>
                                         <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
-
                                             Place of supply(State)
                                         </label>
                                         <div className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black dark:text-gray-100 text-xs">
-
                                             {selectedClient?.state || '-'}
                                         </div>
                                     </div>
@@ -868,7 +971,7 @@ const ClientList: React.FC = () => {
                                         <label className="mt-[-4px] block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Alternate Address
                                         </label>
-                                        <div className="w-full px-2 pb-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black text-[12px] dark:text-gray-100  min-h-[60px]">
+                                        <div className="w-full px-2 pb-1 border border-gray-300 dark:border-gray-600 rounded-sm bg-gray-50 dark:bg-gray-700 text-black text-[12px] dark:text-gray-100 min-h-[60px]">
                                             {selectedClient?.alternate_address || '-'}
                                         </div>
                                     </div>
@@ -877,7 +980,7 @@ const ClientList: React.FC = () => {
                                         <label className="block text-sm font-normal text-gray-600 dark:text-gray-400 mb-0.5">
                                             Status
                                         </label>
-                                        <div className="w-full  py-1">
+                                        <div className="w-full py-1">
                                             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-thin ${selectedClient?.is_active === 1
                                                 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                                                 : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
@@ -975,7 +1078,7 @@ const ClientList: React.FC = () => {
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm font-nomal text-gray-900 dark:text-gray-100 mb-0.5">
+                                            <label className="block text-sm font-normal text-gray-900 dark:text-gray-100 mb-0.5">
                                                 Address1
                                             </label>
                                             <textarea
@@ -998,7 +1101,6 @@ const ClientList: React.FC = () => {
                                                 rows={2}
                                                 defaultValue={selectedClient?.alternate_address || ''}
                                                 className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-[12px]"
-
                                             />
                                         </div>
 
@@ -1023,16 +1125,6 @@ const ClientList: React.FC = () => {
                         </div>
 
                         <div className="flex justify-end space-x-3 px-1 py-2 border-t border-gray-200 dark:border-gray-700 bg-[#f3f3f3] dark:bg-gray-800">
-                            {/* {formMode === 'create' && (
-                                <button
-                                    type="button"
-                                    onClick={() => router.push("/admin/clients")}
-                                    className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
-                                    disabled={isProcessing}
-                                >
-                                    CANCEL
-                                </button>
-                            )} */}
                             {formMode !== 'view' && (
                                 <button
                                     type="submit"
@@ -1052,9 +1144,8 @@ const ClientList: React.FC = () => {
                                 className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
                                 disabled={isProcessing}
                             >
-                                {formMode === "view"? "close":"cancel"}
+                                {formMode === "view" ? "close" : "cancel"}
                             </button>
-
                         </div>
                     </div>
                 </div>
@@ -1125,6 +1216,13 @@ const ClientList: React.FC = () => {
                     </div>
                 </div>
             )}
+
+            <AlertModal
+                isOpen={alertModal.isOpen}
+                message={alertModal.message}
+                isError={alertModal.isError}
+                onClose={() => setAlertModal({ isOpen: false, message: '', isError: false })}
+            />
         </div>
     );
 };
