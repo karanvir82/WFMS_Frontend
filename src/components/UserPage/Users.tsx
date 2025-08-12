@@ -1061,7 +1061,10 @@ const Users = () => {
                                 <div
                                   key={role.id}
                                   className="cursor-pointer hover:underline p-1 whitespace-nowrap"
-                                  onClick={() => confirmUpdateRole(user.id, role.id, role.name)}
+                                  onMouseDown={(e) => {
+                                    e.stopPropagation();
+                                    confirmUpdateRole(user.id, role.id, role.name);
+                                  }}
                                 >
                                   {role.name}
                                 </div>
