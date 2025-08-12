@@ -137,8 +137,7 @@ interface PageProps {
     roles: { value: string; label: string }[];
     rolesLoading: boolean;
 }
-
-const Page1 = memo(({ formData, handleChange, mandatoryFields, handleNext, isLoading, setError, roles, rolesLoading }: PageProps) => {
+const Page1 = memo(({ formData, handleChange, mandatoryFields, handleNext, isLoading, setError, roles, rolesLoading, reportedToOptions }: PageProps & { reportedToOptions: { value: string; label: string }[] }) => {
     const renderCount = useRef(0);
     renderCount.current += 1;
     console.log(`Rendering Page1, count: ${renderCount.current}`);
@@ -226,6 +225,14 @@ const Page1 = memo(({ formData, handleChange, mandatoryFields, handleNext, isLoa
                     value={formData.email || ""}
                     onChange={handleChange}
                     mandatory={mandatoryFields[1].includes("email")}
+                />
+                <SelectField
+                    id="reported_to"
+                    label="Reported To"
+                    options={reportedToOptions}
+                    value={formData.reported_to || ""}
+                    onChange={handleChange}
+                    mandatory={false}
                 />
             </div>
             <div className="form-actions flex justify-between mt-4">
@@ -485,6 +492,8 @@ const EmployeeInput: React.FC = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [roles, setRoles] = useState<{ value: string; label: string }[]>([]);
     const [rolesLoading, setRolesLoading] = useState(false);
+    const [reportedToOptions, setReportedToOptions] = useState<{ value: string; label: string }[]>([]);
+    const [reportedToLoading, setReportedToLoading] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [allRolesFetched, setAllRolesFetched] = useState(false);
@@ -553,6 +562,42 @@ const EmployeeInput: React.FC = () => {
 
         fetchRoles();
     }, [router, currentPage, allRolesFetched, rolesLoading, sessionStatus]);
+
+    useEffect(() => {
+        const fetchReportedToOptions = async () => {
+            try {
+                setReportedToLoading(true);
+                const response = await fetchWithAuth(
+                    "http://69.62.85.16:8000/employee/management/emp",
+                    {
+                        headers: { "Content-Type": "application/json" },
+                    },
+                    router,
+                    setError,
+                    session
+                );
+
+                const responseData = await response.json();
+                if (!response.ok) {
+                    throw new Error(responseData?.message || "Failed to fetch reported-to options");
+                }
+
+                const options = responseData?.data?.map((employee: any) => ({
+                    value: employee.id.toString(),
+                    label: `${employee.name} (${employee.code})`,
+                })) || [];
+
+                setReportedToOptions(options);
+            } catch (error: any) {
+                console.error("Error fetching reported-to options:", error.message);
+                setError(error.message || "Failed to fetch reported-to options.");
+            } finally {
+                setReportedToLoading(false);
+            }
+        };
+
+        fetchReportedToOptions();
+    }, [router, session]);
 
     const validatePage = useCallback((page: number): string[] => {
         let missingFields: string[] = [];
@@ -693,6 +738,7 @@ const EmployeeInput: React.FC = () => {
                 division: formData.division || "",
                 date_of_joining: formData.date_of_joining || "",
                 date_of_leaving: formData.date_of_leaving || "",
+                reporting_manager: parseInt(formData.reported_to) || 0, // Added reporting_manager
             },
             emp_details: {
                 fathers_name: formData.fathers_name || "",
@@ -868,6 +914,7 @@ const EmployeeInput: React.FC = () => {
                             setError={setError}
                             roles={roles}
                             rolesLoading={rolesLoading}
+                            reportedToOptions={reportedToOptions}
                         />
                     )}
                     {step === 2 && (
