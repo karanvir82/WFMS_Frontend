@@ -20,7 +20,7 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_KEY }}
           source: "."
-          target: "~/wfms_frontend"
+          target: "~/wfms/wfms_frontend"
 
       - name: Deploy on server via SSH
         uses: appleboy/ssh-action@v1.0.3
