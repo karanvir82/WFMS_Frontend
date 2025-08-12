@@ -337,7 +337,7 @@ const Page2 = memo(({ formData, handleChange, handleNext, handlePrev, isLoading 
     );
 });
 
-const Page3 = memo(({ formData, handleChange, mandatoryFields, handleNext, handlePrev, isLoading }: PageProps) => {
+const Page3 = memo(({ formData, handleChange, mandatoryFields, handleNext, handlePrev, isLoading, circleOptions }: PageProps & { circleOptions: { value: string; label: string }[] }) => {
     console.log("Rendering Page3");
     return (
         <div className="form-section">
@@ -352,9 +352,10 @@ const Page3 = memo(({ formData, handleChange, mandatoryFields, handleNext, handl
                     onChange={handleChange}
                     mandatory={mandatoryFields[3].includes("designation")}
                 />
-                <InputField
+                <SelectField
                     id="circle"
                     label="Circle"
+                    options={circleOptions}
                     value={formData.circle || ""}
                     onChange={handleChange}
                     mandatory={mandatoryFields[3].includes("circle")}
@@ -497,6 +498,8 @@ const EmployeeInput: React.FC = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [allRolesFetched, setAllRolesFetched] = useState(false);
+    const [circleOptions, setCircleOptions] = useState<{ value: string; label: string }[]>([]);
+    const [circleLoading, setCircleLoading] = useState(false);
 
     useEffect(() => {
         const fetchRoles = async () => {
@@ -597,6 +600,42 @@ const EmployeeInput: React.FC = () => {
         };
 
         fetchReportedToOptions();
+    }, [router, session]);
+
+    useEffect(() => {
+        const fetchCircles = async () => {
+            try {
+                setCircleLoading(true);
+                const response = await fetchWithAuth(
+                    "http://69.62.85.16:8000/circle/all",
+                    {
+                        headers: { "Content-Type": "application/json" },
+                    },
+                    router,
+                    setError,
+                    session
+                );
+
+                const responseData = await response.json();
+                if (!response.ok) {
+                    throw new Error(responseData?.message || "Failed to fetch circles");
+                }
+
+                const options = responseData?.data?.circles?.map((circle: any) => ({
+                    value: circle.code,
+                    label: `${circle.code} (${circle.name})`,
+                })) || [];
+
+                setCircleOptions(options);
+            } catch (error: any) {
+                console.error("Error fetching circles:", error.message);
+                setError(error.message || "Failed to fetch circles.");
+            } finally {
+                setCircleLoading(false);
+            }
+        };
+
+        fetchCircles();
     }, [router, session]);
 
     const validatePage = useCallback((page: number): string[] => {
@@ -941,6 +980,7 @@ const EmployeeInput: React.FC = () => {
                             setError={setError}
                             roles={roles}
                             rolesLoading={rolesLoading}
+                            circleOptions={circleOptions}
                         />
                     )}
                     {step === 4 && (
