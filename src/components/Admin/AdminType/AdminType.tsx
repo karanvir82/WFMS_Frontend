@@ -29,19 +29,15 @@ interface Client {
 interface Project {
   id: number;
   name: string;
-  client: {
+  client?: {
     id: number;
     company_name: string;
     display_name: string;
   };
-  circle: Array<{
+  circle?: Array<{
     id: number;
     code: string;
     name: string;
-  }>;
-  purchase_orders: Array<{
-    id: number;
-    po_number: string;
   }>;
 }
 
@@ -54,62 +50,64 @@ interface Circle {
 interface Type {
   id: number;
   name: string;
-  is_active: number;
-  created_by: {
+  created_by?: {
     id: number;
     name: string;
   };
-  created_at: string;
+  created_at?: string;
 }
 
 interface Activity {
   id: number;
   name: string;
-  is_active: number;
-  created_by: {
+  is_active?: number;
+  created_by?: {
     id: number;
     name: string;
   };
-  created_at: string;
+  created_at?: string;
 }
 
 interface Site {
   id: number;
   site_id: string;
   name: string;
-  address: string;
-  latitude: number;
-  longitude: number;
-  circle: {
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+  circle?: {
     id: number;
     code: string;
     name: string;
   };
-  project: {
+  project?: {
     id: number;
     name: string;
   } | null;
-  is_active: number;
-  added_by: {
-    id: number;
-    name: string;
-  };
-  created_at: string;
+  created_at?: string;
 }
 
 interface Employee {
-  employee_id: number;
-  employee_code: string;
+  id: number;
+  code: string;
+  name: string;
   email: string;
-  first_name: string;
-  middle_name: string | null;
-  last_name: string;
-  short_name: string;
-  phone: string;
-  is_active: number;
 }
 
-// Base URL
+interface PurchaseOrder {
+  id: number;
+  po_number: string;
+  po_date?: string;
+  client_id?: number;
+  project_id?: number;
+  quantity?: number;
+  valid_from?: string;
+  valid_to?: string;
+  location?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://69.62.85.16:8000';
 
 const TypeActivityCreation: React.FC = () => {
@@ -159,7 +157,7 @@ const TypeActivityCreation: React.FC = () => {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [purchaseOrders, setPurchaseOrders] = useState<any[]>([]);
+  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
 
   // Form states
   const [selectedClient, setSelectedClient] = useState<string>('');
@@ -185,6 +183,15 @@ const TypeActivityCreation: React.FC = () => {
 
   // Error states
   const [apiError, setApiError] = useState<string | null>(null);
+
+  // Debugging state changes
+  useEffect(() => {
+    console.log('State - purchaseOrders:', purchaseOrders);
+    console.log('State - types:', types);
+    console.log('State - sites:', sites);
+    console.log('State - activities:', activities);
+    console.log('State - employees:', employees);
+  }, [purchaseOrders, types, sites, activities, employees]);
 
   // API Helper Functions
   const getAuthHeaders = () => {
@@ -245,7 +252,9 @@ const TypeActivityCreation: React.FC = () => {
     try {
       const response = await apiCall(`/project/client/${clientId}`);
       if (response.success && response.data) {
-        setProjects(response.data.projects || []);
+        console.log('Fetched projects:', response.data);
+        setProjects(response.data || []);
+        setFilteredProjects(response.data || []);
       }
     } catch (error) {
       setApiError('Failed to fetch projects');
@@ -262,7 +271,8 @@ const TypeActivityCreation: React.FC = () => {
     try {
       const response = await apiCall(`/project/circle/${projectId}`);
       if (response.success && response.data) {
-        setCircles(response.data.circles || []);
+        console.log('Fetched circles:', response.data);
+        setCircles(response.data || []);
       }
     } catch (error) {
       setApiError('Failed to fetch circles');
@@ -277,12 +287,13 @@ const TypeActivityCreation: React.FC = () => {
     setIsLoadingEmployees(true);
 
     try {
-      const response = await apiCall(`/circle/employee ?code=${circleCode}`);
+      const response = await apiCall(`/circle/employee?code=${circleCode}`);
       if (response.success && response.data) {
-        const employeeData = response.data.employees || [];
+        console.log('Fetched employees:', response.data);
+        const employeeData = response.data || [];
         setEmployees(employeeData);
         const employeeNames = employeeData.map((emp: Employee) =>
-          `${emp.first_name} ${emp.last_name} (${emp.employee_code})`
+          `${emp.name} (${emp.code})`
         );
         setActivityItems(employeeNames);
       }
@@ -298,14 +309,15 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  const fetchTypes = async (projectId:number) => {
+  const fetchTypes = async (projectId: number) => {
     if (sessionStatus !== "authenticated") return;
     setIsLoadingTypes(true);
 
     try {
       const response = await apiCall(`/type/project/${projectId}`);
       if (response.success && response.data) {
-        setTypes(response.data.types || []);
+        console.log('Fetched types:', response.data);
+        setTypes(response.data || []);
       }
     } catch (error) {
       setApiError('Failed to fetch types');
@@ -322,7 +334,8 @@ const TypeActivityCreation: React.FC = () => {
     try {
       const response = await apiCall(`/activity/project-type?project_id=${projectId}&type_id=${typeId}`);
       if (response.success && response.data) {
-        setActivities(response.data.activities || []);
+        console.log('Fetched activities:', response.data);
+        setActivities(response.data || []);
       }
     } catch (error) {
       setApiError('Failed to fetch activities');
@@ -332,14 +345,15 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  const fetchSites = async (projectId:number) => {
+  const fetchSites = async (projectId: number) => {
     if (sessionStatus !== "authenticated") return;
     setIsLoadingSites(true);
 
     try {
       const response = await apiCall(`/site/project/${projectId}`);
       if (response.success && response.data) {
-        setSites(response.data.sites || []);
+        console.log('Fetched sites:', response.data);
+        setSites(response.data || []);
       }
     } catch (error) {
       setApiError('Failed to fetch sites');
@@ -356,12 +370,8 @@ const TypeActivityCreation: React.FC = () => {
     try {
       const response = await apiCall(`/po/rec/${projectId}`);
       if (response.success && response.data) {
-        const projectData = response.data;
-        setPurchaseOrders(projectData.purchase_orders || []);
-
-        if (projectData.circle && projectData.circle.length > 0) {
-          setCircles(projectData.circle);
-        }
+        console.log('Fetched POs:', response.data);
+        setPurchaseOrders(response.data || []);
       }
     } catch (error) {
       setApiError('Failed to fetch project details');
@@ -378,21 +388,24 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedPO('');
     setSelectedCircle('');
     setPurchaseOrders([]);
+    setFilteredProjects([]);
+    setTypes([]);
+    setSites([]);
+    setActivities([]);
 
     const client = clients.find(c => c.company_name === clientName);
     if (client) {
       fetchProjects(client.id);
     }
-    const clientProjects = projects.filter(project =>
-      project.client.company_name === clientName
-    );
-    setFilteredProjects(clientProjects);
   };
 
   const handleProjectChange = (projectName: string) => {
     setSelectedProject(projectName);
     setSelectedPO('');
     setSelectedCircle('');
+    setTypes([]);
+    setSites([]);
+    setActivities([]);
 
     const project = projects.find(p => p.name === projectName);
     if (project) {
@@ -400,10 +413,6 @@ const TypeActivityCreation: React.FC = () => {
       fetchCircles(project.id);
       fetchTypes(project.id);
       fetchSites(project.id);
-
-      if (project.circle && project.circle.length > 0) {
-        setCircles(project.circle);
-      }
     }
   };
 
@@ -422,20 +431,21 @@ const TypeActivityCreation: React.FC = () => {
 
   // Type/Activity dropdown functions
   const toggleTypeActivityDropdown = () => {
+    if (!selectedProject) return; // Prevent opening if no project is selected
     setTypeActivityDropdownOpen(!typeActivityDropdownOpen);
     setActivityDropdownOpen(false);
     setSiteDropdownOpen(false);
   };
 
   const toggleTypeExpansion = (typeId: number) => {
-  setExpandedTypeId(expandedTypeId === typeId ? null : typeId);
-  if (expandedTypeId !== typeId) {
-    const project = projects.find(p => p.name === selectedProject);
-    if (project) {
-      fetchActivities(project.id, typeId);
+    setExpandedTypeId(expandedTypeId === typeId ? null : typeId);
+    if (expandedTypeId !== typeId) {
+      const project = projects.find(p => p.name === selectedProject);
+      if (project) {
+        fetchActivities(project.id, typeId);
+      }
     }
-  }
-};
+  };
 
   const handleActivitySelection = (typeId: number, activityId: number) => {
     setSelectedActivities(prev => {
@@ -464,7 +474,9 @@ const TypeActivityCreation: React.FC = () => {
 
     const type = types.find(t => t.id === expandedTypeId);
     const selectedActivityIds = selectedActivities[expandedTypeId];
-    const selectedActivityNames = activities.filter(a => selectedActivityIds.includes(a.id)).map(a => a.name);
+    const selectedActivityNames = activities
+      .filter(a => selectedActivityIds.includes(a.id))
+      .map(a => a.name);
 
     if (type) {
       const newCard: TaskCard = {
@@ -482,7 +494,6 @@ const TypeActivityCreation: React.FC = () => {
       setTypeActivityDropdownOpen(false);
       setExpandedTypeId(null);
 
-      // Clear selected activities for this type
       setSelectedActivities(prev => ({
         ...prev,
         [expandedTypeId]: []
@@ -680,7 +691,6 @@ const TypeActivityCreation: React.FC = () => {
       setIsSubmitting(true);
       setApiError(null);
 
-      // Validation
       if (!selectedClient || !selectedProject || !selectedCircle) {
         setApiError('Please select Client, Project, and Circle');
         return;
@@ -691,7 +701,6 @@ const TypeActivityCreation: React.FC = () => {
         return;
       }
 
-      // Find IDs for client, project, circle, and PO
       const selectedClientObj = clients.find(c => c.company_name === selectedClient);
       const selectedProjectObj = projects.find(p => p.name === selectedProject);
       const selectedCircleObj = circles.find(c => c.code === selectedCircle);
@@ -702,15 +711,12 @@ const TypeActivityCreation: React.FC = () => {
         return;
       }
 
-      // Construct the employee array for the API payload
       const employeePayload = taskCards.map(card => {
-        // Find type
         const typeObj = types.find(t => t.name === card.type);
         if (!typeObj) {
           throw new Error(`Type ${card.type} not found`);
         }
 
-        // Find activities
         const activityIds = card.activities.map(activityName => {
           const activityObj = activities.find(a => a.name === activityName);
           if (!activityObj) {
@@ -719,7 +725,6 @@ const TypeActivityCreation: React.FC = () => {
           return { id: activityObj.id };
         });
 
-        // Find sites
         const siteIds = card.sites.map(siteName => {
           const siteObj = sites.find(s => `${s.site_id} - ${s.name}` === siteName);
           if (!siteObj) {
@@ -728,16 +733,15 @@ const TypeActivityCreation: React.FC = () => {
           return { id: siteObj.id };
         });
 
-        // Find employee
         const employeeObj = employees.find(e =>
-          `${e.first_name} ${e.last_name} (${e.employee_code})` === card.employees[0]
+          `${e.name} (${e.code})` === card.employees[0]
         );
         if (!employeeObj) {
           throw new Error(`Employee ${card.employees[0]} not found`);
         }
 
         return {
-          id: employeeObj.employee_id,
+          id: employeeObj.id,
           site: siteIds,
           type: [{
             id: typeObj.id,
@@ -746,7 +750,6 @@ const TypeActivityCreation: React.FC = () => {
         };
       });
 
-      // Construct the API payload
       const payload = {
         po_id: selectedPOObj?.id || null,
         client_id: selectedClientObj.id,
@@ -755,7 +758,6 @@ const TypeActivityCreation: React.FC = () => {
         employee: employeePayload
       };
 
-      // Make API call
       const response = await apiCall('/work/assign', {
         method: 'POST',
         body: JSON.stringify(payload)
@@ -764,7 +766,6 @@ const TypeActivityCreation: React.FC = () => {
       if (response.success) {
         alert(response.message || 'Work assignment created successfully!');
 
-        // Reset form
         setSelectedClient('');
         setSelectedProject('');
         setSelectedPO('');
@@ -774,6 +775,9 @@ const TypeActivityCreation: React.FC = () => {
         setSiteActivityMap({});
         setPurchaseOrders([]);
         setFilteredProjects([]);
+        setTypes([]);
+        setSites([]);
+        setActivities([]);
         setSelectedActivities({});
       } else {
         throw new Error(response.message || 'Failed to create work assignment');
@@ -791,50 +795,45 @@ const TypeActivityCreation: React.FC = () => {
   useEffect(() => {
     if (sessionStatus === "authenticated") {
       fetchClients();
-      //fetchProjects();
-      //fetchCircles();
-      //fetchTypes();
-      //fetchActivities();
-      //fetchSites();
-      //fetchEmployees();
     }
   }, [sessionStatus]);
 
   // Get filtered functions
   const getFilteredProjects = () => {
-    if (!selectedClient) return [];
     return filteredProjects;
   };
 
   const getFilteredCircles = () => {
-    if (!selectedProject) return circles;
-    const project = projects.find(p => p.name === selectedProject);
-    return project?.circle || circles;
+    console.log('Filtered circles:', circles);
+    return circles;
   };
 
   const getFilteredSites = () => {
-    return sites.filter(site =>
-      site.is_active === 1 &&
-      (!siteSearch || site.name.toLowerCase().includes(siteSearch.toLowerCase()) ||
-        site.site_id.toLowerCase().includes(siteSearch.toLowerCase()))
+    const filtered = sites.filter(site =>
+      !siteSearch || 
+      site.site_id.toLowerCase().includes(siteSearch.toLowerCase()) ||
+      site.name.toLowerCase().includes(siteSearch.toLowerCase())
     );
+    console.log('Filtered sites:', filtered);
+    return filtered;
   };
 
   const getFilteredItems = (section: 'activity' | 'site') => {
-    if (section === 'activity') {
-      return currentActivityList.filter(item =>
-        !activitySearch || item.toLowerCase().includes(activitySearch.toLowerCase())
-      );
-    } else {
-      return getFilteredSites();
-    }
+    const filtered = section === 'activity' 
+      ? currentActivityList.filter(item =>
+          !activitySearch || item.toLowerCase().includes(activitySearch.toLowerCase())
+        )
+      : getFilteredSites().map(s => `${s.site_id} - ${s.name}`);
+    console.log(`Filtered ${section}:`, filtered);
+    return filtered;
   };
 
   const getFilteredTypes = () => {
-    return types.filter(type =>
-      type.is_active === 1 &&
-      (!typeActivitySearch || type.name.toLowerCase().includes(typeActivitySearch.toLowerCase()))
+    const filtered = types.filter(type =>
+      !typeActivitySearch || type.name.toLowerCase().includes(typeActivitySearch.toLowerCase())
     );
+    console.log('Filtered types:', filtered);
+    return filtered;
   };
 
   if (sessionStatus === "loading") {
@@ -855,14 +854,12 @@ const TypeActivityCreation: React.FC = () => {
 
   return (
     <>
-      {/* Font Awesome CSS */}
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
       <div style={{
         position: 'relative',
         fontFamily: 'Inter, sans-serif'
       }}>
-        {/* Header */}
         <div style={{
           width: '1424.92px',
           height: '36px',
@@ -923,7 +920,6 @@ const TypeActivityCreation: React.FC = () => {
           </div>
         </div>
 
-        {/* Error display */}
         {apiError && (
           <div style={{
             width: '1424px',
@@ -939,268 +935,262 @@ const TypeActivityCreation: React.FC = () => {
           </div>
         )}
 
-        {/* Container Header */}
         <div style={{
-          width: '1424px',
-          height: '1014px',
-          marginTop: '11px'
+          display: 'flex',
+          marginTop: '27px',
+          marginLeft: '26px',
+          gap: '9px'
         }}>
-          {/* Form Header */}
           <div style={{
+            width: '277px',
+            height: '73px',
+            fontFamily: 'Inter',
+            fontWeight: 400,
+            fontSize: '16px',
             display: 'flex',
-            marginTop: '27px',
-            marginLeft: '26px',
-            gap: '9px'
+            flexDirection: 'column'
           }}>
-            <div style={{
-              width: '277px',
-              height: '73px',
-              fontFamily: 'Inter',
-              fontWeight: 400,
-              fontSize: '16px',
-              display: 'flex',
-              flexDirection: 'column'
-            }}>
-              <label>Client Name</label>
-              <select
-                value={selectedClient}
-                onChange={(e) => handleClientChange(e.target.value)}
-                disabled={isLoadingClients}
-                style={{
-                  width: '100%',
-                  height: '45px',
-                  border: '1px solid rgba(227, 227, 227, 1)',
-                  color: selectedClient ? '#000' : 'rgba(177, 177, 177, 1)',
-                  outline: 'none'
-                }}
-              >
-                <option value="">
-                  {isLoadingClients ? 'Loading...' : 'Select Client'}
+            <label>Client Name</label>
+            <select
+              value={selectedClient}
+              onChange={(e) => handleClientChange(e.target.value)}
+              disabled={isLoadingClients}
+              style={{
+                width: '100%',
+                height: '45px',
+                border: '1px solid rgba(227, 227, 227, 1)',
+                color: selectedClient ? '#000' : 'rgba(177, 177, 177, 1)',
+                outline: 'none'
+              }}
+            >
+              <option value="">
+                {isLoadingClients ? 'Loading...' : 'Select Client'}
+              </option>
+              {clients.map((client) => (
+                <option key={client.id} value={client.company_name}>
+                  {client.company_name}
                 </option>
-                {clients.map((client) => (
-                  <option key={client.id} value={client.company_name}>
-                    {client.company_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div style={{
-              width: '277px',
-              height: '73px',
-              fontFamily: 'Inter',
-              fontWeight: 400,
-              fontSize: '16px',
-              display: 'flex',
-              flexDirection: 'column'
-            }}>
-              <label>Project</label>
-              <select
-                value={selectedProject}
-                onChange={(e) => handleProjectChange(e.target.value)}
-                disabled={isLoadingProjects || !selectedClient}
-                style={{
-                  width: '100%',
-                  height: '45px',
-                  border: '1px solid rgba(227, 227, 227, 1)',
-                  color: selectedProject ? '#000' : 'rgba(177, 177, 177, 1)',
-                  outline: 'none'
-                }}
-              >
-                <option value="">
-                  {!selectedClient ? 'Select Client First' :
-                    isLoadingProjects ? 'Loading...' :
-                      filteredProjects.length === 0 ? 'No Projects Available' : 'Select Project'}
+              ))}
+            </select>
+          </div>
+          <div style={{
+            width: '277px',
+            height: '73px',
+            fontFamily: 'Inter',
+            fontWeight: 400,
+            fontSize: '16px',
+            display: 'flex',
+            flexDirection: 'column'
+          }}>
+            <label>Project</label>
+            <select
+              value={selectedProject}
+              onChange={(e) => handleProjectChange(e.target.value)}
+              disabled={isLoadingProjects || !selectedClient}
+              style={{
+                width: '100%',
+                height: '45px',
+                border: '1px solid rgba(227, 227, 227, 1)',
+                color: selectedProject ? '#000' : 'rgba(177, 177, 177, 1)',
+                outline: 'none'
+              }}
+            >
+              <option value="">
+                {!selectedClient ? 'Select Client First' :
+                  isLoadingProjects ? 'Loading...' :
+                    filteredProjects.length === 0 ? 'No Projects Available' : 'Select Project'}
+              </option>
+              {getFilteredProjects().map((project) => (
+                <option key={project.id} value={project.name}>
+                  {project.name}
                 </option>
-                {getFilteredProjects().map((project) => (
-                  <option key={project.id} value={project.name}>
-                    {project.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div style={{
-              width: '277px',
-              height: '73px',
-              fontFamily: 'Inter',
-              fontWeight: 400,
-              fontSize: '16px',
-              display: 'flex',
-              flexDirection: 'column'
-            }}>
-              <label>PO Number</label>
-              <select
-                value={selectedPO}
-                onChange={(e) => handlePOChange(e.target.value)}
-                disabled={isLoadingPOs || !selectedProject}
-                style={{
-                  width: '100%',
-                  height: '45px',
-                  border: '1px solid rgba(227, 227, 227, 1)',
-                  color: selectedPO ? '#000' : 'rgba(177, 177, 177, 1)',
-                  outline: 'none'
-                }}
-              >
-                <option value="">
-                  {!selectedProject ? 'Select Project First' :
-                    isLoadingPOs ? 'Loading...' :
-                      purchaseOrders.length === 0 ? 'No POs Available' : 'Select PO'}
+              ))}
+            </select>
+          </div>
+          <div style={{
+            width: '277px',
+            height: '73px',
+            fontFamily: 'Inter',
+            fontWeight: 400,
+            fontSize: '16px',
+            display: 'flex',
+            flexDirection: 'column'
+          }}>
+            <label>PO Number</label>
+            <select
+              value={selectedPO}
+              onChange={(e) => handlePOChange(e.target.value)}
+              disabled={isLoadingPOs || !selectedProject}
+              style={{
+                width: '100%',
+                height: '45px',
+                border: '1px solid rgba(227, 227, 227, 1)',
+                color: selectedPO ? '#000' : 'rgba(177, 177, 177, 1)',
+                outline: 'none'
+              }}
+            >
+              <option value="">
+                {!selectedProject ? 'Select Project First' :
+                  isLoadingPOs ? 'Loading...' :
+                    purchaseOrders.length === 0 ? 'No POs Available' : 'Select PO'}
+              </option>
+              {purchaseOrders.map((po) => (
+                <option key={po.id} value={po.po_number}>
+                  {po.po_number}
                 </option>
-                {purchaseOrders.map((po) => (
-                  <option key={po.id} value={po.po_number}>
-                    {po.po_number}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div style={{
-              width: '166px',
-              height: '73px',
-              fontFamily: 'Inter',
-              fontWeight: 400,
-              fontSize: '16px',
-              display: 'flex',
-              flexDirection: 'column'
-            }}>
-              <label>Circle</label>
-              <select
-                value={selectedCircle}
-                onChange={(e) => handleCircleChange(e.target.value)}
-                disabled={isLoadingCircles}
-                style={{
-                  width: '100%',
-                  height: '45px',
-                  border: '1px solid rgba(227, 227, 227, 1)',
-                  color: selectedCircle ? '#000' : 'rgba(177, 177, 177, 1)',
-                  outline: 'none'
-                }}
-              >
-                <option value="">
-                  {isLoadingCircles ? 'Loading...' : 'Select Circle'}
+              ))}
+            </select>
+          </div>
+          <div style={{
+            width: '166px',
+            height: '73px',
+            fontFamily: 'Inter',
+            fontWeight: 400,
+            fontSize: '16px',
+            display: 'flex',
+            flexDirection: 'column'
+          }}>
+            <label>Circle</label>
+            <select
+              value={selectedCircle}
+              onChange={(e) => handleCircleChange(e.target.value)}
+              disabled={isLoadingCircles}
+              style={{
+                width: '100%',
+                height: '45px',
+                border: '1px solid rgba(227, 227, 227, 1)',
+                color: selectedCircle ? '#000' : 'rgba(177, 177, 177, 1)',
+                outline: 'none'
+              }}
+            >
+              <option value="">
+                {isLoadingCircles ? 'Loading...' : 'Select Circle'}
+              </option>
+              {getFilteredCircles().map((circle) => (
+                <option key={circle.id} value={circle.code}>
+                  {circle.code} - {circle.name}
                 </option>
-                {getFilteredCircles().map((circle) => (
-                  <option key={circle.id} value={circle.code}>
-                    {circle.code} - {circle.name}
-                  </option>
-                ))}
-              </select>
+              ))}
+            </select>
+          </div>
+          <div style={{
+            width: '360px',
+            height: '73px',
+            fontFamily: 'Inter',
+            fontWeight: 400,
+            fontSize: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            position: 'relative'
+          }}>
+            <label>Type / Activity</label>
+            <div
+              onClick={toggleTypeActivityDropdown}
+              style={{
+                width: '100%',
+                height: '45px',
+                border: '1px solid rgba(227, 227, 227, 1)',
+                color: selectedTypeActivity ? '#000' : 'rgba(177, 177, 177, 1)',
+                outline: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                padding: '0 12px',
+                cursor: selectedProject ? 'pointer' : 'not-allowed',
+                background: 'white',
+                opacity: selectedProject ? 1 : 0.5
+              }}
+            >
+              <span style={{ flex: 1 }}>
+                {!selectedProject ? 'Select Project First' :
+                  isLoadingTypes || isLoadingActivities ? 'Loading...' : 
+                  'Select Type & Activities'}
+              </span>
+              <i className={`fa fa-chevron-${typeActivityDropdownOpen ? 'up' : 'down'}`}></i>
             </div>
-
-            {/* Enhanced Type/Activity Dropdown */}
-            <div style={{
-              width: '360px',
-              height: '73px',
-              fontFamily: 'Inter',
-              fontWeight: 400,
-              fontSize: '16px',
-              display: 'flex',
-              flexDirection: 'column',
-              position: 'relative'
-            }}>
-              <label>Type / Activity</label>
-              <div
-                onClick={toggleTypeActivityDropdown}
-                style={{
-                  width: '100%',
-                  height: '45px',
-                  border: '1px solid rgba(227, 227, 227, 1)',
-                  color: selectedTypeActivity ? '#000' : 'rgba(177, 177, 177, 1)',
-                  outline: 'none',
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: '0 12px',
-                  cursor: 'pointer',
-                  background: 'white'
-                }}
-              >
-                <span style={{ flex: 1 }}>
-                  {isLoadingTypes || isLoadingActivities ? 'Loading...' : 'Select Type & Activities'}
-                </span>
-                <i className={`fa fa-chevron-${typeActivityDropdownOpen ? 'up' : 'down'}`}></i>
-              </div>
-
-              {/* Custom Type/Activity Dropdown */}
-              {typeActivityDropdownOpen && (
+            {typeActivityDropdownOpen && (
+              <div style={{
+                position: 'absolute',
+                top: '73px',
+                left: 0,
+                width: '100%',
+                maxHeight: '400px',
+                backgroundColor: 'white',
+                border: '1px solid rgba(227, 227, 227, 1)',
+                borderTop: 'none',
+                zIndex: 1000,
+                overflowY: 'auto',
+                boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
+              }}>
                 <div style={{
-                  position: 'absolute',
-                  top: '73px',
-                  left: 0,
-                  width: '100%',
-                  maxHeight: '400px',
-                  backgroundColor: 'white',
-                  border: '1px solid rgba(227, 227, 227, 1)',
-                  borderTop: 'none',
-                  zIndex: 1000,
-                  overflowY: 'auto',
-                  boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
+                  padding: '10px',
+                  borderBottom: '1px solid rgba(227, 227, 227, 1)'
                 }}>
-                  {/* Search Box */}
-                  <div style={{
-                    padding: '10px',
-                    borderBottom: '1px solid rgba(227, 227, 227, 1)'
-                  }}>
-                    <input
-                      type="text"
-                      placeholder="Search Types..."
-                      value={typeActivitySearch}
-                      onChange={(e) => setTypeActivitySearch(e.target.value)}
-                      style={{
-                        width: '100%',
-                        padding: '8px',
-                        border: '1px solid rgba(227, 227, 227, 1)',
-                        borderRadius: '4px',
-                        outline: 'none',
-                        fontSize: '14px'
-                      }}
-                    />
-                  </div>
-
-                  {/* Types List */}
-                  <div style={{ padding: '5px' }}>
-                    {getFilteredTypes().map((type) => (
-                      <div key={type.id} style={{ marginBottom: '5px' }}>
-                        {/* Type Header */}
-                        <div
-                          onClick={() => toggleTypeExpansion(type.id)}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '8px 12px',
-                            backgroundColor: expandedTypeId === type.id ? '#f0f8ff' : '#f9f9f9',
-                            border: '1px solid #e0e0e0',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            fontSize: '14px'
-                          }}
-                        >
-                          <span style={{ fontWeight: 500, color: '#333' }}>
-                            {type.name || 'Unnamed Type'}
-                          </span>
-                          <i className={`fa fa-chevron-${expandedTypeId === type.id ? 'up' : 'down'}`}
-                            style={{ color: '#1d4ed8', fontSize: '12px' }}></i>
-                        </div>
-
-                        {/* Activities List */}
-                        {expandedTypeId === type.id && (
+                  <input
+                    type="text"
+                    placeholder="Search Types..."
+                    value={typeActivitySearch}
+                    onChange={(e) => setTypeActivitySearch(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '8px',
+                      border: '1px solid rgba(227, 227, 227, 1)',
+                      borderRadius: '4px',
+                      outline: 'none',
+                      fontSize: '14px'
+                    }}
+                  />
+                </div>
+                <div style={{ padding: '5px' }}>
+                  {getFilteredTypes().map((type) => (
+                    <div key={type.id} style={{ marginBottom: '5px' }}>
+                      <div
+                        onClick={() => toggleTypeExpansion(type.id)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '8px 12px',
+                          backgroundColor: expandedTypeId === type.id ? '#f0f8ff' : '#f9f9f9',
+                          border: '1px solid #e0e0e0',
+                          borderRadius: '4px',
+                          cursor: 'pointer',
+                          fontSize: '14px'
+                        }}
+                      >
+                        <span style={{ fontWeight: 500, color: '#333' }}>
+                          {type.name || 'Unnamed Type'}
+                        </span>
+                        <i className={`fa fa-chevron-${expandedTypeId === type.id ? 'up' : 'down'}`}
+                          style={{ color: '#1d4ed8', fontSize: '12px' }}></i>
+                      </div>
+                      {expandedTypeId === type.id && (
+                        <div style={{
+                          marginTop: '5px',
+                          padding: '10px',
+                          border: '1px solid #e0e0e0',
+                          borderRadius: '4px',
+                          backgroundColor: 'white'
+                        }}>
                           <div style={{
-                            marginTop: '5px',
-                            padding: '10px',
-                            border: '1px solid #e0e0e0',
-                            borderRadius: '4px',
-                            backgroundColor: 'white'
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: '#666',
+                            marginBottom: '8px',
+                            borderBottom: '1px solid #f0f0f0',
+                            paddingBottom: '5px'
                           }}>
-                            <div style={{
-                              fontSize: '12px',
-                              fontWeight: 600,
-                              color: '#666',
-                              marginBottom: '8px',
-                              borderBottom: '1px solid #f0f0f0',
-                              paddingBottom: '5px'
-                            }}>
-                              Select Activities (Multiple):
+                            Select Activities (Multiple):
+                          </div>
+                          {isLoadingActivities ? (
+                            <div style={{ fontSize: '12px', color: '#999', textAlign: 'center' }}>
+                              Loading activities...
                             </div>
-
-                            {activities.filter(activity => activity.is_active === 1).map((activity) => (
+                          ) : activities.length === 0 ? (
+                            <div style={{ fontSize: '12px', color: '#999', textAlign: 'center' }}>
+                              No activities available
+                            </div>
+                          ) : (
+                            activities.map((activity) => (
                               <div key={activity.id} style={{
                                 display: 'flex',
                                 alignItems: 'center',
@@ -1220,966 +1210,746 @@ const TypeActivityCreation: React.FC = () => {
                                   {activity.name || 'Unnamed Activity'}
                                 </span>
                               </div>
-                            ))}
-
-                            <div style={{
-                              marginTop: '10px',
-                              paddingTop: '10px',
-                              borderTop: '1px solid #f0f0f0',
-                              display: 'flex',
-                              justifyContent: 'flex-end'
-                            }}>
-                              <button
-                                onClick={addTypeWithActivities}
-                                disabled={!selectedActivities[type.id]?.length}
-                                style={{
-                                  padding: '6px 12px',
-                                  backgroundColor: selectedActivities[type.id]?.length ? '#1d4ed8' : '#ccc',
-                                  color: 'white',
-                                  border: 'none',
-                                  borderRadius: '4px',
-                                  fontSize: '12px',
-                                  cursor: selectedActivities[type.id]?.length ? 'pointer' : 'not-allowed'
-                                }}
-                              >
-                                Add to Cart
-                              </button>
-                            </div>
+                            ))
+                          )}
+                          <div style={{
+                            marginTop: '10px',
+                            paddingTop: '10px',
+                            borderTop: '1px solid #f0f0f0',
+                            display: 'flex',
+                            justifyContent: 'flex-end'
+                          }}>
+                            <button
+                              onClick={addTypeWithActivities}
+                              disabled={!selectedActivities[type.id]?.length}
+                              style={{
+                                padding: '6px 12px',
+                                backgroundColor: selectedActivities[type.id]?.length ? '#1d4ed8' : '#ccc',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '4px',
+                                fontSize: '12px',
+                                cursor: selectedActivities[type.id]?.length ? 'pointer' : 'not-allowed'
+                              }}
+                            >
+                              Add to Cart
+                            </button>
                           </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  {getFilteredTypes().length === 0 && (
+                    <div style={{ fontSize: '12px', color: '#999', textAlign: 'center', padding: '10px' }}>
+                      No types available
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
+        </div>
 
-          {/* Container - Now with 2 columns instead of 3 */}
+        <div style={{
+          display: 'flex',
+          marginLeft: '26px',
+          marginTop: '23px',
+          flexWrap: 'wrap',
+          gap: '9px'
+        }}>
           <div style={{
+            position: 'relative',
             display: 'flex',
-            marginLeft: '26px',
-            marginTop: '23px',
-            flexWrap: 'wrap',
-            gap: '9px'
+            flexDirection: 'column',
+            border: '1px solid rgba(231, 231, 231, 1)',
+            boxShadow: '0px 4px 8px 3px rgba(159, 159, 159, 0.25)',
+            width: '417px',
+            height: '856px',
+            borderRadius: '8px'
           }}>
-            {/* Employee/Vendor Section */}
             <div style={{
-              position: 'relative',
-              display: 'flex',
-              flexDirection: 'column',
-              border: '1px solid rgba(231, 231, 231, 1)',
-              boxShadow: '0px 4px 8px 3px rgba(159, 159, 159, 0.25)',
-              width: '417px',
-              height: '856px',
-              borderRadius: '8px'
+              fontFamily: 'Inter',
+              fontWeight: 500,
+              fontSize: '18px',
+              marginLeft: '20px',
+              marginTop: '20px',
+              color: '#1d4ed8'
             }}>
-              <div style={{
-                fontFamily: 'Inter',
-                fontWeight: 500,
-                fontSize: '18px',
-                marginLeft: '20px',
-                marginTop: '20px',
-                color: '#1d4ed8'
-              }}>
-                <select
-                  value={selectedCriteria}
-                  onChange={(e) => handleCriteriaChange(e.target.value)}
-                  style={{
-                    fontFamily: 'Inter',
-                    fontSize: '16px',
-                    fontWeight: 500,
-                    color: '#1d4ed8',
-                    border: 'none',
-                    background: 'transparent',
-                    outline: 'none',
-                    marginLeft: '-4px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <option value="Employee">Employee</option>
-                  <option value="Vendor">Vendor</option>
-                </select>
-              </div>
-              <div style={{
-                height: '1px',
-                marginTop: '10px',
-                borderBottom: '1px solid rgba(231, 231, 231, 1)'
-              }}></div>
-
-              {/* Employee/Vendor Dropdown */}
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <div
-                  onClick={() => toggleDropdown('activity')}
-                  style={{
-                    width: '381px',
-                    height: '45px',
-                    marginTop: '11px',
-                    marginLeft: '18px',
-                    fontFamily: 'Inter',
-                    fontWeight: 400,
-                    background: 'white',
-                    fontSize: '16px',
-                    color: 'rgba(177, 177, 177, 1)',
-                    border: '1px solid rgba(227, 227, 227, 1)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '8px 12px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <input
-                    type="text"
-                    placeholder={selectedCriteria === 'Vendor' ? 'Select Vendor' : 'Select Employee'}
-                    readOnly
-                    style={{
-                      border: 'none',
-                      outline: 'none',
-                      background: 'transparent',
-                      flex: 1,
-                      fontSize: '14px',
-                      cursor: 'pointer',
-                      fontFamily: 'Inter',
-                      fontWeight: 400,
-                      color: 'rgba(177, 177, 177, 1)'
-                    }}
-                  />
-                  <i className="fa fa-chevron-down"></i>
-                </div>
-
-                {activityDropdownOpen && (
-                  <div style={{ display: 'flex', flexDirection: 'column', background: 'transparent', margin: 0 }}>
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      width: '381px',
-                      height: '45px',
-                      padding: '0 10px',
-                      marginTop: '7px',
-                      marginLeft: '18px',
-                      gap: '8px',
-                      background: 'transparent',
-                      border: '1px solid rgba(227, 227, 227, 1)'
-                    }}>
-                      <i className="fa fa-search" style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}></i>
-                      <input
-                        type="text"
-                        placeholder="Search"
-                        value={activitySearch}
-                        onChange={(e) => filterList('activity', e.target.value)}
-                        style={{
-                          flex: 1,
-                          border: 'none',
-                          outline: 'none',
-                          fontSize: '12px',
-                          background: 'transparent'
-                        }}
-                      />
-                      <i
-                        className="fa fa-plus"
-                        onClick={() => setShowActivityNewWrapper(true)}
-                        style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}
-                      ></i>
-                    </div>
-
-                    {activitySuggestion && (
-                      <div style={{
-                        display: 'flex',
-                        marginLeft: '18px',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        backgroundColor: 'white',
-                        paddingLeft: '10px',
-                        width: '381px',
-                        height: '45px',
-                        border: '1px solid rgba(227, 227, 227, 1)',
-                        borderRadius: '4px',
-                        marginTop: '6px',
-                        fontFamily: 'inter'
-                      }}>
-                        <span style={{
-                          fontSize: '14px',
-                          color: '#444',
-                          flexGrow: 1,
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden'
-                        }}>Not found. Add item</span>
-                        <div style={{ display: 'flex', gap: '3px', marginLeft: '20px' }}>
-                          <button
-                            onClick={() => handleYes('activity', activitySuggestion)}
-                            style={{
-                              width: '40px',
-                              height: '42px',
-                              fontSize: '13px',
-                              padding: '2px 6px',
-                              backgroundColor: '#3c6cf0',
-                              color: 'white',
-                              border: 'none',
-                              cursor: 'pointer'
-                            }}
-                          >Yes</button>
-                          <button
-                            onClick={() => cancelAddSuggestion('activity')}
-                            style={{
-                              width: '40px',
-                              height: '42px',
-                              fontSize: '13px',
-                              padding: '2px 6px',
-                              backgroundColor: '#3c6cf0',
-                              color: 'white',
-                              border: 'none',
-                              cursor: 'pointer'
-                            }}
-                          >No</button>
-                        </div>
-                      </div>
-                    )}
-
-                    {showActivityNewWrapper && (
-                      <div style={{
-                        width: '391px',
-                        height: '45px',
-                        marginLeft: '18px',
-                        marginTop: '5px',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        padding: '6px 0'
-                      }}>
-                        <input
-                          type="text"
-                          placeholder="New Employee/Vendor"
-                          value={activityNewInput}
-                          onChange={(e) => setActivityNewInput(e.target.value)}
-                          style={{
-                            marginLeft: '-5px',
-                            width: '341px',
-                            height: '45px',
-                            padding: '8px',
-                            fontSize: '12px',
-                            border: '1px solid rgba(227, 227, 227, 1)',
-                            background: 'white',
-                            outline: 'none'
-                          }}
-                        />
-                        <button
-                          onClick={() => addNewItem('activity')}
-                          style={{
-                            width: '40px',
-                            height: '45px',
-                            backgroundColor: '#3c6cf0',
-                            color: 'white',
-                            border: 'none',
-                            padding: '2px',
-                            fontSize: '14px',
-                            cursor: 'pointer',
-                            whiteSpace: 'nowrap'
-                          }}
-                        >Add</button>
-                      </div>
-                    )}
-
-                    <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: '300px', overflowY: 'auto' }}>
-                      {getFilteredItems('activity').map((item, index) => (
-                        <li
-                          key={index}
-                          style={{
-                            width: '381px',
-                            height: '35px',
-                            marginTop: '7px',
-                            marginLeft: '18px',
-                            color: 'rgba(0, 0, 0, 1)',
-                            padding: '10px 8px',
-                            fontSize: '13px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            fontFamily: 'inter',
-                            fontWeight: 300,
-                            gap: '8px',
-                            cursor: 'pointer',
-                            position: 'relative',
-                            transition: 'background 0.2s ease-in-out'
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#f9fafb';
-                            const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
-                            if (btn) btn.style.display = 'inline';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = 'transparent';
-                            const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
-                            if (btn) btn.style.display = 'none';
-                          }}
-                          onClick={() => addEmployeeToCard(typeof item === 'string' ? item : (item && typeof item === 'object' && 'site_id' in item && 'name' in item ? `${item.site_id} - ${item.name}` : String(item)))}
-                        >
-                          <span style={{ marginRight: '0px', fontFamily: 'inter', fontSize: '12px', fontWeight: 300 }}>
-                            &gt;&gt;
-                          </span>
-                          <span style={{ flex: 1, fontWeight: 300, fontSize: '15px', fontFamily: 'Inter' }}>
-                            {typeof item === 'string' ? item : (item && typeof item === 'object' && 'site_id' in item && 'name' in item ? `${item.site_id} - ${item.name}` : String(item))}
-                          </span>
-                          <button
-                            className="list-add-btn"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              addEmployeeToCard(typeof item === 'string' ? item : (item && typeof item === 'object' && 'site_id' in item && 'name' in item ? `${item.site_id} - ${item.name}` : String(item)));
-                            }}
-                            style={{
-                              display: 'none',
-                              background: 'none',
-                              border: 'none',
-                              color: 'rgba(14, 58, 122, 1)',
-                              cursor: 'pointer',
-                              fontSize: '20px',
-                              transition: 'color 0.2s'
-                            }}
-                          >+</button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-
-              <div style={{
-                width: '100%',
-                position: 'absolute',
-                background: 'rgba(243, 243, 243, 1)',
-                height: '85px',
-                borderRadius: '8px',
-                display: 'flex',
-                top: '771px'
-              }}></div>
-            </div>
-
-            {/* Site ID Section */}
-            <div style={{
-              position: 'relative',
-              display: 'flex',
-              flexDirection: 'column',
-              border: '1px solid rgba(231, 231, 231, 1)',
-              boxShadow: '0px 4px 8px 3px rgba(159, 159, 159, 0.25)',
-              width: '417px',
-              height: '856px',
-              borderRadius: '8px'
-            }}>
-              <h3 style={{
-                fontFamily: 'Inter',
-                fontWeight: 500,
-                fontSize: '18px',
-                marginLeft: '20px',
-                marginTop: '20px',
-                color: '#1d4ed8',
-                margin: 0,
-              }}>Site ID</h3>
-              <div style={{
-                height: '1px',
-                marginTop: '10px',
-                borderBottom: '1px solid rgba(231, 231, 231, 1)'
-              }}></div>
-
-              {/* Site Dropdown */}
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <div
-                  onClick={() => toggleDropdown('site')}
-                  style={{
-                    width: '381px',
-                    height: '45px',
-                    marginTop: '11px',
-                    marginLeft: '18px',
-                    fontFamily: 'Inter',
-                    fontWeight: 400,
-                    background: 'white',
-                    fontSize: '16px',
-                    color: 'rgba(177, 177, 177, 1)',
-                    border: '1px solid rgba(227, 227, 227, 1)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '8px 12px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <input
-                    type="text"
-                    placeholder="Select Sites"
-                    readOnly
-                    style={{
-                      border: 'none',
-                      outline: 'none',
-                      background: 'transparent',
-                      flex: 1,
-                      fontSize: '14px',
-                      cursor: 'pointer',
-                      fontFamily: 'Inter',
-                      fontWeight: 400,
-                      color: 'rgba(177, 177, 177, 1)'
-                    }}
-                  />
-                  <i className="fa fa-chevron-down"></i>
-                </div>
-
-                {siteDropdownOpen && (
-                  <div style={{ display: 'flex', flexDirection: 'column', background: 'transparent', margin: 0 }}>
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      width: '381px',
-                      height: '45px',
-                      padding: '0 10px',
-                      marginTop: '7px',
-                      marginLeft: '18px',
-                      gap: '8px',
-                      background: 'transparent',
-                      border: '1px solid rgba(227, 227, 227, 1)'
-                    }}>
-                      <i className="fa fa-search" style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}></i>
-                      <input
-                        type="text"
-                        placeholder="Search Sites"
-                        value={siteSearch}
-                        onChange={(e) => filterList('site', e.target.value)}
-                        style={{
-                          flex: 1,
-                          border: 'none',
-                          outline: 'none',
-                          fontSize: '12px',
-                          background: 'transparent'
-                        }}
-                      />
-                      <i
-                        className="fa fa-plus"
-                        onClick={() => setShowSiteNewWrapper(true)}
-                        style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}
-                      ></i>
-                    </div>
-
-                    {siteSuggestion && (
-                      <div style={{
-                        display: 'flex',
-                        marginLeft: '18px',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        backgroundColor: 'white',
-                        paddingLeft: '10px',
-                        width: '381px',
-                        height: '45px',
-                        border: '1px solid rgba(227, 227, 227, 1)',
-                        borderRadius: '4px',
-                        marginTop: '6px',
-                        fontFamily: 'inter'
-                      }}>
-                        <span style={{
-                          fontSize: '14px',
-                          color: '#444',
-                          flexGrow: 1,
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden'
-                        }}>Not found. Add item</span>
-                        <div style={{ display: 'flex', gap: '3px', marginLeft: '20px' }}>
-                          <button
-                            onClick={() => handleYes('site', siteSuggestion)}
-                            style={{
-                              width: '40px',
-                              height: '42px',
-                              fontSize: '13px',
-                              padding: '2px 6px',
-                              backgroundColor: '#3c6cf0',
-                              color: 'white',
-                              border: 'none',
-                              cursor: 'pointer'
-                            }}
-                          >Yes</button>
-                          <button
-                            onClick={() => cancelAddSuggestion('site')}
-                            style={{
-                              width: '40px',
-                              height: '42px',
-                              fontSize: '13px',
-                              padding: '2px 6px',
-                              backgroundColor: '#3c6cf0',
-                              color: 'white',
-                              border: 'none',
-                              cursor: 'pointer'
-                            }}
-                          >No</button>
-                        </div>
-                      </div>
-                    )}
-
-                    {showSiteNewWrapper && (
-                      <div style={{
-                        width: '391px',
-                        height: '45px',
-                        marginLeft: '18px',
-                        marginTop: '5px',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        padding: '6px 0'
-                      }}>
-                        <input
-                          type="text"
-                          placeholder="New Site"
-                          value={siteNewInput}
-                          onChange={(e) => setSiteNewInput(e.target.value)}
-                          style={{
-                            marginLeft: '-5px',
-                            width: '341px',
-                            height: '45px',
-                            padding: '8px',
-                            fontSize: '12px',
-                            border: '1px solid rgba(227, 227, 227, 1)',
-                            background: 'white',
-                            outline: 'none'
-                          }}
-                        />
-                        <button
-                          onClick={() => addNewItem('site')}
-                          style={{
-                            width: '40px',
-                            height: '45px',
-                            backgroundColor: '#3c6cf0',
-                            color: 'white',
-                            border: 'none',
-                            padding: '2px',
-                            fontSize: '14px',
-                            cursor: 'pointer',
-                            whiteSpace: 'nowrap'
-                          }}
-                        >Add</button>
-                      </div>
-                    )}
-
-                    <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: '400px', overflowY: 'auto' }}>
-                      {getFilteredSites().map((site) => (
-                        <li
-                          key={site.id}
-                          style={{
-                            width: '381px',
-                            marginTop: '7px',
-                            marginLeft: '18px',
-                            color: 'rgba(0, 0, 0, 1)',
-                            padding: '10px 8px',
-                            fontSize: '13px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            fontFamily: 'inter',
-                            fontWeight: 300,
-                            gap: '8px',
-                            cursor: 'pointer',
-                            position: 'relative',
-                            transition: 'background 0.2s ease-in-out'
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#f9fafb';
-                            const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
-                            if (btn) btn.style.display = 'inline';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = 'transparent';
-                            const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
-                            if (btn) btn.style.display = 'none';
-                          }}
-                          onClick={() => addSiteToCard(`${site.site_id} - ${site.name}`)}
-                        >
-                          <span style={{ marginRight: '0px', fontFamily: 'inter', fontSize: '12px', fontWeight: 300 }}>
-                            &gt;&gt;
-                          </span>
-                          <div style={{ flex: 1, fontWeight: 300, fontSize: '13px', fontFamily: 'Inter' }}>
-                            <div style={{ fontWeight: 500, color: '#1d4ed8' }}>{site.site_id}</div>
-                            <div style={{ fontSize: '11px', color: '#666' }}>{site.name}</div>
-                            <div style={{ fontSize: '10px', color: '#999' }}>{site.address}</div>
-                          </div>
-                          <button
-                            className="list-add-btn"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              addSiteToCard(`${site.site_id} - ${site.name}`);
-                            }}
-                            style={{
-                              display: 'none',
-                              background: 'none',
-                              border: 'none',
-                              color: 'rgba(14, 58, 122, 1)',
-                              cursor: 'pointer',
-                              fontSize: '20px',
-                              transition: 'color 0.2s'
-                            }}
-                          >+</button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-
-              <div style={{
-                width: '100%',
-                position: 'absolute',
-                background: 'rgba(243, 243, 243, 1)',
-                height: '85px',
-                borderRadius: '8px',
-                display: 'flex',
-                top: '771px'
-              }}></div>
-            </div>
-
-            {/* Arrow Container */}
-            <div style={{
-              height: '856px',
-              width: '60px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}>
-              <div
+              <select
+                value={selectedCriteria}
+                onChange={(e) => handleCriteriaChange(e.target.value)}
                 style={{
-                  height: '60px',
-                  width: '100%',
-                  borderRadius: '50%',
-                  boxShadow: '0px 4px 4px 0px rgba(115, 115, 115, 0.25)',
-                  background: 'rgba(244, 249, 255, 1)',
-                  color: 'rgba(23, 99, 208, 1)',
-                  display: 'flex',
-                  fontWeight: 600,
-                  fontFamily: 'inter',
-                  fontSize: '24px',
-                  textAlign: 'center',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  marginLeft: '4px',
-                  marginRight: '4px',
+                  fontFamily: 'Inter',
+                  fontSize: '16px',
+                  fontWeight: 500,
+                  color: '#1d4ed8',
+                  border: 'none',
+                  background: 'transparent',
+                  outline: 'none',
+                  marginLeft: '-4px',
                   cursor: 'pointer'
                 }}
               >
-                &gt;&gt;
-              </div>
+                <option value="Employee">Employee</option>
+                <option value="Vendor">Vendor</option>
+              </select>
             </div>
-
-            {/* Site Task Cart */}
             <div style={{
-              position: 'relative',
-              display: 'flex',
-              flexDirection: 'column',
-              border: '1px solid rgba(231, 231, 231, 1)',
-              boxShadow: '0px 4px 8px 3px rgba(159, 159, 159, 0.25)',
-              width: '468px',
-              height: '856px',
-              borderRadius: '8px',
-              background: 'rgba(244, 249, 255, 1)'
-            }}>
-              <h3 style={{
-                fontFamily: 'Inter',
-                fontWeight: 500,
-                fontSize: '18px',
-                marginLeft: '20px',
-                marginTop: '20px',
-                color: '#1d4ed8',
-                margin: 0,
-              }}>Site Task Cart</h3>
-              <div style={{
-                height: '1px',
-                marginTop: '10px',
-                borderBottom: '1px solid rgba(231, 231, 231, 1)'
-              }}></div>
-
-              {/* Task Cards */}
-              <div style={{
-                padding: '0',
-                overflowY: 'auto',
-                maxHeight: '650px',
-                marginRight: '20px',
-                marginLeft: '20px'
-              }}>
-                {taskCards.length === 0 ? (
-                  <div style={{
-                    textAlign: 'center',
+              height: '1px',
+              marginTop: '10px',
+              borderBottom: '1px solid rgba(231, 231, 231, 1)'
+            }}></div>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <div
+                onClick={() => toggleDropdown('activity')}
+                style={{
+                  width: '381px',
+                  height: '45px',
+                  marginTop: '11px',
+                  marginLeft: '18px',
+                  fontFamily: 'Inter',
+                  fontWeight: 400,
+                  background: 'white',
+                  fontSize: '16px',
+                  color: 'rgba(177, 177, 177, 1)',
+                  border: '1px solid rgba(227, 227, 227, 1)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: '8px 12px',
+                  cursor: 'pointer'
+                }}
+              >
+                <input
+                  type="text"
+                  placeholder={selectedCriteria === 'Vendor' ? 'Select Vendor' : 'Select Employee'}
+                  readOnly
+                  style={{
+                    border: 'none',
+                    outline: 'none',
+                    background: 'transparent',
+                    flex: 1,
                     fontSize: '14px',
-                    color: '#999',
-                    padding: '20px',
-                    fontFamily: 'inter',
-                    fontWeight: 100
+                    cursor: 'pointer',
+                    fontFamily: 'Inter',
+                    fontWeight: 400,
+                    color: 'rgba(177, 177, 177, 1)'
+                  }}
+                />
+                <i className="fa fa-chevron-down"></i>
+              </div>
+              {activityDropdownOpen && (
+                <div style={{ display: 'flex', flexDirection: 'column', background: 'transparent', margin: 0 }}>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    width: '381px',
+                    height: '45px',
+                    padding: '0 10px',
+                    marginTop: '7px',
+                    marginLeft: '18px',
+                    gap: '8px',
+                    background: 'transparent',
+                    border: '1px solid rgba(227, 227, 227, 1)'
                   }}>
-                    No task cards created yet
-                  </div>
-                ) : (
-                  taskCards.map((card) => (
-                    <div
-                      key={card.id}
-                      onClick={() => toggleCardSelection(card.id, card.type)}
+                    <i className="fa fa-search" style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}></i>
+                    <input
+                      type="text"
+                      placeholder="Search"
+                      value={activitySearch}
+                      onChange={(e) => filterList('activity', e.target.value)}
                       style={{
-                        backgroundColor: 'white',
-                        border: card.isSelected ? '2px solid #1d4ed8' : '1px solid rgba(227, 227, 227, 1)',
-                        boxShadow: card.isSelected ? '0 0 6px rgba(29, 78, 216, 0.4)' : 'none',
-                        minHeight: '250px',
-                        marginTop: '10px',
-                        marginBottom: '14px',
-                        borderRadius: '4px',
-                        width: '420px',
+                        flex: 1,
+                        border: 'none',
+                        outline: 'none',
+                        fontSize: '12px',
+                        background: 'transparent'
+                      }}
+                    />
+                    <i
+                      className="fa fa-plus"
+                      onClick={() => setShowActivityNewWrapper(true)}
+                      style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}
+                    ></i>
+                  </div>
+                  {activitySuggestion && (
+                    <div style={{
+                      display: 'flex',
+                      marginLeft: '18px',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      backgroundColor: 'white',
+                      paddingLeft: '10px',
+                      width: '381px',
+                      height: '45px',
+                      border: '1px solid rgba(227, 227, 227, 1)',
+                      borderRadius: '4px',
+                      marginTop: '6px',
+                      fontFamily: 'inter'
+                    }}>
+                      <span style={{
+                        fontSize: '14px',
+                        color: '#444',
+                        flexGrow: 1,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden'
+                      }}>Not found. Add item</span>
+                      <div style={{ display: 'flex', gap: '3px', marginLeft: '20px' }}>
+                        <button
+                          onClick={() => handleYes('activity', activitySuggestion)}
+                          style={{
+                            width: '40px',
+                            height: '42px',
+                            fontSize: '13px',
+                            padding: '2px 6px',
+                            backgroundColor: '#3c6cf0',
+                            color: 'white',
+                            border: 'none',
+                            cursor: 'pointer'
+                          }}
+                        >Yes</button>
+                        <button
+                          onClick={() => cancelAddSuggestion('activity')}
+                          style={{
+                            width: '40px',
+                            height: '42px',
+                            fontSize: '13px',
+                            padding: '2px 6px',
+                            backgroundColor: '#3c6cf0',
+                            color: 'white',
+                            border: 'none',
+                            cursor: 'pointer'
+                          }}
+                        >No</button>
+                      </div>
+                    </div>
+                  )}
+                  {showActivityNewWrapper && (
+                    <div style={{
+                      width: '391px',
+                      height: '45px',
+                      marginLeft: '18px',
+                      marginTop: '5px',
+                      display: 'flex',
+                      justifyContent: 'center',
+                      padding: '6px 0'
+                    }}>
+                      <input
+                        type="text"
+                        placeholder="New Employee/Vendor"
+                        value={activityNewInput}
+                        onChange={(e) => setActivityNewInput(e.target.value)}
+                        style={{
+                          marginLeft: '-5px',
+                          width: '341px',
+                          height: '45px',
+                          padding: '8px',
+                          fontSize: '12px',
+                          border: '1px solid rgba(227, 227, 227, 1)',
+                          background: 'white',
+                          outline: 'none'
+                        }}
+                      />
+                      <button
+                        onClick={() => addNewItem('activity')}
+                        style={{
+                          width: '40px',
+                          height: '45px',
+                          backgroundColor: '#3c6cf0',
+                          color: 'white',
+                          border: 'none',
+                          padding: '2px',
+                          fontSize: '14px',
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >Add</button>
+                    </div>
+                  )}
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: '300px', overflowY: 'auto' }}>
+                    {getFilteredItems('activity').map((item, index) => (
+                      <li
+                        key={index}
+                        style={{
+                          width: '381px',
+                          height: '35px',
+                          marginTop: '7px',
+                          marginLeft: '18px',
+                          color: 'rgba(0, 0, 0, 1)',
+                          padding: '10px 8px',
+                          fontSize: '13px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          fontFamily: 'inter',
+                          fontWeight: 300,
+                          gap: '8px',
+                          cursor: 'pointer',
+                          position: 'relative',
+                          transition: 'background 0.2s ease-in-out'
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = '#f9fafb';
+                          const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
+                          if (btn) btn.style.display = 'inline';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = 'transparent';
+                          const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
+                          if (btn) btn.style.display = 'none';
+                        }}
+                        onClick={() => addEmployeeToCard(item)}
+                      >
+                        <span style={{ marginRight: '0px', fontFamily: 'inter', fontSize: '12px', fontWeight: 300 }}>
+                          &gt;&gt;
+                        </span>
+                        <span style={{ flex: 1, fontWeight: 300, fontSize: '15px', fontFamily: 'Inter' }}>
+                          {item}
+                        </span>
+                        <button
+                          className="list-add-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            addEmployeeToCard(item);
+                          }}
+                          style={{
+                            display: 'none',
+                            background: 'none',
+                            border: 'none',
+                            color: 'rgba(14, 58, 122, 1)',
+                            cursor: 'pointer',
+                            fontSize: '20px',
+                            transition: 'color 0.2s'
+                          }}
+                        >+</button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+            <div style={{
+              width: '100%',
+              position: 'absolute',
+              background: 'rgba(243, 243, 243, 1)',
+              height: '85px',
+              borderRadius: '8px',
+              display: 'flex',
+              top: '771px'
+            }}></div>
+          </div>
+          <div style={{
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            border: '1px solid rgba(231, 231, 231, 1)',
+            boxShadow: '0px 4px 8px 3px rgba(159, 159, 159, 0.25)',
+            width: '417px',
+            height: '856px',
+            borderRadius: '8px'
+          }}>
+            <h3 style={{
+              fontFamily: 'Inter',
+              fontWeight: 500,
+              fontSize: '18px',
+              marginLeft: '20px',
+              marginTop: '20px',
+              color: '#1d4ed8',
+              margin: 0,
+            }}>Site ID</h3>
+            <div style={{
+              height: '1px',
+              marginTop: '10px',
+              borderBottom: '1px solid rgba(231, 231, 231, 1)'
+            }}></div>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <div
+                onClick={() => toggleDropdown('site')}
+                style={{
+                  width: '381px',
+                  height: '45px',
+                  marginTop: '11px',
+                  marginLeft: '18px',
+                  fontFamily: 'Inter',
+                  fontWeight: 400,
+                  background: 'white',
+                  fontSize: '16px',
+                  color: 'rgba(177, 177, 177, 1)',
+                  border: '1px solid rgba(227, 227, 227, 1)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: '8px 12px',
+                  cursor: 'pointer'
+                }}
+              >
+                <input
+                  type="text"
+                  placeholder="Select Sites"
+                  readOnly
+                  style={{
+                    border: 'none',
+                    outline: 'none',
+                    background: 'transparent',
+                    flex: 1,
+                    fontSize: '14px',
+                    cursor: 'pointer',
+                    fontFamily: 'Inter',
+                    fontWeight: 400,
+                    color: 'rgba(177, 177, 177, 1)'
+                  }}
+                />
+                <i className="fa fa-chevron-down"></i>
+              </div>
+              {siteDropdownOpen && (
+                <div style={{ display: 'flex', flexDirection: 'column', background: 'transparent', margin: 0 }}>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    width: '381px',
+                    height: '45px',
+                    padding: '0 10px',
+                    marginTop: '7px',
+                    marginLeft: '18px',
+                    gap: '8px',
+                    background: 'transparent',
+                    border: '1px solid rgba(227, 227, 227, 1)'
+                  }}>
+                    <i className="fa fa-search" style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}></i>
+                    <input
+                      type="text"
+                      placeholder="Search Sites"
+                      value={siteSearch}
+                      onChange={(e) => filterList('site', e.target.value)}
+                      style={{
+                        flex: 1,
+                        border: 'none',
+                        outline: 'none',
+                        fontSize: '12px',
+                        background: 'transparent'
+                      }}
+                    />
+                    <i
+                      className="fa fa-plus"
+                      onClick={() => setShowSiteNewWrapper(true)}
+                      style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}
+                    ></i>
+                  </div>
+                  {siteSuggestion && (
+                    <div style={{
+                      display: 'flex',
+                      marginLeft: '18px',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      backgroundColor: 'white',
+                      paddingLeft: '10px',
+                      width: '381px',
+                      height: '45px',
+                      border: '1px solid rgba(227, 227, 227, 1)',
+                      borderRadius: '4px',
+                      marginTop: '6px',
+                      fontFamily: 'inter'
+                    }}>
+                      <span style={{
+                        fontSize: '14px',
+                        color: '#444',
+                        flexGrow: 1,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden'
+                      }}>Not found. Add item</span>
+                      <div style={{ display: 'flex', gap: '3px', marginLeft: '20px' }}>
+                        <button
+                          onClick={() => handleYes('site', siteSuggestion)}
+                          style={{
+                            width: '40px',
+                            height: '42px',
+                            fontSize: '13px',
+                            padding: '2px 6px',
+                            backgroundColor: '#3c6cf0',
+                            color: 'white',
+                            border: 'none',
+                            cursor: 'pointer'
+                          }}
+                        >Yes</button>
+                        <button
+                          onClick={() => cancelAddSuggestion('site')}
+                          style={{
+                            width: '40px',
+                            height: '42px',
+                            fontSize: '13px',
+                            padding: '2px 6px',
+                            backgroundColor: '#3c6cf0',
+                            color: 'white',
+                            border: 'none',
+                            cursor: 'pointer'
+                          }}
+                        >No</button>
+                      </div>
+                    </div>
+                  )}
+                  {showSiteNewWrapper && (
+                    <div style={{
+                      width: '391px',
+                      height: '45px',
+                      marginLeft: '18px',
+                      marginTop: '5px',
+                      display: 'flex',
+                      justifyContent: 'center',
+                      padding: '6px 0'
+                    }}>
+                      <input
+                        type="text"
+                        placeholder="New Site"
+                        value={siteNewInput}
+                        onChange={(e) => setSiteNewInput(e.target.value)}
+                        style={{
+                          marginLeft: '-5px',
+                          width: '341px',
+                          height: '45px',
+                          padding: '8px',
+                          fontSize: '12px',
+                          border: '1px solid rgba(227, 227, 227, 1)',
+                          background: 'white',
+                          outline: 'none'
+                        }}
+                      />
+                      <button
+                        onClick={() => addNewItem('site')}
+                        style={{
+                          width: '40px',
+                          height: '45px',
+                          backgroundColor: '#3c6cf0',
+                          color: 'white',
+                          border: 'none',
+                          padding: '2px',
+                          fontSize: '14px',
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >Add</button>
+                    </div>
+                  )}
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: '400px', overflowY: 'auto' }}>
+                    {getFilteredSites().map((site) => (
+                      <li
+                        key={site.id}
+                        style={{
+                          width: '381px',
+                          marginTop: '7px',
+                          marginLeft: '18px',
+                          color: 'rgba(0, 0, 0, 1)',
+                          padding: '10px 8px',
+                          fontSize: '13px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          fontFamily: 'inter',
+                          fontWeight: 300,
+                          gap: '8px',
+                          cursor: 'pointer',
+                          position: 'relative',
+                          transition: 'background 0.2s ease-in-out'
+                        }}
+                        onClick={() => addSiteToCard(`${site.site_id} - ${site.name}`)}
+                      >
+                        <span style={{ marginRight: '0px', fontFamily: 'inter', fontSize: '12px', fontWeight: 300 }}>
+                          &gt;&gt;
+                        </span>
+                        <div style={{ flex: 1, fontWeight: 300, fontSize: '13px', fontFamily: 'Inter' }}>
+                          <div style={{ fontWeight: '500', color: '#1d4ed8' }}>{site.site_id}</div>
+                          <div style={{ fontSize: '11px', color: '#666' }}>{site.name}</div>
+                          <div style={{ fontSize: '10px', color: '#999' }}>{site.address || 'No address'}</div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+            <div style={{
+              width: '100%',
+              position: 'absolute',
+              background: 'rgba(243, 243, 243, 1)',
+              height: '85px',
+              borderRadius: '8px',
+              display: 'flex',
+              top: '771px'
+            }}></div>
+          </div>
+          <div style={{
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            border: '1px solid rgba(231, 231, 231, 1)',
+            boxShadow: '0px 4px 8px 3px rgba(159, 159, 159, 0.25)',
+            width: '561px',
+            height: '856px',
+            borderRadius: '8px'
+          }}>
+            <h3 style={{
+              fontFamily: 'Inter',
+              fontWeight: 500,
+              fontSize: '18px',
+              marginLeft: '20px',
+              marginTop: '20px',
+              color: '#1d4ed8',
+              margin: 0,
+            }}>Task Card</h3>
+            <div style={{
+              height: '1px',
+              marginTop: '10px',
+              borderBottom: '1px solid rgba(231, 231, 231, 1)'
+            }}></div>
+            <div style={{
+              width: '100%',
+              maxHeight: '700px',
+              overflowY: 'auto',
+              padding: '10px'
+            }}>
+              {taskCards.map((card) => (
+                <div
+                  key={card.id}
+                  style={{
+                    width: '525px',
+                    minHeight: '100px',
+                    border: `1px solid ${card.isSelected ? '#1d4ed8' : 'rgba(231, 231, 231, 1)'}`,
+                    borderRadius: '8px',
+                    marginBottom: '10px',
+                    padding: '10px',
+                    backgroundColor: card.isSelected ? '#f0f8ff' : 'white',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s'
+                  }}
+                  onClick={() => toggleCardSelection(card.id, card.type)}
+                >
+                  <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '8px'
+                  }}>
+                    <span style={{
+                      fontFamily: 'Inter',
+                      fontWeight: 500,
+                      fontSize: '14px',
+                      color: '#1d4ed8'
+                    }}>
+                      {card.type}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeCard(card.id);
+                      }}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#dc2626',
+                        fontSize: '14px',
                         cursor: 'pointer'
                       }}
                     >
-                      <div style={{
-                        height: '45px',
-                        borderTopLeftRadius: '10px',
-                        borderTopRightRadius: '10px',
-                        fontFamily: 'inter',
-                        fontWeight: 600,
-                        fontSize: '12px',
-                        color: '#1d4ed8',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        border: '1px solid rgba(227, 227, 227, 1)',
-                        paddingLeft: '10px'
-                      }}>
-                        {card.type}
-                        <span
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeCard(card.id);
-                          }}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            color: 'black',
-                            fontSize: '12px',
-                            cursor: 'pointer',
-                            marginBottom: '30px',
-                            marginRight: '10px',
-                            fontWeight: 'bold',
-                            padding: '12px'
-                          }}
-                        >×</span>
-                      </div>
-
-                      {/* Activities Section */}
-                      <div style={{ padding: '10px' }}>
-                        <div style={{
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          color: '#666',
-                          marginBottom: '5px'
-                        }}>
-                          Activities:
-                        </div>
-                        {card.activities.length === 0 ? (
-                          <div style={{
-                            fontSize: '12px',
-                            color: '#999',
-                            fontFamily: 'inter',
-                            fontWeight: 100
-                          }}>
-                            No activities selected
-                          </div>
-                        ) : (
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                            {card.activities.map((activity, index) => (
-                              <span
-                                key={index}
-                                style={{
-                                  backgroundColor: '#e3f2fd',
-                                  color: '#1565c0',
-                                  padding: '2px 6px',
-                                  borderRadius: '3px',
-                                  fontSize: '11px',
-                                  fontFamily: 'Inter'
-                                }}
-                              >
-                                {activity}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Employees Section */}
-                      <div style={{ padding: '10px', borderTop: '1px solid #f0f0f0' }}>
-                        <div style={{
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          color: '#666',
-                          marginBottom: '5px'
-                        }}>
-                          {selectedCriteria}s:
-                        </div>
-                        {card.employees.length === 0 ? (
-                          <div style={{
-                            fontSize: '12px',
-                            color: '#999',
-                            fontFamily: 'inter',
-                            fontWeight: 100
-                          }}>
-                            Please add {selectedCriteria.toLowerCase()}s
-                          </div>
-                        ) : (
-                          <div>
-                            {card.employees.map((employee, index) => (
-                              <div
-                                key={index}
-                                style={{
-                                  display: 'flex',
-                                  justifyContent: 'space-between',
-                                  alignItems: 'center',
-                                  backgroundColor: '#fff3e0',
-                                  padding: '5px 8px',
-                                  marginBottom: '3px',
-                                  borderRadius: '3px',
-                                  fontSize: '11px',
-                                  fontFamily: 'Inter'
-                                }}
-                              >
-                                <span>{employee}</span>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removeEmployeeFromCard(card.id, employee);
-                                  }}
-                                  style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    color: '#d32f2f',
-                                    cursor: 'pointer',
-                                    fontSize: '10px',
-                                    padding: '0',
-                                    marginLeft: '5px'
-                                  }}
-                                >×</button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Sites Section */}
-                      <div style={{ padding: '10px', borderTop: '1px solid #f0f0f0' }}>
-                        <div style={{
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          color: '#666',
-                          marginBottom: '5px'
-                        }}>
-                          Sites:
-                        </div>
-                        {card.sites.length === 0 ? (
-                          <div style={{
-                            fontSize: '12px',
-                            color: '#999',
-                            fontFamily: 'inter',
-                            fontWeight: 100
-                          }}>
-                            Please add sites
-                          </div>
-                        ) : (
-                          <div>
-                            {card.sites.map((site, index) => (
-                              <div
-                                key={index}
-                                style={{
-                                  display: 'flex',
-                                  justifyContent: 'space-between',
-                                  alignItems: 'center',
-                                  backgroundColor: '#f0f8ff',
-                                  padding: '5px 8px',
-                                  marginBottom: '3px',
-                                  borderRadius: '3px',
-                                  fontSize: '11px',
-                                  fontFamily: 'Inter'
-                                }}
-                              >
-                                <span>{site}</span>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removeSiteFromCard(card.id, site);
-                                  }}
-                                  style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    color: '#d32f2f',
-                                    cursor: 'pointer',
-                                    fontSize: '10px',
-                                    padding: '0',
-                                    marginLeft: '5px'
-                                  }}
-                                >×</button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <div style={{
-                width: '100%',
-                position: 'absolute',
-                background: 'rgba(243, 243, 243, 1)',
-                height: '85px',
-                borderRadius: '8px',
-                display: 'flex',
-                top: '771px'
-              }}>
-                <div style={{
-                  width: '210px',
-                  marginTop: '25px',
-                  marginLeft: '228px',
-                  gap: '10px',
-                  display: 'flex'
-                }}>
-                  <button
-                    style={{
-                      width: '100px',
+                      Delete
+                    </button>
+                  </div>
+                  <div style={{ marginBottom: '8px' }}>
+                    <span style={{
                       fontFamily: 'Inter',
-                      fontWeight: 500,
-                      fontSize: '15px',
-                      height: '36px',
-                      padding: '9.99px 6px 9.99px 6px',
-                      background: 'rgba(108, 117, 125, 1)',
-                      color: 'white',
-                      border: 'none',
-                      cursor: 'pointer',
-                      borderRadius: '4px'
-                    }}
-                    onClick={() => {
-                      // Reset form
-                      setSelectedClient('');
-                      setSelectedProject('');
-                      setSelectedPO('');
-                      setSelectedCircle('');
-                      setSelectedTypeActivity('');
-                      setTaskCards([]);
-                      setSiteActivityMap({});
-                      setPurchaseOrders([]);
-                      setFilteredProjects([]);
-                      setSelectedActivities({});
-                      setApiError(null);
-                    }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    style={{
-                      width: '100px',
+                      fontWeight: 400,
+                      fontSize: '12px',
+                      color: '#666'
+                    }}>
+                      Activities: {card.activities.join(', ') || 'None'}
+                    </span>
+                  </div>
+                  <div style={{ marginBottom: '8px' }}>
+                    <span style={{
                       fontFamily: 'Inter',
-                      fontWeight: 500,
-                      fontSize: '15px',
-                      height: '36px',
-                      padding: '9.99px 6px 9.99px 6px',
-                      background: isSubmitting ? 'rgba(108, 117, 125, 1)' : 'rgba(23, 99, 208, 1)',
-                      color: 'white',
-                      border: 'none',
-                      cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                      borderRadius: '4px',
-                      opacity: isSubmitting ? 0.6 : 1
-                    }}
-                    onClick={handleSubmit}
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? 'Submitting...' : 'Submit'}
-                  </button>
+                      fontWeight: 400,
+                      fontSize: '12px',
+                      color: '#666'
+                    }}>
+                      Sites: {card.sites.length > 0 ? card.sites.map((site, index) => (
+                        <span key={index}>
+                          {site}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeSiteFromCard(card.id, site);
+                            }}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: '#dc2626',
+                              marginLeft: '5px',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            x
+                          </button>
+                          {index < card.sites.length - 1 && ', '}
+                        </span>
+                      )) : 'None'}
+                    </span>
+                  </div>
+                  <div>
+                    <span style={{
+                      fontFamily: 'Inter',
+                      fontWeight: 400,
+                      fontSize: '12px',
+                      color: '#666'
+                    }}>
+                      Employees: {card.employees.length > 0 ? card.employees.map((emp, index) => (
+                        <span key={index}>
+                          {emp}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeEmployeeFromCard(card.id, emp);
+                            }}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: '#dc2626',
+                              marginLeft: '5px',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            x
+                          </button>
+                          {index < card.employees.length - 1 && ', '}
+                        </span>
+                      )) : 'None'}
+                    </span>
+                  </div>
                 </div>
-              </div>
+              ))}
+            </div>
+            <div style={{
+              width: '100%',
+              position: 'absolute',
+              background: 'rgba(243, 243, 243, 1)',
+              height: '85px',
+              borderRadius: '8px',
+              display: 'flex',
+              justifyContent: 'flex-end',
+              alignItems: 'center',
+              paddingRight: '20px',
+              top: '771px'
+            }}>
+              <button
+                onClick={handleSubmit}
+                disabled={isSubmitting}
+                style={{
+                  width: '120px',
+                  height: '40px',
+                  backgroundColor: isSubmitting ? '#ccc' : '#1d4ed8',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '6px',
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  cursor: isSubmitting ? 'not-allowed' : 'pointer'
+                }}
+              >
+                {isSubmitting ? 'Submitting...' : 'Submit'}
+              </button>
             </div>
           </div>
         </div>
