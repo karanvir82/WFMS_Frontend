@@ -38,6 +38,6 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_KEY }}
           script: |
-            cd ~/wfms
+            cd ~/wfms/wfms_frontend
             docker compose down || true
             docker compose up -d --build
