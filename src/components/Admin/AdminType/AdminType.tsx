@@ -1342,7 +1342,6 @@ const TypeActivityCreation: React.FC = () => {
                                 e.stopPropagation();
                                 addEmployeeToCard(item);
                               }}
-                              className="list-add-btn hidden bg-none border-none text-[rgba(14,58,122,1)] cursor-pointer text-[20px] transition-colors duration-200"
 
                             >+</button>
                           </li>
