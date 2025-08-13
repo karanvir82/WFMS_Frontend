@@ -72,14 +72,14 @@ const CircleList: React.FC = () => {
 
     const refreshAccessToken = async () => {
         try {
-            if (!session?.refreshToken) throw new Error("No refresh token available");
+            if (!session?.refreshToken) throw new Error("We couldn’t verify your session.");
             const response = await fetch(`${BASE_URL}/refresh-token`, {
                 method: "POST",
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ refresh_token: session.refreshToken }),
             });
 
-            if (!response.ok) throw new Error("Failed to refresh token");
+            if (!response.ok) throw new Error("We couldn’t verify your session.");
             const data = await response.json();
             // Update session with new token (handled by NextAuth callbacks)
             return data.access_token;
@@ -94,7 +94,7 @@ const CircleList: React.FC = () => {
     const apiCall = async (endpoint: string, options: RequestInit = {}) => {
         try {
             const token = session?.accessToken;
-            if (!token) throw new Error("No access token available");
+            if (!token) throw new Error("We couldn’t verify your session.");
 
             const headers = { ...getAuthHeaders(), ...options.headers };
             let response = await fetch(`${BASE_URL}${endpoint}`, {
@@ -113,7 +113,7 @@ const CircleList: React.FC = () => {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || 'API request failed');
+                throw new Error('We’re having trouble loading circle data. Please try again later.');
             }
 
             return data;
@@ -284,7 +284,7 @@ const CircleList: React.FC = () => {
             if (response.success && response.data) {
                 openSideForm('view', response.data);
             } else {
-                throw new Error(response.message || 'Failed to fetch circle');
+                throw new Error(response.message || 'Unable to load cicle details. Please try again later.');
             }
         } catch (error) {
             alert("Error fetching circle details: " + (error instanceof Error ? error.message : 'Unknown error'));
@@ -302,7 +302,7 @@ const CircleList: React.FC = () => {
             if (response.success && response.data) {
                 openSideForm('edit', response.data);
             } else {
-                throw new Error(response.message || 'Failed to fetch circle');
+                throw new Error(response.message || 'Unable to load circle details. Please try again later.');
             }
         } catch (error) {
             alert("Error fetching circle details: " + (error instanceof Error ? error.message : 'Unknown error'));
@@ -384,7 +384,7 @@ const CircleList: React.FC = () => {
     // Fetch circles from API
     const fetchCircles = async () => {
         if (sessionStatus !== "authenticated") {
-            setCircleError("Please log in to fetch circles.");
+            setCircleError("Unable to load circle details. Please login again");
             return;
         }
         setIsLoadingCircles(true);
@@ -399,10 +399,10 @@ const CircleList: React.FC = () => {
                 setSortedCircles(response.data.circles || []);
                 setTotalEntries(response.data.total_records || 0);
             } else {
-                throw new Error(response.message || 'Failed to fetch circles');
+                throw new Error(response.message || 'Unable to load circle details');
             }
         } catch (err) {
-            setCircleError(err instanceof Error ? err.message : "Circles API is not responding");
+            setCircleError(err instanceof Error ? err.message : "We’re having trouble loading circle data. Please try again later.");
             setCircles([]);
             setFilteredCircles([]);
             setSortedCircles([]);

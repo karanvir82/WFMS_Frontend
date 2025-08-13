@@ -117,18 +117,18 @@ const ClientList: React.FC = () => {
 
     const refreshAccessToken = async () => {
         try {
-            if (!session?.refreshToken) throw new Error("No refresh token available");
+            if (!session?.refreshToken) throw new Error("We couldn’t verify your session. ");
             const response = await fetch(`${BASE_URL}/refresh-token`, {
                 method: "POST",
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ refresh_token: session.refreshToken }),
             });
 
-            if (!response.ok) throw new Error("Failed to refresh token");
+            if (!response.ok) throw new Error("We couldn’t verify your session.");
             const data = await response.json();
             return data.access_token;
         } catch (error) {
-            console.error("Error refreshing token:", error);
+            console.error("We couldn’t verify your session. ", error);
             setClientError("Session expired. Please log in again.");
             setTimeout(() => router.push("/"), 2000);
             return null;
@@ -138,7 +138,7 @@ const ClientList: React.FC = () => {
     const apiCall = async (endpoint: string, options: RequestInit = {}) => {
         try {
             const token = session?.accessToken;
-            if (!token) throw new Error("No access token available");
+            if (!token) throw new Error("We couldn’t verify your session. Please log in again.");
 
             const headers = { ...getAuthHeaders(), ...options.headers };
             let response = await fetch(`${BASE_URL}${endpoint}`, {
@@ -157,7 +157,7 @@ const ClientList: React.FC = () => {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || 'API request failed');
+                throw new Error('We’re having trouble loading client data. Please try again later.');
             }
 
             return data;
@@ -326,12 +326,14 @@ const ClientList: React.FC = () => {
             if (response.success && response.code === 200) {
                 openSideForm('view', response.data);
             } else {
-                throw new Error(response.message || 'Failed to fetch client details');
+                throw new Error(response.message || "Unable to load client details. Please try again later."
+
+);
             }
         } catch (error) {
             setAlertModal({
                 isOpen: true,
-                message: error instanceof Error ? error.message : 'Failed to fetch client details',
+                message: error instanceof Error ? error.message : 'No clients found. Please check your connection or try again later.',
                 isError: true
             });
             console.error("View client error:", error);
@@ -348,12 +350,12 @@ const ClientList: React.FC = () => {
             if (response.success && response.code === 200) {
                 openSideForm('edit', response.data);
             } else {
-                throw new Error(response.message || 'Failed to fetch client details');
+                throw new Error(response.message || "Unable to load client details. Please try again later.");
             }
         } catch (error) {
             setAlertModal({
                 isOpen: true,
-                message: error instanceof Error ? error.message : 'Failed to fetch client details',
+                message: error instanceof Error ? error.message : "Unable to load client details. Please try again later.",
                 isError: true
             });
             console.error("Edit client error:", error);
@@ -386,7 +388,7 @@ const ClientList: React.FC = () => {
                     isError: false
                 });
             } else {
-                throw new Error(response.message || 'Failed to delete client');
+                throw new Error('Failed to delete client');
             }
         } catch (error) {
             setAlertModal({
@@ -401,6 +403,7 @@ const ClientList: React.FC = () => {
     };
 
     const handleUpdateClient = async (updatedData: Partial<Client>) => {
+        console.log("Updating client with data:", updatedData);
         if (!selectedClient || sessionStatus !== "authenticated") return;
 
         setIsProcessing(true);
@@ -424,7 +427,7 @@ const ClientList: React.FC = () => {
                     isError: false
                 });
             } else {
-                throw new Error(response.message || 'Failed to update client');
+                throw new Error('Failed to update client');
             }
         } catch (error) {
             setAlertModal({
@@ -450,7 +453,7 @@ const ClientList: React.FC = () => {
     // Fetch clients from API
     const fetchClients = async () => {
         if (sessionStatus !== "authenticated") {
-            setClientError("Please log in to fetch clients.");
+            setClientError("Your session has expired or you are not logged in. Please sign in to access client information.");
             return;
         }
         setIsLoadingClients(true);
@@ -466,10 +469,10 @@ const ClientList: React.FC = () => {
                 setSortedClients(clientData);
                 setTotalEntries(clientData.length);
             } else {
-                throw new Error(response.message || 'Failed to fetch clients');
+                throw new Error(response.message || 'No clients found. Please check your connection or try again later.');
             }
         } catch (err) {
-            setClientError(err instanceof Error ? err.message : "Clients API is not responding");
+            setClientError(err instanceof Error ? err.message : "We’re having trouble loading client data. Please try again later.");
             const mockData: Client[] = [
                 {
                     id: 80560131,
@@ -691,10 +694,10 @@ const ClientList: React.FC = () => {
                     </div>
                 </div>
                 <div className="flex items-center space-x-2">
-                    <button className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-sm gap-1">
+                    {/* <button className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-sm gap-1">
                         <span>Add Filter</span>
                         <span className="bg-white dark:bg-gray-600 text-xs px-1 rounded">+</span>
-                    </button>
+                    </button> */}
                     <button
                         onClick={() => openSideForm('create')}
                         className="px-4 py-1.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] text-white font-medium rounded-md flex items-center text-sm"
@@ -703,7 +706,7 @@ const ClientList: React.FC = () => {
                         <span className="bg-white text-xs text-[#F7AC25] px-1 rounded">+</span>
                     </button>
 
-                    <div className="relative main-menu">
+                    {/* <div className="relative main-menu">
                         <button
                             onClick={toggleMenu}
                             className="px-2 py-1.5 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -731,7 +734,7 @@ const ClientList: React.FC = () => {
                                 </div>
                             </div>
                         )}
-                    </div>
+                    </div> */}
                 </div>
             </div>
 
@@ -805,7 +808,7 @@ const ClientList: React.FC = () => {
 
                                                 {actionMenuOpen === client.id && (
                                                     <div
-                                                        className="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-[1000]"
+                                                        className="absolute right-0 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
                                                         style={{
                                                             top: index >= currentClients.length - 2 ? 'auto' : '100%',
                                                             bottom: index >= currentClients.length - 2 ? '100%' : 'auto',
@@ -1014,7 +1017,7 @@ const ClientList: React.FC = () => {
                                                 state: formData.get('state') as string,
                                                 address: formData.get('address') as string,
                                                 alternate_address: formData.get('alternate_address') as string || undefined,
-                                                is_active: formData.get('is_active') === '1' ? 1 : 0,
+                                                is_active: formData.get('is_active') == '1' ? 1 : 0,
                                             });
                                         }
                                     }}
