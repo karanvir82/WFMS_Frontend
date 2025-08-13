@@ -2,8 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import Lottie from "react-lottie-player";
-import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
+import Loader from "@/components/Loader/loader";
 
 interface AttendanceRecord {
     id: number;
@@ -404,7 +403,7 @@ const AttendanceStatus: React.FC = () => {
         }
     };
 
-    const handleEmployeeClick = (employeeId: number) => {
+    const handleRowClick = (employeeId: number) => {
         router.push(`/admin/attendance/${employeeId}`);
     };
 
@@ -422,17 +421,6 @@ const AttendanceStatus: React.FC = () => {
         }));
     };
 
-    const Loader = () => (
-        <div className="absolute inset-0 bg-white flex items-center justify-center z-50">
-            <Lottie
-                animationData={loadingSpinner}
-                play
-                loop
-                style={{ width: 150, height: 150 }}
-            />
-        </div>
-    );
-
     const totalPages = Math.ceil(attendanceRecords.length / itemsPerPage);
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = Math.min(startIndex + itemsPerPage, attendanceRecords.length);
@@ -445,7 +433,7 @@ const AttendanceStatus: React.FC = () => {
     if (sessionStatus === "loading") {
         return (
             <div className="relative w-full h-full bg-white">
-                <Loader />
+                <Loader isLoading={true} />
             </div>
         );
     }
@@ -467,7 +455,7 @@ const AttendanceStatus: React.FC = () => {
                 crossOrigin="anonymous"
             />
 
-            {(isLoading || isDataLoading) && <Loader />}
+            <Loader isLoading={isLoading || isDataLoading} />
 
             {/* Modal */}
             {showModal && (
@@ -624,12 +612,7 @@ const AttendanceStatus: React.FC = () => {
             <div className="border border-gray-200 mx-4">
                 {isDataLoading ? (
                     <div className="flex justify-center items-center h-40">
-                        <Lottie
-                            animationData={loadingSpinner}
-                            play
-                            loop
-                            style={{ width: 100, height: 100 }}
-                        />
+                        <Loader isLoading={true} />
                     </div>
                 ) : (
                     <table className="w-full border-collapse">
@@ -722,16 +705,12 @@ const AttendanceStatus: React.FC = () => {
                                     key={record.id}
                                     className={`border-b border-gray-200 hover:bg-gray-50 h-11 ${index === 1 ? "bg-blue-50 border-blue-200" : ""
                                         }`}
+                                    onClick={() => handleRowClick(record.employee_id)}
                                 >
                                     <td className="px-4 py-3"></td>
                                     <td className="px-4 py-3 text-sm text-gray-600">{record.date}</td>
                                     <td className="px-4 py-3 text-sm">
-                                        <button
-                                            onClick={() => handleEmployeeClick(record.employee_id)}
-                                            className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
-                                        >
-                                            {record.employee_name}
-                                        </button>
+                                        {record.employee_name}
                                     </td>
                                     <td className="px-4 py-3 text-sm text-gray-600">{record.clock_in}</td>
                                     <td className="px-4 py-3 text-sm text-gray-600">{record.clock_out}</td>
@@ -790,7 +769,7 @@ const AttendanceStatus: React.FC = () => {
                                 className="px-2 py-2 bg-[#F4F8FB] border-none rounded-md text-sm outline-none"
                             >
                                 <option value={10}>10</option>
-                                <option value={20}>20</option>
+                                <option value ={20}>20</option>
                             </select>
                             <button
                                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
