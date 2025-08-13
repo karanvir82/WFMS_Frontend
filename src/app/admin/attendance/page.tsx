@@ -4,7 +4,6 @@ import Image from "next/image";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
-import AdminAttendance from "@/components/Admin/AdminAttendance/AdminAttendance";
 import AttendanceLanding from "@/components/Admin/AttendanceLanding/AttendanceLanding"
 
 export const metadata: Metadata = {
@@ -18,7 +17,6 @@ const Create: React.FC = () => {
   return (
     <DefaultLayout>
       {/* <Breadcrumb pageName="Create a new site" userRole="admin" /> */}
-
       <AttendanceLanding />
     </DefaultLayout>
   );
