@@ -1215,657 +1215,435 @@ const TypeActivityCreation: React.FC = () => {
               </div>
 
               <div className="w-full mt-2.5 border-b border-[#E7E7E7]"></div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <div style={{ display: "flex", flexDirection: "column" }}>
                 <div
-                  onClick={() => toggleDropdown('activity')}
-                  style={{
-                    width: '381px',
-                    height: '45px',
-                    marginTop: '11px',
-                    marginLeft: '18px',
-                    fontFamily: 'Inter',
-                    fontWeight: 400,
-                    background: 'white',
-                    fontSize: '16px',
-                    color: 'rgba(177, 177, 177, 1)',
-                    border: '1px solid rgba(227, 227, 227, 1)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '8px 12px',
-                    cursor: 'pointer'
-                  }}
+                  onClick={() => toggleDropdown("activity")}
+                  className="
+    w-90%  mx-3 mt-2   font-normal bg-white text-sm text-[#B1B1B1] border border-[#E3E3E3]  flex  items-center  px-3 py-2 cursor-pointer
+  "
                 >
                   <input
                     type="text"
-                    placeholder={selectedCriteria === 'Vendor' ? 'Select Vendor' : 'Select Employee'}
+                    placeholder={
+                      selectedCriteria === "Vendor"
+                        ? "Select Vendor"
+                        : "Select Employee"
+                    }
                     readOnly
-                    style={{
-                      border: 'none',
-                      outline: 'none',
-                      background: 'transparent',
-                      flex: 1,
-                      fontSize: '14px',
-                      cursor: 'pointer',
-                      fontFamily: 'Inter',
-                      fontWeight: 400,
-                      color: 'rgba(177, 177, 177, 1)'
-                    }}
+                    className="border-0 outline-none bg-transparent flex-1 text-[14px] cursor-pointer  font-normal text-[#B1B1B1]"
                   />
-                  <i className="fa fa-chevron-down"></i>
+                  <svg
+                    className="w-3 h-3 text-[#B1B1B1] pointer-events-none"
+                    viewBox="0 0 10 6"
+                    fill="currentColor"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <polygon points="0,0 10,0 5,6" />
+                  </svg>
                 </div>
                 {activityDropdownOpen && (
-                  <div style={{ display: 'flex', flexDirection: 'column', background: 'transparent', margin: 0 }}>
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      width: '381px',
-                      height: '45px',
-                      padding: '0 10px',
-                      marginTop: '7px',
-                      marginLeft: '18px',
-                      gap: '8px',
-                      background: 'transparent',
-                      border: '1px solid rgba(227, 227, 227, 1)'
-                    }}>
-                      <i className="fa fa-search" style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}></i>
+                  <div className="flex flex-col bg-transparent m-0">
+                    <div className="flex items-center w-90% mx-3 my-1 px-3 py-2 gap-2 bg-transparent border border-[#E3E3E3]">
+                      <i className="fa fa-search text-[13px] text-[rgba(14,58,122,1)] cursor-pointer w-[12.83px] h-[12.96px] pr-2"></i>
                       <input
                         type="text"
                         placeholder="Search"
                         value={activitySearch}
-                        onChange={(e) => filterList('activity', e.target.value)}
-                        style={{
-                          flex: 1,
-                          border: 'none',
-                          outline: 'none',
-                          fontSize: '12px',
-                          background: 'transparent'
-                        }}
+                        onChange={(e) => filterList("activity", e.target.value)}
+                        className="flex-1 border-none text-black outline-none font-normal text-[12px] placeholder-[#1763D0] bg-transparent"
                       />
                       <i
-                        className="fa fa-plus"
+                        className="fa fa-plus text-[#1763D0] font-normal cursor-pointer w-3 h-3
+"
                         onClick={() => setShowActivityNewWrapper(true)}
-                        style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}
                       ></i>
                     </div>
+
                     {activitySuggestion && (
-                      <div style={{
-                        display: 'flex',
-                        marginLeft: '18px',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        backgroundColor: 'white',
-                        paddingLeft: '10px',
-                        width: '381px',
-                        height: '45px',
-                        border: '1px solid rgba(227, 227, 227, 1)',
-                        borderRadius: '4px',
-                        marginTop: '6px',
-                        fontFamily: 'inter'
-                      }}>
-                        <span style={{
-                          fontSize: '14px',
-                          color: '#444',
-                          flexGrow: 1,
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden'
-                        }}>Not found. Add item</span>
-                        <div style={{ display: 'flex', gap: '3px', marginLeft: '20px' }}>
+                      <div className="flex  mx-3  pl-3  justify-between items-center bg-white  w-90%  border border-[#E7E7E7]  overflow-x-auto">
+                        <span className="   text-[14px]  cursor-pointer  font-normal text-[#B1B1B1]">
+                          Not found. Add item
+                        </span>
+                        <div className="flex gap-[2px] ml-3">
                           <button
-                            onClick={() => handleYes('activity', activitySuggestion)}
-                            style={{
-                              width: '40px',
-                              height: '42px',
-                              fontSize: '13px',
-                              padding: '2px 6px',
-                              backgroundColor: '#3c6cf0',
-                              color: 'white',
-                              border: 'none',
-                              cursor: 'pointer'
-                            }}
-                          >Yes</button>
+                            onClick={() =>
+                              handleYes("activity", activitySuggestion)
+                            }
+                            className="  rounded-sm text-xs px-2.5 py-3 bg-[#1763D0] text-white border-none cursor-pointer"
+                          >
+                            Yes
+                          </button>
                           <button
-                            onClick={() => cancelAddSuggestion('activity')}
-                            style={{
-                              width: '40px',
-                              height: '42px',
-                              fontSize: '13px',
-                              padding: '2px 6px',
-                              backgroundColor: '#3c6cf0',
-                              color: 'white',
-                              border: 'none',
-                              cursor: 'pointer'
-                            }}
-                          >No</button>
+                            onClick={() => cancelAddSuggestion("activity")}
+                            className=" rounded-sm  text-xs px-2.5 py-3 bg-[#1763D0] text-white border-none cursor-pointer"
+                          >
+                            No
+                          </button>
                         </div>
                       </div>
                     )}
+
                     {showActivityNewWrapper && (
-                      <div style={{
-                        width: '391px',
-                        height: '45px',
-                        marginLeft: '18px',
-                        marginTop: '5px',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        padding: '6px 0'
-                      }}>
+                      <div className="w-full   flex justify-center px-3 ">
                         <input
                           type="text"
-                          placeholder="New Employee/Vendor"
+                          placeholder="New Type"
                           value={activityNewInput}
                           onChange={(e) => setActivityNewInput(e.target.value)}
-                          style={{
-                            marginLeft: '-5px',
-                            width: '341px',
-                            height: '45px',
-                            padding: '8px',
-                            fontSize: '12px',
-                            border: '1px solid rgba(227, 227, 227, 1)',
-                            background: 'white',
-                            outline: 'none'
-                          }}
+                          className=" w-full py-2  px-3 text-sm border border-[#E7E7E7] bg-white outline-none"
                         />
                         <button
-                          onClick={() => addNewItem('activity')}
-                          style={{
-                            width: '40px',
-                            height: '45px',
-                            backgroundColor: '#3c6cf0',
-                            color: 'white',
-                            border: 'none',
-                            padding: '2px',
-                            fontSize: '14px',
-                            cursor: 'pointer',
-                            whiteSpace: 'nowrap'
-                          }}
-                        >Add</button>
+                          onClick={() => addNewItem("activity")}
+                          className=" bg-[#1763D0] text-white border-none p-2 text-[14px] cursor-pointer whitespace-nowrap"
+                        >
+                          Add
+                        </button>
                       </div>
                     )}
-                    <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: '300px', overflowY: 'auto' }}>
-                      {getFilteredItems('activity').map((item, index) => (
-                        <li
-                          key={index}
-                          style={{
-                            width: '381px',
-                            height: '35px',
-                            marginTop: '7px',
-                            marginLeft: '18px',
-                            color: 'rgba(0, 0, 0, 1)',
-                            padding: '10px 8px',
-                            fontSize: '13px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            fontFamily: 'inter',
-                            fontWeight: 300,
-                            gap: '8px',
-                            cursor: 'pointer',
-                            position: 'relative',
-                            transition: 'background 0.2s ease-in-out'
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#f9fafb';
-                            const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
-                            if (btn) btn.style.display = 'inline';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = 'transparent';
-                            const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
-                            if (btn) btn.style.display = 'none';
-                          }}
-                          onClick={() => addEmployeeToCard(item)}
-                        >
-                          <span style={{ marginRight: '0px', fontFamily: 'inter', fontSize: '12px', fontWeight: 300 }}>
-                            &gt;&gt;
-                          </span>
-                          <span style={{ flex: 1, fontWeight: 300, fontSize: '15px', fontFamily: 'Inter' }}>
-                            {item}
-                          </span>
-                          <button
-                            className="list-add-btn"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              addEmployeeToCard(item);
+                    <div className="mx-3">
+                      <ul className="list-none p-1 m-0 max-h-[300px] overflow-y-auto border border-[#e7e7e7]  ">
+                        {getFilteredItems('activity').map((item, index) => (
+                          <li
+                            key={index}
+                            className="w-full px-3 py-1 text-black text-[8px] flex items-center font-light gap-2 cursor-pointer relative transition-colors duration-200 ease-in-out"
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = '#f9fafb';
+                              const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
+                              if (btn) btn.style.display = 'inline';
                             }}
-                            style={{
-                              display: 'none',
-                              background: 'none',
-                              border: 'none',
-                              color: 'rgba(14, 58, 122, 1)',
-                              cursor: 'pointer',
-                              fontSize: '20px',
-                              transition: 'color 0.2s'
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = 'transparent';
+                              const btn = e.currentTarget.querySelector('.list-add-btn') as HTMLElement;
+                              if (btn) btn.style.display = 'none';
                             }}
-                          >+</button>
-                        </li>
-                      ))}
-                    </ul>
+                            onClick={() => addEmployeeToCard(item)}
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="w-3 h-3 text-black"
+                            >
+                              {/* First chevron */}
+                              <path d="M5 5l5 7-5 7" />
+                              {/* Second chevron with bigger horizontal offset */}
+                              <path d="M14 5l5 7-5 7" />
+                            </svg>
+                            <span className="flex-1 text-[12px] font-light text-black">
+                              {item}
+                            </span>
+                            <button
+                              className="list-add-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                addEmployeeToCard(item);
+                              }}
+                              className="list-add-btn hidden bg-none border-none text-[rgba(14,58,122,1)] cursor-pointer text-[20px] transition-colors duration-200"
+
+                            >+</button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 )}
               </div>
-              <div style={{
-                width: '100%',
-                position: 'absolute',
-                background: 'rgba(243, 243, 243, 1)',
-                height: '85px',
-                borderRadius: '8px',
-                display: 'flex',
-                top: '771px'
-              }}></div>
+
             </div>
-            <div style={{
-              position: 'relative',
-              display: 'flex',
-              flexDirection: 'column',
-              border: '1px solid rgba(231, 231, 231, 1)',
-              boxShadow: '0px 4px 8px 3px rgba(159, 159, 159, 0.25)',
-              width: '417px',
-              height: '856px',
-              borderRadius: '8px'
-            }}>
-              <h3 style={{
-                fontFamily: 'Inter',
-                fontWeight: 500,
-                fontSize: '18px',
-                marginLeft: '20px',
-                marginTop: '20px',
-                color: '#1d4ed8',
-                margin: 0,
-              }}>Site ID</h3>
-              <div style={{
-                height: '1px',
-                marginTop: '10px',
-                borderBottom: '1px solid rgba(231, 231, 231, 1)'
-              }}></div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div className="relative  border border-[#E7E7E7] shadow-md  bg-white h-[90vh]">
+              <div className=" font-medium text-sm ml-2 mt-3 text-[#1763D0] ">
+                <div className=" text-sm font-medium text-[#1763D0] border-none bg-transparent outline-none  cursor-pointer  ml-1.5">
+                  Site ID
+                </div>
+              </div>
+              <div className="w-full mt-2.5 border-b border-[#E7E7E7]"></div>
+              {/* Dropdown */}
+              <div style={{ display: "flex", flexDirection: "column" }}>
                 <div
-                  onClick={() => toggleDropdown('site')}
-                  style={{
-                    width: '381px',
-                    height: '45px',
-                    marginTop: '11px',
-                    marginLeft: '18px',
-                    fontFamily: 'Inter',
-                    fontWeight: 400,
-                    background: 'white',
-                    fontSize: '16px',
-                    color: 'rgba(177, 177, 177, 1)',
-                    border: '1px solid rgba(227, 227, 227, 1)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '8px 12px',
-                    cursor: 'pointer'
-                  }}
+                  onClick={() => toggleDropdown("site")}
+                  className="
+    w-90%  mx-3 mt-2   font-normal bg-white text-sm text-[#B1B1B1] border border-[#E3E3E3]  flex  items-center  px-3 py-2 cursor-pointer
+  "
                 >
                   <input
                     type="text"
                     placeholder="Select Sites"
                     readOnly
-                    style={{
-                      border: 'none',
-                      outline: 'none',
-                      background: 'transparent',
-                      flex: 1,
-                      fontSize: '14px',
-                      cursor: 'pointer',
-                      fontFamily: 'Inter',
-                      fontWeight: 400,
-                      color: 'rgba(177, 177, 177, 1)'
-                    }}
+                    className="border-0 outline-none bg-transparent flex-1 text-[14px] cursor-pointer  font-normal text-[#B1B1B1]"
                   />
-                  <i className="fa fa-chevron-down"></i>
+                  <svg
+                    className="w-3 h-3 text-[#B1B1B1] pointer-events-none"
+                    viewBox="0 0 10 6"
+                    fill="currentColor"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <polygon points="0,0 10,0 5,6" />
+                  </svg>
                 </div>
                 {siteDropdownOpen && (
-                  <div style={{ display: 'flex', flexDirection: 'column', background: 'transparent', margin: 0 }}>
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      width: '381px',
-                      height: '45px',
-                      padding: '0 10px',
-                      marginTop: '7px',
-                      marginLeft: '18px',
-                      gap: '8px',
-                      background: 'transparent',
-                      border: '1px solid rgba(227, 227, 227, 1)'
-                    }}>
-                      <i className="fa fa-search" style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}></i>
+                  <div className="flex flex-col bg-transparent m-0">
+                    <div className="flex items-center w-90% mx-3 my-1 px-3 py-2 gap-2 bg-transparent border border-[#E3E3E3]">
+                      <i className="fa fa-search text-[13px] text-[rgba(14,58,122,1)] cursor-pointer w-[12.83px] h-[12.96px] pr-2"></i>
                       <input
                         type="text"
                         placeholder="Search Sites"
                         value={siteSearch}
                         onChange={(e) => filterList('site', e.target.value)}
-                        style={{
-                          flex: 1,
-                          border: 'none',
-                          outline: 'none',
-                          fontSize: '12px',
-                          background: 'transparent'
-                        }}
+                        className="flex-1 border-none outline-none text-[12px] text-black font-normal bg-transparent placeholder-[#1763D0]"
                       />
                       <i
-                        className="fa fa-plus"
+                        className="a fa-plus text-[#1763D0] font-normal cursor-pointer w-3 h-3
+"
                         onClick={() => setShowSiteNewWrapper(true)}
-                        style={{ color: 'rgba(14, 58, 122, 1)', cursor: 'pointer', width: '12.83px', height: '12.96px' }}
+
                       ></i>
                     </div>
                     {siteSuggestion && (
-                      <div style={{
-                        display: 'flex',
-                        marginLeft: '18px',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        backgroundColor: 'white',
-                        paddingLeft: '10px',
-                        width: '381px',
-                        height: '45px',
-                        border: '1px solid rgba(227, 227, 227, 1)',
-                        borderRadius: '4px',
-                        marginTop: '6px',
-                        fontFamily: 'inter'
-                      }}>
-                        <span style={{
-                          fontSize: '14px',
-                          color: '#444',
-                          flexGrow: 1,
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden'
-                        }}>Not found. Add item</span>
-                        <div style={{ display: 'flex', gap: '3px', marginLeft: '20px' }}>
+                      <div className="flex  mx-3  pl-3  justify-between items-center bg-white  w-90%  border border-[#E7E7E7]   font-[inter] overflow-x-auto">
+                        <span className="   text-[14px] cursor-pointer  font-normal text-[#B1B1B1]">
+                          Not found. Add item
+                        </span>
+                        <div className="flex gap-[2px] ml-3">
                           <button
                             onClick={() => handleYes('site', siteSuggestion)}
-                            style={{
-                              width: '40px',
-                              height: '42px',
-                              fontSize: '13px',
-                              padding: '2px 6px',
-                              backgroundColor: '#3c6cf0',
-                              color: 'white',
-                              border: 'none',
-                              cursor: 'pointer'
-                            }}
+                            className="  rounded-sm text-xs px-2.5 py-3 bg-[#1763D0] text-white border-none cursor-pointer"
                           >Yes</button>
                           <button
                             onClick={() => cancelAddSuggestion('site')}
-                            style={{
-                              width: '40px',
-                              height: '42px',
-                              fontSize: '13px',
-                              padding: '2px 6px',
-                              backgroundColor: '#3c6cf0',
-                              color: 'white',
-                              border: 'none',
-                              cursor: 'pointer'
-                            }}
+                            className="  rounded-sm text-xs px-2.5 py-3 bg-[#1763D0] text-white border-none cursor-pointer"
                           >No</button>
                         </div>
                       </div>
                     )}
                     {showSiteNewWrapper && (
-                      <div style={{
-                        width: '391px',
-                        height: '45px',
-                        marginLeft: '18px',
-                        marginTop: '5px',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        padding: '6px 0'
-                      }}>
+                      <div className="w-full     flex justify-center px-3 ">
                         <input
                           type="text"
                           placeholder="New Site"
                           value={siteNewInput}
                           onChange={(e) => setSiteNewInput(e.target.value)}
-                          style={{
-                            marginLeft: '-5px',
-                            width: '341px',
-                            height: '45px',
-                            padding: '8px',
-                            fontSize: '12px',
-                            border: '1px solid rgba(227, 227, 227, 1)',
-                            background: 'white',
-                            outline: 'none'
-                          }}
+                          className=" w-full py-2  px-3 text-sm border border-[#E7E7E7] bg-white outline-none"
                         />
                         <button
                           onClick={() => addNewItem('site')}
-                          style={{
-                            width: '40px',
-                            height: '45px',
-                            backgroundColor: '#3c6cf0',
-                            color: 'white',
-                            border: 'none',
-                            padding: '2px',
-                            fontSize: '14px',
-                            cursor: 'pointer',
-                            whiteSpace: 'nowrap'
-                          }}
+                          className=" bg-[#1763D0] text-white border-none p-2 text-[14px] cursor-pointer whitespace-nowrap"
                         >Add</button>
                       </div>
                     )}
-                    <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: '400px', overflowY: 'auto' }}>
-                      {getFilteredSites().map((site) => (
-                        <li
-                          key={site.id}
-                          style={{
-                            width: '381px',
-                            marginTop: '7px',
-                            marginLeft: '18px',
-                            color: 'rgba(0, 0, 0, 1)',
-                            padding: '10px 8px',
-                            fontSize: '13px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            fontFamily: 'inter',
-                            fontWeight: 300,
-                            gap: '8px',
-                            cursor: 'pointer',
-                            position: 'relative',
-                            transition: 'background 0.2s ease-in-out'
-                          }}
-                          onClick={() => addSiteToCard(`${site.site_id} - ${site.name}`)}
-                        >
-                          <span style={{ marginRight: '0px', fontFamily: 'inter', fontSize: '12px', fontWeight: 300 }}>
-                            &gt;&gt;
-                          </span>
-                          <div style={{ flex: 1, fontWeight: 300, fontSize: '13px', fontFamily: 'Inter' }}>
-                            <div style={{ fontWeight: '500', color: '#1d4ed8' }}>{site.site_id}</div>
-                            <div style={{ fontSize: '11px', color: '#666' }}>{site.name}</div>
-                            <div style={{ fontSize: '10px', color: '#999' }}>{site.address || 'No address'}</div>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
+                    <div className='mx-3'>
+                      <ul className="list-none p-1 m-0 max-h-[300px] overflow-y-auto border border-[#e7e7e7]  ">
+                        {getFilteredSites().map((site) => (
+                          <li
+                            key={site.id}
+                            className="w-full px-3 py-1 text-black text-[8px] flex items-center  font-light gap-2 cursor-pointer relative transition-colors duration-200 ease-in-out"
+                            onClick={() => addSiteToCard(`${site.site_id} - ${site.name}`)}
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="w-3 h-3 text-black"
+                            >
+                              {/* First chevron */}
+                              <path d="M5 5l5 7-5 7" />
+                              {/* Second chevron with bigger horizontal offset */}
+                              <path d="M14 5l5 7-5 7" />
+                            </svg>
+                            <div style={{ flex: 1, fontWeight: 300, fontSize: '13px', fontFamily: 'Inter' }}>
+                              <div style={{ fontWeight: '500', color: '#1d4ed8' }}>{site.site_id}</div>
+                              <div style={{ fontSize: '11px', color: '#666' }}>{site.name}</div>
+                              <div style={{ fontSize: '10px', color: '#999' }}>{site.address || 'No address'}</div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 )}
               </div>
-              <div style={{
-                width: '100%',
-                position: 'absolute',
-                background: 'rgba(243, 243, 243, 1)',
-                height: '85px',
-                borderRadius: '8px',
-                display: 'flex',
-                top: '771px'
-              }}></div>
+              <div className="absolute bottom-0 w-full bg-[#f3f3f3] h-[50px] rounded-sm flex justify-end"></div>
             </div>
-            <div style={{
-              position: 'relative',
-              display: 'flex',
-              flexDirection: 'column',
-              border: '1px solid rgba(231, 231, 231, 1)',
-              boxShadow: '0px 4px 8px 3px rgba(159, 159, 159, 0.25)',
-              width: '561px',
-              height: '856px',
-              borderRadius: '8px'
-            }}>
-              <h3 style={{
-                fontFamily: 'Inter',
-                fontWeight: 500,
-                fontSize: '18px',
-                marginLeft: '20px',
-                marginTop: '20px',
-                color: '#1d4ed8',
-                margin: 0,
-              }}>Task Card</h3>
-              <div style={{
-                height: '1px',
-                marginTop: '10px',
-                borderBottom: '1px solid rgba(231, 231, 231, 1)'
-              }}></div>
-              <div style={{
-                width: '100%',
-                maxHeight: '700px',
-                overflowY: 'auto',
-                padding: '10px'
-              }}>
-                {taskCards.map((card) => (
-                  <div
-                    key={card.id}
-                    style={{
-                      width: '525px',
-                      minHeight: '100px',
-                      border: `1px solid ${card.isSelected ? '#1d4ed8' : 'rgba(231, 231, 231, 1)'}`,
-                      borderRadius: '8px',
-                      marginBottom: '10px',
-                      padding: '10px',
-                      backgroundColor: card.isSelected ? '#f0f8ff' : 'white',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    }}
-                    onClick={() => toggleCardSelection(card.id, card.type)}
-                  >
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      marginBottom: '8px'
-                    }}>
-                      <span style={{
-                        fontFamily: 'Inter',
-                        fontWeight: 500,
-                        fontSize: '14px',
-                        color: '#1d4ed8'
-                      }}>
-                        {card.type}
-                      </span>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeCard(card.id);
-                        }}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: '#dc2626',
-                          fontSize: '14px',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                    <div style={{ marginBottom: '8px' }}>
-                      <span style={{
-                        fontFamily: 'Inter',
-                        fontWeight: 400,
-                        fontSize: '12px',
-                        color: '#666'
-                      }}>
-                        Activities: {card.activities.join(', ') || 'None'}
-                      </span>
-                    </div>
-                    <div style={{ marginBottom: '8px' }}>
-                      <span style={{
-                        fontFamily: 'Inter',
-                        fontWeight: 400,
-                        fontSize: '12px',
-                        color: '#666'
-                      }}>
-                        Sites: {card.sites.length > 0 ? card.sites.map((site, index) => (
-                          <span key={index}>
-                            {site}
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                removeSiteFromCard(card.id, site);
-                              }}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                color: '#dc2626',
-                                marginLeft: '5px',
-                                cursor: 'pointer'
-                              }}
-                            >
-                              x
-                            </button>
-                            {index < card.sites.length - 1 && ', '}
-                          </span>
-                        )) : 'None'}
-                      </span>
-                    </div>
-                    <div>
-                      <span style={{
-                        fontFamily: 'Inter',
-                        fontWeight: 400,
-                        fontSize: '12px',
-                        color: '#666'
-                      }}>
-                        Employees: {card.employees.length > 0 ? card.employees.map((emp, index) => (
-                          <span key={index}>
-                            {emp}
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                removeEmployeeFromCard(card.id, emp);
-                              }}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                color: '#dc2626',
-                                marginLeft: '5px',
-                                cursor: 'pointer'
-                              }}
-                            >
-                              x
-                            </button>
-                            {index < card.employees.length - 1 && ', '}
-                          </span>
-                        )) : 'None'}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+            <div className=" h-[90vh] flex items-center justify-center">
+              <div
+                // onClick={moveToTaskCart}
+                className="h-8 w-8 rounded-full  shadow-[0px_4px_4px_0px_rgba(115,115,115,0.25)]
+               bg-[#f4f9ff] text-[#1763d0] flex  font-semibold text-[12px]
+               text-center justify-center items-center  cursor-pointer"
+              >
+                &gt;&gt;
               </div>
-              <div style={{
-                width: '100%',
-                position: 'absolute',
-                background: 'rgba(243, 243, 243, 1)',
-                height: '85px',
-                borderRadius: '8px',
-                display: 'flex',
-                justifyContent: 'flex-end',
-                alignItems: 'center',
-                paddingRight: '20px',
-                top: '771px'
-              }}>
-                <button
-                  onClick={handleSubmit}
-                  disabled={isSubmitting}
-                  style={{
-                    width: '120px',
-                    height: '40px',
-                    backgroundColor: isSubmitting ? '#ccc' : '#1d4ed8',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '6px',
-                    fontSize: '14px',
-                    fontWeight: 500,
-                    cursor: isSubmitting ? 'not-allowed' : 'pointer'
-                  }}
-                >
-                  {isSubmitting ? 'Submitting...' : 'Submit'}
-                </button>
+            </div>
+            <div className=" relative   border border-[#e7e7e7] shadow-md  h-[90vh] bg-[#F4F9FF]">
+              <div className=" font-medium text-sm ml-2 mt-3 text-blue-700 ">
+                <div className=" text-sm font-medium text-[1763D0] border-none bg-transparent outline-none  ml-[3px] cursor-pointer">
+                  Site Task Cart
+                </div>
+              </div>
+              <div className="w-full mt-2.5 border-b border-[#e7e7e7]"></div>
+              <div className="p-0 overflow-y-auto max-h-[650px]  w-90% mx-3 my-1">
+                {taskCards.length === 0 ? (
+                  <div className="text-center text-[14px] text-[#b1b1b1] p-5  font-thin">
+                    No task cards created yet
+                  </div>
+                ) :
+                  (taskCards.map((card) => (
+                    <div
+                      key={card.id}
+                      style={{
+                        width: '525px',
+                        minHeight: '100px',
+                        border: `1px solid ${card.isSelected ? '#1d4ed8' : 'rgba(231, 231, 231, 1)'}`,
+                        borderRadius: '8px',
+                        marginBottom: '10px',
+                        padding: '10px',
+                        backgroundColor: card.isSelected ? '#f0f8ff' : 'white',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                      onClick={() => toggleCardSelection(card.id, card.type)}
+                    >
+                      <div style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: '8px'
+                      }}>
+                        <span style={{
+                          fontFamily: 'Inter',
+                          fontWeight: 500,
+                          fontSize: '14px',
+                          color: '#1d4ed8'
+                        }}>
+                          {card.type}
+                        </span>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeCard(card.id);
+                          }}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: '#dc2626',
+                            fontSize: '14px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                      <div style={{ marginBottom: '8px' }}>
+                        <span style={{
+                          fontFamily: 'Inter',
+                          fontWeight: 400,
+                          fontSize: '12px',
+                          color: '#666'
+                        }}>
+                          Activities: {card.activities.join(', ') || 'None'}
+                        </span>
+                      </div>
+                      <div style={{ marginBottom: '8px' }}>
+                        <span style={{
+                          fontFamily: 'Inter',
+                          fontWeight: 400,
+                          fontSize: '12px',
+                          color: '#666'
+                        }}>
+                          Sites: {card.sites.length > 0 ? card.sites.map((site, index) => (
+                            <span key={index}>
+                              {site}
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeSiteFromCard(card.id, site);
+                                }}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  color: '#dc2626',
+                                  marginLeft: '5px',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                x
+                              </button>
+                              {index < card.sites.length - 1 && ', '}
+                            </span>
+                          )) : 'None'}
+                        </span>
+                      </div>
+                      <div>
+                        <span style={{
+                          fontFamily: 'Inter',
+                          fontWeight: 400,
+                          fontSize: '12px',
+                          color: '#666'
+                        }}>
+                          Employees: {card.employees.length > 0 ? card.employees.map((emp, index) => (
+                            <span key={index}>
+                              {emp}
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeEmployeeFromCard(card.id, emp);
+                                }}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  color: '#dc2626',
+                                  marginLeft: '5px',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                x
+                              </button>
+                              {index < card.employees.length - 1 && ', '}
+                            </span>
+                          )) : 'None'}
+                        </span>
+                      </div>
+                    </div>
+                  )))
+                }
+              </div>
+              <div className="absolute bottom-0 w-full bg-[#f3f3f3] h-[50px] rounded-sm flex justify-end">
+                <div className="flex justify-end gap-[10px] align-center items-center mr-2">
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={handleSubmit}
+                      disabled={isSubmitting}
+                      className="⁠ px-6 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ⁠"
+                    >
+                      {isSubmitting ? "Submitting..." : "Submit"}
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setSelectedClient("");
+                        setSelectedProject("");
+                        setSelectedPO("");
+                        setSelectedCircle("");
+                        setSelectedTypeActivity("");
+                        setTaskCards([]);
+                        setSiteActivityMap({});
+                        setPurchaseOrders([]);
+                        setFilteredProjects([]);
+                        setApiError(null);
+                      }}
+                      className={`px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors`}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
