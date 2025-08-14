@@ -11,7 +11,7 @@ type Branch = {
   address?: string;
 };
 
-type AddressType = 'Present' | 'Permanent';
+type AddressType = "Present" | "Permanent";
 
 type EmployeeAddress = {
   address_type: AddressType;
@@ -68,7 +68,7 @@ const Users = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const [modalMessage, setModalMessage] = useState('');
+  const [modalMessage, setModalMessage] = useState("");
   const [isSuccess, setIsSuccess] = useState(true);
   const router = useRouter();
   const [showFilter, setShowFilter] = useState({
@@ -81,12 +81,18 @@ const Users = () => {
     designation: "",
     roles: "",
   });
-  const [openRoleDropdownId, setOpenRoleDropdownId] = useState<number | null>(null);
-  const [availableRoles, setAvailableRoles] = useState<{ id: number; name: string }[]>([]);
+  const [openRoleDropdownId, setOpenRoleDropdownId] = useState<number | null>(
+    null
+  );
+  const [availableRoles, setAvailableRoles] = useState<
+    { id: number; name: string }[]
+  >([]);
   const [rolesLoading, setRolesLoading] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<() => void>(() => () => { });
-  const [confirmMessage, setConfirmMessage] = useState('');
+  const [confirmAction, setConfirmAction] = useState<() => void>(
+    () => () => {}
+  );
+  const [confirmMessage, setConfirmMessage] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // New states for bulk upload modal
@@ -103,7 +109,9 @@ const Users = () => {
   const designationFilterRef = useRef<HTMLDivElement>(null);
   const rolesFilterRef = useRef<HTMLDivElement>(null);
   const roleDropdownRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
-  const actionDropdownRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
+  const actionDropdownRefs = useRef<{ [key: number]: HTMLDivElement | null }>(
+    {}
+  );
   const userModalRef = useRef<HTMLDivElement>(null);
   const pageSizeDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -140,29 +148,43 @@ const Users = () => {
       const target = event.target as Node;
 
       // Close user modal when clicking outside
-      if (userModalRef.current && !userModalRef.current.contains(target) && selectedUser && !isEditModalOpen) {
+      if (
+        userModalRef.current &&
+        !userModalRef.current.contains(target) &&
+        selectedUser &&
+        !isEditModalOpen
+      ) {
         closeUserModal();
       }
 
       // Close page size dropdown
-      if (pageSizeDropdownRef.current && !pageSizeDropdownRef.current.contains(target)) {
+      if (
+        pageSizeDropdownRef.current &&
+        !pageSizeDropdownRef.current.contains(target)
+      ) {
         setShowPageSizeDropdown(false);
       }
 
       // Close filter dropdowns
-      if (circleFilterRef.current && !circleFilterRef.current.contains(target)) {
-        setShowFilter(prev => ({ ...prev, circle: false }));
+      if (
+        circleFilterRef.current &&
+        !circleFilterRef.current.contains(target)
+      ) {
+        setShowFilter((prev) => ({ ...prev, circle: false }));
       }
-      if (designationFilterRef.current && !designationFilterRef.current.contains(target)) {
-        setShowFilter(prev => ({ ...prev, designation: false }));
+      if (
+        designationFilterRef.current &&
+        !designationFilterRef.current.contains(target)
+      ) {
+        setShowFilter((prev) => ({ ...prev, designation: false }));
       }
       if (rolesFilterRef.current && !rolesFilterRef.current.contains(target)) {
-        setShowFilter(prev => ({ ...prev, roles: false }));
+        setShowFilter((prev) => ({ ...prev, roles: false }));
       }
 
       // Close role dropdowns
       let shouldCloseRoleDropdown = true;
-      Object.values(roleDropdownRefs.current).forEach(ref => {
+      Object.values(roleDropdownRefs.current).forEach((ref) => {
         if (ref && ref.contains(target)) {
           shouldCloseRoleDropdown = false;
         }
@@ -173,7 +195,7 @@ const Users = () => {
 
       // Close action dropdowns
       let shouldCloseActionDropdown = true;
-      Object.values(actionDropdownRefs.current).forEach(ref => {
+      Object.values(actionDropdownRefs.current).forEach((ref) => {
         if (ref && ref.contains(target)) {
           shouldCloseActionDropdown = false;
         }
@@ -183,16 +205,16 @@ const Users = () => {
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [selectedUser, isEditModalOpen]); // Added isEditModalOpen to dependencies
 
   // Handle Escape key to close modals and dropdowns
   useEffect(() => {
     const handleEscapeKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         // Close modals
         if (showBulkUploadModal) {
           closeBulkUploadModal();
@@ -219,9 +241,9 @@ const Users = () => {
       }
     };
 
-    document.addEventListener('keydown', handleEscapeKey);
+    document.addEventListener("keydown", handleEscapeKey);
     return () => {
-      document.removeEventListener('keydown', handleEscapeKey);
+      document.removeEventListener("keydown", handleEscapeKey);
     };
   }, [showBulkUploadModal, showModal, showConfirmModal, selectedUser]);
 
@@ -252,7 +274,7 @@ const Users = () => {
     const headers = {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
-      ...options.headers
+      ...options.headers,
     };
 
     const response = await fetch(url, { ...options, headers });
@@ -278,7 +300,7 @@ const Users = () => {
         `${BASE_URL}roles/get-roles?page=1&page_size=10&is_active=1`
       );
 
-      if (!response.ok) throw new Error('Failed to fetch roles');
+      if (!response.ok) throw new Error("Failed to fetch roles");
       const data = await response.json();
       const activeRoles = data.data.roles
         .filter((role: any) => role.is_active === 1)
@@ -288,8 +310,8 @@ const Users = () => {
         }));
       setAvailableRoles(activeRoles);
     } catch (error) {
-      console.error('Error fetching roles:', error);
-      setModalMessage('Failed to fetch roles.');
+      console.error("Error fetching roles:", error);
+      setModalMessage("Failed to fetch roles.");
       setIsSuccess(false);
       setShowModal(true);
       setAvailableRoles([]);
@@ -314,44 +336,59 @@ const Users = () => {
       );
 
       if (!response.ok) {
-        throw new Error('Failed to fetch users');
+        throw new Error("Failed to fetch users");
       }
 
       const result = await response.json();
       if (result.success && result.data.employees) {
-        const activeEmployees = result.data.employees.filter((emp: any) => emp.is_active === 1);
+        const activeEmployees = result.data.employees.filter(
+          (emp: any) => emp.is_active === 1
+        );
         const mappedUsers: User[] = activeEmployees.map((emp: any) => ({
           id: emp.employee_id,
-          name: [emp.first_name, emp.middle_name, emp.last_name].filter(Boolean).join(' '),
+          name: [emp.first_name, emp.middle_name, emp.last_name]
+            .filter(Boolean)
+            .join(" "),
           email: emp.email,
           image: `https://i.pravatar.cc/40?img=${emp.employee_id % 10 || 1}`,
           circle: emp.job_details ? emp.job_details.circle : "",
           designation: emp.job_details ? emp.job_details.designation : "",
-          roles: emp.role || 'Employee',
-          branches: [{ name: emp.job_details ? emp.job_details.branch : "", isDefault: true, address: '' }],
+          roles: emp.role || "Employee",
+          branches: [
+            {
+              name: emp.job_details ? emp.job_details.branch : "",
+              isDefault: true,
+              address: "",
+            },
+          ],
           employee_code: emp.employee_code,
           phone: emp.phone,
           short_name: emp.short_name,
-          date_of_birth: emp.date_of_birth || 'Unknown',
+          date_of_birth: emp.date_of_birth || "Unknown",
           gender: emp.gender,
-          employeeAddresses: emp.addresses?.map((addr: any) => ({
-            address_type: addr.type,
-            res_no: addr.res_no,
-            res_name: addr.res_name,
-            road_street: addr.road_street,
-            locality_area: addr.locality_area,
-            city: addr.city,
-            state: addr.state,
-            pincode: addr.pincode.toString(),
-          })) || [],
+          employeeAddresses:
+            emp.addresses?.map((addr: any) => ({
+              address_type: addr.type,
+              res_no: addr.res_no,
+              res_name: addr.res_name,
+              road_street: addr.road_street,
+              locality_area: addr.locality_area,
+              city: addr.city,
+              state: addr.state,
+              pincode: addr.pincode.toString(),
+            })) || [],
           employeeJobDetail: {
             designation: emp.job_details ? emp.job_details.designation : "",
             circle: emp.job_details ? emp.job_details.circle : "",
             branch: emp.job_details ? emp.job_details.branch : "",
             department: emp.job_details ? emp.job_details.department : "",
             division: emp.job_details ? emp.job_details.division : "",
-            date_of_joining: emp.job_details ? emp.job_details.date_of_joining : "-",
-            date_of_leaving: emp.job_details ? emp.job_details.date_of_leaving || '' : '',
+            date_of_joining: emp.job_details
+              ? emp.job_details.date_of_joining
+              : "-",
+            date_of_leaving: emp.job_details
+              ? emp.job_details.date_of_leaving || ""
+              : "",
           },
         }));
         setUsers(mappedUsers);
@@ -361,16 +398,16 @@ const Users = () => {
         setUsers([]);
         setTotalCount(0);
         setTotalPages(1);
-        setModalMessage('Failed to fetch users.');
+        setModalMessage("Failed to fetch users.");
         setIsSuccess(false);
         setShowModal(true);
       }
     } catch (error) {
-      console.error('Error fetching users:', error);
+      console.error("Error fetching users:", error);
       setUsers([]);
       setTotalCount(0);
       setTotalPages(1);
-      setModalMessage('Error fetching data from API.');
+      setModalMessage("Error fetching data from API.");
       setIsSuccess(false);
       setShowModal(true);
     } finally {
@@ -408,37 +445,40 @@ const Users = () => {
     try {
       setIsLoading(true);
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append("file", file);
       if (roleId) {
-        formData.append('role_id', roleId);
+        formData.append("role_id", roleId);
       }
 
       const response = await fetchWithAuth(`${BASE_URL}employee/bulk`, {
-        method: 'POST',
+        method: "POST",
         body: formData,
         headers: {}, // Remove Content-Type for FormData
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.detail?.map((err: any) => err.msg).join(', ') || 'Failed to upload file');
+        throw new Error(
+          errorData.detail?.map((err: any) => err.msg).join(", ") ||
+            "Failed to upload file"
+        );
       }
 
       const result = await response.json();
       if (result.success) {
-        setModalMessage(result.message || 'Employees uploaded successfully.');
+        setModalMessage(result.message || "Employees uploaded successfully.");
         setIsSuccess(true);
         setShowModal(true);
         setCurrentPage(1);
         await fetchUsers(false);
         closeBulkUploadModal();
       } else {
-        throw new Error(result.message || 'Failed to upload employees');
+        throw new Error(result.message || "Failed to upload employees");
       }
     } catch (error) {
-      console.error('Error uploading file:', error);
+      console.error("Error uploading file:", error);
       setModalMessage(
-        error instanceof Error ? error.message : 'Failed to upload file.'
+        error instanceof Error ? error.message : "Failed to upload file."
       );
       setIsSuccess(false);
       setShowModal(true);
@@ -458,17 +498,21 @@ const Users = () => {
     setBulkUploadRoleId("");
     setSelectedFile(null);
     if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+      fileInputRef.current.value = "";
     }
   };
 
   // Handle file selection in modal
   const handleFileSelection = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file && file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+    if (
+      file &&
+      file.type ===
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    ) {
       setSelectedFile(file);
     } else {
-      setModalMessage('Please select a valid XLSX file.');
+      setModalMessage("Please select a valid XLSX file.");
       setIsSuccess(false);
       setShowModal(true);
       setSelectedFile(null);
@@ -478,7 +522,7 @@ const Users = () => {
   // Handle bulk upload submission
   const handleBulkUploadSubmit = () => {
     if (!selectedFile) {
-      setModalMessage('Please select a file to upload.');
+      setModalMessage("Please select a file to upload.");
       setIsSuccess(false);
       setShowModal(true);
       return;
@@ -490,20 +534,65 @@ const Users = () => {
   const downloadSampleFile = () => {
     // Create sample data
     const sampleData = [
-      ['employee_code', 'first_name', 'middle_name', 'last_name', 'email', 'phone', 'date_of_birth', 'gender', 'designation', 'circle', 'branch', 'department', 'division', 'date_of_joining'],
-      ['EMP001', 'John', 'M', 'Doe', 'john.doe@company.com', '1234567890', '1990-01-15', 'Male', 'Manager', 'North', 'Main Branch', 'IT', 'Software', '2023-01-01'],
-      ['EMP002', 'Jane', '', 'Smith', 'jane.smith@company.com', '9876543210', '1985-05-20', 'Female', 'Developer', 'South', 'Branch 2', 'IT', 'Development', '2023-02-15']
+      [
+        "employee_code",
+        "first_name",
+        "middle_name",
+        "last_name",
+        "email",
+        "phone",
+        "date_of_birth",
+        "gender",
+        "designation",
+        "circle",
+        "branch",
+        "department",
+        "division",
+        "date_of_joining",
+      ],
+      [
+        "EMP001",
+        "John",
+        "M",
+        "Doe",
+        "john.doe@company.com",
+        "1234567890",
+        "1990-01-15",
+        "Male",
+        "Manager",
+        "North",
+        "Main Branch",
+        "IT",
+        "Software",
+        "2023-01-01",
+      ],
+      [
+        "EMP002",
+        "Jane",
+        "",
+        "Smith",
+        "jane.smith@company.com",
+        "9876543210",
+        "1985-05-20",
+        "Female",
+        "Developer",
+        "South",
+        "Branch 2",
+        "IT",
+        "Development",
+        "2023-02-15",
+      ],
     ];
 
     // Convert to CSV format
-    const csvContent = sampleData.map(row => row.join(',')).join('\n');
+    const csvContent = sampleData.map((row) => row.join(",")).join("\n");
 
     // Create and download file
-    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const blob = new Blob([csvContent], { type: "text/csv" });
     const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = 'employee_sample.csv';
+    link.download = "employee_sample.csv";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -515,38 +604,51 @@ const Users = () => {
     if (sessionStatus === "loading" || !session) return;
 
     try {
-      const response = await fetchWithAuth(`${BASE_URL}employee/update-role/${employeeId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ role_id: roleId }),
-      });
+      const response = await fetchWithAuth(
+        `${BASE_URL}employee/update-role/${employeeId}`,
+        {
+          method: "PUT",
+          body: JSON.stringify({ role_id: roleId }),
+        }
+      );
 
       if (!response.ok) {
-        throw new Error('Failed to update role');
+        throw new Error("Failed to update role");
       }
 
       const result = await response.json();
       if (result.success) {
-        setUsers(users.map(user =>
-          user.id === employeeId ? { ...user, roles: result.data.role.name } : user
-        ));
-        setModalMessage(result.message || 'Role updated successfully.');
+        setUsers(
+          users.map((user) =>
+            user.id === employeeId
+              ? { ...user, roles: result.data.role.name }
+              : user
+          )
+        );
+        setModalMessage(result.message || "Role updated successfully.");
         setIsSuccess(true);
         setShowModal(true);
         setOpenRoleDropdownId(null);
       } else {
-        throw new Error(result.message || 'Failed to update role');
+        throw new Error(result.message || "Failed to update role");
       }
     } catch (error) {
-      console.error('Error updating role:', error);
-      setModalMessage('Failed to update role.');
+      console.error("Error updating role:", error);
+      setModalMessage("Failed to update role.");
       setIsSuccess(false);
       setShowModal(true);
     }
   };
 
   // Show confirmation modal for role update
-  const confirmUpdateRole = (employeeId: number, roleId: number, roleName: string) => {
-    setConfirmMessage(`Are you sure you want to assign the role "${roleName}" to this employee?`);
+  const confirmUpdateRole = (
+    employeeId: number,
+    roleId: number,
+    roleName: string
+  ) => {
+    setConfirmMessage(
+      `Are you sure you want to assign the role "${roleName}" to this employee?`
+    );
     setConfirmAction(() => () => handleUpdateRole(employeeId, roleId));
     setShowConfirmModal(true);
   };
@@ -586,15 +688,18 @@ const Users = () => {
     if (sessionStatus === "loading" || !session) return;
 
     try {
-      const response = await fetchWithAuth(`${BASE_URL}employee/${employeeId}`, {
-        method: 'DELETE',
-      });
+      const response = await fetchWithAuth(
+        `${BASE_URL}employee/${employeeId}`,
+        {
+          method: "DELETE",
+        }
+      );
 
       if (!response.ok) {
-        throw new Error('Failed to delete user');
+        throw new Error("Failed to delete user");
       }
 
-      setModalMessage('User deleted successfully.');
+      setModalMessage("User deleted successfully.");
       setIsSuccess(true);
       setShowModal(true);
       setOpenDropdownId(null);
@@ -602,8 +707,8 @@ const Users = () => {
       setCurrentPage(1);
       await fetchUsers(false); // Refresh users
     } catch (error) {
-      console.error('Error deleting user:', error);
-      setModalMessage('Failed to delete user.');
+      console.error("Error deleting user:", error);
+      setModalMessage("Failed to delete user.");
       setIsSuccess(false);
       setShowModal(true);
     }
@@ -611,7 +716,9 @@ const Users = () => {
 
   // Show confirmation modal for delete
   const confirmDeleteUser = (employeeId: number) => {
-    setConfirmMessage('Are you sure you want to delete this employee? This action cannot be undone.');
+    setConfirmMessage(
+      "Are you sure you want to delete this employee? This action cannot be undone."
+    );
     setConfirmAction(() => () => handleDeleteUser(employeeId));
     setShowConfirmModal(true);
   };
@@ -622,8 +729,8 @@ const Users = () => {
 
   const closeConfirmModal = () => {
     setShowConfirmModal(false);
-    setConfirmAction(() => () => { });
-    setConfirmMessage('');
+    setConfirmAction(() => () => {});
+    setConfirmMessage("");
   };
 
   const executeConfirmedAction = () => {
@@ -691,7 +798,9 @@ const Users = () => {
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-          <p className="mt-4 text-gray-600 dark:text-gray-400">Loading session...</p>
+          <p className="mt-4 text-gray-600 dark:text-gray-400">
+            Loading session...
+          </p>
         </div>
       </div>
     );
@@ -702,8 +811,12 @@ const Users = () => {
     return (
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Authentication Required</h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">Please log in to access this page.</p>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+            Authentication Required
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">
+            Please log in to access this page.
+          </p>
           <button
             onClick={() => router.push("/")}
             className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors duration-200"
@@ -733,7 +846,9 @@ const Users = () => {
                   <tr>
                     <th className="px-4 py-3">Name</th>
                     <th className="px-4 py-3 hidden sm:table-cell">Circle</th>
-                    <th className="px-4 py-3 hidden md:table-cell">Designation</th>
+                    <th className="px-4 py-3 hidden md:table-cell">
+                      Designation
+                    </th>
                     <th className="px-4 py-3 hidden lg:table-cell">Roles</th>
                     <th className="px-4 py-3 text-right">Action</th>
                   </tr>
@@ -752,18 +867,20 @@ const Users = () => {
   }
 
   return (
-    <div className="min-h-screen w-full dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
+    <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
       <div className="max-w-7xl mx-auto">
         {/* Success/Error Modal */}
         {showModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
               <h3
-                className={`text-lg font-semibold ${isSuccess ? 'text-green-600' : 'text-red-600'} dark:${isSuccess ? 'text-green-400' : 'text-red-400'}`}
+                className={`text-lg font-semibold ${isSuccess ? "text-green-600" : "text-red-600"} dark:${isSuccess ? "text-green-400" : "text-red-400"}`}
               >
-                {isSuccess ? 'Success' : 'Error'}
+                {isSuccess ? "Success" : "Error"}
               </h3>
-              <p className="mt-2 text-gray-700 dark:text-gray-300">{modalMessage}</p>
+              <p className="mt-2 text-gray-700 dark:text-gray-300">
+                {modalMessage}
+              </p>
               <div className="mt-4 flex justify-end">
                 <button
                   onClick={closeErrorModal}
@@ -783,7 +900,9 @@ const Users = () => {
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                 Confirm Action
               </h3>
-              <p className="mt-2 text-gray-700 dark:text-gray-300">{confirmMessage}</p>
+              <p className="mt-2 text-gray-700 dark:text-gray-300">
+                {confirmMessage}
+              </p>
               <div className="mt-4 flex justify-end space-x-2">
                 <button
                   onClick={closeConfirmModal}
@@ -841,7 +960,8 @@ const Users = () => {
                   ))}
                 </select>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  If selected, all uploaded employees will be assigned this role by default
+                  If selected, all uploaded employees will be assigned this role
+                  by default
                 </p>
               </div>
 
@@ -885,20 +1005,38 @@ const Users = () => {
         )}
 
         {/* Header Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
-          <h2 className="relative text-lg sm:text-xl text-[#000] dark:text-gray-100 mb-4 sm:mb-0 after:content-[''] after:absolute after:bottom-[-4px] after:left-0 after:w-[60px] after:h-[3px] after:bg-[#F7AC25] after:rounded-[2px]">
-            Employee List
-          </h2>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Link
-              href="/admin/add"
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm font-medium transition-colors duration-200 text-center"
-            >
-              Add User
-            </Link>
+        <div className="flex justify-between items-center mb-1 mt-[-6px]">
+          <div className="flex items-center space-x-2">
+            <div className="relative status-dropdown">
+              <button className="flex items-center space-x-2 text-xl font-medium text-black dark:text-black hover:black dark:hover:black">
+                <span>Employe List</span>
+                <svg
+                  className="w-4 h-4 text-gray-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M19 9l-7 7-7-7"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div className="flex items-center space-x-1">
+            <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs">
+              {" "}
+              <Link href="/admin/add">Add User</Link>
+              <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
+                +
+              </span>
+            </button>
             <button
               onClick={openBulkUploadModal}
-              className="border-blue-600 border-2 text-blue-600 px-4 py-2 rounded hover:bg-blue-600 hover:text-white text-sm font-medium transition-colors duration-200"
+              className="pl-2 pr-1.5 py-0.5 border bg-[#FAFAFA] border-[#E5E5E5] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-xs gap-1"
             >
               Bulk Upload
             </button>
@@ -906,34 +1044,46 @@ const Users = () => {
         </div>
 
         {/* Table Container */}
-        <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
-              <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
+        <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-visible">
+          <div className="overflow-x-auto overflow-visible">
+            <table className="w-full ">
+              <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                 <tr>
-                  <th className="px-4 py-3 min-w-[200px]">
+                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                     <div className="flex items-center gap-1">
                       Name
                       <button
                         onClick={() => setSortAsc(!sortAsc)}
-                        className="text-gray-400 text-xs hover:text-black"
+                        className="text-gray-400 text-xs mt-[-2px]  hover:text-black"
                       >
-                        ↕
+                        <span className="font-normal text-[10px] ml-[1px] ">
+                          &#8597;
+                        </span>
                       </button>
                     </div>
                   </th>
-                  <th className="px-4 py-3 hidden sm:table-cell">
-                    <div className="flex items-center gap-1 relative" ref={circleFilterRef}>
+                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <div
+                      className="flex items-center gap-1 relative"
+                      ref={circleFilterRef}
+                    >
                       Circle
                       <button
                         onClick={() => toggleFilter("circle")}
-                        className="text-gray-400 text-xs hover:text-black"
+                        className="text-gray-400 text-xs mt-[-2px] hover:text-black"
                       >
-                        ▼
+                        <span className="font-normal text-[10px] ml-[1px] ">
+                          &#8597;
+                        </span>
                       </button>
                       {showFilter.circle && (
                         <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
-                          {["All", ...Array.from(new Set(users.map(user => user.circle)))].map((val) => (
+                          {[
+                            "All",
+                            ...Array.from(
+                              new Set(users.map((user) => user.circle))
+                            ),
+                          ].map((val) => (
                             <div
                               key={val}
                               className="cursor-pointer hover:underline p-1 whitespace-nowrap"
@@ -946,22 +1096,34 @@ const Users = () => {
                       )}
                     </div>
                   </th>
-                  <th className="px-4 py-3 hidden md:table-cell">
-                    <div className="flex items-center gap-1 relative" ref={designationFilterRef}>
+                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <div
+                      className="flex items-center gap-1 relative"
+                      ref={designationFilterRef}
+                    >
                       Designation
                       <button
                         onClick={() => toggleFilter("designation")}
-                        className="text-gray-400 text-xs hover:text-black"
+                        className="text-gray-400 text-xs mt-[-2px] hover:text-black"
                       >
-                        ▼
+                        <span className="font-normal text-[10px] ml-[1px] ">
+                          &#8597;
+                        </span>
                       </button>
                       {showFilter.designation && (
                         <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
-                          {["All", ...Array.from(new Set(users.map(user => user.designation)))].map((val) => (
+                          {[
+                            "All",
+                            ...Array.from(
+                              new Set(users.map((user) => user.designation))
+                            ),
+                          ].map((val) => (
                             <div
                               key={val}
                               className="cursor-pointer hover:underline p-1 whitespace-nowrap"
-                              onClick={() => handleFilterChange("designation", val)}
+                              onClick={() =>
+                                handleFilterChange("designation", val)
+                              }
                             >
                               {val}
                             </div>
@@ -970,18 +1132,28 @@ const Users = () => {
                       )}
                     </div>
                   </th>
-                  <th className="px-4 py-3 hidden lg:table-cell">
-                    <div className="flex items-center gap-1 relative" ref={rolesFilterRef}>
+                  <th className="px-6 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <div
+                      className="flex items-center gap-1 relative"
+                      ref={rolesFilterRef}
+                    >
                       Roles
                       <button
                         onClick={() => toggleFilter("roles")}
-                        className="text-gray-400 text-xs hover:text-black"
+                        className="text-gray-400 text-xs mt-[-2px] hover:text-black"
                       >
-                        ▼
+                        <span className="font-normal text-[10px] ml-[1px] ">
+                          &#8597;
+                        </span>
                       </button>
                       {showFilter.roles && (
                         <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
-                          {["All", ...Array.from(new Set(users.map(user => user.roles)))].map((val) => (
+                          {[
+                            "All",
+                            ...Array.from(
+                              new Set(users.map((user) => user.roles))
+                            ),
+                          ].map((val) => (
                             <div
                               key={val}
                               className="cursor-pointer hover:underline p-1 whitespace-nowrap"
@@ -994,7 +1166,9 @@ const Users = () => {
                       )}
                     </div>
                   </th>
-                  <th className="px-4 py-3 text-right">Action</th>
+                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Action
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -1023,21 +1197,29 @@ const Users = () => {
                             <div className="font-normal text-gray-900 dark:text-white truncate">
                               {user.name}
                             </div>
-                            <div className="text-xs text-gray-500 truncate">{user.email}</div>
+                            <div className="text-xs text-gray-500 truncate">
+                              {user.email}
+                            </div>
                             {/* Mobile view additional info */}
                             <div className="sm:hidden mt-1 text-xs text-gray-600 dark:text-gray-400">
-                              <div>{user.circle} • {user.designation}</div>
+                              <div>
+                                {user.circle} • {user.designation}
+                              </div>
                               <div className="text-blue-600">{user.roles}</div>
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 hidden sm:table-cell">{user.circle}</td>
-                      <td className="px-4 py-3 hidden md:table-cell">{user.designation}</td>
+                      <td className="px-4 py-3 hidden sm:table-cell">
+                        {user.circle}
+                      </td>
+                      <td className="px-4 py-3 hidden md:table-cell">
+                        {user.designation}
+                      </td>
                       <td className="px-4 py-3 relative hidden lg:table-cell">
                         <div
                           className="flex items-center gap-1"
-                          ref={el => roleDropdownRefs.current[user.id] = el}
+                          ref={(el) => (roleDropdownRefs.current[user.id] = el)}
                         >
                           <span
                             className="cursor-pointer hover:underline"
@@ -1055,7 +1237,9 @@ const Users = () => {
                         {openRoleDropdownId === user.id && (
                           <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
                             {rolesLoading ? (
-                              <div className="p-1 text-gray-500">Loading roles...</div>
+                              <div className="p-1 text-gray-500">
+                                Loading roles...
+                              </div>
                             ) : availableRoles.length > 0 ? (
                               availableRoles.map((role) => (
                                 <div
@@ -1063,20 +1247,31 @@ const Users = () => {
                                   className="cursor-pointer hover:underline p-1 whitespace-nowrap"
                                   onMouseDown={(e) => {
                                     e.stopPropagation();
-                                    confirmUpdateRole(user.id, role.id, role.name);
+                                    confirmUpdateRole(
+                                      user.id,
+                                      role.id,
+                                      role.name
+                                    );
                                   }}
                                 >
                                   {role.name}
                                 </div>
                               ))
                             ) : (
-                              <div className="p-1 text-gray-500">No roles available</div>
+                              <div className="p-1 text-gray-500">
+                                No roles available
+                              </div>
                             )}
                           </div>
                         )}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <div ref={el => actionDropdownRefs.current[user.id] = el} className="relative inline-block">
+                        <div
+                          ref={(el) =>
+                            (actionDropdownRefs.current[user.id] = el)
+                          }
+                          className="relative inline-block"
+                        >
                           <button
                             onClick={() => openUserModal(user)}
                             className="text-gray-600 hover:text-gray-900 dark:text-gray-300 p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200"
@@ -1109,7 +1304,10 @@ const Users = () => {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                    <td
+                      colSpan={5}
+                      className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                    >
                       No active employees found.
                     </td>
                   </tr>
@@ -1123,16 +1321,18 @@ const Users = () => {
             <>
               {/* Backdrop */}
               <div
-                className={`fixed inset-0 bg-black transition-opacity duration-300 z-40 ${isUserModalAnimating ? 'opacity-30' : 'opacity-0'
-                  }`}
+                className={`fixed inset-0 bg-black transition-opacity duration-300 z-40 ${
+                  isUserModalAnimating ? "opacity-30" : "opacity-0"
+                }`}
               />
               {/* Modal */}
               <div
                 ref={userModalRef}
-                className={`fixed top-0 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${isUserModalAnimating
-                  ? 'translate-x-0 opacity-100'
-                  : 'translate-x-full opacity-0'
-                  }`}
+                className={`fixed top-0 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${
+                  isUserModalAnimating
+                    ? "translate-x-0 opacity-100"
+                    : "translate-x-full opacity-0"
+                }`}
                 style={{ width: "100%", maxWidth: "500px" }}
               >
                 <div className="py-6 h-full">
@@ -1142,7 +1342,11 @@ const Users = () => {
                         <div className="flex items-center gap-4">
                           <div
                             className="w-10 h-10 rounded-full flex items-center justify-center text-white text-lg font-medium"
-                            style={{ backgroundColor: pastelColorFromName(selectedUser.name) }}
+                            style={{
+                              backgroundColor: pastelColorFromName(
+                                selectedUser.name
+                              ),
+                            }}
                           >
                             {selectedUser.name.charAt(0).toUpperCase()}
                           </div>
@@ -1163,8 +1367,19 @@ const Users = () => {
                             onClick={handleEditClick}
                             className="flex items-center text-white bg-red-600 text-xs py-1 px-3 rounded hover:bg-red-700"
                           >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                              <path fillRule="evenodd" clipRule="evenodd" d="M19.3028 3.7801C18.4241 2.90142 16.9995 2.90142 16.1208 7.15833L6.89439 15.1278C6.80735 15.2149 6.74306 15.322 6.70722 15.4398L5.8965 18.1036L8.56029 17.2928C8.67806 17.257 8.7852 17.1927 8.87225 17.1057L16.8417 9.13619L14.8639 7.15833ZM17.9024 8.07553L19.1593 6.81862C19.4522 6.52572 19.4522 6.05085 19.1593 5.75796L18.2421 4.84076C17.9492 4.54787 17.4743 4.54787 17.1814 4.84076L15.9245 6.09767L17.9024 8.07553Z" fill="#FFFFFF" />
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                clipRule="evenodd"
+                                d="M19.3028 3.7801C18.4241 2.90142 16.9995 2.90142 16.1208 7.15833L6.89439 15.1278C6.80735 15.2149 6.74306 15.322 6.70722 15.4398L5.8965 18.1036L8.56029 17.2928C8.67806 17.257 8.7852 17.1927 8.87225 17.1057L16.8417 9.13619L14.8639 7.15833ZM17.9024 8.07553L19.1593 6.81862C19.4522 6.52572 19.4522 6.05085 19.1593 5.75796L18.2421 4.84076C17.9492 4.54787 17.4743 4.54787 17.1814 4.84076L15.9245 6.09767L17.9024 8.07553Z"
+                                fill="#FFFFFF"
+                              />
                             </svg>
                             <span className="ml-1">Edit</span>
                           </button>
@@ -1176,14 +1391,19 @@ const Users = () => {
                           </button>
                           {openDropdownId === selectedUser.id && (
                             <div
-                              ref={el => actionDropdownRefs.current[selectedUser.id] = el}
+                              ref={(el) =>
+                                (actionDropdownRefs.current[selectedUser.id] =
+                                  el)
+                              }
                               className="absolute right-11 top-17 z-10 bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-600 rounded shadow-md text-sm"
                             >
                               <button className="block w-full text-left px-4 py-2 text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700">
                                 Inactive
                               </button>
                               <button
-                                onClick={() => confirmDeleteUser(selectedUser.id)}
+                                onClick={() =>
+                                  confirmDeleteUser(selectedUser.id)
+                                }
                                 className="block w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700"
                               >
                                 Delete
@@ -1204,27 +1424,100 @@ const Users = () => {
                       </div>
                       <div className="px-6 py-4 space-y-6 text-xs mt-8">
                         <div className="border border-gray-200 rounded-md shadow-sm overflow-hidden">
-                          <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">Employee Information</div>
+                          <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">
+                            Employee Information
+                          </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-white">
-                            <div><span className="font-medium text-sm">Employee Code:</span> {selectedUser.employee_code}</div>
-                            <div><span className="font-medium text-sm">Email:</span> {selectedUser.email}</div>
-                            <div><span className="font-medium text-sm">Name:</span> {selectedUser.name}</div>
-                            <div><span className="font-medium text-sm">Phone:</span> {selectedUser.phone}</div>
-                            <div><span className="font-medium text-sm">Short Name:</span> {selectedUser.short_name || "-"}</div>
-                            <div><span className="font-medium text-sm">Date of Birth:</span> {selectedUser.date_of_birth}</div>
-                            <div><span className="font-medium text-sm">Gender:</span> {selectedUser.gender}</div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Employee Code:
+                              </span>{" "}
+                              {selectedUser.employee_code}
+                            </div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Email:
+                              </span>{" "}
+                              {selectedUser.email}
+                            </div>
+                            <div>
+                              <span className="font-medium text-sm">Name:</span>{" "}
+                              {selectedUser.name}
+                            </div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Phone:
+                              </span>{" "}
+                              {selectedUser.phone}
+                            </div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Short Name:
+                              </span>{" "}
+                              {selectedUser.short_name || "-"}
+                            </div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Date of Birth:
+                              </span>{" "}
+                              {selectedUser.date_of_birth}
+                            </div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Gender:
+                              </span>{" "}
+                              {selectedUser.gender}
+                            </div>
                           </div>
                         </div>
                         <div className="border border-gray-200 rounded-md shadow-sm overflow-hidden">
-                          <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">Job Details</div>
+                          <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">
+                            Job Details
+                          </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-white">
-                            <div><span className="font-medium text-sm">Designation:</span> {selectedUser.employeeJobDetail.designation}</div>
-                            <div><span className="font-medium text-sm">Circle:</span> {selectedUser.employeeJobDetail.circle}</div>
-                            <div><span className="font-medium text-sm">Branch:</span> {selectedUser.employeeJobDetail.branch}</div>
-                            <div><span className="font-medium text-sm">Department:</span> {selectedUser.employeeJobDetail.department}</div>
-                            <div><span className="font-medium text-sm">Division:</span> {selectedUser.employeeJobDetail.division}</div>
-                            <div><span className="font-medium text-sm">Date of Joining:</span> {selectedUser.employeeJobDetail.date_of_joining}</div>
-                            <div><span className="font-medium text-sm">Date of Leaving:</span> {selectedUser.employeeJobDetail.date_of_leaving || ""}</div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Designation:
+                              </span>{" "}
+                              {selectedUser.employeeJobDetail.designation}
+                            </div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Circle:
+                              </span>{" "}
+                              {selectedUser.employeeJobDetail.circle}
+                            </div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Branch:
+                              </span>{" "}
+                              {selectedUser.employeeJobDetail.branch}
+                            </div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Department:
+                              </span>{" "}
+                              {selectedUser.employeeJobDetail.department}
+                            </div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Division:
+                              </span>{" "}
+                              {selectedUser.employeeJobDetail.division}
+                            </div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Date of Joining:
+                              </span>{" "}
+                              {selectedUser.employeeJobDetail.date_of_joining}
+                            </div>
+                            <div>
+                              <span className="font-medium text-sm">
+                                Date of Leaving:
+                              </span>{" "}
+                              {selectedUser.employeeJobDetail.date_of_leaving ||
+                                ""}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -1248,20 +1541,36 @@ const Users = () => {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-3 bg-white border-t dark:bg-gray-800 dark:text-white text-xs gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
               <div>
-                Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalCount)} of {totalCount} entries
+                Showing {(currentPage - 1) * pageSize + 1}–
+                {Math.min(currentPage * pageSize, totalCount)} of {totalCount}{" "}
+                entries
               </div>
 
               {/* Page Size Selector */}
               <div className="flex items-center gap-2">
-                <span className="text-gray-600 dark:text-gray-400">Entries per page:</span>
+                <span className="text-gray-600 dark:text-gray-400">
+                  Entries per page:
+                </span>
                 <div className="relative" ref={pageSizeDropdownRef}>
                   <button
-                    onClick={() => setShowPageSizeDropdown(!showPageSizeDropdown)}
+                    onClick={() =>
+                      setShowPageSizeDropdown(!showPageSizeDropdown)
+                    }
                     className="flex items-center gap-1 px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 dark:hover:bg-gray-700 dark:border-gray-600 transition-colors duration-200"
                   >
                     <span>{pageSize}</span>
-                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    <svg
+                      className="w-3 h-3"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 9l-7 7-7-7"
+                      />
                     </svg>
                   </button>
                   {showPageSizeDropdown && (
@@ -1270,8 +1579,11 @@ const Users = () => {
                         <button
                           key={size}
                           onClick={() => handlePageSizeChange(size)}
-                          className={`block w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 ${pageSize === size ? 'bg-blue-50 text-blue-600 dark:bg-blue-900 dark:text-blue-400' : ''
-                            }`}
+                          className={`block w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                            pageSize === size
+                              ? "bg-blue-50 text-blue-600 dark:bg-blue-900 dark:text-blue-400"
+                              : ""
+                          }`}
                         >
                           {size}
                         </button>
@@ -1285,7 +1597,7 @@ const Users = () => {
             {/* Pagination Controls */}
             <div className="flex items-center space-x-2">
               <button
-                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                 disabled={currentPage === 1 || isTableLoading}
                 className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
               >
@@ -1306,7 +1618,9 @@ const Users = () => {
                 {currentPage} of {totalPages}
               </span>
               <button
-                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                onClick={() =>
+                  setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                }
                 disabled={currentPage === totalPages || isTableLoading}
                 className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
               >
