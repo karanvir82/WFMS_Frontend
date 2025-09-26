@@ -1,0 +1,322 @@
+"use client";
+import React from "react";
+
+interface POForm {
+  client: string;
+  circle: string;
+  project: string;
+  poDate: string;
+  poNumber: string;
+  poQuantity: string;
+  poValue: string;
+  location: string;
+  validFrom: string;
+  validTo: string;
+  siteId: string;
+  status: string;
+}
+
+interface Client {
+  id: number;
+  company_name: string;
+}
+
+interface Project {
+  id: number;
+  name: string;
+}
+
+interface Circle {
+  id: number;
+  code: string;
+  name: string;
+}
+
+interface Props {
+  form: POForm;
+  clients: Client[];
+  projects: Project[];
+  filteredProjects: Project[];
+  circles: Circle[];
+  isLoadingClients: boolean;
+  isLoadingProjects: boolean;
+  isLoadingCircles: boolean;
+  submitMessage: string;
+  submitStatus: "success" | "error" | "";
+  handleChange: (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => void;
+  handleClientChange: (clientName: string) => void;
+  handleProjectChange: (projectName: string) => void;
+  handleCircleChange: (circleCode: string) => void;
+  handleAddTypeActivity: () => void;
+  handleSubmit: (e: React.FormEvent) => void;
+}
+
+const POFormFields: React.FC<Props> = ({
+  form,
+  clients,
+  projects,
+  filteredProjects,
+  circles,
+  isLoadingClients,
+  isLoadingProjects,
+  isLoadingCircles,
+  submitMessage,
+  submitStatus,
+  handleChange,
+  handleClientChange,
+  handleProjectChange,
+  handleCircleChange,
+  handleAddTypeActivity,
+  handleSubmit,
+}) => {
+  return (
+    <div className="bg-white overflow-visible py-1 h-auto">
+      {/* Success/Error Message */}
+      {submitMessage && (
+        <div
+          className={`mb-4 p-3 rounded-sm text-sm ${
+            submitStatus === "success"
+              ? "bg-green-100 text-green-700 border border-green-300"
+              : "bg-red-100 text-red-700 border border-red-300"
+          }`}
+        >
+          {submitMessage}
+        </div>
+      )}
+
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 md:grid-cols-3 gap-2.5 bg-white py-2 border-none"
+      >
+        <div>
+          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+            Client
+          </label>
+          <select
+            name="client"
+            value={form.client}
+            onChange={(e) => handleClientChange(e.target.value)}
+            required
+            disabled={isLoadingClients}
+            className={`w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white text-xs
+    ${form.client ? "text-black dark:text-white" : "text-[#b1b1b1]"}`}
+          >
+            <option value="" disabled hidden>
+              {isLoadingClients ? "Loading..." : "Select Client"}
+            </option>
+            {clients.map((client) => (
+              <option key={client.id} value={client.company_name}>
+                {client.company_name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Circle */}
+        <div>
+          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+            Circle
+          </label>
+          <select
+            name="circle"
+            value={form.circle}
+            onChange={(e) => handleCircleChange(e.target.value)}
+            disabled={isLoadingCircles || !form.project}
+            className={`w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white text-xs
+    ${form.circle ? "text-black dark:text-white" : "text-[#b1b1b1]"}`}
+          >
+            <option value="" disabled hidden>
+              {!form.project
+                ? "Select Project First"
+                : isLoadingCircles
+                  ? "Loading..."
+                  : circles.length === 0
+                    ? "No Circles Available"
+                    : "Select Circle"}
+            </option>
+            {circles.map((circle) => (
+              <option key={circle.id} value={circle.code}>
+                {circle.code} - {circle.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Project */}
+        <div>
+          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+            Project
+          </label>
+          <select
+            name="project"
+            value={form.project}
+            onChange={(e) => handleProjectChange(e.target.value)}
+            required
+            disabled={isLoadingProjects || !form.client}
+            className={`w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white text-xs
+    ${form.project ? "text-black dark:text-white" : "text-[#b1b1b1]"}`}
+          >
+            <option value="" disabled hidden>
+              {!form.client
+                ? "Select Client First"
+                : isLoadingProjects
+                  ? "Loading..."
+                  : filteredProjects.length === 0
+                    ? "No Projects Available"
+                    : "Select Project"}
+            </option>
+            {filteredProjects.map((project) => (
+              <option key={project.id} value={project.name}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* PO Date */}
+        <div>
+          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+            PO Date
+          </label>
+          <input
+            type="date"
+            name="poDate"
+            value={form.poDate}
+            onChange={handleChange}
+            required
+            className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+          />
+        </div>
+
+        {/* PO Number */}
+        <div>
+          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+            PO Number
+          </label>
+          <input
+            type="text"
+            name="poNumber"
+            placeholder="143KJO-8"
+            value={form.poNumber}
+            onChange={handleChange}
+            required
+            className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+          />
+        </div>
+
+        {/* PO Quantity */}
+        <div>
+          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+            Quantity
+          </label>
+          <input
+            type="number"
+            name="poQuantity"
+            placeholder="2"
+            value={form.poQuantity}
+            onChange={handleChange}
+            required
+            min="1"
+            className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+          />
+        </div>
+
+        {/* PO Value */}
+        <div>
+          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+            PO Value/Amount
+          </label>
+          <input
+            type="text"
+            name="poValue"
+            placeholder="200000"
+            value={form.poValue}
+            onChange={handleChange}
+            className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+          />
+        </div>
+
+        {/* Location */}
+        <div>
+          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+            Location
+          </label>
+          <input
+            type="text"
+            name="location"
+            placeholder="Himachal Pradesh"
+            value={form.location}
+            onChange={handleChange}
+            required
+            className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+          />
+        </div>
+
+        {/* Valid From */}
+        <div>
+          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+            Valid From
+          </label>
+          <input
+            type="date"
+            name="validFrom"
+            value={form.validFrom}
+            onChange={handleChange}
+            required
+            className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+          />
+        </div>
+
+        {/* Valid To */}
+        <div>
+          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+            Valid To
+          </label>
+          <input
+            type="date"
+            name="validTo"
+            value={form.validTo}
+            onChange={handleChange}
+            required
+            className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+          />
+        </div>
+
+        {/* Status */}
+        <div>
+          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+            Status
+          </label>
+          <select
+            name="status"
+            value={form.status}
+            onChange={handleChange}
+            className={`w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white text-xs
+    ${form.status ? "text-black dark:text-white" : "text-[#b1b1b1]"}`}
+          >
+            <option value="" disabled hidden>
+              Select Status
+            </option>
+            <option value="Completed">Completed</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+          </select>
+        </div>
+
+        <div className="flex mt-7.5 gap-2 mb-1">
+          <button
+            className="px-15 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            type="button"
+            onClick={handleAddTypeActivity}
+          >
+            Add Type/Activity
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+export default POFormFields;

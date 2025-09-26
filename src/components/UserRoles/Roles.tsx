@@ -3,6 +3,7 @@ import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import Loader from "@/components/Loader/loader";
 
 const RolesTable = () => {
   const { data: session, status: sessionStatus } = useSession();
@@ -14,6 +15,7 @@ const RolesTable = () => {
   const [isSuccess, setIsSuccess] = useState(true);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [roleToDelete, setRoleToDelete] = useState<number | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [isViewModalAnimating, setIsViewModalAnimating] = useState(false);
   const [viewRolePermissions, setViewRolePermissions] = useState<any>({});
@@ -28,6 +30,7 @@ const RolesTable = () => {
 
   const router = useRouter();
   const BASE_URL = "http://69.62.85.16:8000/";
+  const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
   // Refs for click-outside functionality
   const viewModalRef = useRef<HTMLDivElement>(null);
@@ -38,16 +41,16 @@ const RolesTable = () => {
   // Shimmer Loading Component
   const ShimmerRow = () => (
     <tr className="bg-white dark:bg-gray-900 border-b dark:border-gray-700 animate-pulse">
-      <td className="px-4 py-1 flex items-center gap-2">
+      <td className="px-2 py-2 flex items-center gap-2">
         <div>
           <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-32 mb-1"></div>
         </div>
       </td>
-      <td className="px-4 py-1">
+      <td className="px-2 py-2">
         <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-40"></div>
       </td>
-      <td className="pr-10 py-1 text-right">
-        <div className="h-4 w-16 bg-gray-200 dark:bg-gray-700 rounded ml-auto"></div>
+      <td className="px-2 py-2 ">
+        <div className="h-4  bg-gray-200 dark:bg-gray-700 rounded ml-auto"></div>
       </td>
     </tr>
   );
@@ -58,36 +61,51 @@ const RolesTable = () => {
       const target = event.target as Node;
 
       // Close view modal when clicking outside
-      if (viewModalRef.current && !viewModalRef.current.contains(target) && showViewModal) {
+      if (
+        viewModalRef.current &&
+        !viewModalRef.current.contains(target) &&
+        showViewModal
+      ) {
         closeViewModal();
       }
 
       // Close confirm modal when clicking outside
-      if (confirmModalRef.current && !confirmModalRef.current.contains(target) && showConfirmModal) {
+      if (
+        confirmModalRef.current &&
+        !confirmModalRef.current.contains(target) &&
+        showConfirmModal
+      ) {
         closeConfirmModal();
       }
 
       // Close success modal when clicking outside
-      if (successModalRef.current && !successModalRef.current.contains(target) && showModal) {
+      if (
+        successModalRef.current &&
+        !successModalRef.current.contains(target) &&
+        showModal
+      ) {
         closeModal();
       }
 
       // Close page size dropdown
-      if (pageSizeDropdownRef.current && !pageSizeDropdownRef.current.contains(target)) {
+      if (
+        pageSizeDropdownRef.current &&
+        !pageSizeDropdownRef.current.contains(target)
+      ) {
         setShowPageSizeDropdown(false);
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [showViewModal, showConfirmModal, showModal]);
 
   // Handle Escape key to close modals
   useEffect(() => {
     const handleEscapeKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         if (showViewModal) {
           closeViewModal();
         }
@@ -101,9 +119,9 @@ const RolesTable = () => {
       }
     };
 
-    document.addEventListener('keydown', handleEscapeKey);
+    document.addEventListener("keydown", handleEscapeKey);
     return () => {
-      document.removeEventListener('keydown', handleEscapeKey);
+      document.removeEventListener("keydown", handleEscapeKey);
     };
   }, [showViewModal, showConfirmModal, showModal]);
 
@@ -134,7 +152,7 @@ const RolesTable = () => {
     const headers = {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
-      ...options.headers
+      ...options.headers,
     };
 
     const response = await fetch(url, { ...options, headers });
@@ -166,7 +184,9 @@ const RolesTable = () => {
 
       if (!response.ok) throw new Error("Failed to fetch");
       const data = await response.json();
-      const activeRoles = data.data.roles.filter((role: any) => role.is_active === 1);
+      const activeRoles = data.data.roles.filter(
+        (role: any) => role.is_active === 1
+      );
       setRoles(activeRoles);
       setTotalPages(data.data.total_pages || 1);
       setTotalCount(data.data.total_records || 0);
@@ -234,30 +254,22 @@ const RolesTable = () => {
 
   const handleDelete = async () => {
     if (!roleToDelete || sessionStatus === "loading" || !session) return;
-
+    setIsDeleting(true);
     try {
-      const response = await fetchWithAuth(
-        `${BASE_URL}roles/delete-roles`,
-        {
-          method: "DELETE",
-          body: JSON.stringify({ role_id: [roleToDelete] }),
-        }
-      );
-
+      const response = await fetchWithAuth(`${BASE_URL}roles/delete-roles`, {
+        method: "DELETE",
+        body: JSON.stringify({ role_id: [roleToDelete] }),
+      });
       const responseData = await response.json();
-
       if (!response.ok) {
         throw new Error(responseData.message || "Failed to delete role");
       }
-
       setRoles((prevRoles) =>
         prevRoles.filter((role: any) => role.id !== roleToDelete)
       );
       setModalMessage(responseData.message || "Role deleted successfully!");
       setIsSuccess(true);
       setShowModal(true);
-      setTimeout(() => setShowModal(false), 2000);
-
       // Refresh the roles list after deletion
       await fetchRoles(currentPage, false);
     } catch (error) {
@@ -266,6 +278,7 @@ const RolesTable = () => {
       setIsSuccess(false);
       setShowModal(true);
     } finally {
+      setIsDeleting(false);
       setShowConfirmModal(false);
       setRoleToDelete(null);
     }
@@ -307,7 +320,9 @@ const RolesTable = () => {
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-          <p className="mt-4 text-gray-600 dark:text-gray-400">Loading session...</p>
+          <p className="mt-4 text-gray-600 dark:text-gray-400">
+            Loading session...
+          </p>
         </div>
       </div>
     );
@@ -318,8 +333,12 @@ const RolesTable = () => {
     return (
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Authentication Required</h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">Please log in to access this page.</p>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+            Authentication Required
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">
+            Please log in to access this page.
+          </p>
           <button
             onClick={() => router.push("/")}
             className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors duration-200"
@@ -334,19 +353,21 @@ const RolesTable = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
-        <div className="max-w-7xl mx-auto">
+        <div className="w-full px-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
             <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-16 animate-pulse mb-4 sm:mb-0"></div>
             <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
           </div>
 
-          <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg ">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
+              <table className="table-auto min-w-full text-xs text-left text-gray-500 dark:text-gray-400">
                 <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
                   <tr>
                     <th className="px-4 py-3">Role Name</th>
-                    <th className="px-4 py-3 hidden sm:table-cell">Description</th>
+                    <th className="px-4 py-3 hidden sm:table-cell">
+                      Description
+                    </th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -364,8 +385,8 @@ const RolesTable = () => {
   }
 
   return (
-    <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
+      <div className="w-full ">
         {/* Success/Error Modal */}
         {showModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -374,12 +395,15 @@ const RolesTable = () => {
               className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full"
             >
               <h3
-                className={`text-lg font-semibold ${isSuccess ? "text-green-600" : "text-red-600"
-                  } dark:${isSuccess ? "text-green-400" : "text-red-400"}`}
+                className={`text-lg font-semibold ${
+                  isSuccess ? "text-green-600" : "text-red-600"
+                } dark:${isSuccess ? "text-green-400" : "text-red-400"}`}
               >
                 {isSuccess ? "Success" : "Error"}
               </h3>
-              <p className="mt-2 text-gray-700 dark:text-gray-300">{modalMessage}</p>
+              <p className="mt-2 text-gray-700 dark:text-gray-300">
+                {modalMessage}
+              </p>
               <div className="mt-4 flex justify-end">
                 <button
                   onClick={closeModal}
@@ -403,7 +427,8 @@ const RolesTable = () => {
                 Confirm Deletion
               </h3>
               <p className="mt-2 text-gray-700 dark:text-gray-300">
-                Are you sure you want to delete this role? This action cannot be undone.
+                Are you sure you want to delete this role? This action cannot be
+                undone.
               </p>
               <div className="mt-4 flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-2">
                 <button
@@ -414,9 +439,10 @@ const RolesTable = () => {
                 </button>
                 <button
                   onClick={handleDelete}
-                  className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+                  className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 flex items-center justify-center min-w-[100px]"
+                  disabled={isDeleting}
                 >
-                  Delete Role
+                  {isDeleting ? <Loader isLoading={true} /> : "Delete Role"}
                 </button>
               </div>
             </div>
@@ -428,16 +454,18 @@ const RolesTable = () => {
           <>
             {/* Backdrop */}
             <div
-              className={`fixed inset-0 bg-black transition-opacity duration-300 z-40 ${isViewModalAnimating ? 'opacity-30' : 'opacity-0'
-                }`}
+              className={`fixed inset-0 bg-black transition-opacity duration-300 z-40 ${
+                isViewModalAnimating ? "opacity-30" : "opacity-0"
+              }`}
             />
             {/* Modal */}
             <div
               ref={viewModalRef}
-              className={`fixed top-0 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${isViewModalAnimating
-                ? 'translate-x-0 opacity-100'
-                : 'translate-x-full opacity-0'
-                }`}
+              className={`fixed top-0 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${
+                isViewModalAnimating
+                  ? "translate-x-0 opacity-100"
+                  : "translate-x-full opacity-0"
+              }`}
               style={{ width: "100%", maxWidth: "600px" }}
             >
               <div className="py-6 h-full">
@@ -464,65 +492,111 @@ const RolesTable = () => {
                         </button>
                       </div>
                     </div>
-                    <div className="text-sm border-b border-gray-300 mt-4 px-6 relative after:content-[''] after:absolute after:bottom-[-1px] after:left-[6.3%] after:-translate-x-1/2 after:w-[80px] after:h-[2px] after:bg-blue-500 after:rounded-[2px]">
+                    <div className="text-sm border-b border-[#e3e3e3] mt-4 px-6 relative after:content-[''] after:absolute after:bottom-[-1px] after:left-[6.3%] after:-translate-x-1/2 after:w-[80px] after:h-[2px] after:bg-blue-500 after:rounded-[2px]">
                       Permission Details
                     </div>
                     <div className="px-6 py-4 space-y-6 text-xs mt-8">
                       {Object.entries(viewRolePermissions).length > 0 ? (
-                        Object.entries(viewRolePermissions).map(([featureName, accessLevels], index) => {
-                          const levels = accessLevels as string[];
-                          return (
-                            <div key={index} className="border border-gray-200 rounded-md shadow-sm overflow-hidden">
-                              <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">{featureName}</div>
-                              <div className="p-4 bg-white">
-                                <div className="overflow-x-auto">
-                                  <table className="w-full border-collapse">
-                                    <thead>
-                                      <tr className="bg-gray-50 dark:bg-gray-700">
-                                        {["Edit", "View", "Create", "Delete", "Approve"].map((access) => (
-                                          <th
-                                            key={access}
-                                            className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-left text-xs font-medium text-gray-700 dark:text-gray-300"
-                                          >
-                                            {access}
-                                          </th>
-                                        ))}
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      <tr className="bg-white dark:bg-gray-800">
-                                        {["Edit", "View", "Create", "Delete", "Approve"].map((access) => (
-                                          <td
-                                            key={access}
-                                            className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center"
-                                          >
-                                            {levels.includes(access) || levels.includes("Full Access") ? (
-                                              <span className="inline-flex items-center justify-center w-5 h-5 bg-green-100 dark:bg-green-900 rounded-full">
-                                                <svg className="w-3 h-3 text-green-600 dark:text-green-400" fill="currentColor" viewBox="0 0 20 20">
-                                                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                                </svg>
-                                              </span>
-                                            ) : (
-                                              <span className="inline-flex items-center justify-center w-5 h-5 bg-red-100 dark:bg-red-900 rounded-full">
-                                                <svg className="w-3 h-3 text-red-600 dark:text-red-400" fill="currentColor" viewBox="0 0 20 20">
-                                                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                                                </svg>
-                                              </span>
-                                            )}
-                                          </td>
-                                        ))}
-                                      </tr>
-                                    </tbody>
-                                  </table>
+                        Object.entries(viewRolePermissions).map(
+                          ([featureName, accessLevels], index) => {
+                            const levels = accessLevels as string[];
+                            return (
+                              <div
+                                key={index}
+                                className="border border-[#e3e3e3] rounded-md shadow-sm overflow-hidden"
+                              >
+                                <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">
+                                  {featureName}
+                                </div>
+                                <div className="p-4 bg-white">
+                                  <div className="overflow-x-auto">
+                                    <table className="w-full border-collapse">
+                                      <thead>
+                                        <tr className="bg-gray-50 dark:bg-gray-700">
+                                          {[
+                                            "Edit",
+                                            "View",
+                                            "Create",
+                                            "Delete",
+                                            "Approve",
+                                          ].map((access) => (
+                                            <th
+                                              key={access}
+                                              className="border border-[#e3e3e3] dark:border-[#e5e5e5] px-3 py-2 text-left text-xs font-medium text-gray-700 dark:text-gray-300"
+                                            >
+                                              {access}
+                                            </th>
+                                          ))}
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        <tr className="bg-white dark:bg-gray-800">
+                                          {[
+                                            "Edit",
+                                            "View",
+                                            "Create",
+                                            "Delete",
+                                            "Approve",
+                                          ].map((access) => (
+                                            <td
+                                              key={access}
+                                              className="border border-[#e3e3e3] dark:border-[#e5e5e5] px-3 py-2 text-center"
+                                            >
+                                              {levels.includes(access) ||
+                                              levels.includes("Full Access") ? (
+                                                <span className="inline-flex items-center justify-center w-5 h-5 bg-green-100 dark:bg-green-900 rounded-full">
+                                                  <svg
+                                                    className="w-3 h-3 text-green-600 dark:text-green-400"
+                                                    fill="currentColor"
+                                                    viewBox="0 0 20 20"
+                                                  >
+                                                    <path
+                                                      fillRule="evenodd"
+                                                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                                      clipRule="evenodd"
+                                                    />
+                                                  </svg>
+                                                </span>
+                                              ) : (
+                                                <span className="inline-flex items-center justify-center w-5 h-5 bg-red-100 dark:bg-red-900 rounded-full">
+                                                  <svg
+                                                    className="w-3 h-3 text-red-600 dark:text-red-400"
+                                                    fill="currentColor"
+                                                    viewBox="0 0 20 20"
+                                                  >
+                                                    <path
+                                                      fillRule="evenodd"
+                                                      d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                                                      clipRule="evenodd"
+                                                    />
+                                                  </svg>
+                                                </span>
+                                              )}
+                                            </td>
+                                          ))}
+                                        </tr>
+                                      </tbody>
+                                    </table>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          );
-                        })
+                            );
+                          }
+                        )
                       ) : (
                         <div className="text-center py-8">
-                          <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          <svg
+                            className="mx-auto h-12 w-12 text-gray-400"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                            />
                           </svg>
                           <p className="mt-2 text-gray-600 dark:text-gray-300">
                             No permissions found for this role.
@@ -538,29 +612,72 @@ const RolesTable = () => {
         )}
 
         {/* Header Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
-          <h2 className="relative text-lg sm:text-xl text-[#000] dark:text-gray-100 mb-4 sm:mb-0 after:content-[''] after:absolute after:bottom-[-4px] after:left-0 after:w-[60px] after:h-[3px] after:bg-[#F7AC25] after:rounded-[2px]">
-            Roles
-          </h2>
-          <div className="flex">
-            <Link
-              href="/admin/createroles"
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm font-medium transition-colors duration-200"
+        <div className="flex justify-between items-center mb-1 mt-[-6px]">
+          <div className="flex items-center space-x-2">
+            <div className="relative status-dropdown">
+              <button className="flex items-center space-x-2 text-xl font-medium text-black dark:textgray-100 hover:text-black dark:hover:text-black">
+                <span>Roles</span>
+                {/* <svg
+                  className="w-4 h-4 text-gray-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M19 9l-7 7-7-7"
+                  />
+                </svg> */}
+              </button>
+            </div>
+          </div>
+          <div className="flex items-center space-x-1">
+            <button
+              className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs"
+              onClick={() => {
+                sessionStorage.setItem("roles_should_refresh", "true");
+                router.push("/admin/createroles");
+              }}
             >
               New Role
-            </Link>
+              <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
+                +
+              </span>
+            </button>
           </div>
         </div>
 
         {/* Table Container */}
-        <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
-              <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible grid grid-cols-1">
+          <div className="overflow-x-auto overflow-visible">
+            <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
+              <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                 <tr>
-                  <th className="px-4 py-3 min-w-[150px]">Role Name</th>
-                  <th className="px-4 py-3 hidden sm:table-cell">Description</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-2  text-left text-sm font-medium text-gray-500 dark:text-gray-300 r">
+                    <div className="flex items-center ">
+                      Role Name
+                      <button className="text-gray-400 text-xs  hover:text-black">
+                        <span className="font-medium text-[10px] ml-[1px] ">
+                          &#8597;
+                        </span>
+                      </button>
+                    </div>
+                  </th>
+                  <th className="px-2  text-left text-sm font-medium text-gray-500 dark:text-gray-300">
+                    <div className="flex items-center ">
+                      Description
+                      <button className="text-gray-400 text-xs hover:text-black">
+                        <span className="font-medium text-[10px] ml-[1px] ">
+                          &#8597;
+                        </span>
+                      </button>
+                    </div>
+                  </th>
+                  <th className="px-2  text-left text-sm font-medium text-gray-500 dark:text-gray-300 ">
+                    <div className="flex items-center ">Action</div>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -573,12 +690,15 @@ const RolesTable = () => {
                   roles.map((role: any) => (
                     <tr
                       key={role.id}
-                      className="bg-white dark:bg-gray-900 border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
+                      className="bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
                     >
-                      <td className="px-4 py-3">
+                      <td className="px-2 text-sm text-gray-600">
+                        {" "}
                         <div className="min-w-0 flex-1">
                           <button
-                            onClick={() => fetchRolePermissions(role.id, role.role_name)}
+                            onClick={() =>
+                              fetchRolePermissions(role.id, role.role_name)
+                            }
                             className="font-medium text-blue-600 dark:text-blue-500 hover:underline transition-colors duration-200 text-left"
                           >
                             {role.role_name}
@@ -589,20 +709,26 @@ const RolesTable = () => {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-gray-600 dark:text-gray-300 hidden sm:table-cell">
+                      <td className="px-2 text-sm text-gray-600">
+                        {" "}
                         {role.description || "No description"}
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex space-x-2 justify-end text-blue-600 dark:text-blue-500">
-                          <Link
-                            href={{
-                              pathname: "/admin/createroles",
-                              query: { role: JSON.stringify(role) },
-                            }}
+                      <td className="px-2 text-sm text-gray-600">
+                        <div className="flex space-x-2 justify-start text-blue-600 dark:text-blue-500">
+                          <button
                             className="flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
+                            onClick={() => {
+                              sessionStorage.setItem(
+                                "roles_should_refresh",
+                                "true"
+                              );
+                              router.push(
+                                `/admin/createroles?role=${encodeURIComponent(JSON.stringify(role))}`
+                              );
+                            }}
                           >
                             Edit
-                          </Link>
+                          </button>
                           <div className="text-[#666]">|</div>
                           <button
                             onClick={() => openConfirmModal(role.id)}
@@ -638,7 +764,10 @@ const RolesTable = () => {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={3} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                    <td
+                      colSpan={3}
+                      className="px-6 py-8 text-center text-gray-500 dark:text-gray-400"
+                    >
                       No roles found.
                     </td>
                   </tr>
@@ -648,37 +777,65 @@ const RolesTable = () => {
           </div>
 
           {/* Footer with Pagination and Page Size Selector */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-3 bg-white border-t dark:bg-gray-800 dark:text-white text-xs gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-2 bg-white  dark:bg-gray-800 dark:text-white text-xs gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              <div>
-                Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalCount)} of {totalCount} entries
+              <div className="text-[#5C5C5C] font-thin text-xs">
+                Showing {(currentPage - 1) * pageSize + 1}–
+                {Math.min(currentPage * pageSize, totalCount)} of {totalCount}{" "}
+                entries
               </div>
 
               {/* Page Size Selector */}
-              <div className="flex items-center gap-2">
-                <span className="text-gray-600 dark:text-gray-400">Entries per page:</span>
+              <div className="flex items-center space-x-2">
+                <label
+                  htmlFor="entriesPerPage"
+                  className="text-sm text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
+                >
+                  Entries per page:
+                </label>
+
                 <div className="relative" ref={pageSizeDropdownRef}>
                   <button
-                    onClick={() => setShowPageSizeDropdown(!showPageSizeDropdown)}
-                    className="flex items-center gap-1 px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 dark:hover:bg-gray-700 dark:border-gray-600 transition-colors duration-200"
+                    onClick={() =>
+                      setShowPageSizeDropdown(!showPageSizeDropdown)
+                    }
+                    className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
                   >
                     <span>{pageSize}</span>
-                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    <svg
+                      className={`w-4 h-4 text-gray-600 transform transition-transform ${
+                        showPageSizeDropdown ? "rotate-180" : ""
+                      }`}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 9l-7 7-7-7"
+                      />
                     </svg>
                   </button>
+
                   {showPageSizeDropdown && (
-                    <div className="absolute bottom-full mb-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded shadow-lg z-10 min-w-[80px]">
-                      {[10, 20, 50, 100, 200].map((size) => (
-                        <button
-                          key={size}
-                          onClick={() => handlePageSizeChange(size)}
-                          className={`block w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 ${pageSize === size ? 'bg-blue-50 text-blue-600 dark:bg-blue-900 dark:text-blue-400' : ''
+                    <div className="absolute left-0 mt-[6px] w-14 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
+                      <div className="py-1">
+                        {[10, 20, 50, 100, 200].map((size) => (
+                          <button
+                            key={size}
+                            onClick={() => handlePageSizeChange(size)}
+                            className={`w-full text-left px-4 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                              pageSize === size
+                                ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
+                                : "text-gray-700 dark:text-gray-300"
                             }`}
-                        >
-                          {size}
-                        </button>
-                      ))}
+                          >
+                            {size}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -687,17 +844,18 @@ const RolesTable = () => {
 
             {/* Pagination Controls */}
             <div className="flex items-center space-x-2">
+              {/* Previous Button */}
               <button
                 onClick={() => handlePageChange(currentPage - 1)}
                 disabled={currentPage === 1 || isTableLoading}
-                className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                className="flex items-center gap-1 px-3 py-1 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
               >
                 {isTableLoading && currentPage > 1 ? (
-                  <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                  <>
+                    <div className="w-2.5 h-2.5 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
                     <span className="hidden sm:inline">Previous</span>
                     <span className="sm:hidden">Prev</span>
-                  </div>
+                  </>
                 ) : (
                   <>
                     <span className="hidden sm:inline">Previous</span>
@@ -705,20 +863,24 @@ const RolesTable = () => {
                   </>
                 )}
               </button>
-              <span className="px-2 text-gray-600 dark:text-gray-400 whitespace-nowrap">
+
+              {/* Page Counter */}
+              <span className="px-2 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
                 {currentPage} of {totalPages}
               </span>
+
+              {/* Next Button */}
               <button
                 onClick={() => handlePageChange(currentPage + 1)}
                 disabled={currentPage === totalPages || isTableLoading}
-                className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                className="flex items-center gap-1 px-3 py-1 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
               >
                 {isTableLoading && currentPage < totalPages ? (
-                  <div className="flex items-center gap-1">
+                  <>
                     <span className="hidden sm:inline">Next</span>
                     <span className="sm:hidden">Next</span>
                     <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                  </div>
+                  </>
                 ) : (
                   <>
                     <span className="hidden sm:inline">Next</span>

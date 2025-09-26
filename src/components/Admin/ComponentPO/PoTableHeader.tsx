@@ -1,0 +1,107 @@
+"use client";
+import React from "react";
+import { mockTableData } from "./TableData"; // import mock data
+import { useState, useEffect } from "react";
+import Pagination from "./Pagination";
+
+export default function Table() {
+  // Table header config
+  const tableHeaders = [
+    { key: "date", label: "Date" },
+    { key: "poNumber", label: "PO Number" },
+    { key: "project", label: "Project" },
+    { key: "client", label: "Client" },
+    { key: "circle", label: "Circle" },
+    { key: "poDate", label: "PO Date" },
+    { key: "quantity", label: "Quantity" },
+    { key: "amount", label: "PO Value/Amount" },
+  ];
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
+  const totalEntries = mockTableData.length;
+  const totalPages = Math.ceil(totalEntries / itemsPerPage);
+
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = Math.min(startIndex + itemsPerPage, totalEntries);
+  const currentData = mockTableData.slice(startIndex, endIndex);
+
+  // If itemsPerPage or totalPages changes, ensure currentPage is within range
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages || 1);
+    }
+  }, [itemsPerPage, totalPages]);
+
+  return (
+    <div className="border border-[#e3e3e3]">
+      <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
+        <thead className="bg-[#F4F8FB] dark:bg-gray-700">
+          <tr>
+            {/* Customize Icon Column */}
+            <th className="pl-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300">
+              <img
+                src="/images/icon/customize-icon.svg"
+                alt="customize-icon"
+                className="w-3 h-3 cursor-pointer"
+              />
+            </th>
+
+            {/* Dynamic Headers */}
+            {tableHeaders.map((col) => (
+              <th
+                key={col.key}
+                className="px-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 cursor-pointer"
+              >
+                <div className="flex items-center gap-1">
+                  <span>{col.label}</span>
+                  <span className="text-[10px] text-gray-400">&#8597;</span>
+                </div>
+              </th>
+            ))}
+
+            {/* Search Column */}
+            <th className="px-2 w-20 text-left text-xs font-medium text-gray-500 dark:text-gray-300 relative">
+              <div className="flex items-center gap-1">
+                <svg
+                  className="w-3 h-3 text-gray-600 cursor-pointer hover:text-gray-800"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+            </th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {currentData.map((row, index) => (
+            <tr key={index} className="border-t border-gray-200">
+              <td className="pl-2"></td>
+              {tableHeaders.map((col) => (
+                <td key={col.key} className="px-2 text-xs text-gray-700">
+                  {row[col.key as keyof typeof row]}
+                </td>
+              ))}
+              <td></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {/* Pagination Component */}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        itemsPerPage={itemsPerPage}
+        setCurrentPage={setCurrentPage}
+        setItemsPerPage={setItemsPerPage}
+        totalEntries={totalEntries}
+      />
+    </div>
+  );
+}

@@ -1,8 +1,10 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+//import { Loader } from "lucide-react";
+import Loader from "@/components/Loader/loader";
 
 interface Client {
   id: number;
@@ -36,34 +38,26 @@ const BASE_URL =
 
 // ShimmerTable component for table loading animation
 const ShimmerTable = () => (
-  <div className=" animate-pulse">
-    <table className="">
-      <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-        {Array.from({ length: 15 }).map((_, rowIndex) => (
-          <tr key={rowIndex}>
-            <td className="px-6 pr-33 py-2 whitespace-nowrap">
-              <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-16"></div>
-            </td>
-            <td className="px-6 pr-22 py-2 whitespace-nowrap">
-              <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-40"></div>
-            </td>
-            <td className="px-6 pr-30 py-2 whitespace-nowrap">
-              <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-30"></div>
-            </td>
-            <td className="px-6 pr-25 py-2 whitespace-nowrap">
-              <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-28"></div>
-            </td>
-            <td className="px-6 pr-37 py-2 whitespace-nowrap">
-              <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-22"></div>
-            </td>
-            <td className="px-6 pr-30 py-2 whitespace-nowrap">
-              <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-8"></div>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+  <tr>
+    <td className="px-6 py-2">
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/4"></div>
+    </td>
+    <td className="px-6 py-2">
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4"></div>
+    </td>
+    <td className="px-6 py-2">
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/2"></div>
+    </td>
+    <td className="px-6 py-2">
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/2"></div>
+    </td>
+    <td className="px-6 py-2">
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4"></div>
+    </td>
+    <td className="px-6 py-2">
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/4"></div>
+    </td>
+  </tr>
 );
 
 // AlertModal component for displaying messages
@@ -87,7 +81,7 @@ const AlertModal: React.FC<{
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div
-        className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md border ${isError ? "border-red-500" : "border-green-500"}`}
+        className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md borde border-[#e3e3e3]`}
       >
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
           {isError ? "Error" : "Success"}
@@ -107,22 +101,14 @@ const AlertModal: React.FC<{
 };
 
 // New LoadingOverlay component for form preparation
-const LoadingOverlay: React.FC = () => (
-  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg flex items-center space-x-2">
-      <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
-      <span className="text-gray-600 dark:text-gray-300">
-        Loading client details...
-      </span>
-    </div>
-  </div>
-);
+const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
 const ClientList: React.FC = () => {
   const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
+  const [isSideFormLoading, setIsSideFormLoading] = useState(false);
   const [formMode, setFormMode] = useState<FormMode>("create");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
@@ -133,6 +119,7 @@ const ClientList: React.FC = () => {
   const [clients, setClients] = useState<Client[]>([]);
   const [filteredClients, setFilteredClients] = useState<Client[]>([]);
   const [sortedClients, setSortedClients] = useState<Client[]>([]);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [isLoadingClients, setIsLoadingClients] = useState(false);
   const [clientError, setClientError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -146,7 +133,13 @@ const ClientList: React.FC = () => {
     isError: boolean;
   }>({ isOpen: false, message: "", isError: false });
 
-  const itemsPerPage = 10;
+  // Form states
+  const [formCompanyName, setFormCompanyName] = useState("");
+  const [formDisplayName, setFormDisplayName] = useState("");
+  const [formGstNumber, setFormGstNumber] = useState("");
+  const [formState, setFormState] = useState("");
+  const [formAddress, setFormAddress] = useState("");
+  const [formAlternateAddress, setFormAlternateAddress] = useState("");
 
   // API Helper Functions
   const getAuthHeaders = () => {
@@ -218,6 +211,10 @@ const ClientList: React.FC = () => {
     }
   };
 
+  const handleRowClick = (clientId: number) => {
+    handleViewClient(clientId);
+  };
+
   const toggleModal = () => {
     setIsModalOpen(!isModalOpen);
   };
@@ -230,14 +227,34 @@ const ClientList: React.FC = () => {
     setFormMode(mode);
     setSelectedClient(client || null);
     setIsSideFormOpen(true);
+
+    if (mode === "create") {
+      setFormCompanyName("");
+      setFormDisplayName("");
+      setFormGstNumber("");
+      setFormState("");
+      setFormAddress("");
+      setFormAlternateAddress("");
+    } else if (client) {
+      setFormCompanyName(client.company_name || "");
+      setFormDisplayName(client.display_name || "");
+      setFormGstNumber(client.gst_number || "");
+      setFormState(client.state || "");
+      setFormAddress(client.address || "");
+      setFormAlternateAddress(client.alternate_address || "");
+    }
   };
 
   const closeSideForm = () => {
     setIsSideFormOpen(false);
     setSelectedClient(null);
     setFormMode("create");
-    const form = document.getElementById("clientForm") as HTMLFormElement;
-    if (form) form.reset();
+    setFormCompanyName("");
+    setFormDisplayName("");
+    setFormGstNumber("");
+    setFormState("");
+    setFormAddress("");
+    setFormAlternateAddress("");
   };
 
   const toggleMenu = () => {
@@ -305,14 +322,7 @@ const ClientList: React.FC = () => {
     setIsMenuOpen(false);
   };
 
-  const handleCreateClient = async (formData: {
-    company_name: string;
-    display_name: string;
-    gst_number: string;
-    state: string;
-    address: string;
-    alternate_address?: string;
-  }) => {
+  const handleCreateClient = async () => {
     if (sessionStatus !== "authenticated") {
       setClientError("Please log in to create a client.");
       return;
@@ -320,6 +330,15 @@ const ClientList: React.FC = () => {
     setIsProcessing(true);
 
     try {
+      const formData = {
+        company_name: formCompanyName,
+        display_name: formDisplayName,
+        gst_number: formGstNumber,
+        state: formState,
+        address: formAddress,
+        alternate_address: formAlternateAddress || undefined,
+      };
+
       const response = await apiCall("/client/create", {
         method: "POST",
         body: JSON.stringify(formData),
@@ -336,16 +355,13 @@ const ClientList: React.FC = () => {
           message: "Client created successfully",
           isError: false,
         });
-        const form = document.getElementById("clientForm") as HTMLFormElement;
-        if (form) form.reset();
       } else {
-        throw new Error(response.message || "Failed to create client");
+        throw new Error("Failed to create client");
       }
     } catch (error) {
       setAlertModal({
         isOpen: true,
-        message:
-          error instanceof Error ? error.message : "Failed to create client",
+        message: "Failed to create client",
         isError: true,
       });
       console.error("Create client error:", error);
@@ -372,6 +388,7 @@ const ClientList: React.FC = () => {
   };
 
   const handleViewClient = async (clientId: number) => {
+    setIsSideFormLoading(true);
     setIsProcessing(true);
     try {
       const response = await apiCall(`/client/${clientId}`);
@@ -380,26 +397,25 @@ const ClientList: React.FC = () => {
         openSideForm("view", response.data);
       } else {
         throw new Error(
-          response.message ||
-            "Unable to load client details. Please try again later."
+          "Unable to load client details. Please try again later."
         );
       }
     } catch (error) {
       setAlertModal({
         isOpen: true,
         message:
-          error instanceof Error
-            ? error.message
-            : "No clients found. Please check your connection or try again later.",
+          "No clients found. Please check your connection or try again later.",
         isError: true,
       });
       console.error("View client error:", error);
     } finally {
       setIsProcessing(false);
+      setIsSideFormLoading(false);
     }
   };
 
   const handleEditClient = async (clientId: number) => {
+    setIsSideFormLoading(true);
     setIsProcessing(true);
     try {
       const response = await apiCall(`/client/${clientId}`);
@@ -408,22 +424,19 @@ const ClientList: React.FC = () => {
         openSideForm("edit", response.data);
       } else {
         throw new Error(
-          response.message ||
-            "Unable to load client details. Please try again later."
+          "Unable to load client details. Please try again later."
         );
       }
     } catch (error) {
       setAlertModal({
         isOpen: true,
-        message:
-          error instanceof Error
-            ? error.message
-            : "Unable to load client details. Please try again later.",
+        message: "Unable to load client details. Please try again later.",
         isError: true,
       });
       console.error("Edit client error:", error);
     } finally {
       setIsProcessing(false);
+      setIsSideFormLoading(false);
     }
   };
 
@@ -440,8 +453,8 @@ const ClientList: React.FC = () => {
       });
 
       if (response.success && response.code === 200) {
-        const updatedClients = clients.filter(
-          (client) => client.id !== clientId
+        const updatedClients = clients.map((client) =>
+          client.id === clientId ? { ...client, is_active: 0 } : client
         );
         setClients(updatedClients);
         setFilteredClients(filterClients(updatedClients));
@@ -458,8 +471,7 @@ const ClientList: React.FC = () => {
     } catch (error) {
       setAlertModal({
         isOpen: true,
-        message:
-          error instanceof Error ? error.message : "Failed to delete client",
+        message: "Failed to delete client",
         isError: true,
       });
       console.error("Delete client error:", error);
@@ -468,13 +480,29 @@ const ClientList: React.FC = () => {
     }
   };
 
-  const handleUpdateClient = async (updatedData: Partial<Client>) => {
-    console.log("Updating client with data:", updatedData);
+  const handleUpdateClient = async () => {
+    console.log("Updating client with data:", {
+      company_name: formCompanyName,
+      display_name: formDisplayName,
+      gst_number: formGstNumber,
+      state: formState,
+      address: formAddress,
+      alternate_address: formAlternateAddress,
+    });
     if (!selectedClient || sessionStatus !== "authenticated") return;
 
     setIsProcessing(true);
 
     try {
+      const updatedData = {
+        company_name: formCompanyName,
+        display_name: formDisplayName,
+        gst_number: formGstNumber,
+        state: formState,
+        address: formAddress,
+        alternate_address: formAlternateAddress || undefined,
+      };
+
       const response = await apiCall(`/client/${selectedClient.id}`, {
         method: "PUT",
         body: JSON.stringify(updatedData),
@@ -500,8 +528,7 @@ const ClientList: React.FC = () => {
     } catch (error) {
       setAlertModal({
         isOpen: true,
-        message:
-          error instanceof Error ? error.message : "Failed to update client",
+        message: "Failed to update client",
         isError: true,
       });
       console.error("Update client error:", error);
@@ -545,15 +572,12 @@ const ClientList: React.FC = () => {
         setTotalEntries(clientData.length);
       } else {
         throw new Error(
-          response.message ||
-            "No clients found. Please check your connection or try again later."
+          "No clients found. Please check your connection or try again later."
         );
       }
     } catch (err) {
       setClientError(
-        err instanceof Error
-          ? err.message
-          : "We’re having trouble loading client data. Please try again later."
+        "We’re having trouble loading client data. Please try again later."
       );
       const mockData: Client[] = [
         {
@@ -687,13 +711,13 @@ const ClientList: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 select-none"
+      className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] "
       onClick={() => handleSort(field)}
     >
       <div className="flex items-center space-x-1">
         <span>{children}</span>
-        <div className="flex flex-col">
-          <span className="font-normal text-[10px] ml-[1px] ">&#8597;</span>
+        <div className="text-gray-400 text-sm mt-[-2px] hover:text-black">
+          <span className="font-medium text-[10px] ml-[1px] ">&#8597;</span>{" "}
         </div>
       </div>
     </th>
@@ -716,15 +740,115 @@ const ClientList: React.FC = () => {
       </div>
     );
   }
+  const [selectedEntries, setSelectedEntries] = useState(10);
+  const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchRef = useRef<HTMLTableCellElement>(null);
 
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        searchRef.current &&
+        !searchRef.current.contains(event.target as Node)
+      ) {
+        setIsSearchOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  const highlightMatch = (text: string) => {
+    if (!searchQuery) return text;
+    const regex = new RegExp(`(${searchQuery})`, "gi");
+    return text.split(regex).map((part, i) =>
+      regex.test(part) ? (
+        <mark key={i} className="bg-yellow-200 text-black">
+          {part}
+        </mark>
+      ) : (
+        part
+      )
+    );
+  };
+
+  const allColumns: {
+    key: SortField;
+    label: string;
+    render?: (client: any, index?: number) => React.ReactNode;
+  }[] = [
+    {
+      key: "id",
+      label: "Sr. No.",
+      render: (_, idx) => highlightMatch(String(startIndex + idx! + 1)),
+    },
+    {
+      key: "company_name",
+      label: "Company Name",
+      render: (c) => highlightMatch(c.company_name),
+    },
+    {
+      key: "display_name",
+      label: "Display Name",
+      render: (c) => highlightMatch(c.display_name),
+    },
+    {
+      key: "gst_number",
+      label: "GST Number",
+      render: (c) => highlightMatch(c.gst_number),
+    },
+    {
+      key: "state",
+      label: "Place of Supply",
+      render: (c) => highlightMatch(c.state),
+    },
+  ];
+
+  const [selectedColumns, setSelectedColumns] = useState<string[]>([
+    "id",
+    "company_name",
+    "display_name",
+    "gst_number",
+    "state",
+  ]);
+
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [tempColumns, setTempColumns] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (showColumnModal) {
+      setTempColumns([...selectedColumns]);
+    }
+  }, [showColumnModal, selectedColumns]);
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsEntriesDropdownOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
+    <div className="container mx-auto bg-white dark:bg-gray-900 ">
       <div className="flex justify-between items-center mb-1 mt-[-6px]">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
             <button
               onClick={toggleStatusDropdown}
-              className="flex items-center space-x-2 text-xl font-semibold text-gray-900 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
+              className="flex items-center space-x-2 text-xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>Client List</span>
               <svg
@@ -743,7 +867,7 @@ const ClientList: React.FC = () => {
             </button>
 
             {isStatusDropdownOpen && (
-              <div className="absolute left-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+              <div className="absolute left-0 mt-1 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
                   <button
                     onClick={() => handleStatusFilter("all")}
@@ -791,7 +915,7 @@ const ClientList: React.FC = () => {
             </span>
           </button>
 
-          {/* <div className="relative main-menu">
+          <div className="relative main-menu bg-[#fafafa]">
             <button
               onClick={toggleMenu}
               className="px-1.5 py-1 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -802,53 +926,130 @@ const ClientList: React.FC = () => {
             </button>
 
             {isMenuOpen && (
-              <div className="absolute right-0 mt-2 w-36 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
+              <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
                   <button
                     onClick={handleImport}
-                    className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                    className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
-                    Import
+                    <div className="flex gap-2">
+                      <div>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="w-3.5 h-3.5 font-normal mt-1 text-blue-600"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"
+                          />
+                        </svg>
+                      </div>
+                      <div>Import</div>
+                    </div>
                   </button>
                   <button
                     onClick={handleExport}
                     className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
-                    Export
+                    <div className="flex gap-2">
+                      <div>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"
+                          />
+                        </svg>
+                      </div>
+                      <div>Export</div>
+                    </div>
                   </button>
                 </div>
               </div>
             )}
-          </div> */}
+          </div>
         </div>
       </div>
-      <div className="table-container bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
         <div className="overflow-x-auto overflow-visible">
-          <table className="w-full table-fixed">
+          <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>
-                <SortableHeader field="id">Sr. No.</SortableHeader>
-                <SortableHeader field="company_name">
-                  Company Name
-                </SortableHeader>
-                <SortableHeader field="display_name">
-                  Display Name
-                </SortableHeader>
-                <SortableHeader field="gst_number">GST Number</SortableHeader>
-                <SortableHeader field="state">Place of Supply</SortableHeader>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                <th className="pl-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300">
+                  <img
+                    src="/images/icon/customize-icon.svg"
+                    alt="customize-icon"
+                    className="w-3 h-3 cursor-pointer"
+                    onClick={() => setShowColumnModal(true)}
+                  />
+                </th>
+
+                {selectedColumns.map((colKey) => {
+                  const col = allColumns.find((c) => c.key === colKey);
+                  return (
+                    <SortableHeader key={colKey} field={col?.key as SortField}>
+                      {col?.label}
+                    </SortableHeader>
+                  );
+                })}
+                <th className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] ">
                   Action
+                </th>
+                <th
+                  ref={searchRef}
+                  className="px-2 w-20 text-left text-xs font-medium text-gray-500 dark:text-gray-300 relative"
+                >
+                  <div className="flex items-center gap-1">
+                    <svg
+                      onClick={() => setIsSearchOpen(!isSearchOpen)}
+                      className="w-3 h-3 text-gray-600 cursor-pointer hover:text-gray-800"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+
+                    {isSearchOpen && (
+                      <>
+                        <input
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Search..."
+                          className="ml-1 px-2 py-0.5 text-xs border border-[#e3e3e3] rounded focus:outline-none"
+                        />
+                      </>
+                    )}
+                  </div>
                 </th>
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
               {isLoadingClients ? (
-                <ShimmerTable />
+                Array.from({ length: 15 }).map((_, index) => (
+                  <ShimmerTable key={index} />
+                ))
               ) : clientError ? (
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-6 py-4 text-center text-red-500 dark:text-red-400"
+                    className="px-2 py-4 text-center text-red-500 dark:text-red-400"
                   >
                     Error: {clientError}
                   </td>
@@ -857,7 +1058,7 @@ const ClientList: React.FC = () => {
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-6 py-4 text-center text-gray-500 dark:text-gray-400"
+                    className="px-2 py-4 text-center text-gray-500 dark:text-gray-400"
                   >
                     No clients found. Please refresh or try again later.
                   </td>
@@ -866,24 +1067,24 @@ const ClientList: React.FC = () => {
                 currentClients.map((client, index) => (
                   <tr
                     key={client.id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-700"
+                    className="bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
+                    onClick={() => handleRowClick(client.id)}
                   >
-                    <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {startIndex + index + 1}
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {client.company_name}
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {client.display_name}
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {client.gst_number}
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {client.state}
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-500">
+                    <td className="pl-2 "></td>
+                    {selectedColumns.map((colKey) => {
+                      const col = allColumns.find((c) => c.key === colKey);
+                      return (
+                        <td key={colKey} className="px-2 text-sm text-gray-600">
+                          {col?.render
+                            ? col.render(client, index)
+                            : (client as any)[colKey]}
+                        </td>
+                      );
+                    })}
+                    <td
+                      className="px-2 text-sm text-gray-600"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="relative action-menu">
                         <button
                           onClick={() => toggleActionMenu(client.id)}
@@ -891,10 +1092,10 @@ const ClientList: React.FC = () => {
                           disabled={isProcessing}
                         >
                           {isProcessing && actionMenuOpen === client.id ? (
-                            <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-blue-500"></div>
+                            <div className=" px-2 animate-spin rounded-full  border-t-1 border-b-1 border-[#e3e3e3]"></div>
                           ) : (
                             <img
-                              src="images/icons/hover-icon.svg"
+                              src="/images/icon/action-icon.svg"
                               alt="More actions"
                               className="w-4 h-4"
                             />
@@ -903,17 +1104,8 @@ const ClientList: React.FC = () => {
 
                         {actionMenuOpen === client.id && (
                           <div
-                            className="absolute right-0 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
-                            style={{
-                              top:
-                                index >= currentClients.length - 2
-                                  ? "auto"
-                                  : "100%",
-                              bottom:
-                                index >= currentClients.length - 2
-                                  ? "100%"
-                                  : "auto",
-                            }}
+                            className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                            style={{ top: "100%" }}
                           >
                             <div className="py-1 flex flex-col">
                               <button
@@ -925,100 +1117,261 @@ const ClientList: React.FC = () => {
                               >
                                 View
                               </button>
-                              <button
-                                onClick={() =>
-                                  handleClientAction("Edit", client.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                disabled={isProcessing}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                onClick={() =>
-                                  handleClientAction("Delete", client.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                disabled={isProcessing}
-                              >
-                                Delete
-                              </button>
+                              {client.is_active === 1 && (
+                                <>
+                                  <button
+                                    onClick={() =>
+                                      handleClientAction("Edit", client.id)
+                                    }
+                                    className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    disabled={isProcessing}
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    onClick={() =>
+                                      handleClientAction("Delete", client.id)
+                                    }
+                                    className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    disabled={isProcessing}
+                                  >
+                                    Delete
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </div>
                         )}
                       </div>
                     </td>
+                    <td className="px-2"></td>
                   </tr>
                 ))
               )}
             </tbody>
           </table>
         </div>
+        {showColumnModal && (
+          <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
+            <div className="bg-white rounded-lg shadow-lg w-[550px] h-[80vh] pt-4  flex flex-col">
+              {/* Header */}
+              <div className="flex justify-between items-center mb-1 mx-4">
+                <h2 className="text-[18px] text-[#1763D0] font-medium">
+                  Customize Columns
+                </h2>
+                <button
+                  className="text-[#A7A7A7] hover:text-gray-600 text-sm py-[2px] border border-[#e3e3e3] rounded px-2"
+                  onClick={() => setShowColumnModal(false)}
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Divider below heading */}
+              <div className="h-px bg-[#e5edf9] mb-2"></div>
+
+              {/* Main Content */}
+              <div className="flex gap-3 flex-1 overflow-y-auto mx-4">
+                {/* Available Columns */}
+                <div className="w-1/2">
+                  <h3 className="font-normal text-black mb-3 text-md">
+                    Available Columns
+                  </h3>
+
+                  <div className="space-y-1 max-h-64 overflow-y-auto  p-2 ">
+                    {allColumns.map((col) => (
+                      <label
+                        key={col.key}
+                        className="flex items-center space-x-2 text-[14px]  text-black font-normal"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={tempColumns.includes(col.key)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setTempColumns((prev) => [...prev, col.key]);
+                            } else {
+                              setTempColumns((prev) =>
+                                prev.filter((c) => c !== col.key)
+                              );
+                            }
+                          }}
+                          className="border border-[#B5B5B5] shadow-[0px_4px_4px_0px_#BBBBBB]"
+                        />
+
+                        <span>{col.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Vertical Divider */}
+                <div className="w-px bg-[#e5edf9]"></div>
+
+                {/* Selected Columns */}
+                <div className="w-1/2">
+                  <h3 className="font-normal text-black text-[16px] mb-0">
+                    Selected Columns
+                  </h3>
+                  <div className="text-[10px] text-black font-ligh mb-1.5 mt-[-6px]">
+                    Drag to Reorder
+                  </div>
+                  <div className="space-y-1 max-h-64 overflow-y-auto  ">
+                    {tempColumns.map((colKey, idx) => {
+                      const col = allColumns.find((c) => c.key === colKey);
+                      return (
+                        <span
+                          key={colKey}
+                          className="flex w-fit gap-2 text-black border border-[#e3e3e3] font-normal text-[10px] items-center px-2 rounded-full cursor-move"
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.effectAllowed = "move";
+                            e.dataTransfer.setData(
+                              "text/plain",
+                              idx.toString()
+                            );
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = "move";
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const fromIdx = Number(
+                              e.dataTransfer.getData("text/plain")
+                            );
+                            const toIdx = idx;
+                            if (fromIdx === toIdx) return;
+                            setTempColumns((prev) => {
+                              const updated = [...prev];
+                              const [removed] = updated.splice(fromIdx, 1);
+                              updated.splice(toIdx, 0, removed);
+                              return updated;
+                            });
+                          }}
+                        >
+                          <span className="cursor-move">{col?.label}</span>
+                          <button
+                            onClick={() =>
+                              setTempColumns((prev) =>
+                                prev.filter((c) => c !== colKey)
+                              )
+                            }
+                            className="text-[#A7A7A7] text-[8px]"
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer Buttons */}
+              <div className="flex justify-end gap-2 mt-4 px-4 pb-2">
+                <button
+                  className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-[#e5e5e5] border border-[#e3e3e3] dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                  onClick={() => setShowColumnModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  onClick={() => {
+                    setSelectedColumns(tempColumns);
+                    setShowColumnModal(false);
+                  }}
+                >
+                  Submit
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {sortedClients.length > 0 && (
-          <div className="bg-white dark:bg-gray-800 px-4 py-2 flex items-center justify-between border-t border-[#e3e3e3] dark:border-[#e5e5e5] sm:px-6">
-            <div className="flex-1 flex justify-between sm:hidden">
+          <div className="flex border-t border-[#e3e3e3] flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-2 bg-white  dark:text-white text-xs gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="text-[#5C5C5C] font-light text-xs">
+                Showing {startIndex + 1}-{endIndex} of {sortedClients.length}{" "}
+                entries
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3">
+                  Entries per page:
+                </span>
+
+                <div className="relative" ref={dropdownRef}>
+                  <button
+                    onClick={() =>
+                      setIsEntriesDropdownOpen(!isEntriesDropdownOpen)
+                    }
+                    className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-[#5C5C5C] font-light text-xs hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
+                  >
+                    <span>{itemsPerPage}</span>
+                    <svg
+                      className={`w-3.5 h-3.5 text-[#5C5C5C] font-thin transform transition-transform ${
+                        isEntriesDropdownOpen ? "rotate-180" : ""
+                      }`}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
+                  </button>
+
+                  {isEntriesDropdownOpen && (
+                    <div className="absolute text-[#5C5C5C] right-0 mt-1.5 w-12 bg-white dark:bg-gray-800 rounded-sm shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
+                      <div className="py-0.5">
+                        {[10, 20, 50, 100, 200].map((value) => (
+                          <button
+                            key={value}
+                            onClick={() => {
+                              setItemsPerPage(value);
+                              setIsEntriesDropdownOpen(false);
+                            }}
+                            className={`w-full text-left px-4 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                              itemsPerPage === value
+                                ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
+                                : "text-gray-700 dark:text-gray-300"
+                            }`}
+                          >
+                            {value}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
               <button
-                onClick={handlePreviousPage}
+                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1}
-                className="relative inline-flex items-center px-4 py-2 border border-[#e3e3e3] text-sm font-medium rounded-md text-#5C5C5C bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 py-1 border border-[#e3e3e3] rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
               >
                 Previous
               </button>
+              <p className="px-2 text-xs text-[#5C5C5C] dark:text-[#5C5C5C] font-light">
+                {currentPage} of {totalPages} Pages
+              </p>
               <button
-                onClick={handleNextPage}
+                onClick={() =>
+                  setCurrentPage(Math.min(totalPages, currentPage + 1))
+                }
                 disabled={currentPage === totalPages}
-                className="ml-3 relative inline-flex items-center px-4 py-2 border border-[#e3e3e3] text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 py-1 border border-[#e3e3e3] rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
               >
                 Next
               </button>
-            </div>
-            <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-              <div className="flex items-center space-x-2">
-                <p className="text-sm text-[#5C5C5C] font-thin dark:text-[#5C5C5C]">
-                  Showing{" "}
-                  <span className="font-light">
-                    {startIndex + 1} - {endIndex}
-                  </span>{" "}
-                  of <span className="font-light">{totalEntries}</span> Entries
-                </p>
-
-                <label
-                  htmlFor="entriesPerPage"
-                  className="text-sm text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
-                >
-                  Entries per page:
-                </label>
-                <select
-                  id="entriesPerPage"
-                  className="border border-[#e3e3e3] dark:border-[#e5e5e5]
-               text-[#5C5C5C] dark:text-[#5C5C5C] font-light 
-               rounded p-1 text-sm bg-white dark:bg-gray-800 
-               focus:outline-none "
-                >
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </select>
-              </div>
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={handlePreviousPage}
-                  disabled={currentPage === 1}
-                  className="px-3 py-1 text-sm text-[#5C5C5C] dark:text-[#5C5C5C] bg-white flex justify-center items-center text-center dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Previous
-                </button>
-                <p className="text-sm font-light text-black">1 of 1</p>
-                <button
-                  onClick={handleNextPage}
-                  disabled={currentPage === totalPages}
-                  className="px-3 py-1 text-sm text-[#5C5C5C] dark:text-[#5C5C5C] flex justify-center items-center text-center bg-white dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Next
-                </button>
-              </div>
             </div>
           </div>
         )}
@@ -1066,12 +1419,9 @@ const ClientList: React.FC = () => {
             </div>
 
             <div className="flex-1 px-3 py-1 overflow-y-auto">
-              {isProcessing && (formMode === "view" || formMode === "edit") ? (
+              {isSideFormLoading ? (
                 <div className="flex justify-center items-center h-full">
-                  <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#1763D0]"></div>
-                  <span className="ml-2 text-gray-600 dark:text-gray-400">
-                    Loading client details...
-                  </span>
+                  <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
                 </div>
               ) : formMode === "view" ? (
                 <div className="space-y-3">
@@ -1147,41 +1497,25 @@ const ClientList: React.FC = () => {
                       </span>
                     </div>
                   </div>
+
+                  <div>
+                    <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
+                      Publish By
+                    </div>
+                    <div className="flex justify-between items-center ">
+                      <div className="  text-black font-normal text-medium ">
+                        User
+                      </div>
+                      <div className="text-black flex font-normal text-medium gap-3">
+                        <div>karanveer@atvantiq.com</div>
+                        <div>|</div>
+                        <div>Admin</div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               ) : (
-                <form
-                  id="clientForm"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const formData = new FormData(e.currentTarget);
-
-                    if (formMode === "create") {
-                      handleCreateClient({
-                        company_name: formData.get("company_name") as string,
-                        display_name: formData.get("display_name") as string,
-                        gst_number: formData.get("gst_number") as string,
-                        state: formData.get("state") as string,
-                        address: formData.get("address") as string,
-                        alternate_address:
-                          (formData.get("alternate_address") as string) ||
-                          undefined,
-                      });
-                    } else if (formMode === "edit") {
-                      handleUpdateClient({
-                        company_name: formData.get("company_name") as string,
-                        display_name: formData.get("display_name") as string,
-                        gst_number: formData.get("gst_number") as string,
-                        state: formData.get("state") as string,
-                        address: formData.get("address") as string,
-                        alternate_address:
-                          (formData.get("alternate_address") as string) ||
-                          undefined,
-                        is_active: formData.get("is_active") == "1" ? 1 : 0,
-                      });
-                    }
-                  }}
-                  className="h-full flex flex-col"
-                >
+                <div className="h-full flex flex-col">
                   <div className="space-y-3 flex-1">
                     <div>
                       <label className="block text-sm font-normal text-black dark:text-gray-400 mb-0.5">
@@ -1189,9 +1523,9 @@ const ClientList: React.FC = () => {
                       </label>
                       <input
                         type="text"
-                        name="company_name"
                         placeholder="Enter Company Name"
-                        defaultValue={selectedClient?.company_name || ""}
+                        value={formCompanyName}
+                        onChange={(e) => setFormCompanyName(e.target.value)}
                         className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
                         required
                       />
@@ -1203,9 +1537,9 @@ const ClientList: React.FC = () => {
                       </label>
                       <input
                         type="text"
-                        name="display_name"
                         placeholder="Enter Display Name"
-                        defaultValue={selectedClient?.display_name || ""}
+                        value={formDisplayName}
+                        onChange={(e) => setFormDisplayName(e.target.value)}
                         className="w-full px-2 py-2 border font-normal border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
                         required
                       />
@@ -1217,9 +1551,9 @@ const ClientList: React.FC = () => {
                       </label>
                       <input
                         type="text"
-                        name="gst_number"
                         placeholder="Enter GST Number"
-                        defaultValue={selectedClient?.gst_number || ""}
+                        value={formGstNumber}
+                        onChange={(e) => setFormGstNumber(e.target.value)}
                         className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
                         required
                       />
@@ -1231,9 +1565,9 @@ const ClientList: React.FC = () => {
                       </label>
                       <input
                         type="text"
-                        name="state"
                         placeholder="Place of supply"
-                        defaultValue={selectedClient?.state || ""}
+                        value={formState}
+                        onChange={(e) => setFormState(e.target.value)}
                         className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
                         required
                       />
@@ -1244,10 +1578,10 @@ const ClientList: React.FC = () => {
                         Address1
                       </label>
                       <textarea
-                        name="address"
                         placeholder="Address1"
                         rows={2}
-                        defaultValue={selectedClient?.address || ""}
+                        value={formAddress}
+                        onChange={(e) => setFormAddress(e.target.value)}
                         className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-[12px]"
                         required
                       />
@@ -1258,10 +1592,12 @@ const ClientList: React.FC = () => {
                         Alternate Address (Optional)
                       </label>
                       <textarea
-                        name="alternate_address"
                         placeholder="Alternate Address"
                         rows={2}
-                        defaultValue={selectedClient?.alternate_address || ""}
+                        value={formAlternateAddress}
+                        onChange={(e) =>
+                          setFormAlternateAddress(e.target.value)
+                        }
                         className="w-full px-2 py-2  font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-[12px]"
                       />
                     </div>
@@ -1271,28 +1607,50 @@ const ClientList: React.FC = () => {
                         <label className="block text-sm font-normal text-black dark:text-gray-400 mb-0.5">
                           Status
                         </label>
-                        <select
-                          name="is_active"
-                          defaultValue={
-                            selectedClient?.is_active?.toString() || "1"
-                          }
-                          className="w-full px-3 py-2.5 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[1763D0] dark:bg-gray-700 dark:text-white text-sm"
-                        >
-                          <option value="1">Active</option>
-                          <option value="0">Inactive</option>
-                        </select>
+                        <div className="w-full py-1">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-normal ${
+                              selectedClient?.is_active === 1
+                                ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                                : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
+                            }`}
+                          >
+                            {selectedClient?.is_active === 1
+                              ? "Active"
+                              : "Inactive"}
+                          </span>
+                        </div>
                       </div>
                     )}
+                    <div>
+                      <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
+                        Publish By
+                      </div>
+                      <div className="flex justify-between items-center ">
+                        <div className="  text-black font-normal text-medium ">
+                          User
+                        </div>
+                        <div className="text-black flex font-normal text-medium gap-3">
+                          <div>karanveer@atvantiq.com</div>
+                          <div>|</div>
+                          <div>Admin</div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </form>
+                </div>
               )}
             </div>
 
             <div className="flex justify-end space-x-1 px-3 py-3 border-t border-[#e3e3e3] dark:border-[#e5ee55] bg-[#f3f3f3] dark:bg-gray-800">
               {formMode !== "view" && (
                 <button
-                  type="submit"
-                  form="clientForm"
+                  type="button"
+                  onClick={
+                    formMode === "create"
+                      ? handleCreateClient
+                      : handleUpdateClient
+                  }
                   className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   disabled={isProcessing}
                 >
@@ -1325,7 +1683,7 @@ const ClientList: React.FC = () => {
               Confirm Delete
             </h2>
             <p className="text-gray-600 dark:text-gray-400 mb-4">
-              Are you sure you want to delete client "
+              Are you sure you want to delete the client "
               {selectedClient.company_name}"? This action cannot be undone.
             </p>
             <div className="flex space-x-2">

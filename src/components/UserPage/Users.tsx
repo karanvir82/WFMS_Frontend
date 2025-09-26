@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import EditEmployeeModal from "./EditEmployeeModal";
+import Loader from "@/components/Loader/loader";
 
 type Branch = {
   name: string;
@@ -51,6 +52,8 @@ type User = {
   employeeAddresses: EmployeeAddress[];
   employeeJobDetail: EmployeeJobDetail;
 };
+const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
+// Base URL
 
 const BASE_URL = "http://69.62.85.16:8000/";
 
@@ -62,7 +65,7 @@ const Users = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [users, setUsers] = useState<User[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  // Remove totalPages state, use derived value below
   const [totalCount, setTotalCount] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [isLoading, setIsLoading] = useState(true);
@@ -117,27 +120,22 @@ const Users = () => {
 
   type FilterKey = "circle" | "designation" | "roles";
 
-  // Shimmer Loading Component
   const ShimmerRow = () => (
-    <tr className="bg-white dark:bg-gray-900 border-b dark:border-gray-700 animate-pulse">
-      <td className="px-4 py-1 flex items-center gap-2">
-        <div className="w-7 h-7 rounded-full bg-gray-200 dark:bg-gray-700"></div>
-        <div>
-          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-32 mb-1"></div>
-          <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
-        </div>
+    <tr>
+      <td className="px-2 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/4"></div>
       </td>
-      <td className="px-4 py-1">
-        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-16"></div>
+      <td className="px-2 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4"></div>
       </td>
-      <td className="px-4 py-1">
-        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20"></div>
+      <td className="px-2 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/2"></div>
       </td>
-      <td className="px-4 py-1">
-        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-18"></div>
+      <td className="px-2 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/2"></div>
       </td>
-      <td className="pr-10 py-1 text-right">
-        <div className="h-4 w-4 bg-gray-200 dark:bg-gray-700 rounded ml-auto"></div>
+      <td className="px-2 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4"></div>
       </td>
     </tr>
   );
@@ -393,11 +391,11 @@ const Users = () => {
         }));
         setUsers(mappedUsers);
         setTotalCount(result.data.total_records || 0);
-        setTotalPages(result.data.total_pages || 1);
+        // Don't set totalPages from API, calculate from filtered users
       } else {
         setUsers([]);
         setTotalCount(0);
-        setTotalPages(1);
+        // Don't set totalPages from API, calculate from filtered users
         setModalMessage("Failed to fetch users.");
         setIsSuccess(false);
         setShowModal(true);
@@ -406,7 +404,7 @@ const Users = () => {
       console.error("Error fetching users:", error);
       setUsers([]);
       setTotalCount(0);
-      setTotalPages(1);
+      // Don't set totalPages from API, calculate from filtered users
       setModalMessage("Error fetching data from API.");
       setIsSuccess(false);
       setShowModal(true);
@@ -792,13 +790,15 @@ const Users = () => {
     return pastelColors[hash % pastelColors.length];
   }
 
+  // Calculate total pages from filtered/sorted users
+  const totalPages = Math.max(1, Math.ceil(sortedUsers.length / pageSize));
   // Loading state for session
   if (sessionStatus === "loading") {
     return (
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-          <p className="mt-4 text-gray-600 dark:text-gray-400">
+          <p className="mt-4 text-[#e5e5e5] dark:text-gray-400">
             Loading session...
           </p>
         </div>
@@ -814,7 +814,7 @@ const Users = () => {
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
             Authentication Required
           </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">
+          <p className="text-[#e5e5e5] dark:text-gray-400 mb-4">
             Please log in to access this page.
           </p>
           <button
@@ -831,7 +831,7 @@ const Users = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
-        <div className="max-w-7xl mx-auto">
+        <div className="w-full ">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
             <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-32 animate-pulse mb-4 sm:mb-0"></div>
             <div className="flex flex-col sm:flex-row gap-2">
@@ -868,7 +868,7 @@ const Users = () => {
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
-      <div className="max-w-7xl mx-auto">
+      <div className="w-full ">
         {/* Success/Error Modal */}
         {showModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -878,7 +878,7 @@ const Users = () => {
               >
                 {isSuccess ? "Success" : "Error"}
               </h3>
-              <p className="mt-2 text-gray-700 dark:text-gray-300">
+              <p className="mt-2 text-gray-700 dark:text-[#e3e3e3]">
                 {modalMessage}
               </p>
               <div className="mt-4 flex justify-end">
@@ -900,13 +900,13 @@ const Users = () => {
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                 Confirm Action
               </h3>
-              <p className="mt-2 text-gray-700 dark:text-gray-300">
+              <p className="mt-2 text-gray-700 dark:text-[#e3e3e3]">
                 {confirmMessage}
               </p>
               <div className="mt-4 flex justify-end space-x-2">
                 <button
                   onClick={closeConfirmModal}
-                  className="px-4 py-2 bg-gray-300 text-gray-800 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+                  className="px-4 py-2 bg-[#e3e3e3] text-gray-800 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
                 >
                   Cancel
                 </button>
@@ -924,33 +924,36 @@ const Users = () => {
         {/* Bulk Upload Modal */}
         {showBulkUploadModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-md w-full">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+            <div className="bg-white dark:bg-gray-800 p-3 rounded-md shadow max-w-md w-full">
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
                 Bulk Upload Employees
               </h3>
 
               {/* Sample File Section */}
-              <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900 rounded-md">
-                <p className="text-sm text-blue-800 dark:text-blue-200 mb-2">
+              <div className="mb-2 p-3 bg-blue-50 dark:bg-blue-900 rounded-md">
+                <p className="text-sm text-[#1763D0] dark:text-[#1753D0] ">
                   Download the sample file to see the required format:
                 </p>
                 <button
                   onClick={downloadSampleFile}
-                  className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200 text-sm underline"
+                  className="text-[#1763D0] text-xs font-light hover:text-[#1753D0] dark:text-blue-400 dark:hover:text-blue-200  underline"
                 >
                   📥 Download Sample Excel File
                 </button>
               </div>
 
               {/* Role Selection (Optional) */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <div className="mb-2">
+                <label className="block text-sm font-normal text-black dark:text-[#e3e3e3] mb-2">
                   Default Role (Optional)
                 </label>
                 <select
                   value={bulkUploadRoleId}
                   onChange={(e) => setBulkUploadRoleId(e.target.value)}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  className={`w-full border border-[#e3e3e3] px-3 py-2 text-sm 
+              focus:outline-none focus:ring-2 focus:ring-blue-500 
+              dark:bg-gray-700 dark:border-[#e5e5e5] 
+              ${!bulkUploadRoleId ? "text-[#b1b1b1]" : "text-black dark:text-white"}`}
                 >
                   <option value="">No default role</option>
                   {availableRoles.map((role) => (
@@ -959,7 +962,7 @@ const Users = () => {
                     </option>
                   ))}
                 </select>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
                   If selected, all uploaded employees will be assigned this role
                   by default
                 </p>
@@ -967,7 +970,7 @@ const Users = () => {
 
               {/* File Upload */}
               <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-gray-700  mb-2">
                   Select Excel File (.xlsx)
                 </label>
                 <input
@@ -975,7 +978,7 @@ const Users = () => {
                   ref={fileInputRef}
                   accept=".xlsx"
                   onChange={handleFileSelection}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  className="w-full border text-[#b1b1b1] border-[#e3e3e3]  px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-[#e5e5e5] dark:text-white"
                 />
                 {selectedFile && (
                   <p className="text-sm text-green-600 dark:text-green-400 mt-1">
@@ -987,17 +990,17 @@ const Users = () => {
               {/* Action Buttons */}
               <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-2">
                 <button
-                  onClick={closeBulkUploadModal}
-                  className="px-4 py-2 bg-gray-300 text-gray-800 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
-                >
-                  Cancel
-                </button>
-                <button
                   onClick={handleBulkUploadSubmit}
                   disabled={!selectedFile}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   Upload
+                </button>{" "}
+                <button
+                  onClick={closeBulkUploadModal}
+                  className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-[#e5e5e5] border border-[#e3e3e3] dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                >
+                  Cancel
                 </button>
               </div>
             </div>
@@ -1008,10 +1011,10 @@ const Users = () => {
         <div className="flex justify-between items-center mb-1 mt-[-6px]">
           <div className="flex items-center space-x-2">
             <div className="relative status-dropdown">
-              <button className="flex items-center space-x-2 text-xl font-medium text-black dark:text-black hover:black dark:hover:black">
-                <span>Employe List</span>
-                <svg
-                  className="w-4 h-4 text-gray-600"
+              <button className="flex items-center space-x-2 text-xl font-medium text-black dark:text-black hover:text-black dark:hover:text-black">
+                <span>Employee List</span>
+                {/* <svg
+                  className="w-4 h-4 text-[#e5e5e5]"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -1022,21 +1025,21 @@ const Users = () => {
                     strokeWidth="2"
                     d="M19 9l-7 7-7-7"
                   />
-                </svg>
+                </svg> */}
               </button>
             </div>
           </div>
           <div className="flex items-center space-x-1">
             <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs">
-              {" "}
               <Link href="/admin/add">Add User</Link>
+
               <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
                 +
               </span>
             </button>
             <button
               onClick={openBulkUploadModal}
-              className="pl-2 pr-1.5 py-0.5 border bg-[#FAFAFA] border-[#E5E5E5] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-xs gap-1"
+              className="pl-2 pr-1.5 py-0.5 border  bg-[#fafafa] border-[#E3e3e3] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-[#e3e3e3] hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-xs gap-1"
             >
               Bulk Upload
             </button>
@@ -1044,35 +1047,35 @@ const Users = () => {
         </div>
 
         {/* Table Container */}
-        <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-visible">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
           <div className="overflow-x-auto overflow-visible">
-            <table className="w-full ">
+            <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
               <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                 <tr>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    <div className="flex items-center gap-1">
+                  <th className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] ">
+                    <div className="flex items-center ">
                       Name
                       <button
                         onClick={() => setSortAsc(!sortAsc)}
-                        className="text-gray-400 text-xs mt-[-2px]  hover:text-black"
+                        className="text-gray-400 text-sm mt-[-2px] hover:text-black"
                       >
-                        <span className="font-normal text-[10px] ml-[1px] ">
+                        <span className="font-medium text-[10px] ml-[1px] ">
                           &#8597;
                         </span>
                       </button>
                     </div>
                   </th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  <th className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] ">
                     <div
-                      className="flex items-center gap-1 relative"
+                      className="flex items-center  relative"
                       ref={circleFilterRef}
                     >
                       Circle
                       <button
-                        onClick={() => toggleFilter("circle")}
-                        className="text-gray-400 text-xs mt-[-2px] hover:text-black"
+                        onClick={() => setSortAsc(!sortAsc)}
+                        className="text-gray-400 text-sm mt-[-2px] hover:text-black"
                       >
-                        <span className="font-normal text-[10px] ml-[1px] ">
+                        <span className="font-medium text-[10px] ml-[1px] ">
                           &#8597;
                         </span>
                       </button>
@@ -1096,9 +1099,9 @@ const Users = () => {
                       )}
                     </div>
                   </th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  <th className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] ">
                     <div
-                      className="flex items-center gap-1 relative"
+                      className="flex items-center  relative"
                       ref={designationFilterRef}
                     >
                       Designation
@@ -1106,7 +1109,7 @@ const Users = () => {
                         onClick={() => toggleFilter("designation")}
                         className="text-gray-400 text-xs mt-[-2px] hover:text-black"
                       >
-                        <span className="font-normal text-[10px] ml-[1px] ">
+                        <span className="font-medium text-[10px] ml-[1px] ">
                           &#8597;
                         </span>
                       </button>
@@ -1132,9 +1135,9 @@ const Users = () => {
                       )}
                     </div>
                   </th>
-                  <th className="px-6 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  <th className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] ">
                     <div
-                      className="flex items-center gap-1 relative"
+                      className="flex items-center  relative"
                       ref={rolesFilterRef}
                     >
                       Roles
@@ -1142,7 +1145,7 @@ const Users = () => {
                         onClick={() => toggleFilter("roles")}
                         className="text-gray-400 text-xs mt-[-2px] hover:text-black"
                       >
-                        <span className="font-normal text-[10px] ml-[1px] ">
+                        <span className="font-medium text-[10px] ml-[1px] ">
                           &#8597;
                         </span>
                       </button>
@@ -1166,142 +1169,151 @@ const Users = () => {
                       )}
                     </div>
                   </th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
                     Action
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {isTableLoading ? (
-                  // Show shimmer rows during pagination loading
                   Array.from({ length: 5 }).map((_, index) => (
                     <ShimmerRow key={`shimmer-${index}`} />
                   ))
                 ) : sortedUsers.length > 0 ? (
-                  sortedUsers.map((user) => (
-                    <tr
-                      key={user.id}
-                      className="bg-white dark:bg-gray-900 border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
-                    >
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <div
-                            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0`}
-                            style={{
-                              backgroundColor: pastelColorFromName(user.name),
-                            }}
-                          >
-                            {user.name.charAt(0).toUpperCase()}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="font-normal text-gray-900 dark:text-white truncate">
-                              {user.name}
-                            </div>
-                            <div className="text-xs text-gray-500 truncate">
-                              {user.email}
-                            </div>
-                            {/* Mobile view additional info */}
-                            <div className="sm:hidden mt-1 text-xs text-gray-600 dark:text-gray-400">
-                              <div>
-                                {user.circle} • {user.designation}
-                              </div>
-                              <div className="text-blue-600">{user.roles}</div>
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 hidden sm:table-cell">
-                        {user.circle}
-                      </td>
-                      <td className="px-4 py-3 hidden md:table-cell">
-                        {user.designation}
-                      </td>
-                      <td className="px-4 py-3 relative hidden lg:table-cell">
-                        <div
-                          className="flex items-center gap-1"
-                          ref={(el) => (roleDropdownRefs.current[user.id] = el)}
-                        >
-                          <span
-                            className="cursor-pointer hover:underline"
-                            onClick={() => toggleRoleDropdown(user.id)}
-                          >
-                            {user.roles}
-                          </span>
-                          <button
-                            onClick={() => toggleRoleDropdown(user.id)}
-                            className="text-gray-400 text-xs hover:text-black"
-                          >
-                            ▼
-                          </button>
-                        </div>
-                        {openRoleDropdownId === user.id && (
-                          <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
-                            {rolesLoading ? (
-                              <div className="p-1 text-gray-500">
-                                Loading roles...
-                              </div>
-                            ) : availableRoles.length > 0 ? (
-                              availableRoles.map((role) => (
-                                <div
-                                  key={role.id}
-                                  className="cursor-pointer hover:underline p-1 whitespace-nowrap"
-                                  onMouseDown={(e) => {
-                                    e.stopPropagation();
-                                    confirmUpdateRole(
-                                      user.id,
-                                      role.id,
-                                      role.name
-                                    );
-                                  }}
-                                >
-                                  {role.name}
-                                </div>
-                              ))
-                            ) : (
-                              <div className="p-1 text-gray-500">
-                                No roles available
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div
-                          ref={(el) =>
-                            (actionDropdownRefs.current[user.id] = el)
-                          }
-                          className="relative inline-block"
-                        >
-                          <button
-                            onClick={() => openUserModal(user)}
-                            className="text-gray-600 hover:text-gray-900 dark:text-gray-300 p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200"
-                            title="View Details"
-                          >
-                            <svg
-                              width="16"
-                              height="16"
-                              viewBox="0 0 24 25"
-                              fill="none"
-                              xmlns="http://www.w3.org/2000/svg"
+                  // Only show users for the current page
+                  sortedUsers
+                    .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                    .map((user) => (
+                      <tr
+                        key={user.id}
+                        className="bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
+                      >
+                        <td className="px-2 text-sm text-gray-600">
+                          {" "}
+                          <div className="flex items-center gap-2">
+                            <div
+                              className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0`}
+                              style={{
+                                backgroundColor: pastelColorFromName(user.name),
+                              }}
                             >
-                              <path
-                                fillRule="evenodd"
-                                clipRule="evenodd"
-                                d="M11.9992 8.7743C9.88118 8.7743 8.16419 10.4913 8.16419 12.6093C8.16419 14.7273 9.88118 16.4443 11.9992 16.4443C14.1172 16.4443 15.8342 14.7273 15.8342 12.6093C15.8342 10.4913 14.1172 8.7743 11.9992 8.7743ZM9.66419 12.6093C9.66419 11.3197 10.7096 10.2743 11.9992 10.2743C13.2888 10.2743 14.3342 11.3197 14.3342 12.6093C14.3342 13.8989 13.2888 14.9443 11.9992 14.9443C10.7096 14.9443 9.66419 13.8989 9.66419 12.6093Z"
-                                fill="#323544"
-                              />
-                              <path
-                                fillRule="evenodd"
-                                clipRule="evenodd"
-                                d="M2.5809 8.9224C1.96404 9.99083 2.33012 11.357 3.39854 11.9739C3.88777 12.2563 3.88776 12.9625 3.39856 13.2449C2.33013 13.8618 1.96407 15.2279 2.58092 16.2964L4.09692 18.9222C4.71391 19.9908 6.08044 20.3568 7.14896 19.7399C7.63844 19.4573 8.25011 19.8106 8.25011 20.3754C8.25011 21.6092 9.2503 22.6094 10.4841 22.6094H13.5165C14.7502 22.6094 15.7501 21.6091 15.7501 20.3756C15.7501 19.8108 16.3615 19.458 16.8503 19.7402C17.9185 20.357 19.2845 19.991 19.9012 18.9227L21.4176 16.2963C22.0344 15.2279 21.6684 13.8617 20.6 13.2449C20.1108 12.9624 20.1108 12.2563 20.6 11.9739C21.8084 11.3571 22.0345 9.99089 21.4176 8.92247L19.9012 6.29604C19.2845 5.2278 17.9185 4.86179 16.8503 5.47854C16.3615 5.76076 15.7501 5.40794 15.7501 4.84314C15.7501 3.60961 14.7502 2.60938 13.5165 2.60938H10.4841C9.2503 2.60938 8.25011 3.60957 8.25011 4.84337C8.25011 5.40822 7.63842 5.76152 7.14894 5.47892C6.08042 4.86201 4.71388 5.22797 4.09689 6.29663L2.5809 8.9224ZM4.14854 10.6748C3.79755 10.4722 3.6773 10.0234 3.87994 9.6724L5.39593 7.04663C5.59863 6.69554 6.04772 6.57518 6.39894 6.77796C7.88811 7.63773 9.75011 6.56327 9.75011 4.84337C9.75011 4.43799 10.0787 4.10937 10.4841 4.10937L13.5165 4.10937C13.9216 4.10937 14.2501 4.43788 14.2501 4.84314C14.2501 6.56227 16.1112 7.63733 17.6003 6.77758C17.9511 6.57504 18.3997 6.69524 18.6022 7.04604L20.1186 9.67247C20.3212 10.0234 20.201 10.4722 19.85 10.6749C18.3608 11.5346 18.3608 13.6841 19.85 14.5439C20.2009 14.7465 20.3212 15.1953 20.1186 15.5463L18.6022 18.1727C18.3996 18.5235 17.9511 18.6437 17.6003 18.4412C16.1112 17.5815 14.2501 18.6565 14.2501 20.3756C14.2501 20.7809 13.9216 21.1094 13.5165 21.1094H10.4841C10.0787 21.1094 9.75011 20.7808 9.75011 20.3754C9.75011 18.6555 7.88812 17.5811 6.39896 18.4408C6.04774 18.6436 5.59866 18.5232 5.39596 18.1722L3.87996 15.5464C3.67732 15.1954 3.79757 14.7466 4.14856 14.5439C5.63778 13.6841 5.63775 11.5346 4.14854 10.6748Z"
-                                fill="#323544"
-                              />
-                            </svg>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
+                              {user.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="font-normal text-sm text-gray-900 dark:text-white truncate">
+                                {user.name}
+                              </div>
+                              <div className="text-xs text-gray-500 truncate">
+                                {user.email}
+                              </div>
+                              {/* Mobile view additional info */}
+                              <div className="sm:hidden mt-1 text-xs text-[#e5e5e5] dark:text-gray-400">
+                                <div>
+                                  {user.circle} • {user.designation}
+                                </div>
+                                <div className="text-blue-600">
+                                  {user.roles}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-2 text-sm text-gray-600">
+                          {" "}
+                          {user.circle}
+                        </td>
+                        <td className="px-2 text-sm text-gray-600">
+                          {" "}
+                          {user.designation}
+                        </td>
+                        <td className="px-2 text-sm text-gray-600">
+                          <div
+                            className="flex items-center gap-1"
+                            ref={(el) =>
+                              (roleDropdownRefs.current[user.id] = el)
+                            }
+                          >
+                            <span
+                              className="cursor-pointer hover:underline"
+                              onClick={() => toggleRoleDropdown(user.id)}
+                            >
+                              {user.roles}
+                            </span>
+                            <button
+                              onClick={() => toggleRoleDropdown(user.id)}
+                              className="text-gray-400 text-xs hover:text-black"
+                            >
+                              ▼
+                            </button>
+                          </div>
+                          {openRoleDropdownId === user.id && (
+                            <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
+                              {rolesLoading ? (
+                                <div className="p-1 text-gray-500">
+                                  Loading roles...
+                                </div>
+                              ) : availableRoles.length > 0 ? (
+                                availableRoles.map((role) => (
+                                  <div
+                                    key={role.id}
+                                    className="cursor-pointer hover:underline p-1 whitespace-nowrap"
+                                    onMouseDown={(e) => {
+                                      e.stopPropagation();
+                                      confirmUpdateRole(
+                                        user.id,
+                                        role.id,
+                                        role.name
+                                      );
+                                    }}
+                                  >
+                                    {role.name}
+                                  </div>
+                                ))
+                              ) : (
+                                <div className="p-1 text-gray-500">
+                                  No roles available
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-2  ">
+                          <div
+                            ref={(el) =>
+                              (actionDropdownRefs.current[user.id] = el)
+                            }
+                            className="relative inline-block"
+                          >
+                            <button
+                              onClick={() => openUserModal(user)}
+                              className="text-[#e5e5e5] hover:text-gray-900 dark:text-[#e3e3e3] p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200"
+                              title="View Details"
+                            >
+                              <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 25"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                              >
+                                <path
+                                  fillRule="evenodd"
+                                  clipRule="evenodd"
+                                  d="M11.9992 8.7743C9.88118 8.7743 8.16419 10.4913 8.16419 12.6093C8.16419 14.7273 9.88118 16.4443 11.9992 16.4443C14.1172 16.4443 15.8342 14.7273 15.8342 12.6093C15.8342 10.4913 14.1172 8.7743 11.9992 8.7743ZM9.66419 12.6093C9.66419 11.3197 10.7096 10.2743 11.9992 10.2743C13.2888 10.2743 14.3342 11.3197 14.3342 12.6093C14.3342 13.8989 13.2888 14.9443 11.9992 14.9443C10.7096 14.9443 9.66419 13.8989 9.66419 12.6093Z"
+                                  fill="#323544"
+                                />
+                                <path
+                                  fillRule="evenodd"
+                                  clipRule="evenodd"
+                                  d="M2.5809 8.9224C1.96404 9.99083 2.33012 11.357 3.39854 11.9739C3.88777 12.2563 3.88776 12.9625 3.39856 13.2449C2.33013 13.8618 1.96407 15.2279 2.58092 16.2964L4.09692 18.9222C4.71391 19.9908 6.08044 20.3568 7.14896 19.7399C7.63844 19.4573 8.25011 19.8106 8.25011 20.3754C8.25011 21.6092 9.2503 22.6094 10.4841 22.6094H13.5165C14.7502 22.6094 15.7501 21.6091 15.7501 20.3756C15.7501 19.8108 16.3615 19.458 16.8503 19.7402C17.9185 20.357 19.2845 19.991 19.9012 18.9227L21.4176 16.2963C22.0344 15.2279 21.6684 13.8617 20.6 13.2449C20.1108 12.9624 20.1108 12.2563 20.6 11.9739C21.8084 11.3571 22.0345 9.99089 21.4176 8.92247L19.9012 6.29604C19.2845 5.2278 17.9185 4.86179 16.8503 5.47854C16.3615 5.76076 15.7501 5.40794 15.7501 4.84314C15.7501 3.60961 14.7502 2.60938 13.5165 2.60938H10.4841C9.2503 2.60938 8.25011 3.60957 8.25011 4.84337C8.25011 5.40822 7.63842 5.76152 7.14894 5.47892C6.08042 4.86201 4.71388 5.22797 4.09689 6.29663L2.5809 8.9224ZM4.14854 10.6748C3.79755 10.4722 3.6773 10.0234 3.87994 9.6724L5.39593 7.04663C5.59863 6.69554 6.04772 6.57518 6.39894 6.77796C7.88811 7.63773 9.75011 6.56327 9.75011 4.84337C9.75011 4.43799 10.0787 4.10937 10.4841 4.10937L13.5165 4.10937C13.9216 4.10937 14.2501 4.43788 14.2501 4.84314C14.2501 6.56227 16.1112 7.63733 17.6003 6.77758C17.9511 6.57504 18.3997 6.69524 18.6022 7.04604L20.1186 9.67247C20.3212 10.0234 20.201 10.4722 19.85 10.6749C18.3608 11.5346 18.3608 13.6841 19.85 14.5439C20.2009 14.7465 20.3212 15.1953 20.1186 15.5463L18.6022 18.1727C18.3996 18.5235 17.9511 18.6437 17.6003 18.4412C16.1112 17.5815 14.2501 18.6565 14.2501 20.3756C14.2501 20.7809 13.9216 21.1094 13.5165 21.1094H10.4841C10.0787 21.1094 9.75011 20.7808 9.75011 20.3754C9.75011 18.6555 7.88812 17.5811 6.39896 18.4408C6.04774 18.6436 5.59866 18.5232 5.39596 18.1722L3.87996 15.5464C3.67732 15.1954 3.79757 14.7466 4.14856 14.5439C5.63778 13.6841 5.63775 11.5346 4.14854 10.6748Z"
+                                  fill="#323544"
+                                />
+                              </svg>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
                 ) : (
                   <tr>
                     <td
@@ -1338,10 +1350,10 @@ const Users = () => {
                 <div className="py-6 h-full">
                   <div className="flex">
                     <div className="w-full">
-                      <div className="flex items-center justify-between px-6 py-12">
+                      <div className="flex items-center justify-between px-3 pt-9">
                         <div className="flex items-center gap-4">
                           <div
-                            className="w-10 h-10 rounded-full flex items-center justify-center text-white text-lg font-medium"
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-white text-lg font-medium"
                             style={{
                               backgroundColor: pastelColorFromName(
                                 selectedUser.name
@@ -1351,21 +1363,24 @@ const Users = () => {
                             {selectedUser.name.charAt(0).toUpperCase()}
                           </div>
                           <div className="items-start justify-items-start">
-                            <h3 className="text-md font-semibold text-gray-900 dark:text-white">
-                              {selectedUser.name}
-                            </h3>
-                            <p className="text-xs text-gray-600 dark:text-gray-400">
+                            <div className="flex  items-center gap-1">
+                              <h3 className="text-md font-medium text-black dark:text-white">
+                                {selectedUser.name}
+                              </h3>
+                              <p className="text-xs mt-0.5">|</p>
+                              <p className="text-xs mt-0.5">
+                                <strong>Role:</strong> {selectedUser.roles}
+                              </p>
+                            </div>
+                            <p className="text-xs  text-black opacity-50">
                               {selectedUser.email}
-                            </p>
-                            <p className="text-xs mt-0.5">
-                              <strong>Role:</strong> {selectedUser.roles}
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1 mt-[-20px]">
                           <button
                             onClick={handleEditClick}
-                            className="flex items-center text-white bg-red-600 text-xs py-1 px-3 rounded hover:bg-red-700"
+                            className="flex items-center text-white bg-[#1763D0] text-xs py-1 px-3 rounded hover:bg-red-700"
                           >
                             <svg
                               width="14"
@@ -1385,7 +1400,7 @@ const Users = () => {
                           </button>
                           <button
                             onClick={() => toggleDropdown(selectedUser.id)}
-                            className="px-3 py-1 bg-gray-100 border-gray-500 text-black rounded dark:bg-gray-800 text-xs hover:bg-gray-300 dark:text-white font-extrabold"
+                            className="px-3 py-1 bg-[#fafafa] border-[#e3e3e3] text-black rounded dark:bg-gray-800 text-xs  dark:text-white font-extrabold"
                           >
                             ⋮
                           </button>
@@ -1395,7 +1410,7 @@ const Users = () => {
                                 (actionDropdownRefs.current[selectedUser.id] =
                                   el)
                               }
-                              className="absolute right-11 top-17 z-10 bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-600 rounded shadow-md text-sm"
+                              className="absolute right-11 top-17 z-10 bg-white border border-[#e3e3e3] dark:bg-gray-800 dark:border-[#e5e5e5] rounded shadow-md text-sm"
                             >
                               <button className="block w-full text-left px-4 py-2 text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700">
                                 Inactive
@@ -1412,111 +1427,162 @@ const Users = () => {
                           )}
                           <button
                             onClick={closeUserModal}
-                            className="text-xl text-gray-500 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200"
+                            className="text-md font-normal text-black bg-[#fafafa] rounded dark:text-gray-100 hover:text-gray-700 dark:hover:text-[#e3e3e3] px-2  hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200"
                             aria-label="Close modal"
                           >
                             ×
                           </button>
                         </div>
                       </div>
-                      <div className="text-sm border-b border-gray-300 mt-4 px-6 relative after:content-[''] after:absolute after:bottom-[-1px] after:left-[6.3%] after:-translate-x-1/2 after:w-[80px] after:h-[2px] after:bg-blue-500 after:rounded-[2px]">
-                        More Details
+                      <div className="text-sm flex  px-3 pt-4 pb-2  gap-5 relative border-b border-[#e3e3e3] ">
+                        <div className="font-semibold text-sm text-blck">
+                          Overview
+                        </div>
+                        <div className="font-semibold text-sm text-blck">
+                          About
+                        </div>
+                        <div className="font-semibold text-sm text-blck">
+                          Details
+                        </div>
                       </div>
-                      <div className="px-6 py-4 space-y-6 text-xs mt-8">
-                        <div className="border border-gray-200 rounded-md shadow-sm overflow-hidden">
-                          <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">
+                      <div className="px-3 space-y-3 text-xs mt-2">
+                        <div className="border-b border-[#e3e3e3]   overflow-hidden">
+                          <div className=" px-4 py-1 text-sm font-medium text-black">
                             Employee Information
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-white">
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
                                 Employee Code:
                               </span>{" "}
-                              {selectedUser.employee_code}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser.employee_code}
+                              </span>
                             </div>
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
                                 Email:
                               </span>{" "}
-                              {selectedUser.email}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser.email}
+                              </span>
                             </div>
-                            <div>
-                              <span className="font-medium text-sm">Name:</span>{" "}
-                              {selectedUser.name}
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">Name:</span>{" "}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser.name}
+                              </span>
                             </div>
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
                                 Phone:
                               </span>{" "}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser.phone}
+                              </span>
                               {selectedUser.phone}
                             </div>
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
                                 Short Name:
                               </span>{" "}
-                              {selectedUser.short_name || "-"}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser.short_name || "-"}
+                              </span>
                             </div>
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
                                 Date of Birth:
                               </span>{" "}
-                              {selectedUser.date_of_birth}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser.date_of_birth}
+                              </span>
                             </div>
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
                                 Gender:
                               </span>{" "}
-                              {selectedUser.gender}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser.gender}
+                              </span>
                             </div>
                           </div>
                         </div>
-                        <div className="border border-gray-200 rounded-md shadow-sm overflow-hidden">
-                          <div className="bg-gray-100 px-2 py-1 text-sm font-semibold text-gray-700">
+                        <div className=" border-b border-[#e3e3e3]  overflow-hidden">
+                          <div className=" px-4 py-1 text-sm font-medium text-black">
                             Job Details
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-white">
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
                                 Designation:
                               </span>{" "}
-                              {selectedUser.employeeJobDetail.designation}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser.employeeJobDetail.designation}
+                              </span>
                             </div>
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
                                 Circle:
                               </span>{" "}
-                              {selectedUser.employeeJobDetail.circle}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser.employeeJobDetail.circle}
+                              </span>
                             </div>
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
                                 Branch:
                               </span>{" "}
-                              {selectedUser.employeeJobDetail.branch}
+                              <span className="font-normal text-sm text-black capitalize">
+                                {" "}
+                                {selectedUser.employeeJobDetail.branch}
+                              </span>
                             </div>
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm ">
                                 Department:
                               </span>{" "}
-                              {selectedUser.employeeJobDetail.department}
+                              <span className="font-normal text-sm text-black ">
+                                {" "}
+                                {selectedUser.employeeJobDetail.department}
+                              </span>
                             </div>
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm ">
                                 Division:
                               </span>{" "}
-                              {selectedUser.employeeJobDetail.division}
+                              <span className="font-normal text-sm text-black capitalize">
+                                {" "}
+                                {selectedUser.employeeJobDetail.division}
+                              </span>
                             </div>
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
                                 Date of Joining:
                               </span>{" "}
-                              {selectedUser.employeeJobDetail.date_of_joining}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser.employeeJobDetail.date_of_joining}
+                              </span>
                             </div>
-                            <div>
-                              <span className="font-medium text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
                                 Date of Leaving:
                               </span>{" "}
-                              {selectedUser.employeeJobDetail.date_of_leaving ||
-                                ""}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser.employeeJobDetail
+                                  .date_of_leaving || ""}
+                              </span>
                             </div>
                           </div>
                         </div>
@@ -1538,29 +1604,35 @@ const Users = () => {
           )}
 
           {/* Footer with Pagination and Page Size Selector */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-3 bg-white border-t dark:bg-gray-800 dark:text-white text-xs gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-3 bg-white dark:bg-gray-800 dark:text-white text-xs gap-4 border-t">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              <div>
+              <div className="text-[#5C5C5C] font-thin text-xs">
                 Showing {(currentPage - 1) * pageSize + 1}–
                 {Math.min(currentPage * pageSize, totalCount)} of {totalCount}{" "}
                 entries
               </div>
 
               {/* Page Size Selector */}
-              <div className="flex items-center gap-2">
-                <span className="text-gray-600 dark:text-gray-400">
+              <div className="flex items-center space-x-2">
+                <label
+                  htmlFor="entriesPerPage"
+                  className="text-sm text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
+                >
                   Entries per page:
-                </span>
+                </label>
+
                 <div className="relative" ref={pageSizeDropdownRef}>
                   <button
                     onClick={() =>
                       setShowPageSizeDropdown(!showPageSizeDropdown)
                     }
-                    className="flex items-center gap-1 px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 dark:hover:bg-gray-700 dark:border-gray-600 transition-colors duration-200"
+                    className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
                   >
                     <span>{pageSize}</span>
                     <svg
-                      className="w-3 h-3"
+                      className={`w-4 h-4 text-gray-600 transform transition-transform ${
+                        showPageSizeDropdown ? "rotate-180" : ""
+                      }`}
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -1573,21 +1645,24 @@ const Users = () => {
                       />
                     </svg>
                   </button>
+
                   {showPageSizeDropdown && (
-                    <div className="absolute bottom-full mb-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded shadow-lg z-10 min-w-[80px]">
-                      {[10, 20, 50, 100, 200].map((size) => (
-                        <button
-                          key={size}
-                          onClick={() => handlePageSizeChange(size)}
-                          className={`block w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                            pageSize === size
-                              ? "bg-blue-50 text-blue-600 dark:bg-blue-900 dark:text-blue-400"
-                              : ""
-                          }`}
-                        >
-                          {size}
-                        </button>
-                      ))}
+                    <div className="absolute left-0 mt-[6px] w-14 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
+                      <div className="py-1">
+                        {[10, 20, 50, 100, 200].map((size) => (
+                          <button
+                            key={size}
+                            onClick={() => handlePageSizeChange(size)}
+                            className={`w-full text-left px-4 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                              pageSize === size
+                                ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
+                                : "text-gray-700 dark:text-gray-300"
+                            }`}
+                          >
+                            {size}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1599,11 +1674,11 @@ const Users = () => {
               <button
                 onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                 disabled={currentPage === 1 || isTableLoading}
-                className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                className="px-3 py-1 border border-[#e3e3e3] rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
               >
                 {isTableLoading && currentPage > 1 ? (
                   <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-2.5 h-2.5 border border-[#e3e3e3] border-t-transparent rounded-full animate-spin"></div>
                     <span className="hidden sm:inline">Previous</span>
                     <span className="sm:hidden">Prev</span>
                   </div>
@@ -1614,21 +1689,21 @@ const Users = () => {
                   </>
                 )}
               </button>
-              <span className="px-2 text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                {currentPage} of {totalPages}
-              </span>
+              <p className="px-2 text-xs text-[#5C5C5C] dark:text-[#5C5C5C] font-light">
+                {currentPage} of {totalPages} Pages
+              </p>
               <button
                 onClick={() =>
                   setCurrentPage((prev) => Math.min(prev + 1, totalPages))
                 }
                 disabled={currentPage === totalPages || isTableLoading}
-                className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                className="px-3 py-1 border border-[#e3e3e3] rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
               >
                 {isTableLoading && currentPage < totalPages ? (
                   <div className="flex items-center gap-1">
                     <span className="hidden sm:inline">Next</span>
                     <span className="sm:hidden">Next</span>
-                    <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-3 h-3 border border-[#e3e3e3] border-t-transparent rounded-full animate-spin"></div>
                   </div>
                 ) : (
                   <>

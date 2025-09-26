@@ -1,21 +1,17 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-// import { Session } from 'next-auth';
+import Loader from "@/components/Loader/loader";
+
 declare module "next-auth" {
   interface Session {
     accessToken: string;
     refreshToken?: string;
-    // user: {
-    //     id: string;
-    //     name: string | null;
-    //     email: string | null;
-    //     image: string | null;
-    // };
   }
 }
+
 interface Circle {
   id: number;
   name: string;
@@ -27,6 +23,26 @@ interface Circle {
   };
   created_at: string;
 }
+
+const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
+
+// ShimmerTable component for table loading animation
+const ShimmerRow = () => (
+  <tr>
+    <td className="px-6 py-2">
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/4"></div>
+    </td>
+    <td className="px-6 py-2">
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4"></div>
+    </td>
+    <td className="px-6 py-2">
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/3"></div>
+    </td>
+    <td className="px-6 py-2">
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/4"></div>
+    </td>
+  </tr>
+);
 
 type SortField = "id" | "name" | "code";
 type SortDirection = "asc" | "desc";
@@ -42,6 +58,7 @@ const CircleList: React.FC = () => {
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
+  const [isSideFormLoading, setIsSideFormLoading] = useState(false);
   const [formMode, setFormMode] = useState<FormMode>("create");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
@@ -59,8 +76,56 @@ const CircleList: React.FC = () => {
   const [sortField, setSortField] = useState<SortField>("id");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
+  const [alertModal, setAlertModal] = useState<{
+    isOpen: boolean;
+    message: string;
+    isError: boolean;
+  }>({ isOpen: false, message: "", isError: false });
+  // Form states
+  const [formName, setFormName] = useState("");
+  const [formCode, setFormCode] = useState("");
+  const [modalColumns, setModalColumns] = useState<SortField[] | null>(null);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  const itemsPerPage = 10;
+  const BASE_URL =
+    process.env.NEXT_PUBLIC_API_BASE_URL || "http://69.62.85.16:8000";
+  const AlertModal: React.FC<{
+    isOpen: boolean;
+    message: string;
+    isError: boolean;
+    onClose: () => void;
+  }> = ({ isOpen, message, isError, onClose }) => {
+    useEffect(() => {
+      if (isOpen) {
+        const timer = setTimeout(() => {
+          onClose();
+        }, 3000); // Auto-close after 3 seconds
+        return () => clearTimeout(timer);
+      }
+    }, [isOpen, onClose]);
+
+    if (!isOpen) return null;
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div
+          className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md border border-[#e3e3e3]`}
+        >
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+            {isError ? "Error" : "Success"}
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">{message}</p>
+          <div className="flex justify-end">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   // API Helper Functions
   const getAuthHeaders = () => {
@@ -83,7 +148,6 @@ const CircleList: React.FC = () => {
 
       if (!response.ok) throw new Error("We couldn’t verify your session.");
       const data = await response.json();
-      // Update session with new token (handled by NextAuth callbacks)
       return data.access_token;
     } catch (error) {
       console.error("Error refreshing token:", error);
@@ -130,6 +194,10 @@ const CircleList: React.FC = () => {
     }
   };
 
+  const handleRowClick = (circleId: number) => {
+    handleViewCircle(circleId);
+  };
+
   const toggleModal = () => {
     setIsModalOpen(!isModalOpen);
   };
@@ -142,12 +210,22 @@ const CircleList: React.FC = () => {
     setFormMode(mode);
     setSelectedCircle(circle || null);
     setIsSideFormOpen(true);
+
+    if (mode === "create") {
+      setFormName("");
+      setFormCode("");
+    } else if (circle) {
+      setFormName(circle.name || "");
+      setFormCode(circle.code || "");
+    }
   };
 
   const closeSideForm = () => {
     setIsSideFormOpen(false);
     setSelectedCircle(null);
     setFormMode("create");
+    setFormName("");
+    setFormCode("");
   };
 
   const toggleMenu = () => {
@@ -229,10 +307,7 @@ const CircleList: React.FC = () => {
     setIsMenuOpen(false);
   };
 
-  const handleCreateCircle = async (formData: {
-    name: string;
-    code: string;
-  }) => {
+  const handleCreateCircle = async () => {
     if (sessionStatus !== "authenticated") {
       setCircleError("Please log in to create a circle.");
       return;
@@ -241,8 +316,8 @@ const CircleList: React.FC = () => {
 
     try {
       const circleData = {
-        name: formData.name,
-        code: formData.code,
+        name: formName,
+        code: formCode,
       };
 
       const response = await apiCall("/circle/create", {
@@ -253,15 +328,21 @@ const CircleList: React.FC = () => {
       if (response.success) {
         await fetchCircles();
         closeSideForm();
-        alert("Circle created successfully");
+        setAlertModal({
+          isOpen: true,
+          message: "Circle created successfully",
+          isError: false,
+        });
       } else {
-        throw new Error(response.message || "Failed to create circle");
+        throw new Error("Failed to create circle");
       }
     } catch (error) {
-      alert(
-        "Error creating circle: " +
-          (error instanceof Error ? error.message : "Unknown error")
-      );
+      // alert("Error creating circle: ");
+      setAlertModal({
+        isOpen: true,
+        message: "Failed to create circle",
+        isError: true,
+      });
       console.error("Create circle error:", error);
     } finally {
       setIsProcessing(false);
@@ -286,6 +367,7 @@ const CircleList: React.FC = () => {
   };
 
   const handleViewCircle = async (circleId: number) => {
+    setIsSideFormLoading(true);
     setIsProcessing(true);
     try {
       const response = await apiCall(`/circle/${circleId}`);
@@ -294,22 +376,26 @@ const CircleList: React.FC = () => {
         openSideForm("view", response.data);
       } else {
         throw new Error(
-          response.message ||
-            "Unable to load cicle details. Please try again later."
+          "Unable to load circle details. Please try again later."
         );
       }
     } catch (error) {
-      alert(
-        "Error fetching circle details: " +
-          (error instanceof Error ? error.message : "Unknown error")
-      );
+      // alert("Error loading circle details: ");
+      setAlertModal({
+        isOpen: true,
+        message:
+          "No circle found. Please check your connection or try again later.",
+        isError: true,
+      });
       console.error("View circle error:", error);
     } finally {
       setIsProcessing(false);
+      setIsSideFormLoading(false);
     }
   };
 
   const handleEditCircle = async (circleId: number) => {
+    setIsSideFormLoading(true);
     setIsProcessing(true);
     try {
       const response = await apiCall(`/circle/${circleId}`);
@@ -318,18 +404,20 @@ const CircleList: React.FC = () => {
         openSideForm("edit", response.data);
       } else {
         throw new Error(
-          response.message ||
-            "Unable to load circle details. Please try again later."
+          "Unable to load circle details. Please try again later."
         );
       }
     } catch (error) {
-      alert(
-        "Error fetching circle details: " +
-          (error instanceof Error ? error.message : "Unknown error")
-      );
+      // alert("Error loading circle details: ");
+      setAlertModal({
+        isOpen: true,
+        message: "Unable to load circle details. Please try again later.",
+        isError: true,
+      });
       console.error("Edit circle error:", error);
     } finally {
       setIsProcessing(false);
+      setIsSideFormLoading(false);
     }
   };
 
@@ -349,31 +437,37 @@ const CircleList: React.FC = () => {
         await fetchCircles();
         setDeleteConfirmOpen(false);
         setSelectedCircle(null);
-        alert("Circle deleted successfully");
+        // alert("Circle deleted successfully");
+        setAlertModal({
+          isOpen: true,
+          message: "Circle deleted successfully",
+          isError: false,
+        });
       } else {
-        throw new Error(response.message || "Failed to delete circle");
+        throw new Error("Failed to delete circle");
       }
     } catch (error) {
-      alert(
-        "Error deleting circle: " +
-          (error instanceof Error ? error.message : "Unknown error")
-      );
+      // alert("Error deleting circle: ");
+      setAlertModal({
+        isOpen: true,
+        message: "Failed to delete circle",
+        isError: true,
+      });
       console.error("Delete circle error:", error);
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const handleUpdateCircle = async (updatedData: Partial<Circle>) => {
+  const handleUpdateCircle = async () => {
     if (!selectedCircle || sessionStatus !== "authenticated") return;
 
     setIsProcessing(true);
 
     try {
       const circleData = {
-        name: updatedData.name || selectedCircle.name,
-        code: updatedData.code || selectedCircle.code,
-        is_active: updatedData.is_active ?? selectedCircle.is_active,
+        name: formName,
+        code: formCode,
       };
 
       const response = await apiCall(`/circle/${selectedCircle.id}`, {
@@ -386,13 +480,10 @@ const CircleList: React.FC = () => {
         closeSideForm();
         alert("Circle updated successfully");
       } else {
-        throw new Error(response.message || "Failed to update circle");
+        throw new Error("Failed to update circle");
       }
     } catch (error) {
-      alert(
-        "Error updating circle: " +
-          (error instanceof Error ? error.message : "Unknown error")
-      );
+      alert("Error updating circle: ");
       console.error("Update circle error:", error);
     } finally {
       setIsProcessing(false);
@@ -430,13 +521,11 @@ const CircleList: React.FC = () => {
         setSortedCircles(response.data.circles || []);
         setTotalEntries(response.data.total_records || 0);
       } else {
-        throw new Error(response.message || "Unable to load circle details");
+        throw new Error("Unable to load circle details");
       }
     } catch (err) {
       setCircleError(
-        err instanceof Error
-          ? err.message
-          : "We’re having trouble loading circle data. Please try again later."
+        "We’re having trouble loading circle data. Please try again later."
       );
       setCircles([]);
       setFilteredCircles([]);
@@ -507,13 +596,13 @@ const CircleList: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 select-none"
+      className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] "
       onClick={() => handleSort(field)}
     >
       <div className="flex items-center space-x-1">
         <span>{children}</span>
         <div className="flex flex-col">
-          <span className="font-normal text-[10px] ml-[1px] ">&#8597;</span>
+          <span className="font-normal text-[10px] ml-[1px]">&#8597;</span>
         </div>
       </div>
     </th>
@@ -536,15 +625,102 @@ const CircleList: React.FC = () => {
       </div>
     );
   }
+  const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchRef = useRef<HTMLTableCellElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        searchRef.current &&
+        !searchRef.current.contains(event.target as Node)
+      ) {
+        setIsSearchOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  const highlightMatch = (text: string) => {
+    if (!searchQuery) return text;
+    const regex = new RegExp(`(${searchQuery})`, "gi");
+    return text.split(regex).map((part, i) =>
+      regex.test(part) ? (
+        <mark key={i} className="bg-yellow-200 text-black">
+          {part}
+        </mark>
+      ) : (
+        part
+      )
+    );
+  };
+  const allColumns: {
+    key: SortField;
+    label: string;
+    render?: (circle: any, index?: number) => React.ReactNode;
+  }[] = [
+    {
+      key: "id",
+      label: "Sr. No.",
+      render: (_, idx) => highlightMatch(String(startIndex + idx! + 1)),
+    },
+    {
+      key: "name",
+      label: "Circle Name",
+      render: (c) => highlightMatch(c.name),
+    },
+    {
+      key: "code",
+      label: "Circle Code",
+      render: (c) => highlightMatch(c.code),
+    },
+  ];
+  const [selectedColumns, setSelectedColumns] = useState<string[]>([
+    "id",
+    "name",
+    "code",
+  ]);
+
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [tempColumns, setTempColumns] = useState<string[]>([]);
+  const [selectedEntries, setSelectedEntries] = useState(10);
+
+  useEffect(() => {
+    if (showColumnModal) {
+      setTempColumns([...selectedColumns]);
+    }
+  }, [showColumnModal, selectedColumns]);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsEntriesDropdownOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
+    <div className="container mx-auto bg-white dark:bg-gray-900 ">
       <div className="flex justify-between items-center mb-1 mt-[-6px]">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
             <button
               onClick={toggleStatusDropdown}
-              className="flex items-center space-x-2 text-xl font-semibold text-gray-900 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
+              className="flex items-center space-x-2 text-xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>Circle List</span>
               <svg
@@ -563,7 +739,7 @@ const CircleList: React.FC = () => {
             </button>
 
             {isStatusDropdownOpen && (
-              <div className="absolute left-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+              <div className="absolute left-0 mt-1 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
                   <button
                     onClick={() => handleStatusFilter("all")}
@@ -602,12 +778,6 @@ const CircleList: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-1">
-          <button className="pl-2 pr-1.5 py-0.5 border border-[#E5E5E5] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-xs gap-1">
-            <span>Add Filter</span>
-            <span className="bg-white text-[#5C5C5C] dark:bg-gray-600 text-[10px] w-3 h-3 flex items-center justify-center rounded-sm">
-              +
-            </span>
-          </button>
           <button
             onClick={() => openSideForm("create")}
             className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs"
@@ -618,10 +788,10 @@ const CircleList: React.FC = () => {
             </span>
           </button>
 
-          <div className="relative main-menu">
+          <div className="relative bg-[#fafafa] main-menu">
             <button
               onClick={toggleMenu}
-              className="px-1.5 py-1 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
+              className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
             >
               <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
@@ -629,19 +799,55 @@ const CircleList: React.FC = () => {
             </button>
 
             {isMenuOpen && (
-              <div className="absolute right-0 mt-2 w-36 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
+              <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
                   <button
                     onClick={handleImport}
-                    className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                    className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
-                    Import
+                    <div className="flex gap-2">
+                      <div>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="w-3.5 h-3.5 font-normal mt-1 text-blue-600"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"
+                          />
+                        </svg>
+                      </div>
+                      <div>Import</div>
+                    </div>
                   </button>
                   <button
                     onClick={handleExport}
                     className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
-                    Export
+                    <div className="flex gap-2">
+                      <div>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"
+                          />
+                        </svg>
+                      </div>
+                      <div>Export</div>
+                    </div>
                   </button>
                 </div>
               </div>
@@ -651,27 +857,66 @@ const CircleList: React.FC = () => {
       </div>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
         <div className="overflow-x-auto overflow-visible">
-          <table className="w-full">
+          <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>
-                <SortableHeader field="id">Sr. No.</SortableHeader>
-                <SortableHeader field="name">Circle Name</SortableHeader>
-                <SortableHeader field="code">Circle Code</SortableHeader>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                <th className="pl-2   text-right text-xs font-medium text-gray-500 dark:text-gray-300 ">
+                  <img
+                    src="/images/icon/customize-icon.svg"
+                    alt="customize-icon"
+                    className="w-3 h-3 cursor-pointer"
+                    onClick={() => setShowColumnModal(true)}
+                  />
+                </th>
+                {selectedColumns.map((colKey) => {
+                  const col = allColumns.find((c) => c.key === colKey);
+                  return (
+                    <SortableHeader key={colKey} field={col?.key as SortField}>
+                      {col?.label}
+                    </SortableHeader>
+                  );
+                })}
+                <th className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] ">
                   Action
+                </th>
+                <th
+                  ref={searchRef}
+                  className="px-2 w-20 text-right text-xs font-medium text-gray-500 dark:text-gray-300 relative"
+                >
+                  <div className="flex items-center gap-1">
+                    <svg
+                      onClick={() => setIsSearchOpen(!isSearchOpen)}
+                      className="w-3 h-3 text-gray-600 cursor-pointer hover:text-gray-800"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+
+                    {isSearchOpen && (
+                      <>
+                        <input
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Search..."
+                          className="ml-1 px-2 py-0.5 text-xs border border-[#e3e3e3] rounded focus:outline-none"
+                        />
+                      </>
+                    )}
+                  </div>
                 </th>
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
               {isLoadingCircles ? (
-                <tr>
-                  <td
-                    colSpan={4}
-                    className="px-6 py-4 text-center text-gray-500 dark:text-gray-400"
-                  >
-                    Loading circles...
-                  </td>
-                </tr>
+                Array.from({ length: 15 }).map((_, index) => (
+                  <ShimmerRow key={index} />
+                ))
               ) : circleError ? (
                 <tr>
                   <td
@@ -694,18 +939,28 @@ const CircleList: React.FC = () => {
                 currentCircles.map((circle, index) => (
                   <tr
                     key={circle.id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-700"
+                    onClick={() => handleRowClick(circle.id)}
+                    className={`hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b border-[#e3e3e3] ${
+                      circle.is_active === 0
+                        ? "text-gray-400 dark:text-gray-500"
+                        : "text-gray-900 dark:text-gray-100"
+                    }`}
                   >
-                    <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {startIndex + index + 1}
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {circle.name}
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {circle.code}
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-500">
+                    <td className="pl-2"></td>
+                    {selectedColumns.map((colKey) => {
+                      const col = allColumns.find((c) => c.key === colKey);
+                      return (
+                        <td key={colKey} className="px-2 text-sm text-gray-600">
+                          {col?.render
+                            ? col.render(circle, index)
+                            : (circle as any)[colKey]}
+                        </td>
+                      );
+                    })}
+                    <td
+                      className="px-2 text-sm text-gray-600"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="relative action-menu">
                         <button
                           onClick={() => toggleActionMenu(circle.id)}
@@ -713,14 +968,17 @@ const CircleList: React.FC = () => {
                           disabled={isProcessing}
                         >
                           <img
-                            src="images/icons/hover-icon.svg"
+                            src="/images/icon/action-icon.svg"
                             alt="More actions"
                             className="w-4 h-4"
                           />
                         </button>
 
                         {actionMenuOpen === circle.id && (
-                          <div className="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+                          <div
+                            className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                            style={{ top: "100%" }}
+                          >
                             <div className="py-1 flex flex-col">
                               <button
                                 onClick={() =>
@@ -731,115 +989,282 @@ const CircleList: React.FC = () => {
                               >
                                 View
                               </button>
-                              <button
-                                onClick={() =>
-                                  handleCircleAction("Edit", circle.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                disabled={isProcessing}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                onClick={() =>
-                                  handleCircleAction("Delete", circle.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                disabled={isProcessing}
-                              >
-                                Delete
-                              </button>
+                              {circle.is_active === 1 && (
+                                <>
+                                  <button
+                                    onClick={() =>
+                                      handleCircleAction("Edit", circle.id)
+                                    }
+                                    className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    disabled={isProcessing}
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    onClick={() =>
+                                      handleCircleAction("Delete", circle.id)
+                                    }
+                                    className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    disabled={isProcessing}
+                                  >
+                                    Delete
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </div>
                         )}
                       </div>
                     </td>
+                    <td className="px-2"></td>
                   </tr>
                 ))
               )}
             </tbody>
           </table>
         </div>
-
-        {sortedCircles.length > 0 && (
-          <div className="bg-white dark:bg-gray-800 px-4 py-2 flex items-center justify-between border-t border-[#e3e3e3] dark:border-[#e5e5e5] sm:px-6">
-            <div className="flex-1 flex justify-between sm:hidden">
-              <button
-                onClick={handlePreviousPage}
-                disabled={currentPage === 1}
-                className="relative inline-flex items-center px-4 py-2 border border-[#e3e3e3] text-sm font-medium rounded-md text-#5C5C5C bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Previous
-              </button>
-              <button
-                onClick={handleNextPage}
-                disabled={currentPage === totalPages}
-                className="ml-3 relative inline-flex items-center px-4 py-2 border border-[#e3e3e3] text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Next
-              </button>
-            </div>
-            <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-              <div className="flex items-center space-x-2">
-                <p className="text-sm text-[#5C5C5C] font-thin dark:text-[#5C5C5C]">
-                  Showing{" "}
-                  <span className="font-light">
-                    {startIndex + 1} - {endIndex}
-                  </span>{" "}
-                  of <span className="font-light">{totalEntries}</span> Entries
-                </p>
-
-                <label
-                  htmlFor="entriesPerPage"
-                  className="text-sm text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
-                >
-                  Entries per page:
-                </label>
-                <select
-                  id="entriesPerPage"
-                  className="border border-[#e3e3e3] dark:border-[#e5e5e5]
-               text-[#5C5C5C] dark:text-[#5C5C5C] font-light 
-               rounded p-1 text-sm bg-white dark:bg-gray-800 
-               focus:outline-none "
-                >
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </select>
-              </div>
-              <div className="flex items-center space-x-2">
+        {showColumnModal && (
+          <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
+            <div className="bg-white rounded-lg shadow-lg w-[550px] h-[80vh] pt-4  flex flex-col">
+              {/* Header */}
+              <div className="flex justify-between items-center mb-1 mx-4">
+                <h2 className="text-[18px] text-[#1763D0] font-medium">
+                  Customize Columns
+                </h2>
                 <button
-                  onClick={handlePreviousPage}
-                  disabled={currentPage === 1}
-                  className="px-3 py-1 text-sm text-[#5C5C5C] dark:text-[#5C5C5C] flex justify-center items-center text-center bg-white dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="text-[#A7A7A7] hover:text-gray-600 text-sm py-[2px] border border-[#e3e3e3] rounded px-2"
+                  onClick={() => setShowColumnModal(false)}
                 >
-                  Previous
+                  ✕
                 </button>
-                <p className="text-sm font-light text-black">1 of 1</p>
+              </div>
+
+              {/* Divider below heading */}
+              <div className="h-px bg-[#e5edf9] mb-2"></div>
+
+              {/* Main Content */}
+              <div className="flex gap-3 flex-1 overflow-y-auto mx-4">
+                {/* Available Columns */}
+                <div className="w-1/2">
+                  <h3 className="font-normal text-black mb-3 text-md">
+                    Available Columns
+                  </h3>
+
+                  <div className="space-y-1 max-h-64 overflow-y-auto  p-2 ">
+                    {allColumns.map((col) => (
+                      <label
+                        key={col.key}
+                        className="flex items-center space-x-2 text-[14px]  text-black font-normal"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={tempColumns.includes(col.key)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setTempColumns((prev) => [...prev, col.key]);
+                            } else {
+                              setTempColumns((prev) =>
+                                prev.filter((c) => c !== col.key)
+                              );
+                            }
+                          }}
+                          className="border border-[#B5B5B5] shadow-[0px_4px_4px_0px_#BBBBBB]"
+                        />
+
+                        <span>{col.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Vertical Divider */}
+                <div className="w-px bg-[#e5edf9]"></div>
+
+                {/* Selected Columns */}
+                <div className="w-1/2">
+                  <h3 className="font-normal text-black text-[16px] mb-0">
+                    Selected Columns
+                  </h3>
+                  <div className="text-[10px] text-black font-ligh mb-1.5 mt-[-6px]">
+                    {"(Drag to Reorder)"}
+                  </div>
+                  <div className="space-y-1 max-h-64 overflow-y-auto  ">
+                    {tempColumns.map((colKey, idx) => {
+                      const col = allColumns.find((c) => c.key === colKey);
+                      return (
+                        <span
+                          key={colKey}
+                          className="flex w-fit gap-2 text-black border border-[#e3e3e3] font-normal text-[10px] items-center px-2 rounded-full cursor-move"
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.effectAllowed = "move";
+                            e.dataTransfer.setData(
+                              "text/plain",
+                              idx.toString()
+                            );
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = "move";
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const fromIdx = Number(
+                              e.dataTransfer.getData("text/plain")
+                            );
+                            const toIdx = idx;
+                            if (fromIdx === toIdx) return;
+                            setTempColumns((prev) => {
+                              const updated = [...prev];
+                              const [removed] = updated.splice(fromIdx, 1);
+                              updated.splice(toIdx, 0, removed);
+                              return updated;
+                            });
+                          }}
+                        >
+                          <span className="cursor-move">{col?.label}</span>
+                          <button
+                            onClick={() =>
+                              setTempColumns((prev) =>
+                                prev.filter((c) => c !== colKey)
+                              )
+                            }
+                            className="text-[#A7A7A7] text-[8px]"
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer Buttons */}
+              <div className="flex justify-end gap-2 mt-4 px-4 pb-2">
                 <button
-                  onClick={handleNextPage}
-                  disabled={currentPage === totalPages}
-                  className="px-3 py-1 text-sm text-[#5C5C5C] dark:text-[#5C5C5C] flex justify-center items-center text-center bg-white dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-[#e5e5e5] border border-[#e3e3e3] dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                  onClick={() => setShowColumnModal(false)}
                 >
-                  Next
+                  Cancel
+                </button>
+                <button
+                  className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  onClick={() => {
+                    setSelectedColumns(tempColumns);
+                    setShowColumnModal(false);
+                  }}
+                >
+                  Submit
                 </button>
               </div>
             </div>
           </div>
         )}
+
+        {sortedCircles.length > 0 && (
+          <div className="flex border-t border-[#e3e3e3] flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-2 bg-white  dark:text-white text-xs gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="text-[#5C5C5C] font-light text-xs">
+                Showing {startIndex + 1}-{endIndex} of {sortedCircles.length}{" "}
+                entries
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3">
+                  Entries per page:
+                </span>
+
+                <div className="relative" ref={dropdownRef}>
+                  <button
+                    onClick={() =>
+                      setIsEntriesDropdownOpen(!isEntriesDropdownOpen)
+                    }
+                    className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-[#5C5C5C] font-light text-xs hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
+                  >
+                    <span>{itemsPerPage}</span>
+                    <svg
+                      className={`w-3.5 h-3.5 font-thin text-[#5C5C5C] transform transition-transform ${
+                        isEntriesDropdownOpen ? "rotate-180" : ""
+                      }`}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
+                  </button>
+
+                  {isEntriesDropdownOpen && (
+                    <div className="absolute right-0 mt-1.5 w-12 bg-white dark:bg-gray-800 rounded-sm shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
+                      <div className="py-1">
+                        {[5, 10, 20, 50, 100, 200].map((value) => (
+                          <button
+                            key={value}
+                            onClick={() => {
+                              setItemsPerPage(value);
+                              setIsEntriesDropdownOpen(false);
+                            }}
+                            className={`w-full text-left px-4 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                              itemsPerPage === value
+                                ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
+                                : "text-gray-700 dark:text-gray-300"
+                            }`}
+                          >
+                            {value}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                disabled={currentPage === 1}
+                className="px-3 py-1 border border-[#e3e3e3] rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+              >
+                Previous
+              </button>
+              <p className="px-2 text-xs text-[#5C5C5C] dark:text-[#5C5C5C] font-light">
+                {currentPage} of {totalPages} Pages
+              </p>
+              <button
+                onClick={() =>
+                  setCurrentPage(Math.min(totalPages, currentPage + 1))
+                }
+                disabled={currentPage === totalPages}
+                className="px-3 py-1 border border-[#e3e3e3] rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+
+      {isProcessing && !isSideFormOpen && <LoadingOverlay />}
 
       {/* Side Form */}
       <div
-        className={`fixed inset-0 z-50 transition-all duration-300 ${isSideFormOpen ? "visible opacity-100" : "invisible opacity-0"}`}
+        className={`fixed inset-0 z-50 transition-all duration-300 ${
+          isSideFormOpen ? "visible opacity-100" : "invisible opacity-0"
+        }`}
       >
         <div
-          className={`fixed inset-0 bg-black transition-opacity duration-300 ${isSideFormOpen ? "bg-opacity-50" : "bg-opacity-0"}`}
+          className={`fixed inset-0 bg-black transition-opacity duration-300 ${
+            isSideFormOpen ? "bg-opacity-50" : "bg-opacity-0"
+          }`}
           onClick={closeSideForm}
         ></div>
         <div
-          className={`fixed right-0 top-14 bottom-0 h-[calc(100vh-3.5rem)]  w-full sm:w-[400px] md:w-[480px] max-w-[90vw]  bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${
+          className={`fixed right-0 top-14 bottom-0 h-[calc(100vh-3.5rem)] w-full sm:w-[400px] md:w-[480px] max-w-[90vw] bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${
             isSideFormOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
@@ -869,13 +1294,17 @@ const CircleList: React.FC = () => {
             </div>
 
             <div className="flex-1 px-3 py-1 overflow-y-auto">
-              {formMode === "view" ? (
+              {isSideFormLoading ? (
+                <div className="flex justify-center items-center h-full">
+                  <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+                </div>
+              ) : formMode === "view" ? (
                 <div className="space-y-3">
                   <div>
                     <label className="block text-sm font-normal text-black dark:text-gray-400 mb-0.5">
                       Circle Name
                     </label>
-                    <div className="w-full px-2 py-2 border font-normal text-black border-[#e3e3e3] dark:border-[#e5e5e5]  dark:bg-gray-700 dark:text-gray-100 text-xs">
+                    <div className="w-full px-2 py-2 border font-normal text-black border-[#e3e3e3] dark:border-[#e5e5e5] dark:bg-gray-700 dark:text-gray-100 text-xs">
                       {selectedCircle?.name || "-"}
                     </div>
                   </div>
@@ -884,7 +1313,7 @@ const CircleList: React.FC = () => {
                     <label className="block text-sm font-normal text-black dark:text-gray-400 mb-0.5">
                       Circle Code
                     </label>
-                    <div className="w-full px-2 py-2 border font-normal text-black border-[#e3e3e3] dark:border-[#e5e5e5]  dark:bg-gray-700 dark:text-gray-100 text-xs">
+                    <div className="w-full px-2 py-2 border font-normal text-black border-[#e3e3e3] dark:border-[#e5e5e5] dark:bg-gray-700 dark:text-gray-100 text-xs">
                       {selectedCircle?.code || "-"}
                     </div>
                   </div>
@@ -907,38 +1336,19 @@ const CircleList: React.FC = () => {
                       </span>
                     </div>
                   </div>
+                  <div></div>
                 </div>
               ) : (
-                <form
-                  id="circleForm"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const formData = new FormData(e.currentTarget);
-
-                    if (formMode === "create") {
-                      handleCreateCircle({
-                        name: formData.get("name") as string,
-                        code: formData.get("code") as string,
-                      });
-                    } else if (formMode === "edit") {
-                      handleUpdateCircle({
-                        name: formData.get("name") as string,
-                        code: formData.get("code") as string,
-                        is_active: formData.get("is_active") === "1" ? 1 : 0,
-                      });
-                    }
-                  }}
-                  className="space-y-3"
-                >
+                <div className="space-y-3">
                   <div>
                     <label className="block text-sm font-normal text-black dark:text-gray-400 mb-0.5">
                       Circle Name
                     </label>
                     <input
                       type="text"
-                      name="name"
                       placeholder="Enter Circle Name"
-                      defaultValue={selectedCircle?.name || ""}
+                      value={formName}
+                      onChange={(e) => setFormName(e.target.value)}
                       className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
                       required
                     />
@@ -950,9 +1360,9 @@ const CircleList: React.FC = () => {
                     </label>
                     <input
                       type="text"
-                      name="code"
                       placeholder="Enter Circle Code"
-                      defaultValue={selectedCircle?.code || ""}
+                      value={formCode}
+                      onChange={(e) => setFormCode(e.target.value)}
                       className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
                       required
                     />
@@ -963,27 +1373,49 @@ const CircleList: React.FC = () => {
                       <label className="block text-sm font-normal text-black dark:text-gray-400 mb-0.5">
                         Status
                       </label>
-                      <select
-                        name="is_active"
-                        defaultValue={
-                          selectedCircle?.is_active?.toString() || "1"
-                        }
-                        className="w-full px-3 py-2.5 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[1763D0] dark:bg-gray-700 dark:text-white text-sm"
-                      >
-                        <option value="1">Active</option>
-                        <option value="0">Inactive</option>
-                      </select>
+                      <div className="w-full py-1">
+                        <span
+                          className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-normal ${
+                            selectedCircle?.is_active === 1
+                              ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                              : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
+                          }`}
+                        >
+                          {selectedCircle?.is_active === 1
+                            ? "Active"
+                            : "Inactive"}
+                        </span>
+                      </div>
                     </div>
                   )}
-                </form>
+                </div>
               )}
+              <div>
+                <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
+                  Publish By
+                </div>
+                <div className="flex justify-between items-center ">
+                  <div className="  text-black font-normal text-medium ">
+                    User
+                  </div>
+                  <div className="text-black flex font-normal text-medium gap-3">
+                    <div>karanveer@atvantiq.com</div>
+                    <div>|</div>
+                    <div>Admin</div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="flex justify-end space-x-1 px-3 py-3 border-t border-[#e3e3e3] dark:border-[#e5ee55] bg-[#f3f3f3] dark:bg-gray-800">
               {formMode !== "view" && (
                 <button
-                  type="submit"
-                  form="circleForm"
+                  type="button"
+                  onClick={
+                    formMode === "create"
+                      ? handleCreateCircle
+                      : handleUpdateCircle
+                  }
                   className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   disabled={isProcessing}
                 >
@@ -1081,6 +1513,14 @@ const CircleList: React.FC = () => {
           </div>
         </div>
       )}
+      <AlertModal
+        isOpen={alertModal.isOpen}
+        message={alertModal.message}
+        isError={alertModal.isError}
+        onClose={() =>
+          setAlertModal({ isOpen: false, message: "", isError: false })
+        }
+      />
     </div>
   );
 };

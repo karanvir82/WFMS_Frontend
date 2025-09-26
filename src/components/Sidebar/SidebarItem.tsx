@@ -15,9 +15,25 @@ const SidebarItem = ({ item, pageName, setPageName }: any) => {
         <Link
           href={item.route}
           onClick={handleClick}
-          className={`${pageName === item.label.toLowerCase() ? "bg-primary/[.07] text-primary dark:bg-white/10 dark:text-white" : "text-dark-4 hover:bg-gray-2 hover:text-dark dark:text-gray-5 dark:hover:bg-white/10 dark:hover:text-white"} group relative flex items-center gap-3 rounded-[7px] px-2 py-2 font-sm duration-300 ease-in-out`}
+          className={`${pageName === item.label.toLowerCase() ? "bg-[#0763D0] text-white dark:bg-white/10 dark:text-white" : "text-[#0E3A7A] hover:bg-gray-2 hover:text-dark dark:text-gray-5 dark:hover:bg-white/10 dark:hover:text-white"} group relative flex items-center gap-3 rounded-[7px] px-2 py-2 font-sm duration-300 ease-in-out`}
         >
-          {item.icon}
+          <span
+            className={`flex items-center transition-colors duration-200 ${
+              pageName === item.label.toLowerCase()
+                ? "text-white fill-white"
+                : "text-[#0E3A7A] dark:text-gray-200"
+            }`}
+          >
+            {React.isValidElement(item.icon)
+              ? React.cloneElement(item.icon, {
+                  className: `${item.icon.props.className || ""} ${
+                    pageName === item.label.toLowerCase()
+                      ? "text-white fill-white"
+                      : "text-[#0E3A7A] dark:text-gray-200"
+                  }`.trim(),
+                })
+              : item.icon}
+          </span>
           {item.label}
           {item.message && (
             <span className="absolute right-11.5 top-1/2 -translate-y-1/2 rounded-full bg-red-light-6 px-1.5 py-px text-[10px] font-sm leading-[17px] text-red">
@@ -25,14 +41,15 @@ const SidebarItem = ({ item, pageName, setPageName }: any) => {
             </span>
           )}
           {item.pro && (
-            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md bg-primary px-1.5 py-px text-[10px] font-medium leading-[17px] text-white">
+            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md bg-primary px-1.5 py-2 text-[10px] font-medium leading-[17px] text-white">
               Pro
             </span>
           )}
           {item.children && (
             <svg
-              className={`absolute right-3.5 top-1/2 -translate-y-1/2 fill-current ${pageName !== item.label.toLowerCase() && "rotate-180"
-                }`}
+              className={`absolute right-3.5 top-1/2 -translate-y-1/2 fill-current ${
+                pageName !== item.label.toLowerCase() && "rotate-180"
+              }`}
               width="14"
               height="14"
               viewBox="0 0 22 22"
@@ -51,8 +68,9 @@ const SidebarItem = ({ item, pageName, setPageName }: any) => {
 
         {item.children && (
           <div
-            className={`translate transform overflow-hidden ${pageName !== item.label.toLowerCase() && "hidden"
-              }`}
+            className={`translate  transform overflow-hidden ${
+              pageName !== item.label.toLowerCase() && "hidden"
+            }`}
           >
             <SidebarDropdown item={item.children} />
           </div>

@@ -52,11 +52,23 @@ export default function DefaultLayout({
     if (!session || isLoading) return null;
     switch (session.user.role) {
       case "admin":
-        return <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />;
+        return (
+          <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+        );
       case "pm":
-        return <PMSidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />;
+        return (
+          <PMSidebar
+            sidebarOpen={sidebarOpen}
+            setSidebarOpen={setSidebarOpen}
+          />
+        );
       case "employee":
-        return <EmployeeSidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />;
+        return (
+          <EmployeeSidebar
+            sidebarOpen={sidebarOpen}
+            setSidebarOpen={setSidebarOpen}
+          />
+        );
       default:
         return null;
     }

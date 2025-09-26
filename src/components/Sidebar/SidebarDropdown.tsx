@@ -7,15 +7,16 @@ const SidebarDropdown = ({ item }: any) => {
 
   return (
     <>
-      <ul className="my-2 flex flex-col gap-1 pl-9">
+      <ul className=" flex flex-col mt-1 pl-7 ">
         {item.map((item: any, index: number) => (
           <li key={index}>
             <Link
               href={item.route}
-              className={`relative flex rounded-[7px] px-2 py-2 font-normal duration-300 ease-in-out ${pathname === item.route
-                  ? "bg-primary/[.07] text-primary dark:bg-white/10 dark:text-white"
-                  : "text-dark-4 hover:bg-gray-2 hover:text-dark dark:text-gray-5 dark:hover:bg-white/10 dark:hover:text-white"
-                }`}
+              className={`relative flex rounded-[5px] px-2 py-1  font-normal duration-300 ease-in-out ${
+                pathname === item.route
+                  ? "bg-[#0763D0] text-white dark:bg-white/10 dark:text-white"
+                  : "text-[#0E3A7A] hover:bg-gray-2 hover:text-dark dark:text-gray-5 dark:hover:bg-white/10 dark:hover:text-white"
+              }`}
             >
               {item.label}
               {item.pro && (
