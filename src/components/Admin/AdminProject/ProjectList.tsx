@@ -295,6 +295,8 @@ const ProjectList: React.FC = () => {
         sessionStorage.removeItem("preserveTypeActivities");
         sessionStorage.removeItem("selectedTypeActivities");
         sessionStorage.removeItem("projectFormData");
+        // Clear return flag if present so we don't reopen repeatedly
+        sessionStorage.removeItem("returnToProject");
       } else if (project && mode !== "create") {
         // Handle existing project data for edit/view modes
         const existingTypes: { [key: string]: string[] } = {};
@@ -434,7 +436,13 @@ const ProjectList: React.FC = () => {
   };
 
   const filterProjects = (projectsToFilter: Project[]) => {
-    return projectsToFilter;
+    if (filterStatus === "all") return projectsToFilter;
+
+    if (filterStatus === "active") {
+      return projectsToFilter.filter((p) => p.client.is_active === 1);
+    } else {
+      return projectsToFilter.filter((p) => p.client.is_active === 0);
+    }
   };
 
   const handleExport = () => {
@@ -658,20 +666,15 @@ const ProjectList: React.FC = () => {
         await fetchProjects();
         setDeleteConfirmOpen(false);
         setSelectedProject(null);
-        // alert("Project deleted successfully");
         setAlertModal({
           isOpen: true,
           message: "Project deleted successfully",
           isError: false,
         });
       } else {
-        throw new Error(response.message || "Failed to delete project");
+        throw new Error("Failed to delete project");
       }
     } catch (error) {
-      // alert(
-      //   "Error deleting project: " +
-      //     (error instanceof Error ? error.message : "Unknown error")
-      // );
       setAlertModal({
         isOpen: true,
         message: "Failed to delete Project",
@@ -797,7 +800,15 @@ const ProjectList: React.FC = () => {
       const preserveTypeActivities = sessionStorage.getItem(
         "preserveTypeActivities"
       );
-      if (preserveTypeActivities && sessionStatus === "authenticated") {
+      const savedFormData = sessionStorage.getItem("projectFormData");
+      const returnToProjectFlag = sessionStorage.getItem("returnToProject");
+
+      // Only auto-open if we have both the preserve flag and saved form data,
+      // or if an explicit return flag was set by navigation.
+      if (
+        sessionStatus === "authenticated" &&
+        ((preserveTypeActivities && savedFormData) || returnToProjectFlag)
+      ) {
         // Automatically open the side form
         await openSideForm("create");
       }
@@ -1270,7 +1281,11 @@ const ProjectList: React.FC = () => {
                   <tr
                     onClick={() => handleRowClick(project.id)}
                     key={project.id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-700"
+                    className={`hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b border-[#e3e3e3] ${
+                      project.client.is_active === 0
+                        ? "text-gray-400 dark:text-gray-500"
+                        : "text-gray-900 dark:text-gray-100"
+                    }`}
                   >
                     <td className="pl-2"></td>
                     {selectedColumns.map((colKey) => {
@@ -1283,21 +1298,25 @@ const ProjectList: React.FC = () => {
                         </td>
                       );
                     })}
-                    <td className="px-2 text-sm text-gray-600">
-                      {" "}
+                    <td
+                      className="px-2 text-sm text-gray-600"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="relative action-menu">
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleActionMenu(project.id);
-                          }}
-                          className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                          onClick={() => toggleActionMenu(project.id)}
+                          className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
+                          disabled={isProcessing}
                         >
-                          <img
-                            src="/images/icon/action-icon.svg"
-                            alt="More actions"
-                            className="w-4 h-4"
-                          />
+                          {isProcessing && actionMenuOpen === project.id ? (
+                            <div className=" px-2 animate-spin rounded-full  border-t-1 border-b-1 border-[#e3e3e3]"></div>
+                          ) : (
+                            <img
+                              src="/images/icon/action-icon.svg"
+                              alt="More actions"
+                              className="w-4 h-4"
+                            />
+                          )}
                         </button>
 
                         {actionMenuOpen === project.id && (
@@ -1317,7 +1336,7 @@ const ProjectList: React.FC = () => {
                               >
                                 View
                               </button>
-
+                              {/* {project.client.is_active === 1 && (<> */}
                               <button
                                 onClick={() =>
                                   handleProjectAction("Edit", project.id)
@@ -1337,6 +1356,7 @@ const ProjectList: React.FC = () => {
                               >
                                 Delete
                               </button>
+                              {/* </>)} */}
                             </div>
                           </div>
                         )}
@@ -1863,8 +1883,8 @@ const ProjectList: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="space-y-3">
-                      {/* Display selected type/activities */}
+                    {/* <div className="space-y-3"> */}
+                    {/* Display selected type/activities
                       {Object.keys(selectedTypeActivities).length > 0 && (
                         <div className="border border-gray-200 dark:border-gray-600 rounded-md p-4">
                           <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-3">
@@ -1917,9 +1937,9 @@ const ProjectList: React.FC = () => {
                             )}
                           </div>
                         </div>
-                      )}
+                      )} */}
 
-                      {/* <button
+                    {/* <button
                         type="button"
                         onClick={handleAddTypeActivity}
                         disabled={!projectName.trim() || !selectedCircleId}
@@ -1932,7 +1952,7 @@ const ProjectList: React.FC = () => {
                           </span>
                         )}
                       </button> */}
-                    </div>
+                    {/* </div> */}
                     <div>
                       <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
                         Publish By
