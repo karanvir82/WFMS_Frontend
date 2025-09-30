@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 //import { Loader } from "lucide-react";
 import Loader from "@/components/Loader/loader";
+import { useClient } from "@/hooks/useClient";
 
 interface Client {
   id: number;
@@ -550,109 +551,147 @@ const ClientList: React.FC = () => {
     }
   };
 
+  const { data, isLoading, error, refetch } = useClient();
+
   // Fetch clients from API
-  const fetchClients = async () => {
-    if (sessionStatus !== "authenticated") {
-      setClientError(
-        "Your session has expired or you are not logged in. Please sign in to access client information."
-      );
-      return;
-    }
-    setIsLoadingClients(true);
-    setClientError(null);
+  // const fetchClients = async () => {
+  //   if (sessionStatus !== "authenticated") {
+  //     setClientError(
+  //       "Your session has expired or you are not logged in. Please sign in to access client information."
+  //     );
+  //     return;
+  //   }
+  //   setIsLoadingClients(true);
+  //   setClientError(null);
 
-    try {
-      const response = await apiCall("/client/all");
+  //   try {
+  //     const response = await apiCall("/client/all");
 
-      if (response.success && response.code === 200) {
-        const clientData = response.data.clients;
-        setClients(clientData);
-        setFilteredClients(clientData); // Set raw data without filtering
-        setSortedClients(clientData); // Set raw data without sorting
-        setTotalEntries(clientData.length);
-      } else {
-        throw new Error(
-          "No clients found. Please check your connection or try again later."
-        );
-      }
-    } catch (err) {
-      setClientError(
-        "We’re having trouble loading client data. Please try again later."
-      );
-      const mockData: Client[] = [
-        {
-          id: 80560131,
-          company_name: "apple",
-          display_name: "IT Apple",
-          gst_number: "22AAAAA0000A1I5",
-          state: "PB",
-          address: "Momopur",
-          alternate_address: "Tibitian Momo Pur",
-          is_active: 1,
-          added_by: { id: 95034689, name: "admin" },
-          created_at: "2025-07-03T10:05:05.757840",
-        },
-        {
-          id: 62197799,
-          company_name: "Simar companies",
-          display_name: "Simar 123444",
-          gst_number: "22AAAAA0000A1Z5",
-          state: "PB",
-          address: "Momopur",
-          alternate_address: "Tibitian Momo Pur",
-          is_active: 1,
-          added_by: { id: 95034689, name: "admin" },
-          created_at: "2025-07-02T07:27:27.510045",
-        },
-        {
-          id: 14985744,
-          company_name: "Microsoft Softwares. Inc",
-          display_name: "MS-US Inc",
-          gst_number: "07ABCDE1234F2Z1",
-          state: "Delhi",
-          address: "35 Sector, Chandigarh",
-          alternate_address: null,
-          is_active: 0,
-          added_by: { id: 95034689, name: "admin" },
-          created_at: "2025-07-01T11:39:20.173900",
-        },
-        {
-          id: 71434320,
-          company_name: "Google Alphabets",
-          display_name: "Google",
-          gst_number: "07ABCDE1234F2Z5",
-          state: "Punjab",
-          address: "Sector 70, Punjab",
-          alternate_address: "35 Sector, Chandigarh",
-          is_active: 1,
-          added_by: { id: 95034689, name: "admin" },
-          created_at: "2025-07-01T11:36:03.865898",
-        },
-        {
-          id: 14629883,
-          company_name: "Truffle cakes",
-          display_name: "Hardware",
-          gst_number: "22AAAAA0000A1Z5",
-          state: "PB",
-          address: "Pakode Wali Gali",
-          alternate_address: null,
-          is_active: 1,
-          added_by: { id: 95034689, name: "admin" },
-          created_at: "2025-06-25T18:36:14.090060",
-        },
-      ];
-      setClients(mockData);
-      setFilteredClients(mockData); // Set raw mock data
-      setSortedClients(mockData); // Set raw mock data
-      setTotalEntries(mockData.length);
-    } finally {
-      setIsLoadingClients(false);
+  //     if (response.success && response.code === 200) {
+  //       const clientData = response.data.clients;
+  //       setClients(clientData);
+  //       setFilteredClients(clientData); // Set raw data without filtering
+  //       setSortedClients(clientData); // Set raw data without sorting
+  //       setTotalEntries(clientData.length);
+  //     } else {
+  //       throw new Error(
+  //         "No clients found. Please check your connection or try again later."
+  //       );
+  //     }
+  //   } catch (err) {
+  //     setClientError(
+  //       "We’re having trouble loading client data. Please try again later."
+  //     );
+  //     const mockData: Client[] = [
+  //       {
+  //         id: 80560131,
+  //         company_name: "apple",
+  //         display_name: "IT Apple",
+  //         gst_number: "22AAAAA0000A1I5",
+  //         state: "PB",
+  //         address: "Momopur",
+  //         alternate_address: "Tibitian Momo Pur",
+  //         is_active: 1,
+  //         added_by: { id: 95034689, name: "admin" },
+  //         created_at: "2025-07-03T10:05:05.757840",
+  //       },
+  //       {
+  //         id: 62197799,
+  //         company_name: "Simar companies",
+  //         display_name: "Simar 123444",
+  //         gst_number: "22AAAAA0000A1Z5",
+  //         state: "PB",
+  //         address: "Momopur",
+  //         alternate_address: "Tibitian Momo Pur",
+  //         is_active: 1,
+  //         added_by: { id: 95034689, name: "admin" },
+  //         created_at: "2025-07-02T07:27:27.510045",
+  //       },
+  //       {
+  //         id: 14985744,
+  //         company_name: "Microsoft Softwares. Inc",
+  //         display_name: "MS-US Inc",
+  //         gst_number: "07ABCDE1234F2Z1",
+  //         state: "Delhi",
+  //         address: "35 Sector, Chandigarh",
+  //         alternate_address: null,
+  //         is_active: 0,
+  //         added_by: { id: 95034689, name: "admin" },
+  //         created_at: "2025-07-01T11:39:20.173900",
+  //       },
+  //       {
+  //         id: 71434320,
+  //         company_name: "Google Alphabets",
+  //         display_name: "Google",
+  //         gst_number: "07ABCDE1234F2Z5",
+  //         state: "Punjab",
+  //         address: "Sector 70, Punjab",
+  //         alternate_address: "35 Sector, Chandigarh",
+  //         is_active: 1,
+  //         added_by: { id: 95034689, name: "admin" },
+  //         created_at: "2025-07-01T11:36:03.865898",
+  //       },
+  //       {
+  //         id: 14629883,
+  //         company_name: "Truffle cakes",
+  //         display_name: "Hardware",
+  //         gst_number: "22AAAAA0000A1Z5",
+  //         state: "PB",
+  //         address: "Pakode Wali Gali",
+  //         alternate_address: null,
+  //         is_active: 1,
+  //         added_by: { id: 95034689, name: "admin" },
+  //         created_at: "2025-06-25T18:36:14.090060",
+  //       },
+  //     ];
+  //     setClients(mockData);
+  //     setFilteredClients(mockData); // Set raw mock data
+  //     setSortedClients(mockData); // Set raw mock data
+  //     setTotalEntries(mockData.length);
+  //   } finally {
+  //     setIsLoadingClients(false);
+  //   }
+  // };
+
+  useEffect(() => {
+    if (data?.success && data.data) {
+      const payload: any = data.data;
+      const clientArray: Client[] = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.clients)
+          ? payload.clients
+          : [];
+
+      const total = Array.isArray(payload)
+        ? payload.length
+        : typeof payload?.total_records === "number"
+          ? payload.total_records
+          : clientArray.length;
+
+      setClients(clientArray);
+      setFilteredClients(clientArray);
+      setSortedClients(clientArray);
+      setTotalEntries(total);
+    } else if (error) {
+      setClientError(error.message);
     }
-  };
+  }, [data, error]);
 
   useEffect(() => {
     if (sessionStatus === "authenticated") {
-      fetchClients();
+      const doRefetch = async () => {
+        try {
+          await refetch();
+        } catch (err) {
+          console.error("Error refetching clients:", err);
+          setClientError(
+            err instanceof Error ? err.message : "Failed to load clients."
+          );
+        }
+      };
+
+      // fire-and-forget the async refetch; void prevents unhandled promise lint warnings
+      void doRefetch();
     } else if (sessionStatus === "unauthenticated") {
       setClientError("Please log in to view clients.");
     }

@@ -3,15 +3,23 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useCircle } from "@/hooks/useCircle";
+import { QueryClient, useQueryClient } from "@tanstack/react-query";
+import { setAccessToken } from "@/lib/api/httpClient";
+// import { Session } from 'next-auth';
 import Loader from "@/components/Loader/loader";
-
 declare module "next-auth" {
   interface Session {
     accessToken: string;
     refreshToken?: string;
+    // user: {
+    //     id: string;
+    //     name: string | null;
+    //     email: string | null;
+    //     image: string | null;
+    // };
   }
 }
-
 interface Circle {
   id: number;
   name: string;
@@ -23,10 +31,8 @@ interface Circle {
   };
   created_at: string;
 }
-
 const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
-// ShimmerTable component for table loading animation
 const ShimmerRow = () => (
   <tr>
     <td className="px-6 py-2">
@@ -127,6 +133,9 @@ const CircleList: React.FC = () => {
     );
   };
 
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [tempColumns, setTempColumns] = useState<string[]>([]);
+
   // API Helper Functions
   const getAuthHeaders = () => {
     const token = session?.accessToken;
@@ -148,6 +157,7 @@ const CircleList: React.FC = () => {
 
       if (!response.ok) throw new Error("We couldn’t verify your session.");
       const data = await response.json();
+      // Update session with new token (handled by NextAuth callbacks)
       return data.access_token;
     } catch (error) {
       console.error("Error refreshing token:", error);
@@ -326,7 +336,8 @@ const CircleList: React.FC = () => {
       });
 
       if (response.success) {
-        await fetchCircles();
+        // refresh centralized circle data using the hook's refetch
+        await refetch();
         closeSideForm();
         setAlertModal({
           isOpen: true,
@@ -334,10 +345,9 @@ const CircleList: React.FC = () => {
           isError: false,
         });
       } else {
-        throw new Error("Failed to create circle");
+        throw new Error(response.message || "Failed to create circle");
       }
     } catch (error) {
-      // alert("Error creating circle: ");
       setAlertModal({
         isOpen: true,
         message: "Failed to create circle",
@@ -376,11 +386,11 @@ const CircleList: React.FC = () => {
         openSideForm("view", response.data);
       } else {
         throw new Error(
-          "Unable to load circle details. Please try again later."
+          response.message ||
+            "Unable to load cicle details. Please try again later."
         );
       }
     } catch (error) {
-      // alert("Error loading circle details: ");
       setAlertModal({
         isOpen: true,
         message:
@@ -404,11 +414,11 @@ const CircleList: React.FC = () => {
         openSideForm("edit", response.data);
       } else {
         throw new Error(
-          "Unable to load circle details. Please try again later."
+          response.message ||
+            "Unable to load circle details. Please try again later."
         );
       }
     } catch (error) {
-      // alert("Error loading circle details: ");
       setAlertModal({
         isOpen: true,
         message: "Unable to load circle details. Please try again later.",
@@ -434,26 +444,24 @@ const CircleList: React.FC = () => {
       });
 
       if (response.success) {
-        await fetchCircles();
+        await refetch();
         setDeleteConfirmOpen(false);
         setSelectedCircle(null);
-        // alert("Circle deleted successfully");
         setAlertModal({
           isOpen: true,
           message: "Circle deleted successfully",
           isError: false,
         });
       } else {
-        throw new Error("Failed to delete circle");
+        throw new Error(response.message || "Failed to delete circle");
       }
     } catch (error) {
-      // alert("Error deleting circle: ");
       setAlertModal({
         isOpen: true,
         message: "Failed to delete circle",
         isError: true,
       });
-      console.error("Delete circle error:", error);
+      console.error("Delete client error:", error);
     } finally {
       setIsProcessing(false);
     }
@@ -476,14 +484,17 @@ const CircleList: React.FC = () => {
       });
 
       if (response.success) {
-        await fetchCircles();
+        await refetch();
         closeSideForm();
         alert("Circle updated successfully");
       } else {
-        throw new Error("Failed to update circle");
+        throw new Error(response.message || "Failed to update circle");
       }
     } catch (error) {
-      alert("Error updating circle: ");
+      alert(
+        "Error updating circle: " +
+          (error instanceof Error ? error.message : "Unknown error")
+      );
       console.error("Update circle error:", error);
     } finally {
       setIsProcessing(false);
@@ -502,46 +513,92 @@ const CircleList: React.FC = () => {
         return "Circle";
     }
   };
+  const { data, isLoading, error, refetch } = useCircle();
+  useEffect(() => {
+    if (data?.success && data.data) {
+      // API may return data as an array or as an object containing { circles: Circle[], total_records }
+      const payload: any = data.data;
+      const circleArray: Circle[] = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.circles)
+          ? payload.circles
+          : [];
 
-  // Fetch circles from API
-  const fetchCircles = async () => {
-    if (sessionStatus !== "authenticated") {
-      setCircleError("Unable to load circle details. Please login again");
-      return;
-    }
-    setIsLoadingCircles(true);
-    setCircleError(null);
+      const total = Array.isArray(payload)
+        ? payload.length
+        : typeof payload?.total_records === "number"
+          ? payload.total_records
+          : circleArray.length;
 
-    try {
-      const response = await apiCall("/circle/all");
-
-      if (response.success && response.data) {
-        setCircles(response.data.circles || []);
-        setFilteredCircles(response.data.circles || []);
-        setSortedCircles(response.data.circles || []);
-        setTotalEntries(response.data.total_records || 0);
-      } else {
-        throw new Error("Unable to load circle details");
-      }
-    } catch (err) {
-      setCircleError(
-        "We’re having trouble loading circle data. Please try again later."
-      );
+      setCircles(circleArray);
+      setFilteredCircles(circleArray);
+      setSortedCircles(circleArray);
+      setTotalEntries(total);
+    } else if (error) {
+      setCircleError(error.message);
       setCircles([]);
       setFilteredCircles([]);
       setSortedCircles([]);
-    } finally {
-      setIsLoadingCircles(false);
     }
-  };
+  }, [data, error]);
+
+  // keep shared http client token current
+  useEffect(() => {
+    setAccessToken(session?.accessToken || null);
+  }, [session?.accessToken]);
+  // Fetch circles from API
+  // const fetchCircles = async () => {
+  //   if (sessionStatus !== "authenticated") {
+  //     setCircleError("Unable to load circle details. Please login again");
+  //     return;
+  //   }
+  //   setIsLoadingCircles(true);
+  //   setCircleError(null);
+
+  //   try {
+  //     const response = await apiCall("/circle/all");
+
+  //     if (response.success && response.data) {
+  //       setCircles(response.data.circles || []);
+  //       setFilteredCircles(response.data.circles || []);
+  //       setSortedCircles(response.data.circles || []);
+  //       setTotalEntries(response.data.total_records || 0);
+  //     } else {
+  //       throw new Error(response.message || "Unable to load circle details");
+  //     }
+  //   } catch (err) {
+  //     setCircleError(
+  //       err instanceof Error
+  //         ? err.message
+  //         : "We’re having trouble loading circle data. Please try again later."
+  //     );
+  //     setCircles([]);
+  //     setFilteredCircles([]);
+  //     setSortedCircles([]);
+  //   } finally {
+  //     setIsLoadingCircles(false);
+  //   }
+  // };
 
   useEffect(() => {
     if (sessionStatus === "authenticated") {
-      fetchCircles();
+      const doRefetch = async () => {
+        try {
+          await refetch();
+        } catch (err) {
+          console.error("Error refetching circles:", err);
+          setCircleError(
+            err instanceof Error ? err.message : "Failed to load circles."
+          );
+        }
+      };
+
+      // fire-and-forget the async refetch; void prevents unhandled promise lint warnings
+      void doRefetch();
     } else if (sessionStatus === "unauthenticated") {
       setCircleError("Please log in to view circles.");
     }
-  }, [sessionStatus]);
+  }, [sessionStatus, refetch]);
 
   useEffect(() => {
     const filtered = filterCircles(circles);
@@ -596,13 +653,13 @@ const CircleList: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] "
+      className="px-6 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 select-none"
       onClick={() => handleSort(field)}
     >
       <div className="flex items-center space-x-1">
         <span>{children}</span>
         <div className="flex flex-col">
-          <span className="font-normal text-[10px] ml-[1px]">&#8597;</span>
+          <span className="font-normal text-[10px] ml-[1px] ">&#8597;</span>
         </div>
       </div>
     </th>
@@ -626,6 +683,7 @@ const CircleList: React.FC = () => {
     );
   }
   const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
+
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchRef = useRef<HTMLTableCellElement>(null);
@@ -639,7 +697,6 @@ const CircleList: React.FC = () => {
         setIsSearchOpen(false);
       }
     }
-
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
@@ -659,10 +716,11 @@ const CircleList: React.FC = () => {
       )
     );
   };
+
   const allColumns: {
     key: SortField;
     label: string;
-    render?: (circle: any, index?: number) => React.ReactNode;
+    render?: (circle: Circle, index?: number) => React.ReactNode;
   }[] = [
     {
       key: "id",
@@ -672,29 +730,28 @@ const CircleList: React.FC = () => {
     {
       key: "name",
       label: "Circle Name",
-      render: (c) => highlightMatch(c.name),
+      render: (circle) => highlightMatch(circle.name), // ✅ Use circle.name
     },
     {
       key: "code",
       label: "Circle Code",
-      render: (c) => highlightMatch(c.code),
+      render: (circle) => highlightMatch(circle.code), // ✅ Use circle.code
     },
   ];
+
   const [selectedColumns, setSelectedColumns] = useState<string[]>([
     "id",
     "name",
     "code",
   ]);
 
-  const [showColumnModal, setShowColumnModal] = useState(false);
-  const [tempColumns, setTempColumns] = useState<string[]>([]);
   const [selectedEntries, setSelectedEntries] = useState(10);
-
   useEffect(() => {
     if (showColumnModal) {
       setTempColumns([...selectedColumns]);
     }
   }, [showColumnModal, selectedColumns]);
+
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -714,13 +771,13 @@ const CircleList: React.FC = () => {
   }, []);
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 ">
+    <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
       <div className="flex justify-between items-center mb-1 mt-[-6px]">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
             <button
               onClick={toggleStatusDropdown}
-              className="flex items-center space-x-2 text-xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
+              className="flex items-center space-x-2 text-xl font-semibold text-gray-900 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>Circle List</span>
               <svg
@@ -739,7 +796,7 @@ const CircleList: React.FC = () => {
             </button>
 
             {isStatusDropdownOpen && (
-              <div className="absolute left-0 mt-1 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+              <div className="absolute left-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
                   <button
                     onClick={() => handleStatusFilter("all")}
@@ -797,7 +854,6 @@ const CircleList: React.FC = () => {
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
               </svg>
             </button>
-
             {isMenuOpen && (
               <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
@@ -950,7 +1006,7 @@ const CircleList: React.FC = () => {
                     {selectedColumns.map((colKey) => {
                       const col = allColumns.find((c) => c.key === colKey);
                       return (
-                        <td key={colKey} className="px-2 text-sm text-gray-600">
+                        <td key={colKey} className="px-6 text-sm text-gray-600">
                           {col?.render
                             ? col.render(circle, index)
                             : (circle as any)[colKey]}
@@ -1202,7 +1258,7 @@ const CircleList: React.FC = () => {
                   {isEntriesDropdownOpen && (
                     <div className="absolute right-0 mt-1.5 w-12 bg-white dark:bg-gray-800 rounded-sm shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
                       <div className="py-1">
-                        {[5, 10, 20, 50, 100, 200].map((value) => (
+                        {[10, 20, 50, 100, 200].map((value) => (
                           <button
                             key={value}
                             onClick={() => {
