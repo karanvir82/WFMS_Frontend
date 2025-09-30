@@ -315,6 +315,7 @@ const POFormFields: React.FC<Props> = ({
           </button>
         </div>
       </form>
+
       <div className="fixed bottom-0 right-0 left-[180px] bg-[#f3f3f3] flex justify-end gap-3 border-t border-gray-200 dark:border-gray-600 dark:bg-gray-800 px-4 py-2">
         <button
           type="submit"
