@@ -323,22 +323,30 @@ export default function POFormPage() {
       );
       const selectedProjectObj = projects.find((p) => p.name === form.project);
 
-      if (!selectedClientObj || !selectedProjectObj) {
-        throw new Error("Please select valid client and project");
-      }
+      // Transform selectedTypeActivities to types array
+      const types = Object.entries(selectedTypeActivities).map(
+        ([typeId, activityIds]) => ({
+          type_id: Number(typeId),
+          activities: activityIds.map((activityId) => ({
+            activity_id: Number(activityId),
+          })),
+        })
+      );
 
-      // Prepare API payload according to the schema
       const payload = {
         po_number: form.poNumber,
         po_date: form.poDate,
-        client_id: selectedClientObj.id,
-        project_id: selectedProjectObj.id,
+        client_id: selectedClientObj?.id,
+        project_id: selectedProjectObj?.id,
         quantity: parseInt(form.poQuantity) || 0,
         valid_from: form.validFrom,
         valid_to: form.validTo,
         location: form.location,
+        types,
       };
 
+      console.log("Submitting PO with payload:", payload);
+      
       // Use apiCall for consistent authentication like other endpoints
       const response = await apiCall("/po/create", {
         method: "POST",

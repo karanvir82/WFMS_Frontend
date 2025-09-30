@@ -5,10 +5,20 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 
 // TypeScript interfaces
+interface TypeItem {
+  id: string;
+  name: string;
+}
+
+interface ActivityItem {
+  id: string;
+  name: string;
+}
+
 interface TaskCard {
   id: string;
-  type: string;
-  activities: string[];
+  type: TypeItem;
+  activities: ActivityItem[];
 }
 
 const TypeActivityCreation: React.FC = () => {
@@ -16,9 +26,9 @@ const TypeActivityCreation: React.FC = () => {
   const BASE_URL =
     process.env.NEXT_PUBLIC_API_BASE_URL || "http://69.62.85.16:8000";
   const { data: session } = useSession();
-  const [typeItems, setTypeItems] = useState<string[]>([]);
-  const [activityItems, setActivityItems] = useState<string[]>([]);
-  const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [typeItems, setTypeItems] = useState<TypeItem[]>([]);
+  const [activityItems, setActivityItems] = useState<ActivityItem[]>([]);
+  const [selectedType, setSelectedType] = useState<TypeItem | null>(null);
   const [taskCards, setTaskCards] = useState<TaskCard[]>([]);
   const [dropdownStates, setDropdownStates] = useState<{
     [key: string]: boolean;
@@ -49,42 +59,43 @@ const TypeActivityCreation: React.FC = () => {
   const activityDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // const returnToProject = sessionStorage.getItem("returnToProject");
     const returnToPOForm = sessionStorage.getItem("returnToPOForm");
-
     if (returnToPOForm) {
-      // Load any existing type activities
-      const savedTypeActivities = sessionStorage.getItem(
-        "selectedTypeActivities"
-      );
+      const savedTypeActivities = sessionStorage.getItem("selectedTypeActivities");
       if (savedTypeActivities) {
         const parsed = JSON.parse(savedTypeActivities);
-        const cards: TaskCard[] = Object.entries(parsed).map(
-          ([type, activities]) => ({
-            id: `card-${type}`,
-            type,
-            activities: activities as string[],
-          })
-        );
+        let cards: TaskCard[] = [];
+        if (Array.isArray(parsed)) {
+          cards = parsed.map((entry: any) => ({
+            id: `card-${entry.type.id}`,
+            type: entry.type,
+            activities: entry.activities,
+          }));
+        } else if (typeof parsed === "object" && parsed !== null) {
+          // Old format: { typeName: [activityObj, ...], ... }
+          cards = Object.entries(parsed).map(([typeName, activities]: [string, any]) => ({
+            id: `card-${typeName}`,
+            type: { id: typeName, name: typeName },
+            activities: Array.isArray(activities)
+              ? activities.map((a: any) => (typeof a === "object" ? a : { id: a, name: a }))
+              : [],
+          }));
+        }
         setTaskCards(cards);
       }
     }
   }, []);
 
   const handleSubmit = () => {
-    if (taskCards.length === 0) return; // Prevent submission if taskCards is empty
-
-    const typeActivities: { [key: string]: string[] } = {};
-    taskCards.forEach((card) => {
-      typeActivities[card.type] = card.activities;
-    });
-
-    sessionStorage.setItem(
-      "selectedTypeActivities",
-      JSON.stringify(typeActivities)
-    );
+    if (taskCards.length === 0) return;
+    // Save as array of objects with id and name
+    const typeActivities = taskCards.map((card) => ({
+      type: { id: card.type.id, name: card.type.name },
+      activities: card.activities.map((a) => ({ id: a.id, name: a.name })),
+    }));
+    sessionStorage.setItem("selectedTypeActivities", JSON.stringify(typeActivities));
     sessionStorage.setItem("preserveTypeActivities", "true");
-
+    console.log("Submitted Type/Activities:", typeActivities);
     router.push("/admin/po/PoForm");
   };
 
@@ -173,7 +184,7 @@ const TypeActivityCreation: React.FC = () => {
     setSearchValues((prev) => ({ ...prev, [section]: value }));
     const items = section === "type" ? typeItems : activityItems;
     const filtered = items.filter((item) =>
-      item.toLowerCase().includes(value.toLowerCase())
+      item.name.toLowerCase().includes(value.toLowerCase())
     );
     setShowNewInput((prev) => ({
       ...prev,
@@ -186,38 +197,37 @@ const TypeActivityCreation: React.FC = () => {
     const searchValue = searchValues[section];
     if (!searchValue) return items;
     return items.filter((item) =>
-      item.toLowerCase().includes(searchValue.toLowerCase())
+      item.name.toLowerCase().includes(searchValue.toLowerCase())
     );
   };
 
-  const handleAdd = (section: "type" | "activity", item: string) => {
+  const handleAdd = (section: "type" | "activity", item: TypeItem | ActivityItem) => {
     if (section === "activity") {
       if (!selectedType) {
         alert("⚠ Please select a task card first.");
         return;
       }
-      appendActivityToCard(selectedType, item);
+      appendActivityToCard(selectedType, item as ActivityItem);
     } else {
-      addItemFromList("type", item);
+      addItemFromList("type", item as TypeItem);
     }
-    // Removed setDropdownStates to keep dropdowns open
   };
 
-  const addItemFromList = (section: "type" | "activity", item: string) => {
+  const addItemFromList = (section: "type" | "activity", item: TypeItem | ActivityItem) => {
     if (section === "type") {
-      if (!typeItems.includes(item)) {
-        setTypeItems((prev) => [...prev, item]);
+      if (!typeItems.some((t) => t.id === (item as TypeItem).id)) {
+        setTypeItems((prev) => [...prev, item as TypeItem]);
       }
-      renderTaskCard(item);
+      renderTaskCard(item as TypeItem);
     } else {
       if (!selectedType) {
         alert("⚠ Please select a task card first.");
         return;
       }
-      if (!activityItems.includes(item)) {
-        setActivityItems((prev) => [...prev, item]);
+      if (!activityItems.some((a) => a.id === (item as ActivityItem).id)) {
+        setActivityItems((prev) => [...prev, item as ActivityItem]);
       }
-      appendActivityToCard(selectedType, item);
+      appendActivityToCard(selectedType, item as ActivityItem);
     }
   };
 
@@ -226,16 +236,24 @@ const TypeActivityCreation: React.FC = () => {
     if (!value) return;
 
     if (section === "type") {
-      if (!typeItems.includes(value)) {
-        setTypeItems((prev) => [...prev, value]);
+      const newType: TypeItem = {
+        id: `new-type-${Date.now()}`,
+        name: value,
+      };
+      if (!typeItems.some((t) => t.name === value)) {
+        setTypeItems((prev) => [...prev, newType]);
       }
-      renderTaskCard(value);
+      renderTaskCard(newType);
     } else {
-      if (!activityItems.includes(value)) {
-        setActivityItems((prev) => [...prev, value]);
+      const newActivity: ActivityItem = {
+        id: `new-activity-${Date.now()}`,
+        name: value,
+      };
+      if (!activityItems.some((a) => a.name === value)) {
+        setActivityItems((prev) => [...prev, newActivity]);
       }
       if (selectedType) {
-        appendActivityToCard(selectedType, value);
+        appendActivityToCard(selectedType, newActivity);
       } else {
         alert("⚠ Please select a task card first.");
       }
@@ -250,38 +268,36 @@ const TypeActivityCreation: React.FC = () => {
   };
 
   // Task Card Logic
-  const renderTaskCard = (type: string) => {
-    const existingCard = taskCards.find((card) => card.type === type);
+  const renderTaskCard = (type: TypeItem) => {
+    const existingCard = taskCards.find((card) => card.type.id === type.id);
     if (existingCard) {
-      if (selectedType !== type) {
+      if (!selectedType || selectedType.id !== type.id) {
         toggleCardSelection(type);
       }
       return;
     }
-
     const newCard: TaskCard = {
-      id: `card-${type}`,
+      id: `card-${type.id}`,
       type,
       activities: [],
     };
-
     setTaskCards((prev) => [...prev, newCard]);
     toggleCardSelection(type);
   };
 
-  const toggleCardSelection = (type: string) => {
-    if (selectedType === type) {
+  const toggleCardSelection = (type: TypeItem) => {
+    if (selectedType && selectedType.id === type.id) {
       setSelectedType(null);
     } else {
       setSelectedType(type);
     }
   };
 
-  const appendActivityToCard = (type: string, activity: string) => {
+  const appendActivityToCard = (type: TypeItem, activity: ActivityItem) => {
     setTaskCards((prev) =>
       prev.map((card) => {
-        if (card.type === type) {
-          if (!card.activities.includes(activity)) {
+        if (card.type.id === type.id) {
+          if (!card.activities.some((a) => a.id === activity.id)) {
             return { ...card, activities: [...card.activities, activity] };
           }
         }
@@ -290,20 +306,20 @@ const TypeActivityCreation: React.FC = () => {
     );
   };
 
-  const removeCard = (type: string) => {
-    setTaskCards((prev) => prev.filter((card) => card.type !== type));
-    if (selectedType === type) {
+  const removeCard = (typeId: string) => {
+    setTaskCards((prev) => prev.filter((card) => card.type.id !== typeId));
+    if (selectedType && selectedType.id === typeId) {
       setSelectedType(null);
     }
   };
 
-  const removeActivityFromCard = (type: string, activity: string) => {
+  const removeActivityFromCard = (typeId: string, activityId: string) => {
     setTaskCards((prev) =>
       prev.map((card) => {
-        if (card.type === type) {
+        if (card.type.id === typeId) {
           return {
             ...card,
-            activities: card.activities.filter((act) => act !== activity),
+            activities: card.activities.filter((act) => act.id !== activityId),
           };
         }
         return card;
@@ -314,10 +330,10 @@ const TypeActivityCreation: React.FC = () => {
   // Drag and Drop handlers
   const handleDragStart = (
     e: React.DragEvent,
-    item: string,
+    item: TypeItem | ActivityItem,
     section: "type" | "activity"
   ) => {
-    e.dataTransfer.setData("text/plain", item);
+    e.dataTransfer.setData("item", JSON.stringify(item));
     e.dataTransfer.setData("section", section);
   };
 
@@ -327,8 +343,9 @@ const TypeActivityCreation: React.FC = () => {
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    const item = e.dataTransfer.getData("text/plain");
+    const itemStr = e.dataTransfer.getData("item");
     const section = e.dataTransfer.getData("section") as "type" | "activity";
+    const item = JSON.parse(itemStr);
 
     if (section === "type") {
       renderTaskCard(item);
@@ -337,11 +354,15 @@ const TypeActivityCreation: React.FC = () => {
         let base = "New Type",
           i = 1,
           name = base;
-        while (taskCards.some((card) => card.type === name)) {
+        while (taskCards.some((card) => card.type.name === name)) {
           name = `${base} ${i++}`;
         }
-        setTypeItems((prev) => [...prev, name]);
-        renderTaskCard(name);
+        const newType: TypeItem = {
+          id: `new-type-${Date.now()}`,
+          name,
+        };
+        setTypeItems((prev) => [...prev, newType]);
+        renderTaskCard(newType);
       }
       if (selectedType) {
         appendActivityToCard(selectedType, item);
@@ -349,11 +370,14 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  const handleCardDrop = (e: React.DragEvent, cardType: string) => {
+  const handleCardDrop = (e: React.DragEvent, cardTypeId: string) => {
     e.preventDefault();
     e.stopPropagation();
-    const item = e.dataTransfer.getData("text/plain");
+    const itemStr = e.dataTransfer.getData("item");
     const section = e.dataTransfer.getData("section") as "type" | "activity";
+    const item = JSON.parse(itemStr);
+    const cardType = typeItems.find((t) => t.id === cardTypeId);
+    if (!cardType) return;
 
     if (section === "type") {
       renderTaskCard(item);
@@ -1017,7 +1041,7 @@ const TypeActivityCreation: React.FC = () => {
                                 <path d="M14 5l5 7-5 7" />
                               </svg>
                               <span className="flex-1 text-[12px] font-light text-black">
-                                {item}
+                                {item.name}
                               </span>
                               <button
                                 className="list-add-btn"
@@ -1188,7 +1212,7 @@ const TypeActivityCreation: React.FC = () => {
                                 <path d="M14 5l5 7-5 7" />
                               </svg>
                               <span className="flex-1 text-[12px] font-light text-black">
-                                {item}
+                                {item.name}
                               </span>
                               <button
                                 className="list-add-btn"
@@ -1252,7 +1276,7 @@ const TypeActivityCreation: React.FC = () => {
                         }}
                         onClick={() => toggleCardSelection(card.type)}
                         onDragOver={handleDragOver}
-                        onDrop={(e) => handleCardDrop(e, card.type)}
+                        onDrop={(e) => handleCardDrop(e, card.type.id)}
                         onMouseEnter={(e) => {
                           if (selectedType !== card.type) {
                             e.currentTarget.style.backgroundColor = "#f9fafb";
@@ -1267,12 +1291,12 @@ const TypeActivityCreation: React.FC = () => {
                       >
                         <div className="flex justify-between items-center px-2  border-b border-[#E3E3E3]">
                           <div className="text-[12px] text-[#1763D0] font-semibold">
-                            {card.type}
+                            {card.type.name}
                           </div>
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              removeCard(card.type);
+                              removeCard(card.type.id);
                             }}
                             className="bg-none border-none text-[#0E3A7A] text-[12px] cursor-pointer  ml-3 font-bold p-1"
                           >
@@ -1286,22 +1310,16 @@ const TypeActivityCreation: React.FC = () => {
                               No activities added yet
                             </div>
                           ) : (
-                            card.activities.map((activity, index) => (
+                            card.activities.map((activity) => (
                               <span
-                                key={index}
-                                className="
-    ml-[3px] inline-flex items-center
-    bg-slate-100 text-black
-    px-2  mx-[1px]
-    rounded-full text-[9px] font-normal
-    relative border border-[#e3e3e3]
-  "
+                                key={activity.id}
+                                className="ml-[3px] inline-flex items-center bg-slate-100 text-black px-2 mx-[1px] rounded-full text-[9px] font-normal relative border border-[#e3e3e3]"
                               >
-                                {activity}
+                                {activity.name}
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    removeActivityFromCard(card.type, activity);
+                                    removeActivityFromCard(card.type.id, activity.id);
                                   }}
                                   style={styles.removeChip}
                                 >

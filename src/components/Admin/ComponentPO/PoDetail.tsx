@@ -315,6 +315,22 @@ const POFormFields: React.FC<Props> = ({
           </button>
         </div>
       </form>
+
+      <div className="fixed bottom-0 right-0 left-[180px] bg-[#f3f3f3] flex justify-end gap-3 border-t border-gray-200 dark:border-gray-600 dark:bg-gray-800 px-4 py-2">
+        <button
+          type="submit"
+          onClick={handleSubmit}
+          className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          Submit
+        </button>
+        <button
+          type="button"
+          className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+        >
+          Cancel
+        </button>
+      </div>
     </div>
   );
 };
