@@ -36,77 +36,99 @@ const TypeActivity: React.FC<TypeActivityProps> = ({
 
       {/* Selected Type/Activity List */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        {Object.entries(selectedTypeActivities).map(([type, activities]) => (
-          <div
-            key={type}
-            className="border border-[#e3e3e3] py-1 min-h-[100px]"
-          >
-            {/* Card Header */}
-            <div className="flex justify-between items-center border-b border-[#e3e3e3] mb-1">
-              <span className="font-medium text-sm ml-2 pb-1 text-[#0E3A7A]">
-                {type}
-              </span>
-              <div className="flex gap-1 mr-2">
-                {/* Toggle edit mode */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setEditModeType(editModeType === type ? null : type)
-                  }
-                  className="text-[#0E3A7A] text-xs font-normal"
-                >
-                  {editModeType === type ? "Done" : "Edit"}
-                </button>
+        {Object.entries(selectedTypeActivities).map(([type, activities]) => {
+          // activities may be either an array of strings (legacy) OR
+          // the new shape where activities is an object like { typeId?, activities: [{id,name}] }
+          // Normalize to an array of activity names for rendering and for onRemove callbacks.
+          let activityNames: string[] = [];
+          if (Array.isArray(activities)) {
+            activityNames = activities.map((a: any) => String(a));
+          } else if (activities && typeof activities === "object") {
+            // If it's the new shape, it may be { typeId, activities: [{id, name}] }
+            if (Array.isArray((activities as any).activities)) {
+              activityNames = (activities as any).activities.map((a: any) =>
+                String(a.name || a)
+              );
+            } else {
+              // Fallback: try to treat object as map of names
+              activityNames = Object.values(activities).map((v: any) =>
+                String(v)
+              );
+            }
+          }
 
-                <div className="border-l border-[#e3e3e3]" />
-
-                {/* Delete entire type card */}
-                <button
-                  type="button"
-                  onClick={() => onDeleteType(type)}
-                  className="p-0 m-0"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth={1.5}
-                    stroke="currentColor"
-                    className="w-4 h-4 text-red-500 cursor-pointer"
+          return (
+            <div
+              key={type}
+              className="border border-[#e3e3e3] py-1 min-h-[100px]"
+            >
+              {/* Card Header */}
+              <div className="flex justify-between items-center border-b border-[#e3e3e3] mb-1">
+                <span className="font-medium text-sm ml-2 pb-1 text-[#0E3A7A]">
+                  {type}
+                </span>
+                <div className="flex gap-1 mr-2">
+                  {/* Toggle edit mode */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditModeType(editModeType === type ? null : type)
+                    }
+                    className="text-[#0E3A7A] text-xs font-normal"
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M6 7h12m-9 4v6m6-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m4 0v13a2 2 0 01-2 2H7a2 2 0 01-2-2V7h14z"
-                    />
-                  </svg>
-                </button>
+                    {editModeType === type ? "Done" : "Edit"}
+                  </button>
+
+                  <div className="border-l border-[#e3e3e3]" />
+
+                  {/* Delete entire type card */}
+                  <button
+                    type="button"
+                    onClick={() => onDeleteType(type)}
+                    className="p-0 m-0"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="w-4 h-4 text-red-500 cursor-pointer"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M6 7h12m-9 4v6m6-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m4 0v13a2 2 0 01-2 2H7a2 2 0 01-2-2V7h14z"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              {/* Activities */}
+              <div className="flex flex-wrap gap-1 mt-1 ml-2">
+                {activityNames.map((act, i) => (
+                  <span
+                    key={i}
+                    className="p-2 border border-[#e3e3e3] text-[10px] px-2 py-0.5 rounded-full flex items-center gap-2"
+                  >
+                    <span>{act}</span>
+                    {/* Show cross only in edit mode */}
+                    {editModeType === type && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveActivity(type, act)}
+                        className=" text-xs font-normal mt-1"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </span>
+                ))}
               </div>
             </div>
-
-            {/* Activities */}
-            <div className="flex flex-wrap gap-1 mt-1 ml-2">
-              {activities.map((act, i) => (
-                <span
-                  key={i}
-                  className="p-2 border border-[#e3e3e3] text-[10px] px-2 py-0.5 rounded-full flex items-center gap-2"
-                >
-                  <span>{act}</span>
-                  {/* Show cross only in edit mode */}
-                  {editModeType === type && (
-                    <button
-                      type="button"
-                      onClick={() => onRemoveActivity(type, act)}
-                      className=" text-xs font-normal mt-1"
-                    >
-                      ×
-                    </button>
-                  )}
-                </span>
-              ))}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Predefined project types */}

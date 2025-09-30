@@ -17,8 +17,14 @@ interface ActivityItem {
 
 interface TaskCard {
   id: string;
-  type: TypeItem;
-  activities: ActivityItem[];
+  type: string; // type name
+  typeId?: string; // type id (optional)
+  activities: Activity[];
+}
+
+interface Activity {
+  id: string;
+  name: string;
 }
 
 const TypeActivityCreation: React.FC = () => {
@@ -26,9 +32,9 @@ const TypeActivityCreation: React.FC = () => {
   const BASE_URL =
     process.env.NEXT_PUBLIC_API_BASE_URL || "http://69.62.85.16:8000";
   const { data: session } = useSession();
-  const [typeItems, setTypeItems] = useState<TypeItem[]>([]);
-  const [activityItems, setActivityItems] = useState<ActivityItem[]>([]);
-  const [selectedType, setSelectedType] = useState<TypeItem | null>(null);
+  const [typeItems, setTypeItems] = useState<Activity[]>([]);
+  const [activityItems, setActivityItems] = useState<Activity[]>([]);
+  const [selectedType, setSelectedType] = useState<string | null>(null);
   const [taskCards, setTaskCards] = useState<TaskCard[]>([]);
   const [dropdownStates, setDropdownStates] = useState<{
     [key: string]: boolean;
@@ -63,39 +69,52 @@ const TypeActivityCreation: React.FC = () => {
     if (returnToPOForm) {
       const savedTypeActivities = sessionStorage.getItem("selectedTypeActivities");
       if (savedTypeActivities) {
-        const parsed = JSON.parse(savedTypeActivities);
-        let cards: TaskCard[] = [];
-        if (Array.isArray(parsed)) {
-          cards = parsed.map((entry: any) => ({
-            id: `card-${entry.type.id}`,
-            type: entry.type,
-            activities: entry.activities,
-          }));
-        } else if (typeof parsed === "object" && parsed !== null) {
-          // Old format: { typeName: [activityObj, ...], ... }
-          cards = Object.entries(parsed).map(([typeName, activities]: [string, any]) => ({
-            id: `card-${typeName}`,
-            type: { id: typeName, name: typeName },
-            activities: Array.isArray(activities)
-              ? activities.map((a: any) => (typeof a === "object" ? a : { id: a, name: a }))
-              : [],
-          }));
+        try {
+          const parsed = JSON.parse(savedTypeActivities);
+          const cards: TaskCard[] = Object.entries(parsed).map(
+            ([typeName, payload]: [string, any]) => ({
+              id: `card-${typeName}`,
+              type: typeName,
+              typeId: payload?.typeId || undefined,
+              activities: Array.isArray(payload?.activities)
+                ? payload.activities.map((a: any) => ({
+                    id: String(a.id),
+                    name: String(a.name),
+                  }))
+                : [],
+            })
+          );
+          setTaskCards(cards);
+        } catch (e) {
+          console.error("Failed to parse savedTypeActivities", e);
         }
-        setTaskCards(cards);
       }
     }
   }, []);
 
   const handleSubmit = () => {
     if (taskCards.length === 0) return;
-    // Save as array of objects with id and name
-    const typeActivities = taskCards.map((card) => ({
-      type: { id: card.type.id, name: card.type.name },
-      activities: card.activities.map((a) => ({ id: a.id, name: a.name })),
-    }));
-    sessionStorage.setItem("selectedTypeActivities", JSON.stringify(typeActivities));
-    sessionStorage.setItem("preserveTypeActivities", "true");
-    console.log("Submitted Type/Activities:", typeActivities);
+
+    const typeActivities: {
+      [key: string]: {
+        typeId?: string;
+        activities: { id: string; name: string }[];
+      };
+    } = {};
+
+    taskCards.forEach((card) => {
+      typeActivities[card.type] = {
+        typeId: card.typeId,
+
+        activities: card.activities.map((a) => ({ id: a.id, name: a.name })),
+      };
+    });
+    console.log("Saving typeActivities:", typeActivities);
+
+    sessionStorage.setItem(
+      "selectedTypeActivities",
+      JSON.stringify(typeActivities)
+    );
     router.push("/admin/po/PoForm");
   };
 
@@ -138,13 +157,14 @@ const TypeActivityCreation: React.FC = () => {
   const fetchTypes = async () => {
     try {
       const response = await fetch(`${BASE_URL}/type/all`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
-
       const result = await response.json();
-      const types = result.data.types.map((t: any) => t.name);
+      // Store both id and name
+      const types = (result?.data?.types || []).map((t: any) => ({
+        id: String(t.id),
+        name: String(t.name),
+      }));
       setTypeItems(types);
     } catch (error) {
       console.error("Error fetching types:", error);
@@ -164,7 +184,10 @@ const TypeActivityCreation: React.FC = () => {
       });
 
       const result = await response.json();
-      const activities = result.data.activities.map((a: any) => a.name);
+      const activities = (result?.data?.activities || []).map((a: any) => ({
+        id: String(a.id),
+        name: String(a.name),
+      }));
       setActivityItems(activities);
     } catch (error) {
       console.error("Error fetching activities:", error);
@@ -201,22 +224,32 @@ const TypeActivityCreation: React.FC = () => {
     );
   };
 
-  const handleAdd = (section: "type" | "activity", item: TypeItem | ActivityItem) => {
+  const handleAdd = (section: "type" | "activity", item: any) => {
     if (section === "activity") {
       if (!selectedType) {
         alert("⚠ Please select a task card first.");
         return;
       }
-      appendActivityToCard(selectedType, item as ActivityItem);
+      // item may be Activity object or string
+      const activityObj: Activity =
+        typeof item === "string"
+          ? { id: String(Date.now()), name: item }
+          : { id: String(item.id), name: String(item.name) };
+      appendActivityToCard(selectedType, activityObj);
     } else {
-      addItemFromList("type", item as TypeItem);
+      // adding type
+      const typeObj: Activity =
+        typeof item === "string"
+          ? { id: String(Date.now()), name: item }
+          : { id: String(item.id), name: String(item.name) };
+      addItemFromList("type", typeObj);
     }
   };
 
-  const addItemFromList = (section: "type" | "activity", item: TypeItem | ActivityItem) => {
+  const addItemFromList = (section: "type" | "activity", item: Activity) => {
     if (section === "type") {
-      if (!typeItems.some((t) => t.id === (item as TypeItem).id)) {
-        setTypeItems((prev) => [...prev, item as TypeItem]);
+      if (!typeItems.find((t) => t.id === item.id)) {
+        setTypeItems((prev) => [...prev, item]);
       }
       renderTaskCard(item as TypeItem);
     } else {
@@ -224,8 +257,8 @@ const TypeActivityCreation: React.FC = () => {
         alert("⚠ Please select a task card first.");
         return;
       }
-      if (!activityItems.some((a) => a.id === (item as ActivityItem).id)) {
-        setActivityItems((prev) => [...prev, item as ActivityItem]);
+      if (!activityItems.find((a) => a.id === item.id)) {
+        setActivityItems((prev) => [...prev, item]);
       }
       appendActivityToCard(selectedType, item as ActivityItem);
     }
@@ -235,25 +268,19 @@ const TypeActivityCreation: React.FC = () => {
     const value = newItemValues[section].trim();
     if (!value) return;
 
+    const generated: Activity = { id: String(Date.now()), name: value };
+
     if (section === "type") {
-      const newType: TypeItem = {
-        id: `new-type-${Date.now()}`,
-        name: value,
-      };
-      if (!typeItems.some((t) => t.name === value)) {
-        setTypeItems((prev) => [...prev, newType]);
+      if (!typeItems.find((t) => t.name === value)) {
+        setTypeItems((prev) => [...prev, generated]);
       }
-      renderTaskCard(newType);
+      renderTaskCard(generated);
     } else {
-      const newActivity: ActivityItem = {
-        id: `new-activity-${Date.now()}`,
-        name: value,
-      };
-      if (!activityItems.some((a) => a.name === value)) {
-        setActivityItems((prev) => [...prev, newActivity]);
+      if (!activityItems.find((a) => a.name === value)) {
+        setActivityItems((prev) => [...prev, generated]);
       }
       if (selectedType) {
-        appendActivityToCard(selectedType, newActivity);
+        appendActivityToCard(selectedType, generated);
       } else {
         alert("⚠ Please select a task card first.");
       }
@@ -268,21 +295,24 @@ const TypeActivityCreation: React.FC = () => {
   };
 
   // Task Card Logic
-  const renderTaskCard = (type: TypeItem) => {
-    const existingCard = taskCards.find((card) => card.type.id === type.id);
+  const renderTaskCard = (type: Activity | string) => {
+    const typeName = typeof type === "string" ? type : type.name;
+    const typeId = typeof type === "string" ? undefined : type.id;
+    const existingCard = taskCards.find((card) => card.type === typeName);
     if (existingCard) {
-      if (!selectedType || selectedType.id !== type.id) {
-        toggleCardSelection(type);
+      if (selectedType !== typeName) {
+        toggleCardSelection(typeName);
       }
       return;
     }
     const newCard: TaskCard = {
-      id: `card-${type.id}`,
-      type,
+      id: `card-${typeName}`,
+      type: typeName,
+      typeId,
       activities: [],
     };
     setTaskCards((prev) => [...prev, newCard]);
-    toggleCardSelection(type);
+    toggleCardSelection(typeName);
   };
 
   const toggleCardSelection = (type: TypeItem) => {
@@ -293,11 +323,11 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  const appendActivityToCard = (type: TypeItem, activity: ActivityItem) => {
+  const appendActivityToCard = (type: string, activity: Activity) => {
     setTaskCards((prev) =>
       prev.map((card) => {
-        if (card.type.id === type.id) {
-          if (!card.activities.some((a) => a.id === activity.id)) {
+        if (card.type === type) {
+          if (!card.activities.find((a) => a.id === activity.id)) {
             return { ...card, activities: [...card.activities, activity] };
           }
         }
@@ -313,13 +343,19 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  const removeActivityFromCard = (typeId: string, activityId: string) => {
+  const removeActivityFromCard = (
+    type: string,
+    activity: Activity | string
+  ) => {
+    const activityId = typeof activity === "string" ? undefined : activity.id;
     setTaskCards((prev) =>
       prev.map((card) => {
         if (card.type.id === typeId) {
           return {
             ...card,
-            activities: card.activities.filter((act) => act.id !== activityId),
+            activities: card.activities.filter((act) =>
+              activityId ? act.id !== activityId : act.name !== activity
+            ),
           };
         }
         return card;
@@ -330,10 +366,11 @@ const TypeActivityCreation: React.FC = () => {
   // Drag and Drop handlers
   const handleDragStart = (
     e: React.DragEvent,
-    item: TypeItem | ActivityItem,
+    item: any,
     section: "type" | "activity"
   ) => {
-    e.dataTransfer.setData("item", JSON.stringify(item));
+    // store both id and name so drop handlers can reconstruct
+    e.dataTransfer.setData("text/plain", JSON.stringify(item));
     e.dataTransfer.setData("section", section);
   };
 
@@ -343,7 +380,13 @@ const TypeActivityCreation: React.FC = () => {
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    const itemStr = e.dataTransfer.getData("item");
+    const itemStr = e.dataTransfer.getData("text/plain");
+    let item: any = itemStr;
+    try {
+      item = JSON.parse(itemStr);
+    } catch (err) {
+      // keep as string
+    }
     const section = e.dataTransfer.getData("section") as "type" | "activity";
     const item = JSON.parse(itemStr);
 
@@ -357,15 +400,16 @@ const TypeActivityCreation: React.FC = () => {
         while (taskCards.some((card) => card.type.name === name)) {
           name = `${base} ${i++}`;
         }
-        const newType: TypeItem = {
-          id: `new-type-${Date.now()}`,
-          name,
-        };
-        setTypeItems((prev) => [...prev, newType]);
-        renderTaskCard(newType);
+        setTypeItems((prev) => [...prev, { id: String(Date.now()), name }]);
+        renderTaskCard(name);
       }
       if (selectedType) {
-        appendActivityToCard(selectedType, item);
+        // item may be string or Activity object
+        const activityObj: Activity =
+          typeof item === "string"
+            ? { id: String(Date.now()), name: item }
+            : { id: String(item.id), name: String(item.name) };
+        appendActivityToCard(selectedType, activityObj);
       }
     }
   };
@@ -373,7 +417,13 @@ const TypeActivityCreation: React.FC = () => {
   const handleCardDrop = (e: React.DragEvent, cardTypeId: string) => {
     e.preventDefault();
     e.stopPropagation();
-    const itemStr = e.dataTransfer.getData("item");
+    const itemStr = e.dataTransfer.getData("text/plain");
+    let item: any = itemStr;
+    try {
+      item = JSON.parse(itemStr);
+    } catch (err) {
+      // leave as string
+    }
     const section = e.dataTransfer.getData("section") as "type" | "activity";
     const item = JSON.parse(itemStr);
     const cardType = typeItems.find((t) => t.id === cardTypeId);
@@ -383,7 +433,11 @@ const TypeActivityCreation: React.FC = () => {
       renderTaskCard(item);
     } else if (section === "activity") {
       setSelectedType(cardType);
-      appendActivityToCard(cardType, item);
+      const activityObj: Activity =
+        typeof item === "string"
+          ? { id: String(Date.now()), name: item }
+          : { id: String(item.id), name: String(item.name) };
+      appendActivityToCard(cardType, activityObj);
     }
   };
 
