@@ -1,6 +1,7 @@
 // app/page.tsx or pages/index.tsx
 "use client";
 import { useState, useEffect } from "react";
+import { useCreatePurchaseOrder } from "@/hooks/usePO";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import TypeActivity from "../ComponentPO/TypeActivitySectionon";
@@ -310,53 +311,45 @@ export default function POFormPage() {
     setForm((prev) => ({ ...prev, circle: circleCode }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const { mutate: createPurchaseOrder } = useCreatePurchaseOrder();
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setSubmitMessage("");
     setSubmitStatus("");
 
-    try {
-      // Find the selected client and project objects
-      const selectedClientObj = clients.find(
-        (c) => c.company_name === form.client
-      );
-      const selectedProjectObj = projects.find((p) => p.name === form.project);
+    // Find the selected client and project objects
+    const selectedClientObj = clients.find(
+      (c) => c.company_name === form.client
+    );
+    const selectedProjectObj = projects.find((p) => p.name === form.project);
 
-      // Transform selectedTypeActivities to types array
-      const types = Object.entries(selectedTypeActivities).map(
-        ([typeId, activityIds]) => ({
-          type_id: Number(typeId),
-          activities: activityIds.map((activityId) => ({
-            activity_id: Number(activityId),
-          })),
-        })
-      );
+    // Transform selectedTypeActivities to types array using typeId and activity.id from the object structure
+    const types = Object.values(selectedTypeActivities).map((typeObj: any) => ({
+      type_id: Number(typeObj.typeId),
+      activities: Array.isArray(typeObj.activities)
+        ? typeObj.activities.map((activity: any) => ({
+            activity_id: Number(activity.id),
+          }))
+        : [],
+    }));
 
-      const payload = {
-        po_number: form.poNumber,
-        po_date: form.poDate,
-        client_id: selectedClientObj?.id,
-        project_id: selectedProjectObj?.id,
-        quantity: parseInt(form.poQuantity) || 0,
-        valid_from: form.validFrom,
-        valid_to: form.validTo,
-        location: form.location,
-        types,
-      };
+    const payload = {
+      po_number: form.poNumber,
+      po_date: form.poDate,
+      client_id: selectedClientObj?.id,
+      project_id: selectedProjectObj?.id,
+      quantity: parseInt(form.poQuantity) || 0,
+      valid_from: form.validFrom,
+      valid_to: form.validTo,
+      location: form.location,
+      types,
+    };
 
-      console.log("Submitting PO with payload:", payload);
-      
-      // Use apiCall for consistent authentication like other endpoints
-      const response = await apiCall("/po/create", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-
-      if (response.success) {
+    createPurchaseOrder(payload, {
+      onSuccess: (data: any) => {
         setSubmitStatus("success");
-        setSubmitMessage(response.message || "PO created successfully!");
-        // Reset form on success
+        setSubmitMessage(data.message || "PO created successfully!");
         setForm({
           client: "",
           circle: "",
@@ -373,17 +366,12 @@ export default function POFormPage() {
         });
         setFilteredProjects([]);
         setCircles([]);
-      } else {
+      },
+      onError: (error: any) => {
         setSubmitStatus("error");
-        setSubmitMessage(response.message || "Failed to create PO");
-      }
-    } catch (error) {
-      setSubmitStatus("error");
-      setSubmitMessage("Network error. Please try again.");
-      console.error("API Error:", error);
-    } finally {
-      setIsSubmitting(false);
-    }
+        setSubmitMessage(error?.message || "Failed to create PO");
+      },
+    });
   };
 
   const handleCancel = () => {
