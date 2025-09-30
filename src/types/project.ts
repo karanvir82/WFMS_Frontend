@@ -53,9 +53,5 @@ interface ProjectResponse {
   code: number;
   message: string;
   data: Project[];
-  clients: Client[];
-  circles: Circle[];
-  types_activities: TypeActivity[];
-  total_records: number;
   success: boolean;
 }

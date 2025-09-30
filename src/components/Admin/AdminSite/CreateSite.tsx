@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
+import { useSite } from "@/hooks/useSite";
 
 interface Site {
   id: number;
@@ -473,7 +474,7 @@ const SiteList: React.FC = () => {
       });
 
       if (response.success) {
-        await fetchSites();
+        await refetch();
         closeSideForm();
 
         // alert("Site created successfully");
@@ -630,7 +631,7 @@ const SiteList: React.FC = () => {
       });
 
       if (response.success) {
-        await fetchSites();
+        await refetch();
         closeSideForm();
         // alert("Site updated successfully");
         setAlertModal({
@@ -672,39 +673,95 @@ const SiteList: React.FC = () => {
     setManualLatitude(lat.toString());
     setManualLongitude(lng.toString());
   };
+  // const { data, isLoading, error, refetch } = useSite();
 
-  const fetchSites = async () => {
-    if (sessionStatus !== "authenticated") {
-      setSiteError("Please log in to fetch sites.");
-      return;
-    }
-    setIsLoadingSites(true);
-    setSiteError(null);
+  //   const fetchSites = async () => {
+  //     if (sessionStatus !== "authenticated") {
+  //       setSiteError("Please log in to fetch sites.");
+  //       return;
+  //     }
+  //     setIsLoadingSites(true);
+  //     setSiteError(null);
 
-    try {
-      const response = await apiCall("/site/all");
+  //     try {
+  //       const response = await apiCall("/site/all");
 
-      if (response.success && response.data) {
-        console.log("Fetched sites:", response.data.sites);
-        setSites(response.data.sites || []);
-        setFilteredSites(response.data.sites || []);
-        setSortedSites(response.data.sites || []);
-        setTotalEntries(response.data.total_records || 0);
-      } else {
-        throw new Error(
-          "We couldn’t load the site information. Please try again later."
-        );
-      }
-    } catch (err) {
-      setSiteError("Something went wrong. Please try again later.");
+  //       if (response.success && response.data) {
+  //         console.log("Fetched sites:", response.data.sites);
+  //         setSites(response.data.sites || []);
+  //         setFilteredSites(response.data.sites || []);
+  //         setSortedSites(response.data.sites || []);
+  //         setTotalEntries(response.data.total_records || 0);
+  //       } else {
+  //         throw new Error(
+  //           "We couldn’t load the site information. Please try again later."
+  //         );
+  //       }
+  //     } catch (err) {
+  //       setSiteError("Something went wrong. Please try again later.");
+  //       setSites([]);
+  //       setFilteredSites([]);
+  //       setSortedSites([]);
+  //     } finally {
+  //       setIsLoadingSites(false);
+  //     }
+  //   };
+  const { data, isLoading, isFetching, error, refetch } = useSite(); // use isFetching too to detect active refetches
+
+  // combine react-query loading signals so UI shows shimmer during initial load or background refetch
+  const loading = Boolean(isLoading || isFetching);
+
+  useEffect(() => {
+    if (data?.success && data.data) {
+      // API may return data as an array or as an object containing { sites: Site[], total_records }
+      const payload: any = data.data;
+      const siteArray: Site[] = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.sites)
+          ? payload.sites
+          : [];
+
+      const total = Array.isArray(payload)
+        ? payload.length
+        : typeof payload?.total_records === "number"
+          ? payload.total_records
+          : siteArray.length;
+
+      console.log("Fetched sites:", siteArray);
+      setSites(siteArray);
+      setFilteredSites(siteArray);
+      setSortedSites(siteArray);
+      setTotalEntries(total);
+    } else if (error) {
+      setSiteError(error.message);
       setSites([]);
       setFilteredSites([]);
       setSortedSites([]);
-    } finally {
-      setIsLoadingSites(false);
     }
-  };
+  }, [data, error]);
 
+  // Remove the isLoadingSites state and use the hook's isLoading directly
+  // const { data, isLoading: isLoadingSites, error, refetch } = useSites();
+
+  // Update your session effect to use refetch
+  useEffect(() => {
+    if (sessionStatus === "authenticated") {
+      const doRefetch = async () => {
+        try {
+          await refetch();
+        } catch (err) {
+          console.error("Error refetching sites:", err);
+          setSiteError(
+            err instanceof Error ? err.message : "Failed to load sites."
+          );
+        }
+      };
+
+      void doRefetch();
+    } else if (sessionStatus === "unauthenticated") {
+      setSiteError("Please log in to view sites.");
+    }
+  }, [sessionStatus]);
   const fetchProjectsAndCircles = async () => {
     if (sessionStatus !== "authenticated") {
       setSiteError("Please log in to fetch projects and circles.");
@@ -738,14 +795,14 @@ const SiteList: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    if (sessionStatus === "authenticated") {
-      fetchSites();
-      fetchProjectsAndCircles();
-    } else if (sessionStatus === "unauthenticated") {
-      setSiteError("Please log in to view sites.");
-    }
-  }, [sessionStatus]);
+  //   useEffect(() => {
+  //     if (sessionStatus === "authenticated") {
+  //       fetchSites();
+  //       fetchProjectsAndCircles();
+  //     } else if (sessionStatus === "unauthenticated") {
+  //       setSiteError("Please log in to view sites.");
+  //     }
+  //   }, [sessionStatus]);
 
   useEffect(() => {
     const filtered = filterSites(sites);
@@ -1161,7 +1218,7 @@ const SiteList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {isLoadingSites ? (
+              {loading ? (
                 Array.from({ length: 15 }).map((_, index) => (
                   <ShimmerRow key={index} />
                 ))
