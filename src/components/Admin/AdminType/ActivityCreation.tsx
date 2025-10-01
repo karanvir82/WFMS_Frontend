@@ -1014,7 +1014,7 @@ const TypeActivityCreation: React.FC = () => {
                           title="Add to site task"
                           onClick={(e) => {
                             e.stopPropagation();
-                            showInputBar("activity");
+                            showInputBar("type");
                           }}
                         >
                           +
