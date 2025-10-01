@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
+import { useRole } from "@/hooks/useRole";
 
 const RolesTable = () => {
   const { data: session, status: sessionStatus } = useSession();
   const [roles, setRoles] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [Loading, setIsLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
@@ -167,42 +168,79 @@ const RolesTable = () => {
 
     return response;
   };
+  const { data, error, isLoading, isFetching } = useRole(
+    currentPage,
+    pageSize,
+    1
+  );
 
-  const fetchRoles = async (page: number = 1, isInitialLoad = false) => {
-    if (sessionStatus === "loading" || !session) return;
+  useEffect(() => {
+    if (data?.success && data.data) {
+      const payload: any = data.data;
 
-    try {
-      if (isInitialLoad) {
-        setIsLoading(true);
-      } else {
-        setIsTableLoading(true);
-      }
+      // roles array
+      const rolesArray = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.roles)
+          ? payload.roles
+          : [];
 
-      const response = await fetchWithAuth(
-        `${BASE_URL}roles/get-roles?page=${page}&page_size=${pageSize}&is_active=1`
-      );
+      // total count
+      const total = Array.isArray(payload)
+        ? payload.length
+        : typeof payload?.total_records === "number"
+          ? payload.total_records
+          : rolesArray.length;
 
-      if (!response.ok) throw new Error("Failed to fetch");
-      const data = await response.json();
-      const activeRoles = data.data.roles.filter(
+      // filter active roles (if you want to enforce it client-side too)
+      const activeRoles = rolesArray.filter(
         (role: any) => role.is_active === 1
       );
+
       setRoles(activeRoles);
-      setTotalPages(data.data.total_pages || 1);
-      setTotalCount(data.data.total_records || 0);
-    } catch (error) {
-      console.error("Error fetching roles:", error);
-      setModalMessage("Failed to fetch roles.");
-      setIsSuccess(false);
-      setShowModal(true);
-    } finally {
-      if (isInitialLoad) {
-        setIsLoading(false);
-      } else {
-        setIsTableLoading(false);
-      }
+      setTotalPages(payload?.total_pages || 1);
+      setTotalCount(total);
+    } else if (error) {
+      setModalMessage(error.message || "Roles API is not responding");
+      setRoles([]);
     }
-  };
+  }, [data, error]);
+
+  // const fetchRoles = async (page: number = 1, isInitialLoad = false) => {
+  //   if (sessionStatus === "loading" || !session) return;
+
+  //   try {
+  //     if (isInitialLoad) {
+  //       setIsLoading(true);
+  //     } else {
+  //       setIsTableLoading(true);
+  //     }
+
+  //     const response = await fetchWithAuth(
+  //       `${BASE_URL}roles/get-roles?page=${page}&page_size=${pageSize}&is_active=1`
+  //     );
+
+  //     if (!response.ok) throw new Error("Failed to fetch");
+  //     const data = await response.json();
+  //     const activeRoles = data.data.roles.filter(
+  //       (role: any) => role.is_active === 1
+  //     );
+  //     setRoles(activeRoles);
+  //     setTotalPages(data.data.total_pages || 1);
+  //     setTotalCount(data.data.total_records || 0);
+  //   } catch (error) {
+  //     console.error("Error fetching roles:", error);
+  //     setModalMessage("Failed to fetch roles.");
+  //     setIsSuccess(false);
+  //     setShowModal(true);
+  //   } finally {
+  //     if (isInitialLoad) {
+  //       setIsLoading(false);
+  //     } else {
+  //       setIsTableLoading(false);
+  //     }
+  //   }
+  // };
 
   const fetchRolePermissions = async (roleId: number, roleName: string) => {
     if (sessionStatus === "loading" || !session) return;
@@ -239,18 +277,23 @@ const RolesTable = () => {
     }
   };
 
-  // Effect to fetch roles when session or page changes
+  // Sync local loading states with the hook's loading/fetching state
   useEffect(() => {
-    if (sessionStatus === "authenticated" && session) {
-      if (currentPage === 1 && roles.length === 0) {
-        // Initial load
-        fetchRoles(currentPage, true);
-      } else {
-        // Pagination
-        fetchRoles(currentPage, false);
-      }
+    // Initial page load
+    if (isLoading) {
+      setIsLoading(true);
+      setIsTableLoading(false);
+    } else {
+      setIsLoading(false);
     }
-  }, [sessionStatus, session, currentPage, pageSize]);
+
+    // When paginating, show table-level loading indicator
+    if (isFetching && !isLoading) {
+      setIsTableLoading(true);
+    } else {
+      setIsTableLoading(false);
+    }
+  }, [isLoading, isFetching]);
 
   const handleDelete = async () => {
     if (!roleToDelete || sessionStatus === "loading" || !session) return;
@@ -270,8 +313,11 @@ const RolesTable = () => {
       setModalMessage(responseData.message || "Role deleted successfully!");
       setIsSuccess(true);
       setShowModal(true);
-      // Refresh the roles list after deletion
-      await fetchRoles(currentPage, false);
+      // Refresh the roles list after deletion by reloading the current route
+      // this triggers the `useRole` hook to refetch its data
+      if (router && typeof router.refresh === "function") {
+        router.refresh();
+      }
     } catch (error) {
       console.error("Deletion error:", error);
       setModalMessage("Failed to delete role.");
@@ -350,7 +396,7 @@ const RolesTable = () => {
     );
   }
 
-  if (isLoading) {
+  if (Loading) {
     return (
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
         <div className="w-full px-4">

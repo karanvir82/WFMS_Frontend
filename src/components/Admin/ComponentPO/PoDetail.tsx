@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { useRouter } from "next/navigation";
 
 interface POForm {
   client: string;
@@ -51,6 +52,7 @@ interface Props {
   handleCircleChange: (circleCode: string) => void;
   handleAddTypeActivity: () => void;
   handleSubmit: (e: React.FormEvent) => void;
+  isSubmitting?: boolean;
 }
 
 const POFormFields: React.FC<Props> = ({
@@ -70,7 +72,22 @@ const POFormFields: React.FC<Props> = ({
   handleCircleChange,
   handleAddTypeActivity,
   handleSubmit,
+  isSubmitting = false,
 }) => {
+  // required fields: client, project, poDate, poNumber, poQuantity
+  const isValid = Boolean(
+    typeof form.client === "string" &&
+      form.client.trim() !== "" &&
+      typeof form.project === "string" &&
+      form.project.trim() !== "" &&
+      typeof form.poDate === "string" &&
+      form.poDate.trim() !== "" &&
+      typeof form.poNumber === "string" &&
+      form.poNumber.trim() !== "" &&
+      typeof form.poQuantity === "string" &&
+      form.poQuantity.trim() !== ""
+  );
+  const router = useRouter();
   return (
     <div className="bg-white overflow-visible py-1 h-auto">
       {/* Success/Error Message */}
@@ -114,36 +131,6 @@ const POFormFields: React.FC<Props> = ({
           </select>
         </div>
 
-        {/* Circle */}
-        <div>
-          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
-            Circle
-          </label>
-          <select
-            name="circle"
-            value={form.circle}
-            onChange={(e) => handleCircleChange(e.target.value)}
-            disabled={isLoadingCircles || !form.project}
-            className={`w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white text-xs
-    ${form.circle ? "text-black dark:text-white" : "text-[#b1b1b1]"}`}
-          >
-            <option value="" disabled hidden>
-              {!form.project
-                ? "Select Project First"
-                : isLoadingCircles
-                  ? "Loading..."
-                  : circles.length === 0
-                    ? "No Circles Available"
-                    : "Select Circle"}
-            </option>
-            {circles.map((circle) => (
-              <option key={circle.id} value={circle.code}>
-                {circle.code} - {circle.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
         {/* Project */}
         <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
@@ -170,6 +157,36 @@ const POFormFields: React.FC<Props> = ({
             {filteredProjects.map((project) => (
               <option key={project.id} value={project.name}>
                 {project.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Circle */}
+        <div>
+          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+            Circle
+          </label>
+          <select
+            name="circle"
+            value={form.circle}
+            onChange={(e) => handleCircleChange(e.target.value)}
+            disabled={isLoadingCircles || !form.project}
+            className={`w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white text-xs
+    ${form.circle ? "text-black dark:text-white" : "text-[#b1b1b1]"}`}
+          >
+            <option value="" disabled hidden>
+              {!form.project
+                ? "Select Project First"
+                : isLoadingCircles
+                  ? "Loading..."
+                  : circles.length === 0
+                    ? "No Circles Available"
+                    : "Select Circle"}
+            </option>
+            {circles.map((circle) => (
+              <option key={circle.id} value={circle.code}>
+                {circle.code} - {circle.name}
               </option>
             ))}
           </select>
@@ -310,6 +327,7 @@ const POFormFields: React.FC<Props> = ({
             className="px-15 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             type="button"
             onClick={handleAddTypeActivity}
+            disabled={!isValid || isSubmitting}
           >
             Add Type/Activity
           </button>
@@ -320,12 +338,18 @@ const POFormFields: React.FC<Props> = ({
         <button
           type="submit"
           onClick={handleSubmit}
-          className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          disabled={!isValid || isSubmitting}
+          className={`px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${!isValid || isSubmitting ? "cursor-not-allowed" : ""}`}
         >
-          Submit
+          {isSubmitting ? "Creating..." : "Submit"}
         </button>
         <button
           type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            router.push("/admin/po/PoTable");
+          }}
           className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
         >
           Cancel

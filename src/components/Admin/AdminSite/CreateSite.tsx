@@ -706,10 +706,10 @@ const SiteList: React.FC = () => {
   //       setIsLoadingSites(false);
   //     }
   //   };
-  const { data, isLoading, isFetching, error, refetch } = useSite(); // use isFetching too to detect active refetches
+  const { data, isLoading, error, refetch } = useSite(); // use isFetching too to detect active refetches
 
   // combine react-query loading signals so UI shows shimmer during initial load or background refetch
-  const loading = Boolean(isLoading || isFetching);
+  //   const loading = Boolean(isLoading || isFetching);
 
   useEffect(() => {
     if (data?.success && data.data) {
@@ -795,14 +795,14 @@ const SiteList: React.FC = () => {
     }
   };
 
-  //   useEffect(() => {
-  //     if (sessionStatus === "authenticated") {
-  //       fetchSites();
-  //       fetchProjectsAndCircles();
-  //     } else if (sessionStatus === "unauthenticated") {
-  //       setSiteError("Please log in to view sites.");
-  //     }
-  //   }, [sessionStatus]);
+  useEffect(() => {
+    if (sessionStatus === "authenticated") {
+      refetch();
+      fetchProjectsAndCircles();
+    } else if (sessionStatus === "unauthenticated") {
+      setSiteError("Please log in to view sites.");
+    }
+  }, [sessionStatus]);
 
   useEffect(() => {
     const filtered = filterSites(sites);
@@ -1218,7 +1218,7 @@ const SiteList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {loading ? (
+              {isLoadingSites ? (
                 Array.from({ length: 15 }).map((_, index) => (
                   <ShimmerRow key={index} />
                 ))

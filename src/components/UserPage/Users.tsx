@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import EditEmployeeModal from "./EditEmployeeModal";
 import Loader from "@/components/Loader/loader";
+import { useUser } from "@/hooks/useUser";
 
 type Branch = {
   name: string;
@@ -68,7 +69,7 @@ const Users = () => {
   // Remove totalPages state, use derived value below
   const [totalCount, setTotalCount] = useState(0);
   const [pageSize, setPageSize] = useState(10);
-  const [isLoading, setIsLoading] = useState(true);
+  const [Loading, setLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
@@ -106,6 +107,7 @@ const Users = () => {
 
   // New state for page size dropdown
   const [showPageSizeDropdown, setShowPageSizeDropdown] = useState(false);
+  // Add this to your state declarations
 
   // Refs for click outside functionality
   const circleFilterRef = useRef<HTMLDivElement>(null);
@@ -318,118 +320,216 @@ const Users = () => {
     }
   };
 
-  // Fetch users
-  const fetchUsers = async (isInitialLoad = false) => {
-    if (sessionStatus === "loading" || !session) return;
+  // In your component - use centralized user hook
+  const { data, error, isLoading, isFetching, refetch } = useUser(
+    currentPage,
+    pageSize,
+    1
+  );
 
-    try {
-      if (isInitialLoad) {
-        setIsLoading(true);
-      } else {
-        setIsTableLoading(true);
-      }
+  useEffect(() => {
+    if (data?.success && data.data) {
+      const payload = data.data;
 
-      const response = await fetchWithAuth(
-        `${BASE_URL}employee/all?page=${currentPage}&page_size=${pageSize}&is_active=1`
+      // employees array
+      const employeesArray = Array.isArray(payload.employees)
+        ? payload.employees
+        : [];
+
+      // total count
+      const total =
+        typeof payload.total_records === "number"
+          ? payload.total_records
+          : employeesArray.length;
+
+      // filter active employees (client-side filtering as backup)
+      const activeEmployees = employeesArray.filter(
+        (emp: any) => emp.is_active === 1
       );
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch users");
-      }
-
-      const result = await response.json();
-      if (result.success && result.data.employees) {
-        const activeEmployees = result.data.employees.filter(
-          (emp: any) => emp.is_active === 1
-        );
-        const mappedUsers: User[] = activeEmployees.map((emp: any) => ({
-          id: emp.employee_id,
-          name: [emp.first_name, emp.middle_name, emp.last_name]
-            .filter(Boolean)
-            .join(" "),
-          email: emp.email,
-          image: `https://i.pravatar.cc/40?img=${emp.employee_id % 10 || 1}`,
-          circle: emp.job_details ? emp.job_details.circle : "",
-          designation: emp.job_details ? emp.job_details.designation : "",
-          roles: emp.role || "Employee",
-          branches: [
-            {
-              name: emp.job_details ? emp.job_details.branch : "",
-              isDefault: true,
-              address: "",
-            },
-          ],
-          employee_code: emp.employee_code,
-          phone: emp.phone,
-          short_name: emp.short_name,
-          date_of_birth: emp.date_of_birth || "Unknown",
-          gender: emp.gender,
-          employeeAddresses:
-            emp.addresses?.map((addr: any) => ({
-              address_type: addr.type,
-              res_no: addr.res_no,
-              res_name: addr.res_name,
-              road_street: addr.road_street,
-              locality_area: addr.locality_area,
-              city: addr.city,
-              state: addr.state,
-              pincode: addr.pincode.toString(),
-            })) || [],
-          employeeJobDetail: {
-            designation: emp.job_details ? emp.job_details.designation : "",
-            circle: emp.job_details ? emp.job_details.circle : "",
-            branch: emp.job_details ? emp.job_details.branch : "",
-            department: emp.job_details ? emp.job_details.department : "",
-            division: emp.job_details ? emp.job_details.division : "",
-            date_of_joining: emp.job_details
-              ? emp.job_details.date_of_joining
-              : "-",
-            date_of_leaving: emp.job_details
-              ? emp.job_details.date_of_leaving || ""
-              : "",
+      // Map to User interface
+      const mappedUsers: User[] = activeEmployees.map((emp: any) => ({
+        id: emp.employee_id,
+        name: [emp.first_name, emp.middle_name, emp.last_name]
+          .filter(Boolean)
+          .join(" "),
+        email: emp.email,
+        image: `https://i.pravatar.cc/40?img=${emp.employee_id % 10 || 1}`,
+        circle: emp.job_details ? emp.job_details.circle : "",
+        designation: emp.job_details ? emp.job_details.designation : "",
+        roles: emp.role || "Employee",
+        branches: [
+          {
+            name: emp.job_details ? emp.job_details.branch : "",
+            isDefault: true,
+            address: "",
           },
-        }));
-        setUsers(mappedUsers);
-        setTotalCount(result.data.total_records || 0);
-        // Don't set totalPages from API, calculate from filtered users
-      } else {
-        setUsers([]);
-        setTotalCount(0);
-        // Don't set totalPages from API, calculate from filtered users
-        setModalMessage("Failed to fetch users.");
-        setIsSuccess(false);
-        setShowModal(true);
-      }
-    } catch (error) {
+        ],
+        employee_code: emp.employee_code,
+        phone: emp.phone,
+        short_name: emp.short_name,
+        date_of_birth: emp.date_of_birth || "Unknown",
+        gender: emp.gender,
+        employeeAddresses:
+          emp.addresses?.map((addr: any) => ({
+            address_type: addr.type,
+            res_no: addr.res_no,
+            res_name: addr.res_name,
+            road_street: addr.road_street,
+            locality_area: addr.locality_area,
+            city: addr.city,
+            state: addr.state,
+            pincode: addr.pincode.toString(),
+          })) || [],
+        employeeJobDetail: {
+          designation: emp.job_details ? emp.job_details.designation : "",
+          circle: emp.job_details ? emp.job_details.circle : "",
+          branch: emp.job_details ? emp.job_details.branch : "",
+          department: emp.job_details ? emp.job_details.department : "",
+          division: emp.job_details ? emp.job_details.division : "",
+          date_of_joining: emp.job_details
+            ? emp.job_details.date_of_joining
+            : "-",
+          date_of_leaving: emp.job_details
+            ? emp.job_details.date_of_leaving || ""
+            : "",
+        },
+      }));
+
+      setUsers(mappedUsers);
+      setTotalCount(total);
+    } else if (error) {
       console.error("Error fetching users:", error);
       setUsers([]);
       setTotalCount(0);
-      // Don't set totalPages from API, calculate from filtered users
-      setModalMessage("Error fetching data from API.");
+      setModalMessage(error.message || "Failed to fetch users");
       setIsSuccess(false);
       setShowModal(true);
-    } finally {
-      if (isInitialLoad) {
-        setIsLoading(false);
-      } else {
-        setIsTableLoading(false);
-      }
     }
-  };
+  }, [data, error, pageSize]);
+
+  // Fetch users
+  // const fetchUsers = async (isInitialLoad = false) => {
+  //   if (sessionStatus === "loading" || !session) return;
+
+  //   try {
+  //     if (isInitialLoad) {
+  //       setLoading(true);
+  //     } else {
+  //       setIsTableLoading(true);
+  //     }
+
+  //     const response = await fetchWithAuth(
+  //       `${BASE_URL}employee/all?page=${currentPage}&page_size=${pageSize}&is_active=1`
+  //     );
+
+  //     if (!response.ok) {
+  //       throw new Error("Failed to fetch users");
+  //     }
+
+  //     const result = await response.json();
+  //     if (result.success && result.data.employees) {
+  //       const activeEmployees = result.data.employees.filter(
+  //         (emp: any) => emp.is_active === 1
+  //       );
+  //       const mappedUsers: User[] = activeEmployees.map((emp: any) => ({
+  //         id: emp.employee_id,
+  //         name: [emp.first_name, emp.middle_name, emp.last_name]
+  //           .filter(Boolean)
+  //           .join(" "),
+  //         email: emp.email,
+  //         image: `https://i.pravatar.cc/40?img=${emp.employee_id % 10 || 1}`,
+  //         circle: emp.job_details ? emp.job_details.circle : "",
+  //         designation: emp.job_details ? emp.job_details.designation : "",
+  //         roles: emp.role || "Employee",
+  //         branches: [
+  //           {
+  //             name: emp.job_details ? emp.job_details.branch : "",
+  //             isDefault: true,
+  //             address: "",
+  //           },
+  //         ],
+  //         employee_code: emp.employee_code,
+  //         phone: emp.phone,
+  //         short_name: emp.short_name,
+  //         date_of_birth: emp.date_of_birth || "Unknown",
+  //         gender: emp.gender,
+  //         employeeAddresses:
+  //           emp.addresses?.map((addr: any) => ({
+  //             address_type: addr.type,
+  //             res_no: addr.res_no,
+  //             res_name: addr.res_name,
+  //             road_street: addr.road_street,
+  //             locality_area: addr.locality_area,
+  //             city: addr.city,
+  //             state: addr.state,
+  //             pincode: addr.pincode.toString(),
+  //           })) || [],
+  //         employeeJobDetail: {
+  //           designation: emp.job_details ? emp.job_details.designation : "",
+  //           circle: emp.job_details ? emp.job_details.circle : "",
+  //           branch: emp.job_details ? emp.job_details.branch : "",
+  //           department: emp.job_details ? emp.job_details.department : "",
+  //           division: emp.job_details ? emp.job_details.division : "",
+  //           date_of_joining: emp.job_details
+  //             ? emp.job_details.date_of_joining
+  //             : "-",
+  //           date_of_leaving: emp.job_details
+  //             ? emp.job_details.date_of_leaving || ""
+  //             : "",
+  //         },
+  //       }));
+  //       setUsers(mappedUsers);
+  //       setTotalCount(result.data.total_records || 0);
+  //       // Don't set totalPages from API, calculate from filtered users
+  //     } else {
+  //       setUsers([]);
+  //       setTotalCount(0);
+  //       // Don't set totalPages from API, calculate from filtered users
+  //       setModalMessage("Failed to fetch users.");
+  //       setIsSuccess(false);
+  //       setShowModal(true);
+  //     }
+  //   } catch (error) {
+  //     console.error("Error fetching users:", error);
+  //     setUsers([]);
+  //     setTotalCount(0);
+  //     // Don't set totalPages from API, calculate from filtered users
+  //     setModalMessage("Error fetching data from API.");
+  //     setIsSuccess(false);
+  //     setShowModal(true);
+  //   } finally {
+  //     if (isInitialLoad) {
+  //       setLoading(false);
+  //     } else {
+  //       setIsTableLoading(false);
+  //     }
+  //   }
+  // };
 
   // Fetch users and roles on mount and page change
+  // Fetch roles on auth; user data is handled by react-query via `useUser`
   useEffect(() => {
     if (sessionStatus === "authenticated" && session) {
-      if (currentPage === 1 && users.length === 0) {
-        // Initial load
-        fetchUsers(true);
-        fetchRoles();
-      } else {
-        // Pagination
-        fetchUsers(false);
-      }
+      fetchRoles();
     }
-  }, [sessionStatus, session, currentPage, pageSize]);
+  }, [sessionStatus, session]);
+
+  // Sync local loading states with react-query
+  useEffect(() => {
+    if (isLoading) {
+      setLoading(true);
+      setIsTableLoading(false);
+    } else {
+      setLoading(false);
+    }
+
+    if (isFetching && !isLoading) {
+      setIsTableLoading(true);
+    } else {
+      setIsTableLoading(false);
+    }
+  }, [isLoading, isFetching]);
 
   // Handle bulk upload
   const handleBulkUpload = async (file: File, roleId?: string) => {
@@ -441,7 +541,7 @@ const Users = () => {
     }
 
     try {
-      setIsLoading(true);
+      setLoading(true);
       const formData = new FormData();
       formData.append("file", file);
       if (roleId) {
@@ -468,7 +568,7 @@ const Users = () => {
         setIsSuccess(true);
         setShowModal(true);
         setCurrentPage(1);
-        await fetchUsers(false);
+        await refetch();
         closeBulkUploadModal();
       } else {
         throw new Error(result.message || "Failed to upload employees");
@@ -481,7 +581,7 @@ const Users = () => {
       setIsSuccess(false);
       setShowModal(true);
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
@@ -678,7 +778,7 @@ const Users = () => {
   const handleUserUpdated = () => {
     setCurrentPage(1);
     //setIsEditModalOpen(false);
-    fetchUsers(false); // Refresh users after update
+    refetch(); // Refresh users after update
   };
 
   // Delete user with confirmation
@@ -703,7 +803,7 @@ const Users = () => {
       setOpenDropdownId(null);
       setSelectedUser(null);
       setCurrentPage(1);
-      await fetchUsers(false); // Refresh users
+      await refetch(); // Refresh users
     } catch (error) {
       console.error("Error deleting user:", error);
       setModalMessage("Failed to delete user.");
@@ -828,7 +928,7 @@ const Users = () => {
     );
   }
 
-  if (isLoading) {
+  if (Loading) {
     return (
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
         <div className="w-full ">
