@@ -3,8 +3,10 @@ name: CI/CD Pipeline
 on:
   push:
     branches:
-      - main
+      - development
       - beta
+      - main
+
   # pull_request:
   #   branches:
   #     - cicd
@@ -23,14 +25,26 @@ jobs:
         with:
           node-version: 20.15
 
+
       # Step 3: Install dependencies
       - name: Install Dependencies
         run: npm install
 
-      # # Step 4: Run tests
+      # Step 4: Set environment file based on branch
+      - name: Set environment file
+        run: |
+          if [ "${GITHUB_REF##*/}" = "development" ]; then
+            cp .env.development .env
+          elif [ "${GITHUB_REF##*/}" = "beta" ]; then
+            cp .env.beta .env
+          elif [ "${GITHUB_REF##*/}" = "main" ]; then
+            cp .env.production .env
+          fi
+
+      # # Step 5: Run tests
       # - name: Run Tests
       #   run: npm test
 
-      # Step 5: Build the application
+      # Step 6: Build the application
       - name: Build Application
         run: npm run build
