@@ -1,4 +1,4 @@
-interface Project {
+export interface Project {
   id: number;
   name: string;
   client: {
@@ -34,28 +34,24 @@ interface Project {
   created_at: string;
 }
 
-interface Client {
+export interface Client {
   id: number;
   company_name: string;
   display_name: string;
 }
 
-interface Circle {
+export interface Circle {
   id: number;
   name: string;
 }
 
-interface TypeActivity {
+export interface TypeActivity {
   id: string;
   name: string;
 }
-interface ProjectResponse {
+export interface ProjectResponse {
   code: number;
   message: string;
   data: Project[];
-  clients: Client[];
-  circles: Circle[];
-  types_activities: TypeActivity[];
-  total_records: number;
   success: boolean;
 }

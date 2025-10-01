@@ -4,7 +4,7 @@ import { getCircle } from "@/lib/api/po/circleApi";
 
 export function useCircle() {
   return useQuery<CircleResponse, Error>({
-    queryKey: ["circles"],
+    queryKey: ["sites"],
     queryFn: getCircle,
   });
 }

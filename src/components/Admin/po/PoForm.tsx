@@ -2,6 +2,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useCreatePurchaseOrder } from "@/hooks/usePO";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import TypeActivity from "../ComponentPO/TypeActivitySectionon";
@@ -311,12 +312,14 @@ export default function POFormPage() {
     setForm((prev) => ({ ...prev, circle: circleCode }));
   };
 
-  const { mutate: createPurchaseOrder } = useCreatePurchaseOrder();
+  const { mutateAsync: createPurchaseOrderAsync } = useCreatePurchaseOrder();
+  const queryClient = useQueryClient();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitMessage("");
     setSubmitStatus("");
+    setIsSubmitting(true);
 
     // Find the selected client and project objects
     const selectedClientObj = clients.find(
@@ -346,32 +349,37 @@ export default function POFormPage() {
       types,
     };
 
-    createPurchaseOrder(payload, {
-      onSuccess: (data: any) => {
-        setSubmitStatus("success");
-        setSubmitMessage(data.message || "PO created successfully!");
-        setForm({
-          client: "",
-          circle: "",
-          project: "",
-          poDate: "",
-          poNumber: "",
-          poQuantity: "",
-          poValue: "",
-          location: "",
-          validFrom: "",
-          validTo: "",
-          siteId: "",
-          status: "",
-        });
-        setFilteredProjects([]);
-        setCircles([]);
-      },
-      onError: (error: any) => {
-        setSubmitStatus("error");
-        setSubmitMessage(error?.message || "Failed to create PO");
-      },
-    });
+    try {
+      const data = await createPurchaseOrderAsync(payload);
+      setSubmitStatus("success");
+      setSubmitMessage(data.message || "PO created successfully!");
+      setForm({
+        client: "",
+        circle: "",
+        project: "",
+        poDate: "",
+        poNumber: "",
+        poQuantity: "",
+        poValue: "",
+        location: "",
+        validFrom: "",
+        validTo: "",
+        siteId: "",
+        status: "",
+      });
+      setFilteredProjects([]);
+      setCircles([]);
+
+      // ensure table shows new PO
+      await queryClient.invalidateQueries({ queryKey: ["purchaseOrders"] });
+      await queryClient.refetchQueries({ queryKey: ["purchaseOrders"] });
+      router.push("/admin/po/PoTable");
+    } catch (error: any) {
+      setSubmitStatus("error");
+      setSubmitMessage(error?.message || "Failed to create PO");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleCancel = () => {
@@ -483,6 +491,7 @@ export default function POFormPage() {
         isLoadingCircles={isLoadingCircles}
         submitMessage={submitMessage}
         submitStatus={submitStatus}
+        isSubmitting={isSubmitting}
         handleChange={handleChange}
         handleClientChange={handleClientChange}
         handleProjectChange={handleProjectChange}

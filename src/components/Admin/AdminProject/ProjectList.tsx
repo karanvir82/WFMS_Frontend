@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
+import { useProject } from "@/hooks/useProject";
 
 interface Project {
   id: number;
@@ -553,7 +554,7 @@ const ProjectList: React.FC = () => {
         message: "Project created successfully",
         isError: false,
       });
-      await fetchProjects(); // Refresh the projects list
+      await refetch(); // Refresh the projects list
       closeSideForm();
     } catch (error) {
       console.error("Failed to create project:", error);
@@ -663,7 +664,7 @@ const ProjectList: React.FC = () => {
       });
 
       if (response.success) {
-        await fetchProjects();
+        await refetch();
         setDeleteConfirmOpen(false);
         setSelectedProject(null);
         setAlertModal({
@@ -716,7 +717,7 @@ const ProjectList: React.FC = () => {
       });
 
       if (response.success) {
-        await fetchProjects();
+        await refetch();
         closeSideForm();
         // alert("Project updated successfully");
         setAlertModal({
@@ -756,40 +757,73 @@ const ProjectList: React.FC = () => {
     }
   };
 
-  const fetchProjects = async () => {
-    if (sessionStatus !== "authenticated") {
-      setProjectError("Please log in to fetch projects.");
-      return;
-    }
-    setIsLoadingProjects(true);
-    setProjectError(null);
+  //   const fetchProjects = async () => {
+  //     if (sessionStatus !== "authenticated") {
+  //       setProjectError("Please log in to fetch projects.");
+  //       return;
+  //     }
+  //     setIsLoadingProjects(true);
+  //     setProjectError(null);
 
-    try {
-      const response = await apiCall("/project/all");
+  //     try {
+  //       const response = await apiCall("/project/all");
 
-      if (response.success && response.data) {
-        setProjects(response.data.projects || []);
-        setFilteredProjects(response.data.projects || []);
-        setSortedProjects(response.data.projects || []);
-        setTotalEntries(response.data.total_records || 0);
-      } else {
-        throw new Error(response.message || "Failed to fetch projects");
-      }
-    } catch (err) {
-      setProjectError(
-        err instanceof Error ? err.message : "Projects API is not responding"
-      );
+  //       if (response.success && response.data) {
+  //         setProjects(response.data.projects || []);
+  //         setFilteredProjects(response.data.projects || []);
+  //         setSortedProjects(response.data.projects || []);
+  //         setTotalEntries(response.data.total_records || 0);
+  //       } else {
+  //         throw new Error(response.message || "Failed to fetch projects");
+  //       }
+  //     } catch (err) {
+  //       setProjectError(
+  //         err instanceof Error ? err.message : "Projects API is not responding"
+  //       );
+  //       setProjects([]);
+  //       setFilteredProjects([]);
+  //       setSortedProjects([]);
+  //     } finally {
+  //       setIsLoadingProjects(false);
+  //     }
+  //   };
+  const { data, isLoading, error, refetch } = useProject(); // use isFetching too to detect active refetches
+
+  useEffect(() => {
+    if (data?.success && data.data) {
+      // API may return data as an array or as an object containing { projects: Project[], total_records }
+      const payload: any = data.data;
+
+      const projectArray: Project[] = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.projects)
+          ? payload.projects
+          : [];
+
+      const total = Array.isArray(payload)
+        ? payload.length
+        : typeof payload?.total_records === "number"
+          ? payload.total_records
+          : projectArray.length;
+
+      console.log("Fetched projects:", projectArray);
+
+      setProjects(projectArray);
+      setFilteredProjects(projectArray);
+      setSortedProjects(projectArray);
+      setTotalEntries(total);
+      setProjectError(null);
+    } else if (error) {
+      setProjectError(error.message || "Projects API is not responding");
       setProjects([]);
       setFilteredProjects([]);
       setSortedProjects([]);
-    } finally {
-      setIsLoadingProjects(false);
     }
-  };
+  }, [data, error]);
 
   useEffect(() => {
     if (sessionStatus === "authenticated") {
-      fetchProjects();
+      refetch();
     } else if (sessionStatus === "unauthenticated") {
       setProjectError("Please log in to view projects.");
     }
@@ -816,7 +850,7 @@ const ProjectList: React.FC = () => {
 
     if (sessionStatus === "authenticated") {
       checkReturnFromTypeActivity();
-      fetchProjects();
+      refetch();
     } else if (sessionStatus === "unauthenticated") {
       setProjectError("Please log in to view projects.");
     }
