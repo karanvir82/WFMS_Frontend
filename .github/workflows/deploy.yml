@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - main
+      - beta
+  # pull_request:
+  #   branches:
+  #     - cicd
 
 jobs:
   build-and-deploy:
