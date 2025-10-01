@@ -3,7 +3,9 @@ name: CI/CD Pipeline
 on:
   push:
     branches:
-      - main
+      - dev
+      - beta
+      - prod
   # pull_request:
   #   branches:
   #     - cicd
@@ -11,25 +13,33 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Code
         uses: actions/checkout@v3
 
-      # Step 2: Set up Node.js
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
           node-version: 20.15
 
-      # Step 3: Install dependencies
       - name: Install Dependencies
         run: npm install
 
-      # # Step 4: Run tests
       # - name: Run Tests
       #   run: npm test
 
-      # Step 5: Build the application
       - name: Build Application
-        run: npm run build
+        run: |
+          if [[ "$GITHUB_REF" == "refs/heads/dev" ]]; then
+            echo "Using local environment"
+            npm run build:local
+          elif [[ "$GITHUB_REF" == "refs/heads/beta" ]]; then
+            echo "Using beta environment"
+            npm run build:beta
+          elif [[ "$GITHUB_REF" == "refs/heads/prod" ]]; then
+            echo "Using prod environment"
+            npm run build:prod
+          else
+            echo "Unknown branch, default build"
+            npm run build
+

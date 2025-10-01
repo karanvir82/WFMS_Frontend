@@ -3,7 +3,9 @@ name: CI/CD Pipeline
 on:
   push:
     branches:
-      - main
+      - dev
+      - beta
+      - prod
 
 jobs:
   build-and-deploy:
