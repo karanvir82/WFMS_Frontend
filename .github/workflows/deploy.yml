@@ -1,11 +1,11 @@
-name: CI/CD Pipeline
+
+name: Deploy Pipeline
 
 on:
-  push:
-    branches:
-      - development
-      - beta
-      - main
+  workflow_run:
+    workflows: ["CI/CD Pipeline"]
+    types:
+      - completed
 
 jobs:
   build-and-deploy-dev:

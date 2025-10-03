@@ -3,11 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
-  },
+  "dev": "next dev",
+  "build:dev": "NEXT_PUBLIC_ENV=dev next build",
+  "build:beta": "NEXT_PUBLIC_ENV=beta next build",
+  "build:prod": "NEXT_PUBLIC_ENV=prod next build",
+  "start": "next start",
+  "lint": "next lint"
+},
   "dependencies": {
     "@react-google-maps/api": "^2.19.3",
     "@reduxjs/toolkit": "^2.7.0",
