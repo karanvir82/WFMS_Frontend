@@ -1,4 +1,5 @@
-name: CI/CD Pipeline
+
+name: CI/CD and Deploy Pipeline
 
 on:
   push:
@@ -6,52 +7,118 @@ on:
       - development
       - beta
       - main
-
-  # pull_request:
-  #   branches:
-  #     - cicd
-
+ 
 jobs:
-  build:
+  build-and-deploy-dev:
+    if: github.ref == 'refs/heads/development'
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v3
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-      # Step 2: Set up Node.js
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
           node-version: 20.15
 
-
-      # Step 3: Install dependencies
-      - name: Install Dependencies
-        run: npm install
-
-      # Step 4: Set environment file based on branch
-      - name: Set environment file
+      - name: Install dependencies and build
         run: |
-          if [ "${GITHUB_REF##*/}" = "development" ]; then
-            cp .env.development .env
-          elif [ "${GITHUB_REF##*/}" = "beta" ]; then
-            cp .env.beta .env
-          elif [ "${GITHUB_REF##*/}" = "main" ]; then
-            cp .env.production .env
-          fi
+          npm install
+          cp .env.development .env
+          npm run build:dev
 
-      # # Step 5: Run tests
-      # - name: Run Tests
-      #   run: npm test
+      - name: Copy files to dev server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.DEV_DEPLOY_SERVER_IP }}
+          username: ${{ secrets.DEV_DEPLOY_USER }}
+          key: ${{ secrets.DEV_DEPLOY_KEY }}
+          source: "."
+          target: "~/wfms/wfms_frontend"
 
-      # Step 6: Build the application
-      - name: Build Application
+      - name: Deploy on dev server via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEV_DEPLOY_SERVER_IP }}
+          username: ${{ secrets.DEV_DEPLOY_USER }}
+          key: ${{ secrets.DEV_DEPLOY_KEY }}
+          script: |
+            cd ~/wfms/wfms_frontend
+            docker compose down || true
+            docker compose up -d --build
+
+  build-and-deploy-beta:
+    if: github.ref == 'refs/heads/beta'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20.15
+
+      - name: Install dependencies and build
         run: |
-          if [ "${GITHUB_REF##*/}" = "development" ]; then
-            npm run build:dev
-          elif [ "${GITHUB_REF##*/}" = "beta" ]; then
-            npm run build:beta
-          elif [ "${GITHUB_REF##*/}" = "main" ]; then
-            npm run build:prod
-          fi
+          npm install
+          cp .env.beta .env
+          npm run build:beta
+
+      - name: Copy files to beta server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.BETA_DEPLOY_SERVER_IP }}
+          username: ${{ secrets.BETA_DEPLOY_USER }}
+          key: ${{ secrets.BETA_DEPLOY_KEY }}
+          source: "."
+          target: "~/wfms/wfms_frontend"
+
+      - name: Deploy on beta server via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.BETA_DEPLOY_SERVER_IP }}
+          username: ${{ secrets.BETA_DEPLOY_USER }}
+          key: ${{ secrets.BETA_DEPLOY_KEY }}
+          script: |
+            cd ~/wfms/wfms_frontend
+            docker compose down || true
+            docker compose up -d --build
+
+  build-and-deploy-prod:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20.15
+
+      - name: Install dependencies and build
+        run: |
+          npm install
+          cp .env.production .env
+          npm run build:prod
+
+      - name: Copy files to prod server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.PROD_DEPLOY_SERVER_IP }}
+          username: ${{ secrets.PROD_DEPLOY_USER }}
+          key: ${{ secrets.PROD_DEPLOY_KEY }}
+          source: "."
+          target: "~/wfms/wfms_frontend"
+
+      - name: Deploy on prod server via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.PROD_DEPLOY_SERVER_IP }}
+          username: ${{ secrets.PROD_DEPLOY_USER }}
+          key: ${{ secrets.PROD_DEPLOY_KEY }}
+          script: |
+            cd ~/wfms/wfms_frontend
+            docker compose down || true
+            docker compose up -d --build
