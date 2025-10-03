@@ -18,7 +18,7 @@ jobs:
       - name: Install dependencies and build
         run: |
           npm install
-          npm run build
+          npm run build:dev
 
       - name: Copy files to dev server
         uses: appleboy/scp-action@v0.1.7
@@ -50,7 +50,7 @@ jobs:
       - name: Install dependencies and build
         run: |
           npm install
-          npm run build
+          npm run build:beta
 
       - name: Copy files to beta server
         uses: appleboy/scp-action@v0.1.7
@@ -82,7 +82,7 @@ jobs:
       - name: Install dependencies and build
         run: |
           npm install
-          npm run build
+          npm run build:prod
 
       - name: Copy files to prod server
         uses: appleboy/scp-action@v0.1.7
