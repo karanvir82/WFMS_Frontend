@@ -47,4 +47,11 @@ jobs:
 
       # Step 6: Build the application
       - name: Build Application
-        run: npm run build
+        run: |
+          if [ "${GITHUB_REF##*/}" = "development" ]; then
+            npm run build:dev
+          elif [ "${GITHUB_REF##*/}" = "beta" ]; then
+            npm run build:beta
+          elif [ "${GITHUB_REF##*/}" = "main" ]; then
+            npm run build:prod
+          fi
