@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getProject } from "@/lib/api/project/projectApi";
-import { ProjectResponse } from "@/types/project";
+
 import { RoleResponse } from "@/types/role";
 import { getRoles } from "@/lib/api/role/roleApi";
 

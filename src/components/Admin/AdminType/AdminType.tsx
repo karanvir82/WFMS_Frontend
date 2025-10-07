@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useClient } from "@/hooks/useClient";
 
 interface TaskCard {
   id: string;
@@ -161,7 +162,7 @@ const TypeActivityCreation: React.FC = () => {
   const [siteSuggestion, setSiteSuggestion] = useState<string>("");
 
   // API data states
-  const [clients, setClients] = useState<Client[]>([]);
+
   const [projects, setProjects] = useState<Project[]>([]);
   const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
   const [circles, setCircles] = useState<Circle[]>([]);
@@ -185,7 +186,7 @@ const TypeActivityCreation: React.FC = () => {
   }>({});
 
   // Loading states
-  const [isLoadingClients, setIsLoadingClients] = useState<boolean>(false);
+
   const [isLoadingProjects, setIsLoadingProjects] = useState<boolean>(false);
   const [isLoadingCircles, setIsLoadingCircles] = useState<boolean>(false);
   const [isLoadingTypes, setIsLoadingTypes] = useState<boolean>(false);
@@ -242,23 +243,13 @@ const TypeActivityCreation: React.FC = () => {
   };
 
   // Fetch functions
-  const fetchClients = async () => {
-    if (sessionStatus !== "authenticated") return;
-    setIsLoadingClients(true);
-    setApiError(null);
 
-    try {
-      const response = await apiCall("/client/all");
-      if (response.success && response.data) {
-        setClients(response.data.clients || []);
-      }
-    } catch (error) {
-      setApiError("Failed to fetch clients");
-      console.error("Error fetching clients:", error);
-    } finally {
-      setIsLoadingClients(false);
-    }
-  };
+  const {
+    data: clientData,
+    isLoading: isLoadingClients,
+    error: clientError,
+  } = useClient(sessionStatus === "authenticated");
+  const clients: Client[] = clientData?.data?.clients || [];
 
   const fetchProjects = async (clientId: number) => {
     if (sessionStatus !== "authenticated") return;
@@ -880,13 +871,6 @@ const TypeActivityCreation: React.FC = () => {
       setIsSubmitting(false);
     }
   };
-
-  // Fetch data on component mount
-  useEffect(() => {
-    if (sessionStatus === "authenticated") {
-      fetchClients();
-    }
-  }, [sessionStatus]);
 
   // Get filtered functions
   const getFilteredProjects = () => {

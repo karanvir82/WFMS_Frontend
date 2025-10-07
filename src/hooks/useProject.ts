@@ -1,10 +1,246 @@
-import { useQuery } from "@tanstack/react-query";
-import { getProject } from "@/lib/api/project/projectApi";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  getProject,
+  getProjectsByClient,
+  getProjectById,
+  createProject,
+  updateProject,
+  deleteProject,
+} from "@/lib/api/project/projectApi";
 import { ProjectResponse } from "@/types/project";
 
-export function useProject() {
+export function useProject(enabled = true) {
   return useQuery<ProjectResponse, Error>({
     queryKey: ["projects"],
-    queryFn: getProject,
+    queryFn: async () => {
+      try {
+        return await getProject();
+      } catch (error: any) {
+        console.error("Error fetching projects:", error.message || error);
+        throw error;
+      }
+    },
+    enabled,
+  });
+}
+
+// hooks/useProject.ts
+export function useProjectsByClient(clientId?: number) {
+  return useQuery<ProjectResponse, Error>({
+    queryKey: ["projects", clientId],
+
+    queryFn: async () => {
+      if (!clientId) throw new Error("Client ID is required");
+      return await getProjectsByClient(clientId);
+    },
+    enabled: !!clientId, // only runs when a clientId exists
+  });
+}
+
+export function useCreateProject(
+  closeSideForm: () => void,
+  setAlertModal: (val: any) => void
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation<ProjectResponse, Error, any>({
+    mutationKey: ["createProject"],
+    mutationFn: createProject,
+
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries({ queryKey: ["projects"] });
+
+      closeSideForm();
+      setAlertModal({
+        isOpen: true,
+        message: data.message || "Project created successfully",
+        isError: false,
+      });
+    },
+
+    onError: (error) => {
+      console.error("Create project error:", error);
+      setAlertModal({
+        isOpen: true,
+        message: "Failed to create project",
+        isError: true,
+      });
+    },
+  });
+}
+
+export function useUpdateProject({
+  closeSideForm,
+  setAlertModal,
+}: {
+  closeSideForm: () => void;
+  setAlertModal: (val: {
+    isOpen: boolean;
+    message: string;
+    isError: boolean;
+  }) => void;
+}) {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    ProjectResponse,
+    Error,
+    { projectId: number; payload: any }
+  >({
+    mutationKey: ["updateProject"],
+    mutationFn: ({ projectId, payload }) => updateProject(projectId, payload),
+
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries({ queryKey: ["projects"] });
+      closeSideForm();
+      setAlertModal({
+        isOpen: true,
+        message: data.message || "Project updated successfully",
+        isError: false,
+      });
+    },
+
+    onError: (error) => {
+      console.error("Update project error:", error);
+      setAlertModal({
+        isOpen: true,
+        message: "Failed to update project",
+        isError: true,
+      });
+    },
+  });
+}
+
+export function useDeleteProject({
+  setAlertModal,
+  setDeleteConfirmOpen,
+  setSelectedProject,
+}: {
+  setAlertModal: (alert: {
+    isOpen: boolean;
+    message: string;
+    isError: boolean;
+  }) => void;
+  setDeleteConfirmOpen: (open: boolean) => void;
+  setSelectedProject: (project: any) => void;
+}) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (projectId: number) => deleteProject(projectId),
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["projects"] });
+      setDeleteConfirmOpen(false);
+      setSelectedProject(null);
+      setAlertModal({
+        isOpen: true,
+        message: "Project deleted successfully",
+        isError: false,
+      });
+    },
+
+    onError: (error: any) => {
+      console.error("Delete project error:", error);
+      setAlertModal({
+        isOpen: true,
+        message: "Failed to delete project",
+        isError: true,
+      });
+    },
+  });
+}
+
+export function useViewProject({
+  setAlertModal,
+  setIsSideFormLoading,
+  setIsProcessing,
+  openSideForm,
+}: {
+  setAlertModal: (val: {
+    isOpen: boolean;
+    message: string;
+    isError: boolean;
+  }) => void;
+  setIsSideFormLoading: (val: boolean) => void;
+  setIsProcessing: (val: boolean) => void;
+  openSideForm: (mode: "view" | "edit", data: any) => void;
+}) {
+  return useMutation({
+    mutationFn: (projectId: number) => getProjectById(projectId),
+
+    onMutate: () => {
+      setIsSideFormLoading(true);
+      setIsProcessing(true);
+    },
+
+    onSuccess: (response) => {
+      if (response && (response as any).data) {
+        openSideForm("view", (response as any).data);
+      } else {
+        throw new Error("No project data found.");
+      }
+    },
+
+    onError: (error: any) => {
+      console.error("View project error:", error);
+      setAlertModal({
+        isOpen: true,
+        message: "No project found. Please try again later.",
+        isError: true,
+      });
+    },
+
+    onSettled: () => {
+      setIsProcessing(false);
+      setIsSideFormLoading(false);
+    },
+  });
+}
+
+export function useEditProject({
+  setAlertModal,
+  setIsSideFormLoading,
+  setIsProcessing,
+  openSideForm,
+}: {
+  setAlertModal: (val: {
+    isOpen: boolean;
+    message: string;
+    isError: boolean;
+  }) => void;
+  setIsSideFormLoading: (val: boolean) => void;
+  setIsProcessing: (val: boolean) => void;
+  openSideForm: (mode: "view" | "edit", data: any) => void;
+}) {
+  return useMutation({
+    mutationFn: (projectId: number) => getProjectById(projectId),
+
+    onMutate: () => {
+      setIsSideFormLoading(true);
+      setIsProcessing(true);
+    },
+
+    onSuccess: (response) => {
+      if (response && (response as any).data) {
+        openSideForm("edit", (response as any).data);
+      } else {
+        throw new Error("Failed to fetch project details.");
+      }
+    },
+
+    onError: (error: any) => {
+      console.error("Edit project error:", error);
+      setAlertModal({
+        isOpen: true,
+        message: "Unable to load project details. Please try again later.",
+        isError: true,
+      });
+    },
+
+    onSettled: () => {
+      setIsProcessing(false);
+      setIsSideFormLoading(false);
+    },
   });
 }

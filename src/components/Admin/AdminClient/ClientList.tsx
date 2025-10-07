@@ -1,11 +1,18 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 //import { Loader } from "lucide-react";
 import Loader from "@/components/Loader/loader";
-import { useClient } from "@/hooks/useClient";
+import {
+  useClient,
+  useCreateClient,
+  useDeleteClient,
+  useEditClient,
+  useUpdateClient,
+  useViewClient,
+} from "@/hooks/useClient";
 
 interface Client {
   id: number;
@@ -32,10 +39,6 @@ type SortField =
 type SortDirection = "asc" | "desc";
 type FilterStatus = "all" | "active" | "inactive";
 type FormMode = "create" | "view" | "edit";
-
-// Base URL
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://69.62.85.16:8000";
 
 // ShimmerTable component for table loading animation
 const ShimmerTable = () => (
@@ -117,14 +120,12 @@ const ClientList: React.FC = () => {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [clients, setClients] = useState<Client[]>([]);
-  const [filteredClients, setFilteredClients] = useState<Client[]>([]);
-  const [sortedClients, setSortedClients] = useState<Client[]>([]);
+
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [isLoadingClients, setIsLoadingClients] = useState(false);
+
   const [clientError, setClientError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalEntries, setTotalEntries] = useState(0);
+
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
@@ -143,74 +144,6 @@ const ClientList: React.FC = () => {
   const [formAlternateAddress, setFormAlternateAddress] = useState("");
 
   // API Helper Functions
-  const getAuthHeaders = () => {
-    const token = session?.accessToken;
-    return {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    };
-  };
-
-  const refreshAccessToken = async () => {
-    try {
-      if (!session?.refreshToken)
-        throw new Error("We couldn’t verify your session. ");
-      const response = await fetch(`${BASE_URL}/refresh-token`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: session.refreshToken }),
-      });
-
-      if (!response.ok) throw new Error("We couldn’t verify your session.");
-      const data = await response.json();
-      return data.access_token;
-    } catch (error) {
-      console.error("We couldn’t verify your session. ", error);
-      setClientError("Session expired. Please log in again.");
-      setTimeout(() => router.push("/"), 2000);
-      return null;
-    }
-  };
-
-  const apiCall = async (endpoint: string, options: RequestInit = {}) => {
-    try {
-      const token = session?.accessToken;
-      if (!token)
-        throw new Error(
-          "We couldn’t verify your session. Please log in again."
-        );
-
-      const headers = { ...getAuthHeaders(), ...options.headers };
-      let response = await fetch(`${BASE_URL}${endpoint}`, {
-        ...options,
-        headers,
-      });
-
-      if (response.status === 401) {
-        const newToken = await refreshAccessToken();
-        if (newToken) {
-          headers.Authorization = `Bearer ${newToken}`;
-          response = await fetch(`${BASE_URL}${endpoint}`, {
-            ...options,
-            headers,
-          });
-        }
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          "We’re having trouble loading client data. Please try again later."
-        );
-      }
-
-      return data;
-    } catch (error) {
-      console.error("API Error:", error);
-      throw error;
-    }
-  };
 
   const handleRowClick = (clientId: number) => {
     handleViewClient(clientId);
@@ -279,26 +212,6 @@ const ClientList: React.FC = () => {
     setSortDirection(newDirection);
   };
 
-  const sortClients = (clientsToSort: Client[]) => {
-    if (!sortField) return clientsToSort; // No sorting if sortField is null
-    return [...clientsToSort].sort((a, b) => {
-      let aValue: string | number = a[sortField];
-      let bValue: string | number = b[sortField];
-
-      if (sortField === "id") {
-        aValue = Number(aValue);
-        bValue = Number(bValue);
-      } else {
-        aValue = String(aValue).toLowerCase();
-        bValue = String(bValue).toLowerCase();
-      }
-
-      if (aValue < bValue) return sortDirection === "asc" ? -1 : 1;
-      if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
-      return 0;
-    });
-  };
-
   const handleImport = () => {
     console.log("Import clicked");
     setIsMenuOpen(false);
@@ -308,66 +221,33 @@ const ClientList: React.FC = () => {
     setActionMenuOpen(actionMenuOpen === clientId ? null : clientId);
   };
 
-  const filterClients = (clientsToFilter: Client[]) => {
-    if (filterStatus === "all") {
-      return clientsToFilter;
-    } else if (filterStatus === "active") {
-      return clientsToFilter.filter((client) => client.is_active === 1);
-    } else {
-      return clientsToFilter.filter((client) => client.is_active === 0);
-    }
-  };
-
   const handleExport = () => {
     console.log("Export clicked");
     setIsMenuOpen(false);
   };
+
+  const { mutateAsync: createClientAsync, isPending: isCreating } =
+    useCreateClient(closeSideForm, setAlertModal);
 
   const handleCreateClient = async () => {
     if (sessionStatus !== "authenticated") {
       setClientError("Please log in to create a client.");
       return;
     }
-    setIsProcessing(true);
+
+    const clientData = {
+      company_name: formCompanyName,
+      display_name: formDisplayName,
+      gst_number: formGstNumber,
+      state: formState,
+      address: formAddress,
+      alternate_address: formAlternateAddress || undefined,
+    };
 
     try {
-      const formData = {
-        company_name: formCompanyName,
-        display_name: formDisplayName,
-        gst_number: formGstNumber,
-        state: formState,
-        address: formAddress,
-        alternate_address: formAlternateAddress || undefined,
-      };
-
-      const response = await apiCall("/client/create", {
-        method: "POST",
-        body: JSON.stringify(formData),
-      });
-
-      if (response.success && response.code === 201) {
-        const newClient = response.data;
-        const updatedClients = [newClient, ...clients];
-        setClients(updatedClients);
-        setFilteredClients(filterClients(updatedClients));
-        closeSideForm();
-        setAlertModal({
-          isOpen: true,
-          message: "Client created successfully",
-          isError: false,
-        });
-      } else {
-        throw new Error("Failed to create client");
-      }
+      await createClientAsync(clientData);
     } catch (error) {
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to create client",
-        isError: true,
-      });
-      console.error("Create client error:", error);
-    } finally {
-      setIsProcessing(false);
+      console.error("Error creating client:", error);
     }
   };
 
@@ -388,154 +268,62 @@ const ClientList: React.FC = () => {
     }
   };
 
-  const handleViewClient = async (clientId: number) => {
-    setIsSideFormLoading(true);
-    setIsProcessing(true);
-    try {
-      const response = await apiCall(`/client/${clientId}`);
+  const viewClient = useViewClient({
+    setAlertModal,
+    setIsSideFormLoading,
+    setIsProcessing,
+    openSideForm,
+  });
 
-      if (response.success && response.code === 200) {
-        openSideForm("view", response.data);
-      } else {
-        throw new Error(
-          "Unable to load client details. Please try again later."
-        );
-      }
-    } catch (error) {
-      setAlertModal({
-        isOpen: true,
-        message:
-          "No clients found. Please check your connection or try again later.",
-        isError: true,
-      });
-      console.error("View client error:", error);
-    } finally {
-      setIsProcessing(false);
-      setIsSideFormLoading(false);
-    }
-  };
+  const editClient = useEditClient({
+    setAlertModal,
+    setIsSideFormLoading,
+    setIsProcessing,
+    openSideForm,
+  });
 
-  const handleEditClient = async (clientId: number) => {
-    setIsSideFormLoading(true);
-    setIsProcessing(true);
-    try {
-      const response = await apiCall(`/client/${clientId}`);
+  const handleViewClient = (clientId: number) => viewClient.mutate(clientId);
+  const handleEditClient = (clientId: number) => editClient.mutate(clientId);
 
-      if (response.success && response.code === 200) {
-        openSideForm("edit", response.data);
-      } else {
-        throw new Error(
-          "Unable to load client details. Please try again later."
-        );
-      }
-    } catch (error) {
-      setAlertModal({
-        isOpen: true,
-        message: "Unable to load client details. Please try again later.",
-        isError: true,
-      });
-      console.error("Edit client error:", error);
-    } finally {
-      setIsProcessing(false);
-      setIsSideFormLoading(false);
-    }
-  };
+  const { mutate: deleteClientMutation, isPending: isDeleting } =
+    useDeleteClient({
+      setAlertModal,
+      setDeleteConfirmOpen,
+      setSelectedClient,
+    });
 
-  const handleDeleteClient = async (clientId: number) => {
+  const updateClientMutation = useUpdateClient({
+    closeSideForm,
+    setAlertModal,
+  });
+
+  const handleDeleteClient = (clientId: number) => {
     if (sessionStatus !== "authenticated") {
       setClientError("Please log in to delete a client.");
       return;
     }
-    setIsProcessing(true);
 
-    try {
-      const response = await apiCall(`/client/${clientId}`, {
-        method: "DELETE",
-      });
-
-      if (response.success && response.code === 200) {
-        const updatedClients = clients.map((client) =>
-          client.id === clientId ? { ...client, is_active: 0 } : client
-        );
-        setClients(updatedClients);
-        setFilteredClients(filterClients(updatedClients));
-        setDeleteConfirmOpen(false);
-        setSelectedClient(null);
-        setAlertModal({
-          isOpen: true,
-          message: "Client deleted successfully",
-          isError: false,
-        });
-      } else {
-        throw new Error("Failed to delete client");
-      }
-    } catch (error) {
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to delete client",
-        isError: true,
-      });
-      console.error("Delete client error:", error);
-    } finally {
-      setIsProcessing(false);
-    }
+    deleteClientMutation(clientId);
   };
 
-  const handleUpdateClient = async () => {
-    console.log("Updating client with data:", {
+  const handleUpdateClient = () => {
+    if (!selectedClient || sessionStatus !== "authenticated") return;
+
+    setIsProcessing(true);
+
+    const updatedData = {
       company_name: formCompanyName,
       display_name: formDisplayName,
       gst_number: formGstNumber,
       state: formState,
       address: formAddress,
-      alternate_address: formAlternateAddress,
-    });
-    if (!selectedClient || sessionStatus !== "authenticated") return;
+      alternate_address: formAlternateAddress || undefined,
+    };
 
-    setIsProcessing(true);
-
-    try {
-      const updatedData = {
-        company_name: formCompanyName,
-        display_name: formDisplayName,
-        gst_number: formGstNumber,
-        state: formState,
-        address: formAddress,
-        alternate_address: formAlternateAddress || undefined,
-      };
-
-      const response = await apiCall(`/client/${selectedClient.id}`, {
-        method: "PUT",
-        body: JSON.stringify(updatedData),
-      });
-
-      if (response.success && response.code === 200) {
-        const updatedClients = clients.map((client) =>
-          client.id === selectedClient.id
-            ? { ...client, ...response.data }
-            : client
-        );
-        setClients(updatedClients);
-        setFilteredClients(filterClients(updatedClients));
-        closeSideForm();
-        setAlertModal({
-          isOpen: true,
-          message: "Client updated successfully",
-          isError: false,
-        });
-      } else {
-        throw new Error("Failed to update client");
-      }
-    } catch (error) {
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to update client",
-        isError: true,
-      });
-      console.error("Update client error:", error);
-    } finally {
-      setIsProcessing(false);
-    }
+    updateClientMutation.mutate(
+      { clientId: selectedClient.id, payload: updatedData },
+      { onSettled: () => setIsProcessing(false) }
+    );
   };
 
   const getFormTitle = () => {
@@ -551,173 +339,80 @@ const ClientList: React.FC = () => {
     }
   };
 
-  const { data, isLoading, error, refetch } = useClient();
+  const { data, isLoading, isFetching, error } = useClient(
+    sessionStatus === "authenticated"
+  );
 
-  // Fetch clients from API
-  // const fetchClients = async () => {
-  //   if (sessionStatus !== "authenticated") {
-  //     setClientError(
-  //       "Your session has expired or you are not logged in. Please sign in to access client information."
-  //     );
-  //     return;
-  //   }
-  //   setIsLoadingClients(true);
-  //   setClientError(null);
-
-  //   try {
-  //     const response = await apiCall("/client/all");
-
-  //     if (response.success && response.code === 200) {
-  //       const clientData = response.data.clients;
-  //       setClients(clientData);
-  //       setFilteredClients(clientData); // Set raw data without filtering
-  //       setSortedClients(clientData); // Set raw data without sorting
-  //       setTotalEntries(clientData.length);
-  //     } else {
-  //       throw new Error(
-  //         "No clients found. Please check your connection or try again later."
-  //       );
-  //     }
-  //   } catch (err) {
-  //     setClientError(
-  //       "We’re having trouble loading client data. Please try again later."
-  //     );
-  //     const mockData: Client[] = [
-  //       {
-  //         id: 80560131,
-  //         company_name: "apple",
-  //         display_name: "IT Apple",
-  //         gst_number: "22AAAAA0000A1I5",
-  //         state: "PB",
-  //         address: "Momopur",
-  //         alternate_address: "Tibitian Momo Pur",
-  //         is_active: 1,
-  //         added_by: { id: 95034689, name: "admin" },
-  //         created_at: "2025-07-03T10:05:05.757840",
-  //       },
-  //       {
-  //         id: 62197799,
-  //         company_name: "Simar companies",
-  //         display_name: "Simar 123444",
-  //         gst_number: "22AAAAA0000A1Z5",
-  //         state: "PB",
-  //         address: "Momopur",
-  //         alternate_address: "Tibitian Momo Pur",
-  //         is_active: 1,
-  //         added_by: { id: 95034689, name: "admin" },
-  //         created_at: "2025-07-02T07:27:27.510045",
-  //       },
-  //       {
-  //         id: 14985744,
-  //         company_name: "Microsoft Softwares. Inc",
-  //         display_name: "MS-US Inc",
-  //         gst_number: "07ABCDE1234F2Z1",
-  //         state: "Delhi",
-  //         address: "35 Sector, Chandigarh",
-  //         alternate_address: null,
-  //         is_active: 0,
-  //         added_by: { id: 95034689, name: "admin" },
-  //         created_at: "2025-07-01T11:39:20.173900",
-  //       },
-  //       {
-  //         id: 71434320,
-  //         company_name: "Google Alphabets",
-  //         display_name: "Google",
-  //         gst_number: "07ABCDE1234F2Z5",
-  //         state: "Punjab",
-  //         address: "Sector 70, Punjab",
-  //         alternate_address: "35 Sector, Chandigarh",
-  //         is_active: 1,
-  //         added_by: { id: 95034689, name: "admin" },
-  //         created_at: "2025-07-01T11:36:03.865898",
-  //       },
-  //       {
-  //         id: 14629883,
-  //         company_name: "Truffle cakes",
-  //         display_name: "Hardware",
-  //         gst_number: "22AAAAA0000A1Z5",
-  //         state: "PB",
-  //         address: "Pakode Wali Gali",
-  //         alternate_address: null,
-  //         is_active: 1,
-  //         added_by: { id: 95034689, name: "admin" },
-  //         created_at: "2025-06-25T18:36:14.090060",
-  //       },
-  //     ];
-  //     setClients(mockData);
-  //     setFilteredClients(mockData); // Set raw mock data
-  //     setSortedClients(mockData); // Set raw mock data
-  //     setTotalEntries(mockData.length);
-  //   } finally {
-  //     setIsLoadingClients(false);
-  //   }
-  // };
-
-  useEffect(() => {
+  const clients: Client[] = useMemo(() => {
     if (data?.success && data.data) {
-      const payload: any = data.data;
-      const clientArray: Client[] = Array.isArray(payload)
+      const payload = data.data;
+      return Array.isArray(payload)
         ? payload
-        : Array.isArray(payload?.clients)
+        : Array.isArray(payload.clients)
           ? payload.clients
           : [];
-
-      const total = Array.isArray(payload)
-        ? payload.length
-        : typeof payload?.total_records === "number"
-          ? payload.total_records
-          : clientArray.length;
-
-      setClients(clientArray);
-      setFilteredClients(clientArray);
-      setSortedClients(clientArray);
-      setTotalEntries(total);
-    } else if (error) {
-      setClientError(error.message);
     }
-  }, [data, error]);
+    return [];
+  }, [data]);
 
-  useEffect(() => {
-    if (sessionStatus === "authenticated") {
-      const doRefetch = async () => {
-        try {
-          await refetch();
-        } catch (err) {
-          console.error("Error refetching clients:", err);
-          setClientError(
-            err instanceof Error ? err.message : "Failed to load clients."
-          );
-        }
-      };
-
-      // fire-and-forget the async refetch; void prevents unhandled promise lint warnings
-      void doRefetch();
-    } else if (sessionStatus === "unauthenticated") {
-      setClientError("Please log in to view clients.");
-    }
-  }, [sessionStatus]);
-
-  useEffect(() => {
-    const filtered = filterClients(clients);
-    setFilteredClients(filtered);
-    setTotalEntries(filtered.length);
-    setCurrentPage(1);
+  const filteredClients = useMemo(() => {
+    return clients.filter((client) => {
+      if (filterStatus === "active") return client.is_active === 1;
+      if (filterStatus === "inactive") return client.is_active === 0;
+      return true;
+    });
   }, [clients, filterStatus]);
 
-  useEffect(() => {
-    setSortedClients(sortClients(filteredClients));
+  const sortedClients = useMemo(() => {
+    if (!sortField) return filteredClients; // No sorting if no field selected
+
+    const sorted = [...filteredClients];
+    const dir = sortDirection === "asc" ? 1 : -1;
+
+    sorted.sort((a, b) => {
+      // ensure sortField is a key of Client
+      const aVal = a[sortField as keyof Client];
+      const bVal = b[sortField as keyof Client];
+
+      // handle both string and number cases
+      if (typeof aVal === "string" && typeof bVal === "string") {
+        return aVal.localeCompare(bVal) * dir;
+      }
+      if (typeof aVal === "number" && typeof bVal === "number") {
+        return (aVal - bVal) * dir;
+      }
+
+      // fallback comparison
+      return String(aVal).localeCompare(String(bVal)) * dir;
+    });
+
+    return sorted;
   }, [filteredClients, sortField, sortDirection]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Element;
-      if (isMenuOpen && !target.closest(".main-menu")) {
+      const target = event.target as Node;
+
+      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
+        setIsEntriesDropdownOpen(false);
+      }
+
+      if (searchRef.current && !searchRef.current.contains(target)) {
+        setIsSearchOpen(false);
+      }
+
+      if (isMenuOpen && !(target as Element).closest(".main-menu")) {
         setIsMenuOpen(false);
       }
-      if (isStatusDropdownOpen && !target.closest(".status-dropdown")) {
+
+      if (
+        isStatusDropdownOpen &&
+        !(target as Element).closest(".status-dropdown")
+      ) {
         setIsStatusDropdownOpen(false);
       }
-      if (actionMenuOpen && !target.closest(".action-menu")) {
+
+      if (actionMenuOpen && !(target as Element).closest(".action-menu")) {
         setActionMenuOpen(null);
       }
     };
@@ -732,18 +427,6 @@ const ClientList: React.FC = () => {
   const endIndex = Math.min(startIndex + itemsPerPage, sortedClients.length);
   const currentClients = sortedClients.slice(startIndex, endIndex);
   const totalPages = Math.ceil(sortedClients.length / itemsPerPage);
-
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
 
   const SortableHeader: React.FC<{
     field: SortField;
@@ -784,21 +467,6 @@ const ClientList: React.FC = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchRef = useRef<HTMLTableCellElement>(null);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        searchRef.current &&
-        !searchRef.current.contains(event.target as Node)
-      ) {
-        setIsSearchOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
 
   const highlightMatch = (text: string) => {
     if (!searchQuery) return text;
@@ -865,21 +533,6 @@ const ClientList: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsEntriesDropdownOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 ">
       <div className="flex justify-between items-center mb-1 mt-[-6px]">
@@ -1080,7 +733,7 @@ const ClientList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {isLoadingClients ? (
+              {isLoading ? (
                 Array.from({ length: 15 }).map((_, index) => (
                   <ShimmerTable key={index} />
                 ))
@@ -1253,7 +906,7 @@ const ClientList: React.FC = () => {
                     Selected Columns
                   </h3>
                   <div className="text-[10px] text-black font-ligh mb-1.5 mt-[-6px]">
-                    Drag to Reorder
+                    {"(Drag to Reorder)"}
                   </div>
                   <div className="space-y-1 max-h-64 overflow-y-auto  ">
                     {tempColumns.map((colKey, idx) => {

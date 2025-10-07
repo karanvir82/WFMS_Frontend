@@ -1,10 +1,19 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
-import { useSite } from "@/hooks/useSite";
+import {
+  useCreateSite,
+  useDeleteSite,
+  useEditSite,
+  useSite,
+  useUpdateSite,
+  useViewSite,
+} from "@/hooks/useSite";
+import { useCircle, useCirclesByProject } from "@/hooks/useCircle";
+import { useProject } from "@/hooks/useProject";
 
 interface Site {
   id: number;
@@ -30,17 +39,6 @@ interface Site {
   created_at: string;
 }
 
-interface Project {
-  id: number;
-  name: string;
-}
-
-interface Circle {
-  id: number;
-  code: string;
-  name: string;
-}
-
 type SortField = "id" | "circle" | "project" | "site_id" | "name";
 type SortDirection = "asc" | "desc";
 type FilterStatus = "all" | "active" | "inactive";
@@ -48,8 +46,7 @@ type FormMode = "create" | "view" | "edit";
 
 const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 // Base URL
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://69.62.85.16:8000";
+
 // AlertModal component for displaying messages
 const AlertModal: React.FC<{
   isOpen: boolean;
@@ -102,13 +99,10 @@ const SiteList: React.FC = () => {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [selectedSite, setSelectedSite] = useState<Site | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [sites, setSites] = useState<Site[]>([]);
-  const [filteredSites, setFilteredSites] = useState<Site[]>([]);
-  const [sortedSites, setSortedSites] = useState<Site[]>([]);
-  const [isLoadingSites, setIsLoadingSites] = useState(false);
+
   const [siteError, setSiteError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalEntries, setTotalEntries] = useState(0);
+
   const [sortField, setSortField] = useState<SortField>("id");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
@@ -119,9 +113,7 @@ const SiteList: React.FC = () => {
   }>({ isOpen: false, message: "", isError: false });
 
   // Form data
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [allCircles, setAllCircles] = useState<Circle[]>([]);
-  const [filteredCircles, setFilteredCircles] = useState<Circle[]>([]);
+
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
     null
   );
@@ -129,7 +121,6 @@ const SiteList: React.FC = () => {
     lat: number;
     lng: number;
   } | null>(null);
-  const [isLoadingCircles, setIsLoadingCircles] = useState(false);
 
   // Manual lat/long input states
   const [manualLatitude, setManualLatitude] = useState<string>("");
@@ -144,124 +135,27 @@ const SiteList: React.FC = () => {
 
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  // API Helper Functions
-  const getAuthHeaders = () => {
-    const token = session?.accessToken;
-    return {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    };
-  };
-
-  const refreshAccessToken = async () => {
-    try {
-      if (!session?.refreshToken)
-        throw new Error(
-          "We couldn’t verify your session. Please sign in to continue."
-        );
-      const response = await fetch(`${BASE_URL}/refresh-token`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: session.refreshToken }),
-      });
-
-      if (!response.ok)
-        throw new Error("Your session has expired. Please log in again.");
-      const data = await response.json();
-      return data.access_token;
-    } catch (error) {
-      console.error("Error refreshing token:", error);
-      setSiteError("Session expired. Please log in again.");
-      setTimeout(() => router.push("/"), 2000);
-      return null;
-    }
-  };
-
-  const apiCall = async (endpoint: string, options: RequestInit = {}) => {
-    try {
-      const token = session?.accessToken;
-      if (!token)
-        throw new Error("Your session has expired. Please log in again.");
-
-      const headers = { ...getAuthHeaders(), ...options.headers };
-      let response = await fetch(`${BASE_URL}${endpoint}`, {
-        ...options,
-        headers,
-      });
-
-      if (response.status === 401) {
-        const newToken = await refreshAccessToken();
-        if (newToken) {
-          headers.Authorization = `Bearer ${newToken}`;
-          response = await fetch(`${BASE_URL}${endpoint}`, {
-            ...options,
-            headers,
-          });
-        }
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error("Something went wrong. Please try again later.");
-      }
-
-      return data;
-    } catch (error) {
-      console.error("API Error:", error);
-      throw error;
-    }
-  };
-
   // Fetch circles by project ID
-  const fetchCirclesByProject = async (projectId: number) => {
-    if (!projectId) {
-      setFilteredCircles([]);
-      return;
-    }
+  const {
+    data: circlesResponse,
+    isLoading: isLoadingCircles,
+    isError,
+  } = useCirclesByProject(selectedProjectId || undefined);
 
-    setIsLoadingCircles(true);
-    try {
-      const response = await apiCall(`/project/circle/${projectId}`);
+  const filteredCircles = Array.isArray(circlesResponse?.data)
+    ? circlesResponse.data.map((circle: any) => ({
+        id: circle.id,
+        code: circle.code,
+        name: circle.name,
+      }))
+    : [];
 
-      if (response.success && response.data && Array.isArray(response.data)) {
-        const circlesData = response.data.map((circle: any) => ({
-          id: circle.id,
-          code: circle.code,
-          name: circle.name,
-        }));
-        setFilteredCircles(circlesData);
-      } else {
-        setFilteredCircles([]);
-        if (
-          response.success &&
-          (!response.data || response.data.length === 0)
-        ) {
-          console.log("No circles found for this project");
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching circles by project:", error);
-      setFilteredCircles([]);
-    } finally {
-      setIsLoadingCircles(false);
-    }
-  };
-
-  // Handle project selection change
   const handleProjectChange = (projectValue: string) => {
     const selectedProject = projects.find((p) => p.name === projectValue);
     const projectId = selectedProject ? selectedProject.id : null;
 
     setSelectedProjectId(projectId);
     setFormProject(projectValue);
-
-    if (projectId) {
-      fetchCirclesByProject(projectId);
-    } else {
-      setFilteredCircles([]);
-    }
-
     setFormCircle("");
   };
 
@@ -318,7 +212,7 @@ const SiteList: React.FC = () => {
       setFormName("");
       setFormAddress("");
       setSelectedProjectId(null);
-      setFilteredCircles([]);
+
       setSelectedLocation(null);
       setManualLatitude("");
       setManualLongitude("");
@@ -330,7 +224,6 @@ const SiteList: React.FC = () => {
       setFormAddress(site.address || "");
       if (site.project?.id) {
         setSelectedProjectId(site.project.id);
-        fetchCirclesByProject(site.project.id);
       }
       if (site.latitude && site.longitude) {
         setSelectedLocation({ lat: site.latitude, lng: site.longitude });
@@ -350,7 +243,7 @@ const SiteList: React.FC = () => {
     setFormMode("create");
     setSelectedLocation(null);
     setSelectedProjectId(null);
-    setFilteredCircles([]);
+
     setManualLatitude("");
     setManualLongitude("");
     setFormProject("");
@@ -381,48 +274,6 @@ const SiteList: React.FC = () => {
     setSortDirection(newDirection);
   };
 
-  const sortSites = (sitesToSort: Site[]) => {
-    return [...sitesToSort].sort((a, b) => {
-      let aValue: string | number;
-      let bValue: string | number;
-
-      switch (sortField) {
-        case "id":
-          aValue = a.id;
-          bValue = b.id;
-          break;
-        case "project":
-          aValue = a.project?.name?.toLowerCase() || "";
-          bValue = b.project?.name?.toLowerCase() || "";
-          break;
-        case "circle":
-          aValue = a.circle?.code?.toLowerCase() || "";
-          bValue = b.circle?.code?.toLowerCase() || "";
-          break;
-        case "site_id":
-          aValue = a.site_id?.toLowerCase() || "";
-          bValue = b.site_id?.toLowerCase() || "";
-          break;
-        case "name":
-          aValue = a.name?.toLowerCase() || "";
-          bValue = b.name?.toLowerCase() || "";
-          break;
-        default:
-          aValue = "";
-          bValue = "";
-      }
-
-      if (sortField === "id") {
-        aValue = Number(aValue);
-        bValue = Number(bValue);
-      }
-
-      if (aValue < bValue) return sortDirection === "asc" ? -1 : 1;
-      if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
-      return 0;
-    });
-  };
-
   const handleImport = () => {
     console.log("Import clicked");
     setIsMenuOpen(false);
@@ -432,71 +283,9 @@ const SiteList: React.FC = () => {
     setActionMenuOpen(actionMenuOpen === siteId ? null : siteId);
   };
 
-  const filterSites = (sitesToFilter: Site[]) => {
-    if (filterStatus === "all") {
-      return sitesToFilter;
-    } else if (filterStatus === "active") {
-      return sitesToFilter.filter((site) => site.is_active === 1);
-    } else {
-      return sitesToFilter.filter((site) => site.is_active === 0);
-    }
-  };
-
   const handleExport = () => {
     console.log("Export clicked");
     setIsMenuOpen(false);
-  };
-
-  const handleCreateSite = async () => {
-    if (sessionStatus !== "authenticated") {
-      setSiteError("Please log in to create a site.");
-      return;
-    }
-    setIsProcessing(true);
-
-    try {
-      const selectedProject = projects.find((p) => p.name === formProject);
-      const selectedCircle = filteredCircles.find((c) => c.code === formCircle);
-
-      const siteData = {
-        project_id: selectedProject?.id,
-        circle_id: selectedCircle?.id,
-        site_id: formSiteId,
-        name: formName,
-        address: formAddress,
-        latitude: selectedLocation?.lat || null,
-        longitude: selectedLocation?.lng || null,
-      };
-
-      const response = await apiCall("/site/create", {
-        method: "POST",
-        body: JSON.stringify(siteData),
-      });
-
-      if (response.success) {
-        await refetch();
-        closeSideForm();
-
-        // alert("Site created successfully");
-        setAlertModal({
-          isOpen: true,
-          message: "Site created successfully",
-          isError: false,
-        });
-      } else {
-        throw new Error("Failed to create site");
-      }
-    } catch (error) {
-      // alert("Error creating site");
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to create client",
-        isError: true,
-      });
-      console.error("Create site error:", error);
-    } finally {
-      setIsProcessing(false);
-    }
   };
 
   const handleSiteAction = async (action: string, siteId: number) => {
@@ -516,143 +305,92 @@ const SiteList: React.FC = () => {
     }
   };
 
-  const handleViewSite = async (siteId: number) => {
-    setIsSideFormLoading(true);
-    setIsProcessing(true);
-    try {
-      const response = await apiCall(`/site/${siteId}`);
+  const { mutateAsync: createSiteAsync, isPending } = useCreateSite(
+    closeSideForm,
+    setAlertModal
+  );
 
-      if (response.success && response.data) {
-        openSideForm("view", response.data);
-      } else {
-        throw new Error(
-          "We couldn’t load the site information. Please try again later."
-        );
-      }
+  const handleCreateSite = async () => {
+    if (sessionStatus !== "authenticated") {
+      setSiteError("Please log in to create a site.");
+      return;
+    }
+
+    const selectedProject = projects.find((p) => p.name === formProject);
+    const selectedCircle = filteredCircles.find((c) => c.code === formCircle);
+
+    const siteData = {
+      project_id: selectedProject?.id,
+      circle_id: selectedCircle?.id,
+      site_id: formSiteId,
+      name: formName,
+      address: formAddress,
+      latitude: selectedLocation?.lat || null,
+      longitude: selectedLocation?.lng || null,
+    };
+
+    try {
+      await createSiteAsync(siteData);
     } catch (error) {
-      // alert("Error Loading site details");
-      setAlertModal({
-        isOpen: true,
-        message:
-          "No Site found. Please check your connection or try again later.",
-        isError: true,
-      });
-      console.error("View site error:", error);
-    } finally {
-      setIsProcessing(false);
-      setIsSideFormLoading(false);
+      console.error("Error creating site:", error);
     }
   };
 
-  const handleEditSite = async (siteId: number) => {
-    setIsSideFormLoading(true);
-    setIsProcessing(true);
-    try {
-      const response = await apiCall(`/site/${siteId}`);
+  const viewSite = useViewSite({
+    setAlertModal,
+    setIsSideFormLoading,
+    setIsProcessing,
+    openSideForm,
+  });
 
-      if (response.success && response.data) {
-        openSideForm("edit", response.data);
-      } else {
-        throw new Error("Failed to fetch site");
-      }
-    } catch (error) {
-      // alert("Error loading site details");
-      setAlertModal({
-        isOpen: true,
-        message: "Unable to load Site details. Please try again later.",
-        isError: true,
-      });
-      console.error("Edit site error:", error);
-    } finally {
-      setIsProcessing(false);
-      setIsSideFormLoading(false);
-    }
-  };
+  const editSite = useEditSite({
+    setAlertModal,
+    setIsSideFormLoading,
+    setIsProcessing,
+    openSideForm,
+  });
 
-  const handleDeleteSite = async (siteId: number) => {
+  const handleViewSite = (siteId: number) => viewSite.mutate(siteId);
+  const handleEditSite = (siteId: number) => editSite.mutate(siteId);
+
+  const { mutate: deleteSite, isPending: isDeleting } = useDeleteSite({
+    setAlertModal,
+    setDeleteConfirmOpen,
+    setSelectedSite,
+  });
+
+  const handleDeleteSite = (siteId: number) => {
     if (sessionStatus !== "authenticated") {
       setSiteError("Please log in to delete a site.");
       return;
     }
-    setIsProcessing(true);
 
-    try {
-      const response = await apiCall(`/site/${siteId}`, {
-        method: "DELETE",
-      });
-
-      if (response.success) {
-        setSites((prev) =>
-          prev.map((s) => (s.id === siteId ? { ...s, is_active: 0 } : s))
-        );
-        setDeleteConfirmOpen(false);
-        setSelectedSite(null);
-        // alert("Site deleted successfully");
-        setAlertModal({
-          isOpen: true,
-          message: "Site deleted successfully",
-          isError: false,
-        });
-      } else {
-        throw new Error("Failed to delete site");
-      }
-    } catch (error) {
-      // alert("Error deleting site");
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to delete Site",
-        isError: true,
-      });
-      console.error("Delete site error:", error);
-    } finally {
-      setIsProcessing(false);
-    }
+    deleteSite(siteId);
   };
 
-  const handleUpdateSite = async () => {
+  const updateSiteMutation = useUpdateSite({ closeSideForm, setAlertModal });
+
+  const handleUpdateSite = () => {
     if (!selectedSite || sessionStatus !== "authenticated") return;
 
     setIsProcessing(true);
 
-    try {
-      const siteData = {
-        project_id: selectedSite.project?.id,
-        circle_id: selectedSite.circle?.id,
-        site_id: formSiteId || selectedSite.site_id,
-        name: formName || selectedSite.name,
-        address: formAddress || selectedSite.address,
-        latitude: selectedLocation?.lat || selectedSite.latitude,
-        longitude: selectedLocation?.lng || selectedSite.longitude,
-      };
+    const payload = {
+      project_id: selectedSite.project?.id,
+      circle_id: selectedSite.circle?.id,
+      site_id: formSiteId || selectedSite.site_id,
+      name: formName || selectedSite.name,
+      address: formAddress || selectedSite.address,
+      latitude: selectedLocation?.lat || selectedSite.latitude,
+      longitude: selectedLocation?.lng || selectedSite.longitude,
+    };
 
-      const response = await apiCall(`/site/${selectedSite.id}`, {
-        method: "PUT",
-        body: JSON.stringify(siteData),
-      });
-
-      if (response.success) {
-        await refetch();
-        closeSideForm();
-        // alert("Site updated successfully");
-        setAlertModal({
-          isOpen: true,
-          message: "Client updated successfully",
-          isError: false,
-        });
-      } else {
-        throw new Error("Failed to update site");
+    updateSiteMutation.mutate(
+      { siteId: selectedSite.id, payload },
+      {
+        onSettled: () => setIsProcessing(false),
       }
-    } catch (error) {
-      // alert("Error updating site");
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to update client",
-        isError: true,
-      });
-      console.error("Update site error:", error);
-    } finally {
-      setIsProcessing(false);
-    }
+    );
   };
 
   const getFormTitle = () => {
@@ -673,158 +411,126 @@ const SiteList: React.FC = () => {
     setManualLatitude(lat.toString());
     setManualLongitude(lng.toString());
   };
-  // const { data, isLoading, error, refetch } = useSite();
 
-  //   const fetchSites = async () => {
-  //     if (sessionStatus !== "authenticated") {
-  //       setSiteError("Please log in to fetch sites.");
-  //       return;
-  //     }
-  //     setIsLoadingSites(true);
-  //     setSiteError(null);
+  const { data, isLoading, error, refetch } = useSite(
+    sessionStatus === "authenticated"
+  );
 
-  //     try {
-  //       const response = await apiCall("/site/all");
-
-  //       if (response.success && response.data) {
-  //         console.log("Fetched sites:", response.data.sites);
-  //         setSites(response.data.sites || []);
-  //         setFilteredSites(response.data.sites || []);
-  //         setSortedSites(response.data.sites || []);
-  //         setTotalEntries(response.data.total_records || 0);
-  //       } else {
-  //         throw new Error(
-  //           "We couldn’t load the site information. Please try again later."
-  //         );
-  //       }
-  //     } catch (err) {
-  //       setSiteError("Something went wrong. Please try again later.");
-  //       setSites([]);
-  //       setFilteredSites([]);
-  //       setSortedSites([]);
-  //     } finally {
-  //       setIsLoadingSites(false);
-  //     }
-  //   };
-  const { data, isLoading, error, refetch } = useSite(); // use isFetching too to detect active refetches
-
-  // combine react-query loading signals so UI shows shimmer during initial load or background refetch
   //   const loading = Boolean(isLoading || isFetching);
 
-  useEffect(() => {
+  // ✅ Extract and normalize site data
+  const sites = useMemo(() => {
     if (data?.success && data.data) {
-      // API may return data as an array or as an object containing { sites: Site[], total_records }
-      const payload: any = data.data;
-      const siteArray: Site[] = Array.isArray(payload)
+      const payload = data.data;
+      return Array.isArray(payload)
         ? payload
-        : Array.isArray(payload?.sites)
+        : Array.isArray(payload.sites)
           ? payload.sites
           : [];
-
-      const total = Array.isArray(payload)
-        ? payload.length
-        : typeof payload?.total_records === "number"
-          ? payload.total_records
-          : siteArray.length;
-
-      console.log("Fetched sites:", siteArray);
-      setSites(siteArray);
-      setFilteredSites(siteArray);
-      setSortedSites(siteArray);
-      setTotalEntries(total);
-    } else if (error) {
-      setSiteError(error.message);
-      setSites([]);
-      setFilteredSites([]);
-      setSortedSites([]);
     }
-  }, [data, error]);
+    return [];
+  }, [data]);
 
-  // Remove the isLoadingSites state and use the hook's isLoading directly
-  // const { data, isLoading: isLoadingSites, error, refetch } = useSites();
-
-  // Update your session effect to use refetch
-  useEffect(() => {
-    if (sessionStatus === "authenticated") {
-      const doRefetch = async () => {
-        try {
-          await refetch();
-        } catch (err) {
-          console.error("Error refetching sites:", err);
-          setSiteError(
-            err instanceof Error ? err.message : "Failed to load sites."
-          );
-        }
-      };
-
-      void doRefetch();
-    } else if (sessionStatus === "unauthenticated") {
-      setSiteError("Please log in to view sites.");
-    }
-  }, [sessionStatus]);
-  const fetchProjectsAndCircles = async () => {
-    if (sessionStatus !== "authenticated") {
-      setSiteError("Please log in to fetch projects and circles.");
-      return;
-    }
-    try {
-      const projectsResponse = await apiCall("/project/all");
-      if (projectsResponse.success && projectsResponse.data) {
-        const projectsData = projectsResponse.data.projects.map(
-          (project: any) => ({
-            id: project.id,
-            name: project.name,
-          })
-        );
-        setProjects(projectsData);
-      }
-
-      const circlesResponse = await apiCall("/circle/all");
-      if (circlesResponse.success && circlesResponse.data) {
-        const circlesData = circlesResponse.data.circles.map((circle: any) => ({
-          id: circle.id,
-          code: circle.code,
-          name: circle.name,
-        }));
-        setAllCircles(circlesData);
-      }
-    } catch (error) {
-      console.error("Error fetching projects/circles:", error);
-      setProjects([]);
-      setAllCircles([]);
-    }
-  };
-
-  useEffect(() => {
-    if (sessionStatus === "authenticated") {
-      refetch();
-      fetchProjectsAndCircles();
-    } else if (sessionStatus === "unauthenticated") {
-      setSiteError("Please log in to view sites.");
-    }
-  }, [sessionStatus]);
-
-  useEffect(() => {
-    const filtered = filterSites(sites);
-    setFilteredSites(filtered);
-    setTotalEntries(filtered.length);
-    setCurrentPage(1);
+  //  Filtering logic
+  const filteredSites = useMemo(() => {
+    return sites.filter((site) => {
+      if (filterStatus === "active") return site.is_active === 1;
+      if (filterStatus === "inactive") return site.is_active === 0;
+      return true;
+    });
   }, [sites, filterStatus]);
 
-  useEffect(() => {
-    setSortedSites(sortSites(filteredSites));
+  //  Sorting logic
+  const sortedSites = useMemo(() => {
+    const sorted = [...filteredSites];
+    sorted.sort((a, b) => {
+      const field = sortField;
+      const dir = sortDirection === "asc" ? 1 : -1;
+
+      const aVal = (a as any)[field];
+      const bVal = (b as any)[field];
+
+      if (typeof aVal === "string" && typeof bVal === "string") {
+        return aVal.localeCompare(bVal) * dir;
+      }
+      if (typeof aVal === "number" && typeof bVal === "number") {
+        return (aVal - bVal) * dir;
+      }
+      return 0;
+    });
+    return sorted;
   }, [filteredSites, sortField, sortDirection]);
+
+  //  Pagination
+  const totalEntries = sortedSites.length;
+  const totalPages = Math.ceil(totalEntries / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = Math.min(startIndex + itemsPerPage, totalEntries);
+  const currentSites = sortedSites.slice(startIndex, endIndex);
+
+  const {
+    data: projectsData,
+    isLoading: isLoadingProjects,
+    isError: isErrorProjects,
+    error: projectError,
+  } = useProject(sessionStatus === "authenticated");
+
+  const {
+    data: circlesData,
+    isLoading: isLoadingCircless,
+    isError: isErrorCircles,
+    error: circleError,
+  } = useCircle(sessionStatus === "authenticated");
+
+  if (isErrorProjects || isErrorCircles) {
+    return (
+      <div className="text-red-600">
+        <p>
+          {projectError?.message ||
+            circleError?.message ||
+            "Failed to fetch project/circle data."}
+        </p>
+      </div>
+    );
+  }
+
+  const projects =
+    projectsData?.data?.projects?.map((p) => ({
+      id: p.id,
+      name: p.name,
+    })) || [];
+
+  const circles =
+    circlesData?.data?.circles?.map((c) => ({
+      id: c.id,
+      name: c.name,
+      code: c.code,
+    })) || [];
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Element;
-      if (isMenuOpen && !target.closest(".main-menu")) {
+      const target = event.target as Node;
+
+      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
+        setIsEntriesDropdownOpen(false);
+      }
+
+      if (searchRef.current && !searchRef.current.contains(target)) {
+        setIsSearchOpen(false);
+      }
+
+      if (isMenuOpen && !(target as Element).closest(".main-menu")) {
         setIsMenuOpen(false);
       }
-      if (isStatusDropdownOpen && !target.closest(".status-dropdown")) {
+
+      if (
+        isStatusDropdownOpen &&
+        !(target as Element).closest(".status-dropdown")
+      ) {
         setIsStatusDropdownOpen(false);
       }
-      if (actionMenuOpen && !target.closest(".action-menu")) {
+
+      if (actionMenuOpen && !(target as Element).closest(".action-menu")) {
         setActionMenuOpen(null);
       }
     };
@@ -834,23 +540,6 @@ const SiteList: React.FC = () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isMenuOpen, isStatusDropdownOpen, actionMenuOpen]);
-
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = Math.min(startIndex + itemsPerPage, sortedSites.length);
-  const currentSites = sortedSites.slice(startIndex, endIndex);
-  const totalPages = Math.ceil(sortedSites.length / itemsPerPage);
-
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
 
   const SortableHeader: React.FC<{
     field: SortField;
@@ -960,7 +649,7 @@ const SiteList: React.FC = () => {
       render: (s) => highlightMatch(s.name),
     },
   ];
-  const [selectedEntries, setSelectedEntries] = useState(10);
+
   const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -986,37 +675,7 @@ const SiteList: React.FC = () => {
   }, [showColumnModal, selectedColumns]);
   const searchRef = useRef<HTMLTableCellElement>(null);
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        searchRef.current &&
-        !searchRef.current.contains(event.target as Node)
-      ) {
-        setIsSearchOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
   const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsEntriesDropdownOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 ">
@@ -1218,7 +877,7 @@ const SiteList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {isLoadingSites ? (
+              {isLoading ? (
                 Array.from({ length: 15 }).map((_, index) => (
                   <ShimmerRow key={index} />
                 ))
@@ -1388,7 +1047,7 @@ const SiteList: React.FC = () => {
                     Selected Columns
                   </h3>
                   <div className="text-[10px] text-black font-ligh mb-1.5 mt-[-6px]">
-                    Drag to Reorder
+                    {"(Drag to Reorder)"}
                   </div>
                   <div className="space-y-1 max-h-64 overflow-y-auto  ">
                     {tempColumns.map((colKey, idx) => {

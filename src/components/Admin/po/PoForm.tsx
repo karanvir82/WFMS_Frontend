@@ -1,6 +1,6 @@
 // app/page.tsx or pages/index.tsx
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useCreatePurchaseOrder } from "@/hooks/usePO";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import TypeActivity from "../ComponentPO/TypeActivitySectionon";
 import Header from "../ComponentPO/Header";
 import POFormFields from "../ComponentPO/PoDetail";
+import { useClient } from "@/hooks/useClient";
+import { useProjectsByClient } from "@/hooks/useProject";
 
 interface POForm {
   client: string;
@@ -94,9 +96,10 @@ export default function POFormPage() {
   });
   const router = useRouter();
   // API data states
-  const [clients, setClients] = useState<Client[]>([]);
+  // const [clients, setClients] = useState<Client[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
+
   const [circles, setCircles] = useState<Circle[]>([]);
   // selected types/activities saved by the Type/Activity flow
   const [selectedTypeActivities, setSelectedTypeActivities] = useState<{
@@ -106,8 +109,9 @@ export default function POFormPage() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
   // Loading states
-  const [isLoadingClients, setIsLoadingClients] = useState<boolean>(false);
+  // const [isLoadingClients, setIsLoadingClients] = useState<boolean>(false);
   const [isLoadingProjects, setIsLoadingProjects] = useState<boolean>(false);
+
   const [isLoadingCircles, setIsLoadingCircles] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
@@ -151,25 +155,34 @@ export default function POFormPage() {
       throw error;
     }
   };
+  const {
+    data: clientData,
+    isLoading: isLoadingClient,
+    error: clientError,
+    refetch: clientRefetch,
+  } = useClient();
+  const clients: Client[] = clientData?.data?.clients || [];
 
   // Fetch functions
-  const fetchClients = async () => {
-    if (sessionStatus !== "authenticated") return;
-    setIsLoadingClients(true);
-    setApiError(null);
+  // const fetchClients = async () => {
+  //   if (sessionStatus !== "authenticated") return;
+  //   setIsLoadingClients(true);
+  //   setApiError(null);
 
-    try {
-      const response = await apiCall("/client/all");
-      if (response.success && response.data) {
-        setClients(response.data.clients || []);
-      }
-    } catch (error) {
-      setApiError("Failed to fetch clients");
-      console.error("Error fetching clients:", error);
-    } finally {
-      setIsLoadingClients(false);
-    }
-  };
+  //   try {
+  //     const response = await apiCall("/client/all");
+  //     if (response.success && response.data) {
+  //       setClients(response.data.clients || []);
+  //     }
+  //   } catch (error) {
+  //     setApiError("Failed to fetch clients");
+  //     console.error("Error fetching clients:", error);
+  //   } finally {
+  //     setIsLoadingClients(false);
+  //   }
+  // };
+
+  // Inside your POFormPage component
 
   const fetchProjects = async (clientId: number) => {
     if (sessionStatus !== "authenticated") return;
@@ -189,7 +202,6 @@ export default function POFormPage() {
       setIsLoadingProjects(false);
     }
   };
-
   const fetchCircles = async (projectId: number) => {
     if (sessionStatus !== "authenticated") return;
     setIsLoadingCircles(true);
@@ -406,7 +418,7 @@ export default function POFormPage() {
   // Fetch data on component mount
   useEffect(() => {
     if (sessionStatus === "authenticated") {
-      fetchClients();
+      clientRefetch();
     }
   }, [sessionStatus]);
 
@@ -430,10 +442,13 @@ export default function POFormPage() {
       setSelectedProject(null);
       return;
     }
+
+    // wait until projects are fetched
+    if (!projects || projects.length === 0) return;
+
     const found = projects.find((p) => p.name === form.project) || null;
     setSelectedProject(found);
   }, [form.project, projects]);
-
   useEffect(() => {
     if (form.client && clients.length > 0 && filteredProjects.length === 0) {
       const clientObj = clients.find((c) => c.company_name === form.client);
@@ -484,9 +499,9 @@ export default function POFormPage() {
         form={form}
         clients={clients}
         projects={projects}
-        filteredProjects={filteredProjects}
+        filteredProjects={projects}
         circles={circles}
-        isLoadingClients={isLoadingClients}
+        isLoadingClients={isLoadingClient}
         isLoadingProjects={isLoadingProjects}
         isLoadingCircles={isLoadingCircles}
         submitMessage={submitMessage}

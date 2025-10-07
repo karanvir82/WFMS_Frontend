@@ -1,23 +1,23 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useCircle } from "@/hooks/useCircle";
-import { QueryClient, useQueryClient } from "@tanstack/react-query";
-import { setAccessToken } from "@/lib/api/httpClient";
+import {
+  useCircle,
+  useCreateCircle,
+  useDeleteCircle,
+  useEditCircle,
+  useUpdateCircle,
+  useViewCircle,
+} from "@/hooks/useCircle";
+
 // import { Session } from 'next-auth';
 import Loader from "@/components/Loader/loader";
 declare module "next-auth" {
   interface Session {
     accessToken: string;
     refreshToken?: string;
-    // user: {
-    //     id: string;
-    //     name: string | null;
-    //     email: string | null;
-    //     image: string | null;
-    // };
   }
 }
 interface Circle {
@@ -55,10 +55,6 @@ type SortDirection = "asc" | "desc";
 type FilterStatus = "all" | "active" | "inactive";
 type FormMode = "create" | "view" | "edit";
 
-// Base URL
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://69.62.85.16:8000";
-
 const CircleList: React.FC = () => {
   const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
@@ -72,13 +68,10 @@ const CircleList: React.FC = () => {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [selectedCircle, setSelectedCircle] = useState<Circle | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [circles, setCircles] = useState<Circle[]>([]);
-  const [filteredCircles, setFilteredCircles] = useState<Circle[]>([]);
-  const [sortedCircles, setSortedCircles] = useState<Circle[]>([]);
-  const [isLoadingCircles, setIsLoadingCircles] = useState(false);
+
   const [circleError, setCircleError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalEntries, setTotalEntries] = useState(0);
+
   const [sortField, setSortField] = useState<SortField>("id");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
@@ -93,8 +86,6 @@ const CircleList: React.FC = () => {
   const [modalColumns, setModalColumns] = useState<SortField[] | null>(null);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  const BASE_URL =
-    process.env.NEXT_PUBLIC_API_BASE_URL || "http://69.62.85.16:8000";
   const AlertModal: React.FC<{
     isOpen: boolean;
     message: string;
@@ -135,74 +126,6 @@ const CircleList: React.FC = () => {
 
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<string[]>([]);
-
-  // API Helper Functions
-  const getAuthHeaders = () => {
-    const token = session?.accessToken;
-    return {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    };
-  };
-
-  const refreshAccessToken = async () => {
-    try {
-      if (!session?.refreshToken)
-        throw new Error("We couldn’t verify your session.");
-      const response = await fetch(`${BASE_URL}/refresh-token`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: session.refreshToken }),
-      });
-
-      if (!response.ok) throw new Error("We couldn’t verify your session.");
-      const data = await response.json();
-      // Update session with new token (handled by NextAuth callbacks)
-      return data.access_token;
-    } catch (error) {
-      console.error("Error refreshing token:", error);
-      setCircleError("Session expired. Please log in again.");
-      setTimeout(() => router.push("/"), 2000);
-      return null;
-    }
-  };
-
-  const apiCall = async (endpoint: string, options: RequestInit = {}) => {
-    try {
-      const token = session?.accessToken;
-      if (!token) throw new Error("We couldn’t verify your session.");
-
-      const headers = { ...getAuthHeaders(), ...options.headers };
-      let response = await fetch(`${BASE_URL}${endpoint}`, {
-        ...options,
-        headers,
-      });
-
-      if (response.status === 401) {
-        const newToken = await refreshAccessToken();
-        if (newToken) {
-          headers.Authorization = `Bearer ${newToken}`;
-          response = await fetch(`${BASE_URL}${endpoint}`, {
-            ...options,
-            headers,
-          });
-        }
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          "We’re having trouble loading circle data. Please try again later."
-        );
-      }
-
-      return data;
-    } catch (error) {
-      console.error("API Error:", error);
-      throw error;
-    }
-  };
 
   const handleRowClick = (circleId: number) => {
     handleViewCircle(circleId);
@@ -259,40 +182,6 @@ const CircleList: React.FC = () => {
     setSortDirection(newDirection);
   };
 
-  const sortCircles = (circlesToSort: Circle[]) => {
-    return [...circlesToSort].sort((a, b) => {
-      let aValue: string | number;
-      let bValue: string | number;
-
-      switch (sortField) {
-        case "id":
-          aValue = a.id;
-          bValue = b.id;
-          break;
-        case "name":
-          aValue = a.name?.toLowerCase() || "";
-          bValue = b.name?.toLowerCase() || "";
-          break;
-        case "code":
-          aValue = a.code?.toLowerCase() || "";
-          bValue = b.code?.toLowerCase() || "";
-          break;
-        default:
-          aValue = "";
-          bValue = "";
-      }
-
-      if (sortField === "id") {
-        aValue = Number(aValue);
-        bValue = Number(bValue);
-      }
-
-      if (aValue < bValue) return sortDirection === "asc" ? -1 : 1;
-      if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
-      return 0;
-    });
-  };
-
   const handleImport = () => {
     console.log("Import clicked");
     setIsMenuOpen(false);
@@ -302,60 +191,31 @@ const CircleList: React.FC = () => {
     setActionMenuOpen(actionMenuOpen === circleId ? null : circleId);
   };
 
-  const filterCircles = (circlesToFilter: Circle[]) => {
-    if (filterStatus === "all") {
-      return circlesToFilter;
-    } else if (filterStatus === "active") {
-      return circlesToFilter.filter((circle) => circle.is_active === 1);
-    } else {
-      return circlesToFilter.filter((circle) => circle.is_active === 0);
-    }
-  };
-
   const handleExport = () => {
     console.log("Export clicked");
     setIsMenuOpen(false);
   };
+
+  const { mutateAsync: createCircleAsync, isPending } = useCreateCircle(
+    closeSideForm,
+    setAlertModal
+  );
 
   const handleCreateCircle = async () => {
     if (sessionStatus !== "authenticated") {
       setCircleError("Please log in to create a circle.");
       return;
     }
-    setIsProcessing(true);
+
+    const circleData = {
+      name: formName,
+      code: formCode,
+    };
 
     try {
-      const circleData = {
-        name: formName,
-        code: formCode,
-      };
-
-      const response = await apiCall("/circle/create", {
-        method: "POST",
-        body: JSON.stringify(circleData),
-      });
-
-      if (response.success) {
-        // refresh centralized circle data using the hook's refetch
-        await refetch();
-        closeSideForm();
-        setAlertModal({
-          isOpen: true,
-          message: "Circle created successfully",
-          isError: false,
-        });
-      } else {
-        throw new Error(response.message || "Failed to create circle");
-      }
+      await createCircleAsync(circleData);
     } catch (error) {
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to create circle",
-        isError: true,
-      });
-      console.error("Create circle error:", error);
-    } finally {
-      setIsProcessing(false);
+      console.error("Error creating circle:", error);
     }
   };
 
@@ -376,129 +236,60 @@ const CircleList: React.FC = () => {
     }
   };
 
-  const handleViewCircle = async (circleId: number) => {
-    setIsSideFormLoading(true);
-    setIsProcessing(true);
-    try {
-      const response = await apiCall(`/circle/${circleId}`);
+  const viewCircle = useViewCircle({
+    setAlertModal,
+    setIsSideFormLoading,
+    setIsProcessing,
+    openSideForm,
+  });
 
-      if (response.success && response.data) {
-        openSideForm("view", response.data);
-      } else {
-        throw new Error(
-          response.message ||
-            "Unable to load cicle details. Please try again later."
-        );
-      }
-    } catch (error) {
-      setAlertModal({
-        isOpen: true,
-        message:
-          "No circle found. Please check your connection or try again later.",
-        isError: true,
-      });
-      console.error("View circle error:", error);
-    } finally {
-      setIsProcessing(false);
-      setIsSideFormLoading(false);
-    }
-  };
+  const editCircle = useEditCircle({
+    setAlertModal,
+    setIsSideFormLoading,
+    setIsProcessing,
+    openSideForm,
+  });
 
-  const handleEditCircle = async (circleId: number) => {
-    setIsSideFormLoading(true);
-    setIsProcessing(true);
-    try {
-      const response = await apiCall(`/circle/${circleId}`);
+  const handleViewCircle = (circleId: number) => viewCircle.mutate(circleId);
+  const handleEditCircle = (circleId: number) => editCircle.mutate(circleId);
 
-      if (response.success && response.data) {
-        openSideForm("edit", response.data);
-      } else {
-        throw new Error(
-          response.message ||
-            "Unable to load circle details. Please try again later."
-        );
-      }
-    } catch (error) {
-      setAlertModal({
-        isOpen: true,
-        message: "Unable to load circle details. Please try again later.",
-        isError: true,
-      });
-      console.error("Edit circle error:", error);
-    } finally {
-      setIsProcessing(false);
-      setIsSideFormLoading(false);
-    }
-  };
+  const { mutate: deleteCircleMutation, isPending: isDeleting } =
+    useDeleteCircle({
+      setAlertModal,
+      setDeleteConfirmOpen,
+      setSelectedCircle,
+    });
 
-  const handleDeleteCircle = async (circleId: number) => {
+  const updateCircleMutation = useUpdateCircle({
+    closeSideForm,
+    setAlertModal,
+  });
+
+  const handleDeleteCircle = (circleId: number) => {
     if (sessionStatus !== "authenticated") {
       setCircleError("Please log in to delete a circle.");
       return;
     }
-    setIsProcessing(true);
 
-    try {
-      const response = await apiCall(`/circle/${circleId}`, {
-        method: "DELETE",
-      });
-
-      if (response.success) {
-        await refetch();
-        setDeleteConfirmOpen(false);
-        setSelectedCircle(null);
-        setAlertModal({
-          isOpen: true,
-          message: "Circle deleted successfully",
-          isError: false,
-        });
-      } else {
-        throw new Error(response.message || "Failed to delete circle");
-      }
-    } catch (error) {
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to delete circle",
-        isError: true,
-      });
-      console.error("Delete client error:", error);
-    } finally {
-      setIsProcessing(false);
-    }
+    deleteCircleMutation(circleId);
   };
 
-  const handleUpdateCircle = async () => {
+  const handleUpdateCircle = () => {
     if (!selectedCircle || sessionStatus !== "authenticated") return;
 
     setIsProcessing(true);
 
-    try {
-      const circleData = {
-        name: formName,
-        code: formCode,
-      };
+    const payload = {
+      name: formName || selectedCircle.name,
+      code: formCode || selectedCircle.code,
+    };
 
-      const response = await apiCall(`/circle/${selectedCircle.id}`, {
-        method: "PUT",
-        body: JSON.stringify(circleData),
-      });
-
-      if (response.success) {
-        await refetch();
-        closeSideForm();
-        alert("Circle updated successfully");
-      } else {
-        throw new Error(response.message || "Failed to update circle");
+    updateCircleMutation.mutate(
+      { circleId: selectedCircle.id, payload },
+      {
+        onSettled: () => setIsProcessing(false),
       }
-    } catch (error) {
-      alert(
-        "Error updating circle: " +
-          (error instanceof Error ? error.message : "Unknown error")
-      );
-      console.error("Update circle error:", error);
-    } finally {
-      setIsProcessing(false);
-    }
+    );
   };
 
   const getFormTitle = () => {
@@ -513,114 +304,73 @@ const CircleList: React.FC = () => {
         return "Circle";
     }
   };
-  const { data, isLoading, error, refetch } = useCircle();
-  useEffect(() => {
+  const { data, isLoading, isFetching, error } = useCircle(
+    sessionStatus === "authenticated"
+  );
+
+  const circles: Circle[] = useMemo(() => {
     if (data?.success && data.data) {
-      // API may return data as an array or as an object containing { circles: Circle[], total_records }
-      const payload: any = data.data;
-      const circleArray: Circle[] = Array.isArray(payload)
+      const payload = data.data;
+      return Array.isArray(payload)
         ? payload
-        : Array.isArray(payload?.circles)
+        : Array.isArray(payload.circles)
           ? payload.circles
           : [];
-
-      const total = Array.isArray(payload)
-        ? payload.length
-        : typeof payload?.total_records === "number"
-          ? payload.total_records
-          : circleArray.length;
-
-      setCircles(circleArray);
-      setFilteredCircles(circleArray);
-      setSortedCircles(circleArray);
-      setTotalEntries(total);
-    } else if (error) {
-      setCircleError(error.message);
-      setCircles([]);
-      setFilteredCircles([]);
-      setSortedCircles([]);
     }
-  }, [data, error]);
-
-  // keep shared http client token current
-  useEffect(() => {
-    setAccessToken(session?.accessToken || null);
-  }, [session?.accessToken]);
-  // Fetch circles from API
-  // const fetchCircles = async () => {
-  //   if (sessionStatus !== "authenticated") {
-  //     setCircleError("Unable to load circle details. Please login again");
-  //     return;
-  //   }
-  //   setIsLoadingCircles(true);
-  //   setCircleError(null);
-
-  //   try {
-  //     const response = await apiCall("/circle/all");
-
-  //     if (response.success && response.data) {
-  //       setCircles(response.data.circles || []);
-  //       setFilteredCircles(response.data.circles || []);
-  //       setSortedCircles(response.data.circles || []);
-  //       setTotalEntries(response.data.total_records || 0);
-  //     } else {
-  //       throw new Error(response.message || "Unable to load circle details");
-  //     }
-  //   } catch (err) {
-  //     setCircleError(
-  //       err instanceof Error
-  //         ? err.message
-  //         : "We’re having trouble loading circle data. Please try again later."
-  //     );
-  //     setCircles([]);
-  //     setFilteredCircles([]);
-  //     setSortedCircles([]);
-  //   } finally {
-  //     setIsLoadingCircles(false);
-  //   }
-  // };
-
-  useEffect(() => {
-    if (sessionStatus === "authenticated") {
-      const doRefetch = async () => {
-        try {
-          await refetch();
-        } catch (err) {
-          console.error("Error refetching circles:", err);
-          setCircleError(
-            err instanceof Error ? err.message : "Failed to load circles."
-          );
-        }
-      };
-
-      // fire-and-forget the async refetch; void prevents unhandled promise lint warnings
-      void doRefetch();
-    } else if (sessionStatus === "unauthenticated") {
-      setCircleError("Please log in to view circles.");
-    }
-  }, [sessionStatus, refetch]);
-
-  useEffect(() => {
-    const filtered = filterCircles(circles);
-    setFilteredCircles(filtered);
-    setTotalEntries(filtered.length);
-    setCurrentPage(1);
+    return [];
+  }, [data]);
+  const filteredCircles = useMemo(() => {
+    return circles.filter((circle) => {
+      if (filterStatus === "active") return circle.is_active === 1;
+      if (filterStatus === "inactive") return circle.is_active === 0;
+      return true;
+    });
   }, [circles, filterStatus]);
 
-  useEffect(() => {
-    setSortedCircles(sortCircles(filteredCircles));
+  const sortedCircles = useMemo(() => {
+    const sorted = [...filteredCircles];
+    sorted.sort((a, b) => {
+      const field = sortField;
+      const dir = sortDirection === "asc" ? 1 : -1;
+
+      const aVal = (a as any)[field];
+      const bVal = (b as any)[field];
+
+      if (typeof aVal === "string" && typeof bVal === "string") {
+        return aVal.localeCompare(bVal) * dir;
+      }
+      if (typeof aVal === "number" && typeof bVal === "number") {
+        return (aVal - bVal) * dir;
+      }
+      return 0;
+    });
+    return sorted;
   }, [filteredCircles, sortField, sortDirection]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Element;
-      if (isMenuOpen && !target.closest(".main-menu")) {
+      const target = event.target as Node;
+
+      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
+        setIsEntriesDropdownOpen(false);
+      }
+
+      if (searchRef.current && !searchRef.current.contains(target)) {
+        setIsSearchOpen(false);
+      }
+
+      if (isMenuOpen && !(target as Element).closest(".main-menu")) {
         setIsMenuOpen(false);
       }
-      if (isStatusDropdownOpen && !target.closest(".status-dropdown")) {
+
+      if (
+        isStatusDropdownOpen &&
+        !(target as Element).closest(".status-dropdown")
+      ) {
         setIsStatusDropdownOpen(false);
       }
-      if (actionMenuOpen && !target.closest(".action-menu")) {
+
+      if (actionMenuOpen && !(target as Element).closest(".action-menu")) {
         setActionMenuOpen(null);
       }
     };
@@ -635,18 +385,6 @@ const CircleList: React.FC = () => {
   const endIndex = Math.min(startIndex + itemsPerPage, sortedCircles.length);
   const currentCircles = sortedCircles.slice(startIndex, endIndex);
   const totalPages = Math.ceil(sortedCircles.length / itemsPerPage);
-
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
 
   const SortableHeader: React.FC<{
     field: SortField;
@@ -688,21 +426,6 @@ const CircleList: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const searchRef = useRef<HTMLTableCellElement>(null);
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        searchRef.current &&
-        !searchRef.current.contains(event.target as Node)
-      ) {
-        setIsSearchOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
-
   const highlightMatch = (text: string) => {
     if (!searchQuery) return text;
     const regex = new RegExp(`(${searchQuery})`, "gi");
@@ -730,12 +453,12 @@ const CircleList: React.FC = () => {
     {
       key: "name",
       label: "Circle Name",
-      render: (circle) => highlightMatch(circle.name), // ✅ Use circle.name
+      render: (circle) => highlightMatch(circle.name),
     },
     {
       key: "code",
       label: "Circle Code",
-      render: (circle) => highlightMatch(circle.code), // ✅ Use circle.code
+      render: (circle) => highlightMatch(circle.code),
     },
   ];
 
@@ -745,7 +468,6 @@ const CircleList: React.FC = () => {
     "code",
   ]);
 
-  const [selectedEntries, setSelectedEntries] = useState(10);
   useEffect(() => {
     if (showColumnModal) {
       setTempColumns([...selectedColumns]);
@@ -753,22 +475,6 @@ const CircleList: React.FC = () => {
   }, [showColumnModal, selectedColumns]);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsEntriesDropdownOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
@@ -969,7 +675,7 @@ const CircleList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {isLoadingCircles ? (
+              {isLoading ? (
                 Array.from({ length: 15 }).map((_, index) => (
                   <ShimmerRow key={index} />
                 ))

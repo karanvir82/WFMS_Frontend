@@ -1,10 +1,19 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
-import { useProject } from "@/hooks/useProject";
+import {
+  useCreateProject,
+  useDeleteProject,
+  useEditProject,
+  useProject,
+  useUpdateProject,
+  useViewProject,
+} from "@/hooks/useProject";
+import { useClient } from "@/hooks/useClient";
+import { useCircle } from "@/hooks/useCircle";
 
 interface Project {
   id: number;
@@ -71,9 +80,6 @@ type FormMode = "create" | "view" | "edit";
 
 const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
-// Base URL
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://69.62.85.16:8000";
 const AlertModal: React.FC<{
   isOpen: boolean;
   message: string;
@@ -124,13 +130,10 @@ const ProjectList: React.FC = () => {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
-  const [sortedProjects, setSortedProjects] = useState<Project[]>([]);
-  const [isLoadingProjects, setIsLoadingProjects] = useState(false);
+
   const [projectError, setProjectError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalEntries, setTotalEntries] = useState(0);
+
   const [sortField, setSortField] = useState<SortField>("id");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
@@ -142,8 +145,8 @@ const ProjectList: React.FC = () => {
   }>({ isOpen: false, message: "", isError: false });
 
   // Form data
-  const [clients, setClients] = useState<Client[]>([]);
-  const [circles, setCircles] = useState<Circle[]>([]);
+
+  // const [circles, setCircles] = useState<Circle[]>([]);
   const [typeActivities, setTypeActivities] = useState<{
     [key: string]: TypeActivity[];
   }>({});
@@ -162,85 +165,22 @@ const ProjectList: React.FC = () => {
   });
 
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  // API Helper Functions
-  const getAuthHeaders = () => {
-    const token = session?.accessToken;
-    return {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    };
-  };
-
-  const refreshAccessToken = async () => {
-    try {
-      if (!session?.refreshToken) throw new Error("No refresh token available");
-      const response = await fetch(`${BASE_URL}/refresh-token`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: session.refreshToken }),
-      });
-
-      if (!response.ok) throw new Error("Failed to refresh token");
-      const data = await response.json();
-      return data.access_token;
-    } catch (error) {
-      console.error("Error refreshing token:", error);
-      setProjectError("Session expired. Please log in again.");
-      setTimeout(() => router.push("/"), 2000);
-      return null;
-    }
-  };
-
-  const apiCall = async (endpoint: string, options: RequestInit = {}) => {
-    try {
-      const token = session?.accessToken;
-      if (!token) throw new Error("No access token available");
-
-      const headers = { ...getAuthHeaders(), ...options.headers };
-      let response = await fetch(`${BASE_URL}${endpoint}`, {
-        ...options,
-        headers,
-      });
-
-      if (response.status === 401) {
-        const newToken = await refreshAccessToken();
-        if (newToken) {
-          headers.Authorization = `Bearer ${newToken}`;
-          response = await fetch(`${BASE_URL}${endpoint}`, {
-            ...options,
-            headers,
-          });
-        }
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "API request failed");
-      }
-
-      return data;
-    } catch (error) {
-      console.error("API Error:", error);
-      throw error;
-    }
-  };
 
   // Fetch all circles from API
-  const fetchAllCircles = async () => {
-    try {
-      const response = await apiCall("/circle/all");
-      if (response.success && response.data) {
-        setCircles(response.data.circles || []);
-      } else {
-        console.error("Failed to fetch circles:", response.message);
-        setCircles([]);
-      }
-    } catch (error) {
-      console.error("Error fetching circles:", error);
-      setCircles([]);
-    }
-  };
+  const {
+    data: circleData,
+    isLoading: isLoadingCircles,
+    error: circlesError,
+    refetch: circleRefetch,
+  } = useCircle();
+  const circles: Circle[] = circleData?.data?.circles || [];
+  const {
+    data: clientData,
+    isLoading: isLoadingClient,
+    error: clientError,
+    refetch: clientRefetch,
+  } = useClient();
+  const clients: Client[] = clientData?.data?.clients || [];
 
   const handleRowClick = (projectId: number) => {
     handleViewProject(projectId);
@@ -271,11 +211,10 @@ const ProjectList: React.FC = () => {
 
     try {
       // Load clients and circles
-      const res = await apiCall("/client/all");
-      const clientList = res?.data?.clients || [];
-      setClients(clientList);
 
-      await fetchAllCircles();
+      await clientRefetch();
+
+      await circleRefetch();
 
       if (preserveTypeActivities && savedFormData) {
         // Restore from sessionStorage
@@ -357,76 +296,6 @@ const ProjectList: React.FC = () => {
     setSortDirection(newDirection);
   };
 
-  const sortProjects = (projectsToSort: Project[]) => {
-    return [...projectsToSort].sort((a, b) => {
-      let aValue: string | number;
-      let bValue: string | number;
-
-      switch (sortField) {
-        case "id":
-          aValue = a.id;
-          bValue = b.id;
-          break;
-        case "client_name":
-          aValue = a.client?.company_name?.toLowerCase() || "";
-          bValue = b.client?.company_name?.toLowerCase() || "";
-          break;
-        case "project_name":
-          aValue = a.name?.toLowerCase() || "";
-          bValue = b.name?.toLowerCase() || "";
-          break;
-        case "circle":
-          aValue =
-            a.circle
-              ?.map((c) => c.name)
-              .join(", ")
-              .toLowerCase() || "";
-          bValue =
-            b.circle
-              ?.map((c) => c.name)
-              .join(", ")
-              .toLowerCase() || "";
-          break;
-        case "type":
-          aValue =
-            a.type
-              ?.map((t) => t.name)
-              .join(", ")
-              .toLowerCase() || "";
-          bValue =
-            b.type
-              ?.map((t) => t.name)
-              .join(", ")
-              .toLowerCase() || "";
-          break;
-        case "activity":
-          aValue =
-            a.type
-              ?.flatMap((t) => t.activity?.map((act) => act.name) || [])
-              .join(", ")
-              .toLowerCase() || "";
-          bValue =
-            b.type
-              ?.flatMap((t) => t.activity?.map((act) => act.name) || [])
-              .join(", ")
-              .toLowerCase() || "";
-          break;
-        default:
-          aValue = "";
-          bValue = "";
-      }
-
-      if (sortField === "id") {
-        aValue = Number(aValue);
-        bValue = Number(bValue);
-      }
-
-      if (aValue < bValue) return sortDirection === "asc" ? -1 : 1;
-      if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
-      return 0;
-    });
-  };
-
   const handleImport = () => {
     console.log("Import clicked");
     setIsMenuOpen(false);
@@ -434,16 +303,6 @@ const ProjectList: React.FC = () => {
 
   const toggleActionMenu = (projectId: number) => {
     setActionMenuOpen(actionMenuOpen === projectId ? null : projectId);
-  };
-
-  const filterProjects = (projectsToFilter: Project[]) => {
-    if (filterStatus === "all") return projectsToFilter;
-
-    if (filterStatus === "active") {
-      return projectsToFilter.filter((p) => p.client.is_active === 1);
-    } else {
-      return projectsToFilter.filter((p) => p.client.is_active === 0);
-    }
   };
 
   const handleExport = () => {
@@ -515,57 +374,37 @@ const ProjectList: React.FC = () => {
       [typeKey]: prev[typeKey].filter((_, index) => index !== activityIndex),
     }));
   };
+  const { mutateAsync: createProjectAsync } = useCreateProject(
+    closeSideForm,
+    setAlertModal
+  );
 
   const handleCreateProject = async () => {
     if (sessionStatus !== "authenticated") {
       setProjectError("Please log in to create a Project.");
       return;
     }
-    setIsProcessing(true);
+
+    const selectedClient = clients.find(
+      (c) => c.id.toString() === selectedClientId
+    );
+
+    const projectData = {
+      client_id: selectedClient?.id,
+      name: projectName.trim(),
+      circle: selectedCircleId ? [{ id: selectedCircleId }] : [],
+      type: Object.entries(selectedTypeActivities).map(
+        ([typeName, activities]) => ({
+          name: typeName,
+          activity: activities.map((name) => ({ name })),
+        })
+      ),
+    };
+
     try {
-      const selectedClient = clients.find(
-        (c) => c.id.toString() === selectedClientId
-      );
-
-      const requestBody = {
-        client_id: selectedClient?.id,
-        name: projectName.trim(),
-        circle: selectedCircleId ? [{ id: selectedCircleId }] : [],
-        type: Object.entries(selectedTypeActivities).map(
-          ([typeName, activities]) => ({
-            name: typeName,
-            activity: activities.map((name) => ({ name })),
-          })
-        ),
-      };
-
-      await apiCall("/project/create", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(requestBody),
-      });
-
-      console.log("Project created:", requestBody);
-      // alert("Project created successfully!");
-      setAlertModal({
-        isOpen: true,
-        message: "Project created successfully",
-        isError: false,
-      });
-      await refetch(); // Refresh the projects list
-      closeSideForm();
+      await createProjectAsync(projectData);
     } catch (error) {
-      console.error("Failed to create project:", error);
-      // alert("Failed to create project. Please try again.");
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to create Project",
-        isError: true,
-      });
-    } finally {
-      setIsProcessing(false);
+      console.error("Error creating project:", error);
     }
   };
 
@@ -593,155 +432,71 @@ const ProjectList: React.FC = () => {
     }
   };
 
-  const handleViewProject = async (projectId: number) => {
-    setIsSideFormLoading(true);
-    setIsProcessing(true);
-    try {
-      const response = await apiCall(`/project/${projectId}`);
+  const viewProject = useViewProject({
+    setAlertModal,
+    setIsSideFormLoading,
+    setIsProcessing,
+    openSideForm,
+  });
 
-      if (response.success && response.data) {
-        openSideForm("view", response.data);
-      } else {
-        throw new Error(response.message || "Failed to fetch project");
-      }
-    } catch (error) {
-      // alert(
-      //   "Error fetching project details: " +
-      //     (error instanceof Error ? error.message : "Unknown error")
-      // );
-      setAlertModal({
-        isOpen: true,
-        message:
-          "No Project found. Please check your connection or try again later.",
-        isError: true,
-      });
-      console.error("View project error:", error);
-    } finally {
-      setIsProcessing(false);
-      setIsSideFormLoading(false);
-    }
-  };
+  const editProject = useEditProject({
+    setAlertModal,
+    setIsSideFormLoading,
+    setIsProcessing,
+    openSideForm,
+  });
 
-  const handleEditProject = async (projectId: number) => {
-    setIsSideFormLoading(true);
-    setIsProcessing(true);
-    try {
-      const response = await apiCall(`/project/${projectId}`);
+  const handleViewProject = (projectId: number) =>
+    viewProject.mutate(projectId);
+  const handleEditProject = (projectId: number) =>
+    editProject.mutate(projectId);
 
-      if (response.success && response.data) {
-        openSideForm("edit", response.data);
-      } else {
-        throw new Error(response.message || "Failed to fetch project");
-      }
-    } catch (error) {
-      // alert(
-      //   "Error fetching project details: " +
-      //     (error instanceof Error ? error.message : "Unknown error")
-      // );
+  const { mutate: deleteProject, isPending: isDeleting } = useDeleteProject({
+    setAlertModal,
+    setDeleteConfirmOpen,
+    setSelectedProject,
+  });
 
-      setAlertModal({
-        isOpen: true,
-        message: "Unable to load Project details. Please try again later.",
-        isError: true,
-      });
-      console.error("Edit project error:", error);
-    } finally {
-      setIsProcessing(false);
-      setIsSideFormLoading(false);
-    }
-  };
+  const updateProjectMutation = useUpdateProject({
+    closeSideForm,
+    setAlertModal,
+  });
 
-  const handleDeleteProject = async (projectId: number) => {
+  const handleDeleteProject = (projectId: number) => {
     if (sessionStatus !== "authenticated") {
       setProjectError("Please log in to delete a project.");
       return;
     }
-    setIsProcessing(true);
-
-    try {
-      const response = await apiCall(`/project/${projectId}`, {
-        method: "DELETE",
-      });
-
-      if (response.success) {
-        await refetch();
-        setDeleteConfirmOpen(false);
-        setSelectedProject(null);
-        setAlertModal({
-          isOpen: true,
-          message: "Project deleted successfully",
-          isError: false,
-        });
-      } else {
-        throw new Error("Failed to delete project");
-      }
-    } catch (error) {
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to delete Project",
-        isError: true,
-      });
-      console.error("Delete project error:", error);
-    } finally {
-      setIsProcessing(false);
-    }
+    deleteProject(projectId);
   };
 
-  const handleUpdateProject = async () => {
+  const handleUpdateProject = () => {
     if (!selectedProject || sessionStatus !== "authenticated") return;
 
     setIsProcessing(true);
 
-    try {
-      const types = Object.entries(selectedTypeActivities).map(
-        ([typeName, activities]) => ({
-          name: typeName,
-          activity: activities.map((activity) => ({ name: activity })),
-        })
-      );
+    const types = Object.entries(selectedTypeActivities).map(
+      ([typeName, activities]) => ({
+        name: typeName,
+        activity: activities.map((activity) => ({ name: activity })),
+      })
+    );
 
-      const selectedClient = clients.find(
-        (c) => c.id.toString() === selectedClientId
-      );
+    const selectedClient = clients.find(
+      (c) => c.id.toString() === selectedClientId
+    );
 
-      const projectData = {
-        name: projectName.trim(),
-        client_id: selectedClient?.id || selectedProject.client?.id,
-        circle: selectedCircleId ? [{ id: selectedCircleId }] : [],
-        types: types,
-      };
+    const projectData = {
+      name: projectName.trim(),
+      client_id: selectedClient?.id || selectedProject.client?.id,
+      circle: selectedCircleId ? [{ id: selectedCircleId }] : [],
+      types,
+    };
 
-      const response = await apiCall(`/project/${selectedProject.id}`, {
-        method: "PUT",
-        body: JSON.stringify(projectData),
-      });
-
-      if (response.success) {
-        await refetch();
-        closeSideForm();
-        // alert("Project updated successfully");
-        setAlertModal({
-          isOpen: true,
-          message: "Project updated successfully",
-          isError: false,
-        });
-      } else {
-        throw new Error(response.message || "Failed to update project");
-      }
-    } catch (error) {
-      // alert(
-      //   "Error updating project: " +
-      //     (error instanceof Error ? error.message : "Unknown error")
-      // );
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to update Project",
-        isError: true,
-      });
-      console.error("Update project error:", error);
-    } finally {
-      setIsProcessing(false);
-    }
+    updateProjectMutation.mutate(
+      { projectId: selectedProject.id, payload: projectData },
+      { onSettled: () => setIsProcessing(false) }
+    );
   };
 
   const getFormTitle = () => {
@@ -757,77 +512,99 @@ const ProjectList: React.FC = () => {
     }
   };
 
-  //   const fetchProjects = async () => {
-  //     if (sessionStatus !== "authenticated") {
-  //       setProjectError("Please log in to fetch projects.");
-  //       return;
-  //     }
-  //     setIsLoadingProjects(true);
-  //     setProjectError(null);
+  const { data, isLoading, error, refetch, isFetching } = useProject(
+    sessionStatus === "authenticated"
+  );
 
-  //     try {
-  //       const response = await apiCall("/project/all");
-
-  //       if (response.success && response.data) {
-  //         setProjects(response.data.projects || []);
-  //         setFilteredProjects(response.data.projects || []);
-  //         setSortedProjects(response.data.projects || []);
-  //         setTotalEntries(response.data.total_records || 0);
-  //       } else {
-  //         throw new Error(response.message || "Failed to fetch projects");
-  //       }
-  //     } catch (err) {
-  //       setProjectError(
-  //         err instanceof Error ? err.message : "Projects API is not responding"
-  //       );
-  //       setProjects([]);
-  //       setFilteredProjects([]);
-  //       setSortedProjects([]);
-  //     } finally {
-  //       setIsLoadingProjects(false);
-  //     }
-  //   };
-  const { data, isLoading, error, refetch } = useProject(); // use isFetching too to detect active refetches
-
-  useEffect(() => {
+  const projects = useMemo(() => {
     if (data?.success && data.data) {
-      // API may return data as an array or as an object containing { projects: Project[], total_records }
-      const payload: any = data.data;
-
-      const projectArray: Project[] = Array.isArray(payload)
+      const payload = data.data;
+      return Array.isArray(payload)
         ? payload
-        : Array.isArray(payload?.projects)
+        : Array.isArray(payload.projects)
           ? payload.projects
           : [];
-
-      const total = Array.isArray(payload)
-        ? payload.length
-        : typeof payload?.total_records === "number"
-          ? payload.total_records
-          : projectArray.length;
-
-      console.log("Fetched projects:", projectArray);
-
-      setProjects(projectArray);
-      setFilteredProjects(projectArray);
-      setSortedProjects(projectArray);
-      setTotalEntries(total);
-      setProjectError(null);
-    } else if (error) {
-      setProjectError(error.message || "Projects API is not responding");
-      setProjects([]);
-      setFilteredProjects([]);
-      setSortedProjects([]);
     }
-  }, [data, error]);
+    return [];
+  }, [data]);
 
-  useEffect(() => {
-    if (sessionStatus === "authenticated") {
-      refetch();
-    } else if (sessionStatus === "unauthenticated") {
-      setProjectError("Please log in to view projects.");
-    }
-  }, [sessionStatus]);
+  const filteredProjects = useMemo(() => {
+    return projects.filter((project) => {
+      if (filterStatus === "active") return project.is_active === 1;
+      if (filterStatus === "inactive") return project.is_active === 0;
+      return true;
+    });
+  }, [projects, filterStatus]);
+
+  type SortDirection = "asc" | "desc" | "ascending" | "descending";
+
+  function sortProjects(
+    projectsToSort: Project[],
+    sortField: string,
+    sortDirection: SortDirection = "asc"
+  ): Project[] {
+    const dir = String(sortDirection).toLowerCase().startsWith("a") ? 1 : -1;
+
+    const getVal = (p: Project): string | number => {
+      switch (sortField) {
+        case "id":
+        case "project_id":
+          return Number(p.id ?? 0);
+
+        case "client_name":
+        case "client":
+          return (p.client?.company_name ?? "").toString().toLowerCase();
+
+        case "project_name":
+        case "name":
+          return (p.name ?? "").toString().toLowerCase();
+
+        case "circle":
+        case "circles":
+          return (p.circle?.map((c) => c.name ?? "").join(", ") ?? "")
+            .toString()
+            .toLowerCase();
+
+        case "type":
+          return (p.type?.map((t) => t.name ?? "").join(", ") ?? "")
+            .toString()
+            .toLowerCase();
+
+        case "activity":
+          // flatten activities safely
+          return (
+            p.type
+              ?.flatMap((t) => (t.activity ?? []).map((a) => a.name ?? ""))
+              .join(", ") ?? ""
+          )
+            .toString()
+            .toLowerCase();
+
+        default:
+          // Fall back to name if unknown field (helps if UI uses different keys)
+          return (p.name ?? "").toString().toLowerCase();
+      }
+    };
+
+    return [...projectsToSort].sort((a, b) => {
+      const aVal = getVal(a);
+      const bVal = getVal(b);
+
+      // numeric comparison when both are numbers
+      if (typeof aVal === "number" && typeof bVal === "number") {
+        return (aVal - bVal) * dir;
+      }
+
+      // fallback to string compare (locale-aware)
+      const aStr = String(aVal ?? "");
+      const bStr = String(bVal ?? "");
+      return aStr.localeCompare(bStr) * dir;
+    });
+  }
+  const sortedProjects = useMemo(
+    () => sortProjects(filteredProjects, sortField, sortDirection),
+    [filteredProjects, sortField, sortDirection]
+  );
 
   useEffect(() => {
     const checkReturnFromTypeActivity = async () => {
@@ -857,26 +634,29 @@ const ProjectList: React.FC = () => {
   }, [sessionStatus]);
 
   useEffect(() => {
-    const filtered = filterProjects(projects);
-    setFilteredProjects(filtered);
-    setTotalEntries(filtered.length);
-    setCurrentPage(1);
-  }, [projects, filterStatus]);
-
-  useEffect(() => {
-    setSortedProjects(sortProjects(filteredProjects));
-  }, [filteredProjects, sortField, sortDirection]);
-
-  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Element;
-      if (isMenuOpen && !target.closest(".main-menu")) {
+      const target = event.target as Node;
+
+      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
+        setIsEntriesDropdownOpen(false);
+      }
+
+      if (searchRef.current && !searchRef.current.contains(target)) {
+        setIsSearchOpen(false);
+      }
+
+      if (isMenuOpen && !(target as Element).closest(".main-menu")) {
         setIsMenuOpen(false);
       }
-      if (isStatusDropdownOpen && !target.closest(".status-dropdown")) {
+
+      if (
+        isStatusDropdownOpen &&
+        !(target as Element).closest(".status-dropdown")
+      ) {
         setIsStatusDropdownOpen(false);
       }
-      if (actionMenuOpen && !target.closest(".action-menu")) {
+
+      if (actionMenuOpen && !(target as Element).closest(".action-menu")) {
         setActionMenuOpen(null);
       }
     };
@@ -891,18 +671,6 @@ const ProjectList: React.FC = () => {
   const endIndex = Math.min(startIndex + itemsPerPage, sortedProjects.length);
   const currentProjects = sortedProjects.slice(startIndex, endIndex);
   const totalPages = Math.ceil(sortedProjects.length / itemsPerPage);
-
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
 
   const SortableHeader: React.FC<{
     field: SortField;
@@ -1045,37 +813,8 @@ const ProjectList: React.FC = () => {
   }, [showColumnModal, selectedColumns]);
   const searchRef = useRef<HTMLTableCellElement>(null);
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        searchRef.current &&
-        !searchRef.current.contains(event.target as Node)
-      ) {
-        setIsSearchOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsEntriesDropdownOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
   // For Client Name dropdown
   const [isClientDropdownOpen, setIsClientDropdownOpen] = useState(false);
 
@@ -1288,7 +1027,7 @@ const ProjectList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {isLoadingProjects ? (
+              {isLoading ? (
                 Array.from({ length: 15 }).map((_, index) => (
                   <ShimmerRow key={index} />
                 ))
@@ -1465,7 +1204,7 @@ const ProjectList: React.FC = () => {
                     Selected Columns
                   </h3>
                   <div className="text-[10px] text-black font-ligh mb-1.5 mt-[-6px]">
-                    Drag to Reorder
+                    {"(Drag to Reorder)"}
                   </div>
                   <div className="space-y-1 max-h-64 overflow-y-auto  ">
                     {tempColumns.map((colKey, idx) => {
@@ -1745,180 +1484,168 @@ const ProjectList: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <form
-                  id="projectForm"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (formMode === "create") {
-                      handleCreateProject();
-                    } else if (formMode === "edit") {
-                      handleUpdateProject();
-                    }
-                  }}
-                  className="h-full flex flex-col"
-                >
-                  <div className="space-y-3 flex-1">
-                    {/* Client Name Custom Dropdown */}
-                    <div className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative">
-                      <label>Client Name</label>
-                      <div className="relative">
-                        <button
-                          type="button"
-                          disabled={clients.length === 0}
-                          onClick={() =>
-                            setIsClientDropdownOpen(!isClientDropdownOpen)
-                          }
-                          className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] border border-[#e3e3e3] rounded px-2 text-[13px] font-normal
+                <div className="space-y-3 flex-1">
+                  {/* Client Name Custom Dropdown */}
+                  <div className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative">
+                    <label>Client Name</label>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        disabled={clients.length === 0}
+                        onClick={() =>
+                          setIsClientDropdownOpen(!isClientDropdownOpen)
+                        }
+                        className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] border border-[#e3e3e3] rounded px-2 text-[13px] font-normal
         ${selectedClientId ? "text-black" : "text-[#b1b1b1]"}
         ${clients.length === 0 ? "cursor-not-allowed" : "cursor-pointer"}
           focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0]
       `}
+                      >
+                        <span>
+                          {clients.length === 0
+                            ? "No Clients Available"
+                            : selectedClientId
+                              ? clients.find(
+                                  (c) => c.id.toString() === selectedClientId
+                                )?.company_name
+                              : "Select Client"}
+                        </span>
+                        <svg
+                          className={`w-3 h-3 text-[#B1B1B1] ${isClientDropdownOpen ? "rotate-180" : ""}`}
+                          viewBox="0 0 10 6"
+                          fill="currentColor"
                         >
-                          <span>
-                            {clients.length === 0
-                              ? "No Clients Available"
-                              : selectedClientId
-                                ? clients.find(
-                                    (c) => c.id.toString() === selectedClientId
-                                  )?.company_name
-                                : "Select Client"}
-                          </span>
-                          <svg
-                            className={`w-3 h-3 text-[#B1B1B1] ${isClientDropdownOpen ? "rotate-180" : ""}`}
-                            viewBox="0 0 10 6"
-                            fill="currentColor"
-                          >
-                            <polygon points="0,0 10,0 5,6" />
-                          </svg>
-                        </button>
+                          <polygon points="0,0 10,0 5,6" />
+                        </svg>
+                      </button>
 
-                        {isClientDropdownOpen && clients.length > 0 && (
-                          <div className="absolute left-0 mt-[4px] w-full bg-white rounded-md shadow-lg border border-[#e3e3e3] z-50">
-                            <div className="py-1 max-h-56 overflow-y-auto">
-                              {clients.map((client) => (
-                                <button
-                                  key={client.id}
-                                  onClick={() => {
-                                    setSelectedClientId(client.id.toString());
-                                    setFormData((prev) => ({
-                                      ...prev,
-                                      client_name: client.company_name,
-                                    }));
-                                    setSelectedTypeActivities({});
-                                    setTypeActivities({});
-                                    setIsClientDropdownOpen(false);
-                                  }}
-                                  className={`w-full text-left px-4 py-1 text-sm hover:bg-gray-100 ${
-                                    selectedClientId === client.id.toString()
-                                      ? "bg-blue-50 text-blue-700"
-                                      : "text-gray-700"
-                                  }`}
-                                >
-                                  {client.company_name}
-                                </button>
-                              ))}
-                            </div>
+                      {isClientDropdownOpen && clients.length > 0 && (
+                        <div className="absolute left-0 mt-[4px] w-full bg-white rounded-md shadow-lg border border-[#e3e3e3] z-50">
+                          <div className="py-1 max-h-56 overflow-y-auto">
+                            {clients.map((client) => (
+                              <button
+                                key={client.id}
+                                onClick={() => {
+                                  setSelectedClientId(client.id.toString());
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    client_name: client.company_name,
+                                  }));
+                                  setSelectedTypeActivities({});
+                                  setTypeActivities({});
+                                  setIsClientDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-4 py-1 text-sm hover:bg-gray-100 ${
+                                  selectedClientId === client.id.toString()
+                                    ? "bg-blue-50 text-blue-700"
+                                    : "text-gray-700"
+                                }`}
+                              >
+                                {client.company_name}
+                              </button>
+                            ))}
                           </div>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
+                  </div>
 
-                    <div>
-                      <label className="block text-sm font-normal text-black dark:text-gray-400 mb-0.5">
-                        Project Name
-                      </label>
-                      <input
-                        type="text"
-                        name="project_name"
-                        value={projectName}
-                        onChange={(e) => {
-                          setProjectName(e.target.value);
-                          setFormData((prev) => ({
-                            ...prev,
-                            project_name: e.target.value,
-                          }));
-                        }}
-                        placeholder="Enter project name"
-                        className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
-                        required
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-sm font-normal text-black dark:text-gray-400 mb-0.5">
+                      Project Name
+                    </label>
+                    <input
+                      type="text"
+                      name="project_name"
+                      value={projectName}
+                      onChange={(e) => {
+                        setProjectName(e.target.value);
+                        setFormData((prev) => ({
+                          ...prev,
+                          project_name: e.target.value,
+                        }));
+                      }}
+                      placeholder="Enter project name"
+                      className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+                      required
+                    />
+                  </div>
 
-                    <div className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative">
-                      <label className="block mb-0.5 text-sm font-normal text-black dark:text-gray-400">
-                        Circle
-                      </label>
+                  <div className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative">
+                    <label className="block mb-0.5 text-sm font-normal text-black dark:text-gray-400">
+                      Circle
+                    </label>
 
-                      {/* Button that shows current selection */}
-                      <div className="relative">
-                        <button
-                          type="button"
-                          disabled={circles.length === 0}
-                          onClick={() =>
-                            setIsCircleDropdownOpen(!isCircleDropdownOpen)
-                          }
-                          className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] px-2 py-2 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm text-xs font-normal
+                    {/* Button that shows current selection */}
+                    <div className="relative">
+                      <button
+                        type="button"
+                        disabled={circles.length === 0}
+                        onClick={() =>
+                          setIsCircleDropdownOpen(!isCircleDropdownOpen)
+                        }
+                        className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] px-2 py-2 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm text-xs font-normal
         ${selectedCircleId ? "text-black dark:text-white" : "text-[#b1b1b1]"}
         ${circles.length === 0 ? "cursor-not-allowed" : "cursor-pointer"}
         focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0]`}
+                      >
+                        <span>
+                          {circles.length === 0
+                            ? "No Circles Available"
+                            : selectedCircleId
+                              ? circles.find((c) => c.id === selectedCircleId)
+                                  ?.name
+                              : "Select Circle"}
+                        </span>
+                        <svg
+                          className={`w-3 h-3 text-[#B1B1B1] transition-transform ${
+                            isCircleDropdownOpen ? "rotate-180" : ""
+                          }`}
+                          viewBox="0 0 10 6"
+                          fill="currentColor"
                         >
-                          <span>
-                            {circles.length === 0
-                              ? "No Circles Available"
-                              : selectedCircleId
-                                ? circles.find((c) => c.id === selectedCircleId)
-                                    ?.name
-                                : "Select Circle"}
-                          </span>
-                          <svg
-                            className={`w-3 h-3 text-[#B1B1B1] transition-transform ${
-                              isCircleDropdownOpen ? "rotate-180" : ""
-                            }`}
-                            viewBox="0 0 10 6"
-                            fill="currentColor"
-                          >
-                            <polygon points="0,0 10,0 5,6" />
-                          </svg>
-                        </button>
+                          <polygon points="0,0 10,0 5,6" />
+                        </svg>
+                      </button>
 
-                        {/* Dropdown menu */}
-                        {isCircleDropdownOpen && circles.length > 0 && (
-                          <div className="absolute left-0 mt-1 w-full bg-white dark:bg-gray-700 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#444] z-50">
-                            <div className="py-1 max-h-56 overflow-y-auto">
-                              {circles.map((circle) => (
-                                <button
-                                  key={circle.id}
-                                  type="button"
-                                  onClick={() => {
-                                    handleCircleChange({
-                                      target: { value: String(circle.id) },
-                                    });
-                                    setIsCircleDropdownOpen(false);
-                                  }}
-                                  className={`w-full text-left px-4 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-600 ${
-                                    selectedCircleId === circle.id
-                                      ? "bg-blue-50 text-blue-700 dark:bg-blue-600 dark:text-white"
-                                      : "text-gray-700 dark:text-gray-200"
-                                  }`}
-                                >
-                                  {circle.name}
-                                </button>
-                              ))}
-                            </div>
+                      {/* Dropdown menu */}
+                      {isCircleDropdownOpen && circles.length > 0 && (
+                        <div className="absolute left-0 mt-1 w-full bg-white dark:bg-gray-700 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#444] z-50">
+                          <div className="py-1 max-h-56 overflow-y-auto">
+                            {circles.map((circle) => (
+                              <button
+                                key={circle.id}
+                                type="button"
+                                onClick={() => {
+                                  handleCircleChange({
+                                    target: { value: String(circle.id) },
+                                  });
+                                  setIsCircleDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-4 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-600 ${
+                                  selectedCircleId === circle.id
+                                    ? "bg-blue-50 text-blue-700 dark:bg-blue-600 dark:text-white"
+                                    : "text-gray-700 dark:text-gray-200"
+                                }`}
+                              >
+                                {circle.name}
+                              </button>
+                            ))}
                           </div>
-                        )}
-                      </div>
-
-                      {/* No circles fallback */}
-                      {circles.length === 0 && (
-                        <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                          No circles available
                         </div>
                       )}
                     </div>
 
-                    {/* <div className="space-y-3"> */}
-                    {/* Display selected type/activities
+                    {/* No circles fallback */}
+                    {circles.length === 0 && (
+                      <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                        No circles available
+                      </div>
+                    )}
+                  </div>
+
+                  {/* <div className="space-y-3"> */}
+                  {/* Display selected type/activities
                       {Object.keys(selectedTypeActivities).length > 0 && (
                         <div className="border border-gray-200 dark:border-gray-600 rounded-md p-4">
                           <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-3">
@@ -1973,7 +1700,7 @@ const ProjectList: React.FC = () => {
                         </div>
                       )} */}
 
-                    {/* <button
+                  {/* <button
                         type="button"
                         onClick={handleAddTypeActivity}
                         disabled={!projectName.trim() || !selectedCircleId}
@@ -1986,24 +1713,23 @@ const ProjectList: React.FC = () => {
                           </span>
                         )}
                       </button> */}
-                    {/* </div> */}
-                    <div>
-                      <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
-                        Publish By
+                  {/* </div> */}
+                  <div>
+                    <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
+                      Publish By
+                    </div>
+                    <div className="flex justify-between items-center ">
+                      <div className="  text-black font-normal text-medium ">
+                        User
                       </div>
-                      <div className="flex justify-between items-center ">
-                        <div className="  text-black font-normal text-medium ">
-                          User
-                        </div>
-                        <div className="text-black flex font-normal text-medium gap-3">
-                          <div>karanveer@atvantiq.com</div>
-                          <div>|</div>
-                          <div>Admin</div>
-                        </div>
+                      <div className="text-black flex font-normal text-medium gap-3">
+                        <div>karanveer@atvantiq.com</div>
+                        <div>|</div>
+                        <div>Admin</div>
                       </div>
                     </div>
                   </div>
-                </form>
+                </div>
               )}
             </div>
 
