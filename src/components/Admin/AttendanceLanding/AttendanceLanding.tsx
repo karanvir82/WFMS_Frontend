@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Loader from "@/components/Loader/loader";
+import { useAttendance } from "@/hooks/useAttendanceInfo";
 
 interface AttendanceRecord {
   id: number;
@@ -29,24 +30,6 @@ interface User {
   circle: string;
 }
 
-interface AttendanceDetail {
-  id: number;
-  employee_id: number;
-  checkin: {
-    time: string;
-    latitude: number;
-    longitude: number;
-  };
-  checkout: {
-    time: string;
-    latitude: number;
-    longitude: number;
-  };
-  work_hours: string;
-  created_at: string;
-  can_hr_mark_attendance: boolean;
-}
-
 interface ApprovalStatus {
   code: number;
   name: string;
@@ -64,15 +47,13 @@ type SortDirection = "asc" | "desc";
 const AttendanceStatus: React.FC = () => {
   const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
-  const [attendanceRecords, setAttendanceRecords] = useState<
-    AttendanceRecord[]
-  >([]);
+
   const [sortField, setSortField] = useState<SortField>("date");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [isCheckedIn, setIsCheckedIn] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isDataLoading, setIsDataLoading] = useState(true);
+
   const [showModal, setShowModal] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
   const [approvalStatuses, setApprovalStatuses] = useState<ApprovalStatus[]>(
@@ -157,65 +138,13 @@ const AttendanceStatus: React.FC = () => {
     }
   };
 
-  // Fetch attendance details
-  const fetchAttendanceDetails = async () => {
-    if (sessionStatus === "loading" || !session) return;
+  const {
+    data: attendanceRecords = [],
+    refetch,
+    isLoading: isAttendanceloading,
+  } = useAttendance();
 
-    const token = session.accessToken;
-    setIsLoading(true);
-    try {
-      const currentDate = new Date();
-      const year = currentDate.getFullYear();
-      const month = currentDate.getMonth() + 1; // getMonth() is 0-based, so add 1
-      const response = await fetch(
-        `${BASE_URL}attendance/details?year=${year}&month=${month}`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-      const data = await response.json();
-      if (data.success && data.code === 200) {
-        const records = data.data.records.map((record: AttendanceDetail) => ({
-          id: record.id,
-          date: new Date(record.created_at).toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "2-digit",
-          }),
-          employee_name: `Employee ${record.employee_id}`,
-          employee_id: record.employee_id,
-          clock_in: new Date(record.checkin.time).toLocaleTimeString("en-US", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-          }),
-          clock_out: record.checkout.time
-            ? new Date(record.checkout.time).toLocaleTimeString("en-US", {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-              })
-            : "00:00",
-          working_hours: record.work_hours,
-          apply_waiver: record.checkout.time
-            ? "Apply Waiver"
-            : "Forget to mark evening attendance",
-          status: "pending",
-          can_hr_mark_attendance: record.can_hr_mark_attendance,
-        }));
-        setAttendanceRecords(records);
-        setSortedRecords(records);
-      }
-    } catch (error) {
-      console.error("Error fetching attendance details:", error);
-    } finally {
-      setIsLoading(false);
-      setIsDataLoading(false);
-    }
-  };
+  // Fetch attendance details
 
   // Handle approval submission
   const handleApproveAttendance = async (attendanceId: number) => {
@@ -256,7 +185,7 @@ const AttendanceStatus: React.FC = () => {
         setModalMessage("Attendance approved successfully");
         setShowModal(true);
         setTimeout(() => setShowModal(false), 3000);
-        await fetchAttendanceDetails();
+        await refetch();
       } else {
         throw new Error(data.message || "Failed to approve attendance");
       }
@@ -277,7 +206,7 @@ const AttendanceStatus: React.FC = () => {
     if (sessionStatus === "authenticated" && session) {
       fetchApprovalStatuses();
       fetchAttendanceStatus();
-      fetchAttendanceDetails();
+      refetch();
     }
   }, [session, sessionStatus]);
 
@@ -357,7 +286,7 @@ const AttendanceStatus: React.FC = () => {
         setShowModal(true);
         setTimeout(() => setShowModal(false), 3000);
         await fetchAttendanceStatus();
-        await fetchAttendanceDetails();
+        await refetch();
       } else {
         throw new Error(data.message || "Failed to mark attendance");
       }
@@ -413,7 +342,7 @@ const AttendanceStatus: React.FC = () => {
         setShowModal(true);
         setTimeout(() => setShowModal(false), 3000);
         await fetchAttendanceStatus();
-        await fetchAttendanceDetails();
+        await refetch();
       } else {
         throw new Error(data.message || "Failed to mark check-out");
       }
@@ -471,7 +400,7 @@ const AttendanceStatus: React.FC = () => {
     return (
       <div className="relative w-full h-full bg-white">
         {/* Loader overlay for progress, not blocking main content */}
-        {(isLoading || isDataLoading) && (
+        {isLoading && (
           <div className="fixed inset-0 bg-white bg-opacity-60 flex items-center justify-center z-50">
             <Loader isLoading={true} />
           </div>
@@ -506,7 +435,9 @@ const AttendanceStatus: React.FC = () => {
   };
 
   useEffect(() => {
-    setSortedRecords(sortRecords(attendanceRecords));
+    if (attendanceRecords) {
+      setSortedRecords(sortRecords(attendanceRecords));
+    }
   }, [attendanceRecords, sortField, sortDirection]);
 
   const SortableHeader: React.FC<{
@@ -624,7 +555,7 @@ const AttendanceStatus: React.FC = () => {
         crossOrigin="anonymous"
       />
 
-      <Loader isLoading={isLoading || isDataLoading} />
+      <Loader isLoading={isLoading} />
 
       {/* Modal */}
       {showModal && (
@@ -866,7 +797,7 @@ const AttendanceStatus: React.FC = () => {
 
       {/* Table Container */}
       <div className="border border-[#e3e3e3] ">
-        {isDataLoading ? (
+        {isAttendanceloading ? (
           <div className="flex justify-center items-center h-40">
             <Loader isLoading={true} />
           </div>
@@ -1092,7 +1023,7 @@ const AttendanceStatus: React.FC = () => {
           </div>
         )}
 
-        {!isDataLoading && (
+        {!isLoading && (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-2 bg-white  dark:text-white text-xs gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="text-[#5C5C5C] font-thin text-xs">

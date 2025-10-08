@@ -1,13 +1,22 @@
-import { TypeResponse } from "@/types/type";
+import { CreateTypeResponse } from "@/types/type";
 import httpClient from "./httpClient";
 
-export async function getType(): Promise<TypeResponse> {
-  const response = await httpClient.get<TypeResponse>("/type/all");
+export async function getType(): Promise<CreateTypeResponse> {
+  const response = await httpClient.get<CreateTypeResponse>("/type/all");
   return response.data;
 }
-export async function createType(name: string): Promise<TypeResponse> {
-  const response = await httpClient.post<TypeResponse>("/type/create", {
-    name,
-  });
+export async function createType(name: string): Promise<CreateTypeResponse> {
+  const response = await httpClient.post<CreateTypeResponse>("/type/create", [
+    { name },
+  ]);
+  return response.data;
+}
+
+export async function getTypesByProject(
+  projectId: number
+): Promise<CreateTypeResponse> {
+  const response = await httpClient.get<CreateTypeResponse>(
+    `/type/project/${projectId}`
+  );
   return response.data;
 }

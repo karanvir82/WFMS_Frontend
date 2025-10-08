@@ -9,6 +9,5 @@ export async function getAttendanceDetails(): Promise<AttendanceResponse> {
   const response = await httpClient.get<AttendanceResponse>(
     `/attendance/details?year=${year}&month=${month}`
   );
-
   return response.data;
 }

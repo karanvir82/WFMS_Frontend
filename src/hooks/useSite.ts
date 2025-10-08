@@ -5,6 +5,7 @@ import {
   deleteSite,
   getSite,
   getSiteById,
+  getSitesByProject,
   updateSite,
 } from "@/lib/api/Site/siteApi";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -22,6 +23,37 @@ export function useSite(enabled: boolean) {
       }
     },
     enabled,
+  });
+}
+
+export function useSitesByProject(projectId?: number, enabled: boolean = true) {
+  return useQuery<SiteResponse, Error>({
+    queryKey: ["sites", projectId],
+    queryFn: async () => {
+      if (!projectId) throw new Error("Project ID is required");
+
+      const res = await getSitesByProject(projectId);
+
+      // Normalize response to always have SiteData shape
+      const normalized: SiteResponse = {
+        code: res.code ?? 200,
+        message: res.message ?? "Sites fetched successfully.",
+        success: res.success ?? true,
+        data: Array.isArray(res.data)
+          ? {
+              page: 1,
+              page_size: res.data.length,
+              total_count: res.data.length,
+              total_records: res.data.length,
+              total_pages: 1,
+              sites: res.data, // array of Site
+            }
+          : res.data,
+      };
+
+      return normalized;
+    },
+    enabled: enabled && !!projectId,
   });
 }
 

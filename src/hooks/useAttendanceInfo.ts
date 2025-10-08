@@ -1,45 +1,46 @@
 import { useQuery } from "@tanstack/react-query";
 import { getAttendanceDetails } from "@/lib/api/attendance/attendanceApi";
-import { AttendanceRecord, AttendanceResponse } from "@/types/attendance";
+import { FormattedAttendance } from "@/types/attendance";
 
-export function useAttendanceInfo() {
-  return useQuery<AttendanceRecord[], Error>({
-    queryKey: ["attendanceDetails"],
+export function useAttendance(enabled = true) {
+  return useQuery<FormattedAttendance[], Error>({
+    queryKey: ["attendance"],
     queryFn: async () => {
-      const data: AttendanceResponse = await getAttendanceDetails();
+      const data = await getAttendanceDetails();
 
-      if (!data.success || data.code !== 200) {
-        throw new Error(data.message || "Failed to fetch attendance details");
+      if (data.success && data.code === 200) {
+        return data.data.records.map((record) => ({
+          id: record.id,
+          date: new Date(record.created_at).toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "2-digit",
+          }),
+          employee_name: `Employee ${record.employee_id}`,
+          employee_id: record.employee_id,
+          clock_in: new Date(record.checkin.time).toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+          }),
+          clock_out: record.checkout?.time
+            ? new Date(record.checkout.time).toLocaleTimeString("en-US", {
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: true,
+              })
+            : "00:00",
+          working_hours: record.work_hours,
+          apply_waiver: record.checkout?.time
+            ? "Apply Waiver"
+            : "Forget to mark evening attendance",
+          status: "pending",
+          can_hr_mark_attendance: record.can_hr_mark_attendance,
+        }));
       }
 
-      // ✅ Transform API response into frontend-friendly records
-      return data.data.records.map((record) => ({
-        id: record.id,
-        employee_id: record.employee_id,
-        employee_name: record.employee_name || `Employee ${record.employee_id}`,
-        date: new Date(record.created_at).toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "2-digit",
-        }),
-        clock_in: new Date(record.checkin.time).toLocaleTimeString("en-US", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: true,
-        }),
-        clock_out: record.checkout?.time
-          ? new Date(record.checkout.time).toLocaleTimeString("en-US", {
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: true,
-            })
-          : "Not marked",
-        working_hours: record.work_hours || "0:00",
-        apply_waiver: record.checkout?.time
-          ? "Apply Waiver"
-          : "Forget to mark evening attendance",
-        status: record.status ? String(record.status) : "pending",
-      }));
+      return [];
     },
+    enabled,
   });
 }

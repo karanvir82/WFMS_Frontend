@@ -3,6 +3,9 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useType } from "@/hooks/useType";
+import { useCreateType } from "@/hooks/useType";
+import { useActivity, useCreateActivity } from "@/hooks/useActivity";
 
 // TypeScript interfaces
 interface TaskCard {
@@ -19,11 +22,8 @@ interface Activity {
 
 const TypeActivityCreation: React.FC = () => {
   const router = useRouter();
-  const BASE_URL =
-    process.env.NEXT_PUBLIC_API_BASE_URL || "http://69.62.85.16:8000";
-  const { data: session } = useSession();
-  const [typeItems, setTypeItems] = useState<Activity[]>([]);
-  const [activityItems, setActivityItems] = useState<Activity[]>([]);
+  const { data: session, status: sessionStatus } = useSession();
+
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [taskCards, setTaskCards] = useState<TaskCard[]>([]);
   const [dropdownStates, setDropdownStates] = useState<{
@@ -145,49 +145,23 @@ const TypeActivityCreation: React.FC = () => {
 
   const token = session?.accessToken;
 
-  useEffect(() => {
-    if (token) fetchTypes();
-  }, [token]);
+  const { data: typedata } = useType(sessionStatus !== "authenticated");
 
-  const fetchTypes = async () => {
-    try {
-      const response = await fetch(`${BASE_URL}/type/all`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const result = await response.json();
-      // Store both id and name
-      const types = (result?.data?.types || []).map((t: any) => ({
+  const typeItems = Array.isArray(typedata?.data?.types)
+    ? typedata.data.types.map((t) => ({
         id: String(t.id),
-        name: String(t.name),
-      }));
-      setTypeItems(types);
-    } catch (error) {
-      console.error("Error fetching types:", error);
-    }
-  };
+        name: t.name,
+      }))
+    : [];
 
-  useEffect(() => {
-    if (token && selectedType) fetchActivities();
-  }, [token, selectedType]);
+  const { data: activityData } = useActivity(sessionStatus !== "authenticated");
 
-  const fetchActivities = async () => {
-    try {
-      const response = await fetch(`${BASE_URL}/activity/all`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const result = await response.json();
-      const activities = (result?.data?.activities || []).map((a: any) => ({
+  const activityItems = Array.isArray(activityData?.data?.activities)
+    ? activityData.data.activities.map((a) => ({
         id: String(a.id),
-        name: String(a.name),
-      }));
-      setActivityItems(activities);
-    } catch (error) {
-      console.error("Error fetching activities:", error);
-    }
-  };
+        name: a.name,
+      }))
+    : [];
 
   // Dropdown Logic
   const toggleDropdown = (section: "type" | "activity") => {
@@ -241,22 +215,17 @@ const TypeActivityCreation: React.FC = () => {
     }
     // Removed setDropdownStates to keep dropdowns open
   };
-
+  const { mutate: createTypeMutation } = useCreateType({});
+  const { mutate: createActivityMutation } = useCreateActivity({});
   const addItemFromList = (section: "type" | "activity", item: Activity) => {
     if (section === "type") {
-      if (!typeItems.find((t) => t.id === item.id)) {
-        setTypeItems((prev) => [...prev, item]);
-      }
-      renderTaskCard(item);
+      renderTaskCard(item); // Use the clicked type to create/show its card
     } else {
       if (!selectedType) {
-        alert("⚠ Please select a task card first.");
+        alert("Please select a task card first.");
         return;
       }
-      if (!activityItems.find((a) => a.id === item.id)) {
-        setActivityItems((prev) => [...prev, item]);
-      }
-      appendActivityToCard(selectedType, item);
+      appendActivityToCard(selectedType, item); // Use clicked activity inside the card
     }
   };
 
@@ -264,24 +233,42 @@ const TypeActivityCreation: React.FC = () => {
     const value = newItemValues[section].trim();
     if (!value) return;
 
-    const generated: Activity = { id: String(Date.now()), name: value };
-
     if (section === "type") {
-      if (!typeItems.find((t) => t.name === value)) {
-        setTypeItems((prev) => [...prev, generated]);
+      // Check for duplicate
+      if (typeItems.some((t) => t.name.toLowerCase() === value.toLowerCase())) {
+        alert("This type already exists.");
+        return;
       }
-      renderTaskCard(generated);
+
+      // Call the create type API
+      createTypeMutation(value);
+
+      // Immediately render task card for the new one (optional)
+      renderTaskCard({ id: String(Date.now()), name: value });
     } else {
-      if (!activityItems.find((a) => a.name === value)) {
-        setActivityItems((prev) => [...prev, generated]);
-      }
-      if (selectedType) {
-        appendActivityToCard(selectedType, generated);
-      } else {
+      if (!selectedType) {
         alert("⚠ Please select a task card first.");
+        return;
       }
+
+      if (
+        activityItems.some((a) => a.name.toLowerCase() === value.toLowerCase())
+      ) {
+        alert("⚠ This activity already exists.");
+        return;
+      }
+
+      // Call the create activity API
+      createActivityMutation(value);
+
+      // Immediately append to UI (optimistic)
+      appendActivityToCard(selectedType, {
+        id: String(Date.now()),
+        name: value,
+      });
     }
 
+    // Clear input and close field
     setNewItemValues((prev) => ({ ...prev, [section]: "" }));
     setShowNewInput((prev) => ({ ...prev, [section]: false }));
   };
@@ -397,7 +384,7 @@ const TypeActivityCreation: React.FC = () => {
         while (taskCards.some((card) => card.type === name)) {
           name = `${base} ${i++}`;
         }
-        setTypeItems((prev) => [...prev, { id: String(Date.now()), name }]);
+        // setTypeItems((prev) => [...prev, { id: String(Date.now()), name }]);
         renderTaskCard(name);
       }
       if (selectedType) {

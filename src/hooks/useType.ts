@@ -1,9 +1,9 @@
-import { createType, getType } from "@/lib/api/typeApi";
-import { TypeResponse } from "@/types/type";
+import { createType, getType, getTypesByProject } from "@/lib/api/typeApi";
+import { CreateTypeResponse } from "@/types/type";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useType(enabled: boolean = true) {
-  return useQuery<TypeResponse, Error>({
+  return useQuery<CreateTypeResponse, Error>({
     queryKey: ["types"],
     queryFn: async () => {
       try {
@@ -17,22 +17,59 @@ export function useType(enabled: boolean = true) {
   });
 }
 
-/**
- * Custom hook for creating a new Type.
- * Triggers a POST request and refetches types on success.
- */
-export function useCreateType(options?: { onSuccess?: () => void }) {
+export function useCreateType(options?: {
+  onSuccess?: () => void;
+  onError?: (message: string) => void;
+}) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (name: string) => createType(name),
-    onSuccess: (response) => {
-      console.log("🎉 Type created successfully:", response.data);
-      queryClient.invalidateQueries({ queryKey: ["types"] });
-      if (options?.onSuccess) options.onSuccess();
+    mutationFn: createType,
+    onSuccess: (data) => {
+      if (data.success && data.code === 201) {
+        queryClient.invalidateQueries({ queryKey: ["types"] });
+        options?.onSuccess?.();
+      } else {
+        options?.onError?.(data.message || "Failed to create type");
+      }
     },
-    onError: (err: any) => {
-      console.error("❌ Error in useCreateType:", err);
+    onError: (error: any) => {
+      const message =
+        error?.response?.data?.message ||
+        error.message ||
+        "Error creating type";
+      options?.onError?.(message);
     },
+  });
+}
+
+export function useTypesByProject(projectId?: number, enabled: boolean = true) {
+  return useQuery<CreateTypeResponse, Error>({
+    queryKey: ["types", projectId],
+    queryFn: async () => {
+      if (!projectId) throw new Error("Project ID is required");
+
+      const res = await getTypesByProject(projectId);
+
+      // Normalize response to always have a consistent structure
+      const normalized: CreateTypeResponse = {
+        code: res.code ?? 200,
+        message: res.message ?? "Types fetched successfully.",
+        success: res.success ?? true,
+        data: Array.isArray(res.data)
+          ? {
+              page: 1,
+              page_size: res.data.length,
+              total_count: res.data.length,
+              total_records: res.data.length,
+              total_pages: 1,
+              types: res.data, // array of Type
+            }
+          : res.data,
+      };
+
+      return normalized;
+    },
+    enabled: enabled && !!projectId,
   });
 }

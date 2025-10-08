@@ -11,6 +11,15 @@ export async function getSiteById(siteId: number): Promise<SiteResponse> {
   return response.data;
 }
 
+export async function getSitesByProject(
+  projectId: number
+): Promise<SiteResponse> {
+  const response = await httpClient.get<SiteResponse>(
+    `/site/project/${projectId}`
+  );
+  return response.data;
+}
+
 export async function createSite(payload: {
   project_id: number | undefined;
   circle_id: number | undefined;

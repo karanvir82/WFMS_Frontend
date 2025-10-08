@@ -4,6 +4,9 @@ import { useSession } from "next-auth/react";
 import { useClient } from "@/hooks/useClient";
 import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
+import { useSitesByProject } from "@/hooks/useSite";
+import { useTypesByProject } from "@/hooks/useType";
+import { useActivitiesByProjectType } from "@/hooks/useActivity";
 
 interface TaskCard {
   id: string;
@@ -27,27 +30,6 @@ interface Client {
   address: string;
   alternate_address: string | null;
   is_active: number;
-}
-
-interface Project {
-  id: number;
-  name: string;
-  client?: {
-    id: number;
-    company_name: string;
-    display_name: string;
-  };
-  circle?: Array<{
-    id: number;
-    code: string;
-    name: string;
-  }>;
-}
-
-interface Circle {
-  id: number;
-  code: string;
-  name: string;
 }
 
 interface Type {
@@ -137,6 +119,7 @@ const TypeActivityCreation: React.FC = () => {
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [taskCards, setTaskCards] = useState<TaskCard[]>([]);
   const [siteActivityMap, setSiteActivityMap] = useState<SiteActivityMap>({});
+  const [selectedTypeId, setSelectedTypeId] = useState<number | null>(null);
 
   // Dropdown states
   const [activityDropdownOpen, setActivityDropdownOpen] =
@@ -165,9 +148,9 @@ const TypeActivityCreation: React.FC = () => {
 
   // API data states
 
-  const [types, setTypes] = useState<Type[]>([]);
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [sites, setSites] = useState<Site[]>([]);
+  // const [types, setTypes] = useState<Type[]>([]);
+  // const [activities, setActivities] = useState<Activity[]>([]);
+
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
 
@@ -186,25 +169,15 @@ const TypeActivityCreation: React.FC = () => {
 
   // Loading states
 
-  const [isLoadingTypes, setIsLoadingTypes] = useState<boolean>(false);
-  const [isLoadingActivities, setIsLoadingActivities] =
-    useState<boolean>(false);
-  const [isLoadingSites, setIsLoadingSites] = useState<boolean>(false);
+  // const [isLoadingTypes, setIsLoadingTypes] = useState<boolean>(false);
+  // const [isLoadingActivities, setIsLoadingActivities] =
+  //   useState<boolean>(false);
   const [isLoadingEmployees, setIsLoadingEmployees] = useState<boolean>(false);
   const [isLoadingPOs, setIsLoadingPOs] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   // Error states
   const [apiError, setApiError] = useState<string | null>(null);
-
-  // Debugging state changes
-  useEffect(() => {
-    console.log("State - purchaseOrders:", purchaseOrders);
-    console.log("State - types:", types);
-    console.log("State - sites:", sites);
-    console.log("State - activities:", activities);
-    console.log("State - employees:", employees);
-  }, [purchaseOrders, types, sites, activities, employees]);
 
   // API Helper Functions
   const getAuthHeaders = () => {
@@ -241,11 +214,9 @@ const TypeActivityCreation: React.FC = () => {
 
   // Fetch functions
 
-  const {
-    data: clientData,
-    isLoading: isLoadingClients,
-    error: clientError,
-  } = useClient(sessionStatus === "authenticated");
+  const { data: clientData, isLoading: isLoadingClients } = useClient(
+    sessionStatus === "authenticated"
+  );
   const clients: Client[] = clientData?.data?.clients || [];
 
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
@@ -253,12 +224,8 @@ const TypeActivityCreation: React.FC = () => {
     null
   );
 
-  const {
-    data: projectResponse,
-    isLoading: isLoadingProjects,
-    isError,
-    error,
-  } = useProjectsByClient(selectedClientId ?? undefined);
+  const { data: projectResponse, isLoading: isLoadingProjects } =
+    useProjectsByClient(selectedClientId ?? undefined);
 
   // Directly use the fetched projects — no setProjects needed
   const projects = projectResponse?.data?.projects ?? [];
@@ -303,61 +270,72 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  const fetchTypes = async (projectId: number) => {
-    if (sessionStatus !== "authenticated") return;
-    setIsLoadingTypes(true);
+  // const fetchTypes = async (projectId: number) => {
+  //   if (sessionStatus !== "authenticated") return;
+  //   setIsLoadingTypes(true);
 
-    try {
-      const response = await apiCall(`/type/project/${projectId}`);
-      if (response.success && response.data) {
-        console.log("Fetched types:", response.data);
-        setTypes(response.data || []);
-      }
-    } catch (error) {
-      setApiError("Failed to fetch types");
-      console.error("Error fetching types:", error);
-    } finally {
-      setIsLoadingTypes(false);
-    }
-  };
+  //   try {
+  //     const response = await apiCall(`/type/project/${projectId}`);
+  //     if (response.success && response.data) {
+  //       console.log("Fetched types:", response.data);
+  //       setTypes(response.data || []);
+  //     }
+  //   } catch (error) {
+  //     setApiError("Failed to fetch types");
+  //     console.error("Error fetching types:", error);
+  //   } finally {
+  //     setIsLoadingTypes(false);
+  //   }
+  // };
+  const {
+    data: typeResponse,
+    isLoading: isLoadingTypes,
+    isError: isTypeError,
+    error: typeError,
+  } = useTypesByProject(selectedProjectId ?? undefined);
 
-  const fetchActivities = async (projectId: number, typeId: number) => {
-    if (sessionStatus !== "authenticated") return;
-    setIsLoadingActivities(true);
+  // Directly use the fetched types — no need for setTypes
+  const types = typeResponse?.data?.types ?? [];
 
-    try {
-      const response = await apiCall(
-        `/activity/project-type?project_id=${projectId}&type_id=${typeId}`
-      );
-      if (response.success && response.data) {
-        console.log("Fetched activities:", response.data);
-        setActivities(response.data || []);
-      }
-    } catch (error) {
-      setApiError("Failed to fetch activities");
-      console.error("Error fetching activities:", error);
-    } finally {
-      setIsLoadingActivities(false);
-    }
-  };
+  // const fetchActivities = async (projectId: number, typeId: number) => {
+  //   if (sessionStatus !== "authenticated") return;
+  //   setIsLoadingActivities(true);
 
-  const fetchSites = async (projectId: number) => {
-    if (sessionStatus !== "authenticated") return;
-    setIsLoadingSites(true);
+  //   try {
+  //     const response = await apiCall(
+  //       `/activity/project-type?project_id=${projectId}&type_id=${typeId}`
+  //     );
+  //     if (response.success && response.data) {
+  //       console.log("Fetched activities:", response.data);
+  //       setActivities(response.data || []);
+  //     }
+  //   } catch (error) {
+  //     setApiError("Failed to fetch activities");
+  //     console.error("Error fetching activities:", error);
+  //   } finally {
+  //     setIsLoadingActivities(false);
+  //   }
+  // };
+  const {
+    data: activityResponse,
+    isLoading: isLoadingActivities,
+    isError: isActivityError,
+    error: activityError,
+  } = useActivitiesByProjectType(
+    selectedProjectId ?? undefined,
+    selectedTypeId ?? undefined
+  );
 
-    try {
-      const response = await apiCall(`/site/project/${projectId}`);
-      if (response.success && response.data) {
-        console.log("Fetched sites:", response.data);
-        setSites(response.data || []);
-      }
-    } catch (error) {
-      setApiError("Failed to fetch sites");
-      console.error("Error fetching sites:", error);
-    } finally {
-      setIsLoadingSites(false);
-    }
-  };
+  const activities = activityResponse?.data?.activities ?? [];
+
+  const {
+    data: siteResponse,
+    isLoading: isLoadingSites,
+    error: siteError,
+  } = useSitesByProject(selectedProjectId || undefined);
+
+  // Then get sites array
+  const sites = siteResponse?.data?.sites || [];
 
   const fetchProjectDetails = async (projectId: number) => {
     if (sessionStatus !== "authenticated") return;
@@ -385,9 +363,7 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedCircle("");
     setPurchaseOrders([]);
 
-    setTypes([]);
-    setSites([]);
-    setActivities([]);
+    // setActivities([]);
     setSelectedClientId(null);
     const client = clients.find((c) => c.company_name === clientName);
     if (client) {
@@ -398,20 +374,24 @@ const TypeActivityCreation: React.FC = () => {
   const handleProjectChange = (projectName: string) => {
     setSelectedProject(projectName);
     setSelectedPO("");
-    setSelectedCircle("");
-    setTypes([]);
-    setSites([]);
-    setActivities([]);
+
+    // setActivities([]);
     setSelectedProjectId(null);
 
     const project = projects.find((p) => p.name === projectName);
     if (project) {
       setSelectedProjectId(project.id);
-
-      fetchTypes(project.id);
-      fetchSites(project.id);
     }
   };
+
+  // Debugging state changes
+  useEffect(() => {
+    console.log("State - purchaseOrders:", purchaseOrders);
+    console.log("State - types:", types);
+    console.log("State - sites:", sites);
+    console.log("State - activities:", activities);
+    console.log("State - employees:", employees);
+  }, [purchaseOrders, types, sites, activities, employees]);
 
   const handlePOChange = (poNumber: string) => {
     setSelectedPO(poNumber);
@@ -422,8 +402,9 @@ const TypeActivityCreation: React.FC = () => {
     fetchEmployees(circleCode);
   };
 
-  const handleTypeActivityChange = (typeActivity: string) => {
-    setSelectedTypeActivity(typeActivity);
+  const handleTypeActivityChange = (typeId: number, typeName: string) => {
+    setSelectedTypeId(typeId);
+    setSelectedTypeActivity(typeName);
   };
 
   // Type/Activity dropdown functions
@@ -467,10 +448,11 @@ const TypeActivityCreation: React.FC = () => {
       left: openToRight ? rect.right - 30 : rect.left - menuWidth + 30,
     });
 
-    const project = projects.find((p) => p.name === selectedProject);
-    if (project) {
-      fetchActivities(project.id, typeId);
-    }
+    // const project = projects.find((p) => p.name === selectedProject);
+    // if (project) {
+    //   fetchActivities(project.id, typeId);
+    // }
+    setSelectedTypeId(typeId);
   };
 
   const handleActivitySelection = (typeId: number, activityId: number) => {
@@ -836,9 +818,7 @@ const TypeActivityCreation: React.FC = () => {
         setSiteActivityMap({});
         setPurchaseOrders([]);
 
-        setTypes([]);
-        setSites([]);
-        setActivities([]);
+        // setActivities([]);
         setSelectedActivities({});
       } else {
         throw new Error(response.message || "Failed to create work assignment");

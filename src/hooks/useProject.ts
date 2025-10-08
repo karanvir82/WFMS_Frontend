@@ -37,7 +37,7 @@ export function useProjectsByClient(clientId?: number) {
       //  Normalize the response to ensure consistent shape
       const normalized: ProjectResponse = {
         code: res.code ?? 200,
-        message: res.message ?? "Projects fetched successfully.",
+        message: res.message,
         success: res.success ?? true,
         data: Array.isArray(res.data)
           ? {
