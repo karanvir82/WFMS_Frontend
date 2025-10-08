@@ -6,6 +6,7 @@ export interface User {
   image: string;
   circle: string;
   designation: string;
+  is_active: number;
   roles: string;
   branches: {
     name: string;

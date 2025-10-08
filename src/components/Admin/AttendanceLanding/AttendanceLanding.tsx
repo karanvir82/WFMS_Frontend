@@ -930,7 +930,9 @@ const AttendanceStatus: React.FC = () => {
               {currentRecords.map((record, index) => (
                 <tr
                   key={record.id}
-                  className={"border-b border-gray-200 hover:bg-gray-50 h-11 cursor-pointer"}
+                  className={
+                    "border-b border-gray-200 hover:bg-gray-50 h-11 cursor-pointer"
+                  }
                   onClick={() => handleRowClick(record.employee_id)}
                 >
                   <td className="pl-2"></td>

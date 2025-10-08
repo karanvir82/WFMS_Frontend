@@ -142,13 +142,20 @@ const SiteList: React.FC = () => {
     isError,
   } = useCirclesByProject(selectedProjectId || undefined);
 
-  const filteredCircles = Array.isArray(circlesResponse?.data)
-    ? circlesResponse.data.map((circle: any) => ({
-        id: circle.id,
-        code: circle.code,
-        name: circle.name,
-      }))
-    : [];
+  const filteredCircles =
+    circlesResponse?.data?.circles?.map((c) => ({
+      id: c.id,
+      name: c.name,
+      code: c.code,
+    })) || [];
+
+  // const filteredCircles = Array.isArray(circlesResponse?.data)
+  //   ? circlesResponse.data.map((circle: any) => ({
+  //       id: circle.id,
+  //       code: circle.code,
+  //       name: circle.name,
+  //     }))
+  //   : [];
 
   const handleProjectChange = (projectValue: string) => {
     const selectedProject = projects.find((p) => p.name === projectValue);

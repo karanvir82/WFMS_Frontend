@@ -27,18 +27,33 @@ export function useCircle(enabled = true) {
 export function useCirclesByProject(projectId?: number) {
   return useQuery<CircleResponse, Error>({
     queryKey: ["circles", projectId],
+
     queryFn: async () => {
-      try {
-        return await getCirclesByProject(projectId!);
-      } catch (error: any) {
-        console.error(
-          `Error fetching circles for project ${projectId}:`,
-          error.message || error
-        );
-        throw error;
-      }
+      if (!projectId) throw new Error("Project ID is required");
+
+      const res = await getCirclesByProject(projectId);
+
+      // 🧠 Normalize response shape
+      const normalized: CircleResponse = {
+        code: res.code ?? 200,
+        message: res.message ?? "Circles fetched successfully.",
+        success: res.success ?? true,
+        data: Array.isArray(res.data)
+          ? {
+              page: 1,
+              page_size: res.data.length,
+              total_count: res.data.length,
+              total_records: res.data.length,
+              total_pages: 1,
+              circles: res.data,
+            }
+          : res.data, // if already matches expected structure
+      };
+
+      return normalized;
     },
-    enabled: !!projectId,
+
+    enabled: !!projectId, // only runs if projectId is defined
   });
 }
 

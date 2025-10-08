@@ -31,9 +31,30 @@ export function useProjectsByClient(clientId?: number) {
 
     queryFn: async () => {
       if (!clientId) throw new Error("Client ID is required");
-      return await getProjectsByClient(clientId);
+
+      const res = await getProjectsByClient(clientId);
+
+      //  Normalize the response to ensure consistent shape
+      const normalized: ProjectResponse = {
+        code: res.code ?? 200,
+        message: res.message ?? "Projects fetched successfully.",
+        success: res.success ?? true,
+        data: Array.isArray(res.data)
+          ? {
+              page: 1,
+              page_size: res.data.length,
+              total_count: res.data.length,
+              total_records: res.data.length,
+              total_pages: 1,
+              projects: res.data,
+            }
+          : res.data,
+      };
+
+      return normalized;
     },
-    enabled: !!clientId, // only runs when a clientId exists
+
+    enabled: !!clientId, // only runs when clientId exists
   });
 }
 

@@ -2,6 +2,8 @@
 import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useClient } from "@/hooks/useClient";
+import { useProjectsByClient } from "@/hooks/useProject";
+import { useCirclesByProject } from "@/hooks/useCircle";
 
 interface TaskCard {
   id: string;
@@ -163,9 +165,6 @@ const TypeActivityCreation: React.FC = () => {
 
   // API data states
 
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
-  const [circles, setCircles] = useState<Circle[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
@@ -187,8 +186,6 @@ const TypeActivityCreation: React.FC = () => {
 
   // Loading states
 
-  const [isLoadingProjects, setIsLoadingProjects] = useState<boolean>(false);
-  const [isLoadingCircles, setIsLoadingCircles] = useState<boolean>(false);
   const [isLoadingTypes, setIsLoadingTypes] = useState<boolean>(false);
   const [isLoadingActivities, setIsLoadingActivities] =
     useState<boolean>(false);
@@ -251,42 +248,26 @@ const TypeActivityCreation: React.FC = () => {
   } = useClient(sessionStatus === "authenticated");
   const clients: Client[] = clientData?.data?.clients || [];
 
-  const fetchProjects = async (clientId: number) => {
-    if (sessionStatus !== "authenticated") return;
-    setIsLoadingProjects(true);
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
+    null
+  );
 
-    try {
-      const response = await apiCall(`/project/client/${clientId}`);
-      if (response.success && response.data) {
-        console.log("Fetched projects:", response.data);
-        setProjects(response.data || []);
-        setFilteredProjects(response.data || []);
-      }
-    } catch (error) {
-      setApiError("Failed to fetch projects");
-      console.error("Error fetching projects:", error);
-    } finally {
-      setIsLoadingProjects(false);
-    }
-  };
+  const {
+    data: projectResponse,
+    isLoading: isLoadingProjects,
+    isError,
+    error,
+  } = useProjectsByClient(selectedClientId ?? undefined);
 
-  const fetchCircles = async (projectId: number) => {
-    if (sessionStatus !== "authenticated") return;
-    setIsLoadingCircles(true);
+  // Directly use the fetched projects — no setProjects needed
+  const projects = projectResponse?.data?.projects ?? [];
 
-    try {
-      const response = await apiCall(`/project/circle/${projectId}`);
-      if (response.success && response.data) {
-        console.log("Fetched circles:", response.data);
-        setCircles(response.data || []);
-      }
-    } catch (error) {
-      setApiError("Failed to fetch circles");
-      console.error("Error fetching circles:", error);
-    } finally {
-      setIsLoadingCircles(false);
-    }
-  };
+  const { data: circleResponse, isLoading: isLoadingCircles } =
+    useCirclesByProject(selectedProjectId ?? undefined);
+
+  // Directly use the fetched projects — no setProjects needed
+  const circles = circleResponse?.data?.circles ?? [];
 
   const fetchEmployees = async (circleCode: string) => {
     if (sessionStatus !== "authenticated") return;
@@ -403,14 +384,14 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedPO("");
     setSelectedCircle("");
     setPurchaseOrders([]);
-    setFilteredProjects([]);
+
     setTypes([]);
     setSites([]);
     setActivities([]);
-
+    setSelectedClientId(null);
     const client = clients.find((c) => c.company_name === clientName);
     if (client) {
-      fetchProjects(client.id);
+      setSelectedClientId(client.id);
     }
   };
 
@@ -421,11 +402,12 @@ const TypeActivityCreation: React.FC = () => {
     setTypes([]);
     setSites([]);
     setActivities([]);
+    setSelectedProjectId(null);
 
     const project = projects.find((p) => p.name === projectName);
     if (project) {
-      fetchProjectDetails(project.id);
-      fetchCircles(project.id);
+      setSelectedProjectId(project.id);
+
       fetchTypes(project.id);
       fetchSites(project.id);
     }
@@ -853,7 +835,7 @@ const TypeActivityCreation: React.FC = () => {
         setTaskCards([]);
         setSiteActivityMap({});
         setPurchaseOrders([]);
-        setFilteredProjects([]);
+
         setTypes([]);
         setSites([]);
         setActivities([]);
@@ -873,10 +855,6 @@ const TypeActivityCreation: React.FC = () => {
   };
 
   // Get filtered functions
-  const getFilteredProjects = () => {
-    return filteredProjects;
-  };
-
   const getFilteredCircles = () => {
     console.log("Filtered circles:", circles);
     return circles;
@@ -1170,12 +1148,12 @@ const TypeActivityCreation: React.FC = () => {
                   selectedClient && (
                     <div className="absolute left-0 mt-[4px] w-full bg-white rounded-md shadow-lg border border-[#e3e3e3] z-50">
                       <div className="py-1 max-h-56 overflow-y-auto">
-                        {getFilteredProjects().length === 0 ? (
+                        {projects.length === 0 ? (
                           <div className="px-4 py-1 text-sm text-gray-500">
                             No Projects Available
                           </div>
                         ) : (
-                          getFilteredProjects().map((project) => (
+                          projects.map((project) => (
                             <button
                               key={project.id}
                               onClick={() => {
@@ -2037,7 +2015,7 @@ const TypeActivityCreation: React.FC = () => {
                         setTaskCards([]);
                         setSiteActivityMap({});
                         setPurchaseOrders([]);
-                        setFilteredProjects([]);
+
                         setApiError(null);
                       }}
                       className={`px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors`}
