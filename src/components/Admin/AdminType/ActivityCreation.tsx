@@ -145,7 +145,7 @@ const TypeActivityCreation: React.FC = () => {
 
   const token = session?.accessToken;
 
-  const { data: typedata } = useType(sessionStatus !== "authenticated");
+  const { data: typedata } = useType(sessionStatus === "authenticated");
 
   const typeItems = Array.isArray(typedata?.data?.types)
     ? typedata.data.types.map((t) => ({
@@ -154,7 +154,7 @@ const TypeActivityCreation: React.FC = () => {
       }))
     : [];
 
-  const { data: activityData } = useActivity(sessionStatus !== "authenticated");
+  const { data: activityData } = useActivity(sessionStatus === "authenticated");
 
   const activityItems = Array.isArray(activityData?.data?.activities)
     ? activityData.data.activities.map((a) => ({
