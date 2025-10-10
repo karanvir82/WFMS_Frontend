@@ -49,5 +49,3 @@ export interface UserResponse {
   };
   success: boolean;
 }
-
-//Test

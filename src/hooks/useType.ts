@@ -1,4 +1,9 @@
-import { createType, getType, getTypesByProject } from "@/lib/api/typeApi";
+import {
+  createType,
+  getType,
+  getTypesByPO,
+  getTypesByProject,
+} from "@/lib/api/typeApi";
 import { CreateTypeResponse } from "@/types/type";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -43,13 +48,13 @@ export function useCreateType(options?: {
   });
 }
 
-export function useTypesByProject(projectId?: number, enabled: boolean = true) {
+export function useTypesByPO(poId?: number, enabled: boolean = true) {
   return useQuery<CreateTypeResponse, Error>({
-    queryKey: ["types", projectId],
+    queryKey: ["types-by-po", poId],
     queryFn: async () => {
-      if (!projectId) throw new Error("Project ID is required");
+      if (!poId) throw new Error("PO ID is required");
 
-      const res = await getTypesByProject(projectId);
+      const res = await getTypesByPO(poId);
 
       // Normalize response to always have a consistent structure
       const normalized: CreateTypeResponse = {
@@ -70,6 +75,6 @@ export function useTypesByProject(projectId?: number, enabled: boolean = true) {
 
       return normalized;
     },
-    enabled: enabled && !!projectId,
+    enabled: enabled && !!poId,
   });
 }

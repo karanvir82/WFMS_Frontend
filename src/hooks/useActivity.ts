@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createActivity,
-  getActivitiesByProjectType,
+  getActivitiesByPoType,
   getActivity,
 } from "@/lib/api/activity/activityApi";
 import { CreateActivityResponse } from "@/types/activity";
@@ -39,39 +39,40 @@ export function useCreateActivity(options?: { onSuccess?: () => void }) {
     },
   });
 }
-
-export function useActivitiesByProjectType(
-  projectId?: number,
+export function useActivitiesByPoType(
+  poId?: number,
   typeId?: number,
   enabled: boolean = true
 ) {
   return useQuery<CreateActivityResponse, Error>({
-    queryKey: ["activities", projectId, typeId],
+    queryKey: ["activities", poId, typeId],
     queryFn: async () => {
-      if (!projectId || !typeId)
-        throw new Error("Project ID and Type ID are required");
+      if (!poId || !typeId) {
+        throw new Error("PO ID and Type ID are required");
+      }
 
-      const res = await getActivitiesByProjectType(projectId, typeId);
+      const res = await getActivitiesByPoType(poId, typeId);
 
-      // Normalize response so UI never breaks even if backend sends unexpected shape
+      // ✅ Since res.data is an array, handle it accordingly
+      const activities = Array.isArray(res.data) ? res.data : [];
+
       const normalized: CreateActivityResponse = {
         code: res.code ?? 200,
         message: res.message ?? "Activities fetched successfully.",
         success: res.success ?? true,
-        data: Array.isArray(res.data?.activities)
-          ? res.data
-          : {
-              page: 1,
-              page_size: res.data?.activities ?? 0,
-              total_count: res.data?.activities ?? 0,
-              total_records: res.data?.activities ?? 0,
-              total_pages: 1,
-              activities: res.data?.activities ?? [],
-            },
+        data: {
+          page: 1,
+          page_size: activities.length,
+          total_count: activities.length,
+          total_records: activities.length,
+          total_pages: 1,
+          activities,
+        },
       };
 
+      console.log("✅ Normalized activities response:", normalized);
       return normalized;
     },
-    enabled: enabled && !!projectId && !!typeId,
+    enabled: enabled && !!poId && !!typeId,
   });
 }

@@ -17,12 +17,12 @@ export async function createActivity(
   return response.data;
 }
 
-export async function getActivitiesByProjectType(
-  projectId: number,
+export async function getActivitiesByPoType(
+  poId: number,
   typeId: number
 ): Promise<CreateActivityResponse> {
   const response = await httpClient.get<CreateActivityResponse>(
-    `/activity/project-type?project_id=${projectId}&type_id=${typeId}`
+    `/activity/po-type?po_id=${poId}&type_id=${typeId}`
   );
   return response.data;
 }

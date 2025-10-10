@@ -20,3 +20,8 @@ export async function getTypesByProject(
   );
   return response.data;
 }
+
+export async function getTypesByPO(poId: number): Promise<CreateTypeResponse> {
+  const response = await httpClient.get<CreateTypeResponse>(`/type/po/${poId}`);
+  return response.data;
+}

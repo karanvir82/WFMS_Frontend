@@ -25,3 +25,11 @@ export async function updateUserRole(
   });
   return response.data; // expected to contain { success, data, message }
 }
+export async function getEmployeesByCircle(
+  circleCode: string
+): Promise<UserResponse> {
+  const response = await httpClient.get<UserResponse>(
+    `/circle/employee?code=${circleCode}`
+  );
+  return response.data;
+}

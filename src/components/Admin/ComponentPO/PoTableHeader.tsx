@@ -3,6 +3,9 @@ import React from "react";
 import { useState } from "react";
 import Pagination from "./Pagination";
 import { usePurchaseOrders } from "@/hooks/usePO";
+import { useProject } from "@/hooks/useProject";
+import { useClient } from "@/hooks/useClient";
+import { useCircle } from "@/hooks/useCircle";
 
 interface TableRow {
   date: string;
@@ -15,9 +18,7 @@ interface TableRow {
   amount: string;
 }
 
-
 export default function Table() {
-
   const tableHeaders = [
     { key: "date", label: "Date" },
     { key: "poNumber", label: "PO Number" },
@@ -34,18 +35,31 @@ export default function Table() {
 
   // Use React Query hook
   const { data: poData, isLoading, error } = usePurchaseOrders();
+  const { data: projectData } = useProject();
+  const { data: clientData } = useClient();
+  const { data: circleData } = useCircle();
+
+  const projectMap = new Map(
+    (projectData?.data?.projects || []).map((p: any) => [p.id, p.name])
+  );
+  const clientMap = new Map(
+    (clientData?.data?.clients || []).map((c: any) => [c.id, c.company_name])
+  );
+  const circleMap = new Map(
+    (circleData?.data?.circles || []).map((c: any) => [c.id, c.name])
+  );
 
   // Map API data to TableRow[]
   const tableData: TableRow[] = Array.isArray(poData?.data)
     ? poData.data.map((item: any) => ({
-        date: item.created_at || "",
+        date: item.created_at?.split("T")[0] || "",
         poNumber: item.po_number || "",
-        project: item.project_id || "",
-        client: item.client_id || "",
-        circle: item.circle_id || "",
+        project: projectMap.get(item.project_id) || "N/A",
+        client: clientMap.get(item.client_id) || "N/A",
+        circle: item.circle_id ? circleMap.get(item.circle_id) || "N/A" : "N/A",
         poDate: item.po_date || "",
         quantity: item.quantity || 0,
-        amount: item.po_value || "",
+        amount: item.po_value || "-",
       }))
     : [];
 
@@ -64,7 +78,11 @@ export default function Table() {
 
   return (
     <div className="border border-[#e3e3e3]">
-      {error && <p className="p-4 text-sm text-red-500">{error.message || 'Error fetching data'}</p>}
+      {error && (
+        <p className="p-4 text-sm text-red-500">
+          {error.message || "Error fetching data"}
+        </p>
+      )}
       <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
         <thead className="bg-[#F4F8FB] dark:bg-gray-700">
           <tr>
@@ -107,8 +125,13 @@ export default function Table() {
           <td className="pl-2"></td>
           {isLoading ? (
             <tr>
-              <td colSpan={tableHeaders.length + 2} className="text-center py-8">
-                <span className="text-sm text-gray-500">Loading table data...</span>
+              <td
+                colSpan={tableHeaders.length + 2}
+                className="text-center py-8"
+              >
+                <span className="text-sm text-gray-500">
+                  Loading table data...
+                </span>
               </td>
             </tr>
           ) : (
@@ -120,7 +143,6 @@ export default function Table() {
                     {row[col.key as keyof TableRow]}
                   </td>
                 ))}
-                <td></td>
               </tr>
             ))
           )}
@@ -137,4 +159,3 @@ export default function Table() {
     </div>
   );
 }
-

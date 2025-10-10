@@ -29,3 +29,16 @@ export interface FormattedAttendance {
   status: "approved" | "rejected" | "pending";
   can_hr_mark_attendance: boolean;
 }
+
+export interface AttendanceStatusResponse {
+  success: boolean;
+  code: number;
+  message: string;
+  data: {
+    checked_in: boolean;
+    checked_out: boolean;
+    checkin_time: string | null;
+    checkout_time: string | null;
+    attendance_id: number;
+  };
+}

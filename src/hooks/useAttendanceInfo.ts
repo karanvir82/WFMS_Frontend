@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { getAttendanceDetails } from "@/lib/api/attendance/attendanceApi";
-import { FormattedAttendance } from "@/types/attendance";
+import {
+  AttendanceStatusResponse,
+  FormattedAttendance,
+} from "@/types/attendance";
+import { getAttendanceStatus } from "@/lib/api/attendance/attendanceApi";
 
 export function useAttendance(enabled = true) {
   return useQuery<FormattedAttendance[], Error>({
@@ -42,5 +46,17 @@ export function useAttendance(enabled = true) {
       return [];
     },
     enabled,
+  });
+}
+
+export function useAttendanceStatus(enabled = true) {
+  return useQuery<AttendanceStatusResponse, Error>({
+    queryKey: ["attendanceStatus"],
+    queryFn: async () => {
+      const data = await getAttendanceStatus();
+      return data;
+    },
+    enabled,
+    refetchOnWindowFocus: false,
   });
 }

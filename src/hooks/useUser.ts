@@ -1,6 +1,10 @@
 // In your React Query hook file
 import { useQuery } from "@tanstack/react-query";
-import { getUsers, updateUserRole } from "@/lib/api/user/userApi";
+import {
+  getEmployeesByCircle,
+  getUsers,
+  updateUserRole,
+} from "@/lib/api/user/userApi";
 import { UserResponse } from "@/types/user";
 
 export function useUser(
@@ -76,5 +80,37 @@ export function useUpdateUserRole({
       console.error("Error updating role:", error);
       onError?.(error);
     },
+  });
+}
+
+export function useEmployeesByCircle(
+  circleCode?: string,
+  enabled: boolean = true
+) {
+  return useQuery<UserResponse, Error>({
+    queryKey: ["employees-by-circle", circleCode],
+    queryFn: async () => {
+      if (!circleCode) throw new Error("Circle code is required");
+
+      const res = await getEmployeesByCircle(circleCode);
+
+      // Normalize response
+      const normalized: UserResponse = {
+        code: res.code ?? 200,
+        message: res.message ?? "Employees fetched successfully.",
+        success: res.success ?? true,
+        data: {
+          employees: Array.isArray(res.data?.employees)
+            ? res.data.employees
+            : [],
+          total_records:
+            res.data?.total_records ?? res.data?.employees?.length ?? 0,
+          total_pages: res.data?.total_pages ?? 1,
+        },
+      };
+
+      return normalized;
+    },
+    enabled: enabled && !!circleCode,
   });
 }

@@ -1,14 +1,14 @@
 "use client";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
-import { useRole } from "@/hooks/useRole";
+import { useRole, useRolePermissions } from "@/hooks/useRole";
 
 const RolesTable = () => {
   const { data: session, status: sessionStatus } = useSession();
-  const [roles, setRoles] = useState([]);
+
   const [Loading, setIsLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -22,8 +22,7 @@ const RolesTable = () => {
   const [viewRolePermissions, setViewRolePermissions] = useState<any>({});
   const [viewRoleName, setViewRoleName] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
+
   const [pageSize, setPageSize] = useState(10);
 
   // New state for page size dropdown
@@ -174,108 +173,102 @@ const RolesTable = () => {
     1
   );
 
-  useEffect(() => {
-    if (data?.success && data.data) {
-      const payload: any = data.data;
+  // derive values directly (no useEffect)
+  const payload: any = data?.data;
 
-      // roles array
-      const rolesArray = Array.isArray(payload)
-        ? payload
-        : Array.isArray(payload?.roles)
-          ? payload.roles
-          : [];
+  const rolesArray = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload?.roles)
+      ? payload.roles
+      : [];
 
-      // total count
-      const total = Array.isArray(payload)
-        ? payload.length
-        : typeof payload?.total_records === "number"
-          ? payload.total_records
-          : rolesArray.length;
+  const totalCount = Array.isArray(payload)
+    ? payload.length
+    : typeof payload?.total_records === "number"
+      ? payload.total_records
+      : rolesArray.length;
 
-      // filter active roles (if you want to enforce it client-side too)
-      const activeRoles = rolesArray.filter(
-        (role: any) => role.is_active === 1
-      );
+  const activeRoles = rolesArray.filter((role: any) => role.is_active === 1);
 
-      setRoles(activeRoles);
-      setTotalPages(payload?.total_pages || 1);
-      setTotalCount(total);
-    } else if (error) {
-      setModalMessage(error.message || "Roles API is not responding");
-      setRoles([]);
-    }
-  }, [data, error]);
+  const totalPages = payload?.total_pages || 1;
 
-  // const fetchRoles = async (page: number = 1, isInitialLoad = false) => {
+  // handle error message directly
+
+  // now assign derived data
+  const roles = activeRoles;
+  const [selectedRoleId, setSelectedRoleId] = useState<number | null>(null);
+  const [selectedRoleName, setSelectedRoleName] = useState<string>("");
+
+  // const fetchRolePermissions = async (roleId: number, roleName: string) => {
   //   if (sessionStatus === "loading" || !session) return;
 
   //   try {
-  //     if (isInitialLoad) {
-  //       setIsLoading(true);
-  //     } else {
-  //       setIsTableLoading(true);
-  //     }
-
   //     const response = await fetchWithAuth(
-  //       `${BASE_URL}roles/get-roles?page=${page}&page_size=${pageSize}&is_active=1`
+  //       `${BASE_URL}roles/get-role/${roleId}`
   //     );
 
-  //     if (!response.ok) throw new Error("Failed to fetch");
+  //     if (!response.ok) throw new Error("Failed to fetch role permissions");
   //     const data = await response.json();
-  //     const activeRoles = data.data.roles.filter(
-  //       (role: any) => role.is_active === 1
+
+  //     const groupedPermissions = data.data.features.reduce(
+  //       (acc: any, feature: any) => {
+  //         const featureName = feature.feature_name;
+  //         const accessLevels = feature.access_levels.map(
+  //           (access: any) => access.access
+  //         );
+  //         acc[featureName] = accessLevels;
+  //         return acc;
+  //       },
+  //       {}
   //     );
-  //     setRoles(activeRoles);
-  //     setTotalPages(data.data.total_pages || 1);
-  //     setTotalCount(data.data.total_records || 0);
+
+  //     setViewRolePermissions(groupedPermissions);
+  //     setViewRoleName(roleName);
+  //     setShowViewModal(true);
+  //     setIsViewModalAnimating(false); // Start with false for slide-in effect
   //   } catch (error) {
-  //     console.error("Error fetching roles:", error);
-  //     setModalMessage("Failed to fetch roles.");
+  //     console.error("Error fetching role permissions:", error);
+  //     setModalMessage("Failed to fetch role permissions.");
   //     setIsSuccess(false);
   //     setShowModal(true);
-  //   } finally {
-  //     if (isInitialLoad) {
-  //       setIsLoading(false);
-  //     } else {
-  //       setIsTableLoading(false);
-  //     }
   //   }
   // };
 
-  const fetchRolePermissions = async (roleId: number, roleName: string) => {
-    if (sessionStatus === "loading" || !session) return;
+  // Use the permissions hook with onSuccess callback
+  // Replace the current useRolePermissions usage with this:
 
-    try {
-      const response = await fetchWithAuth(
-        `${BASE_URL}roles/get-role/${roleId}`
-      );
+  const {
+    data: rolePermissions,
+    isLoading: isPermissionsLoading,
+    error: permissionsError,
+  } = useRolePermissions(selectedRoleId || undefined);
 
-      if (!response.ok) throw new Error("Failed to fetch role permissions");
-      const data = await response.json();
-
-      const groupedPermissions = data.data.features.reduce(
-        (acc: any, feature: any) => {
-          const featureName = feature.feature_name;
-          const accessLevels = feature.access_levels.map(
-            (access: any) => access.access
-          );
-          acc[featureName] = accessLevels;
-          return acc;
-        },
-        {}
-      );
-
-      setViewRolePermissions(groupedPermissions);
-      setViewRoleName(roleName);
+  // Add useEffect to handle the data when it's fetched
+  useEffect(() => {
+    if (rolePermissions && selectedRoleId) {
+      setViewRolePermissions(rolePermissions);
+      setViewRoleName(selectedRoleName);
       setShowViewModal(true);
-      setIsViewModalAnimating(false); // Start with false for slide-in effect
-    } catch (error) {
-      console.error("Error fetching role permissions:", error);
+      setIsViewModalAnimating(false);
+    }
+  }, [rolePermissions, selectedRoleId, selectedRoleName]);
+  // Single function to handle view permissions
+  const fetchRolePermissions = (roleId: number, roleName: string) => {
+    console.log("Fetching permissions for:", roleId, roleName);
+    setSelectedRoleId(roleId);
+    setSelectedRoleName(roleName);
+    // The hook will automatically fetch because selectedRoleId is now set
+  };
+
+  // Add useEffect to handle errors
+  useEffect(() => {
+    if (permissionsError) {
+      console.error("Error fetching role permissions:", permissionsError);
       setModalMessage("Failed to fetch role permissions.");
       setIsSuccess(false);
       setShowModal(true);
     }
-  };
+  }, [permissionsError]);
 
   // Sync local loading states with the hook's loading/fetching state
   useEffect(() => {
@@ -307,9 +300,9 @@ const RolesTable = () => {
       if (!response.ok) {
         throw new Error(responseData.message || "Failed to delete role");
       }
-      setRoles((prevRoles) =>
-        prevRoles.filter((role: any) => role.id !== roleToDelete)
-      );
+      // setRoles((prevRoles) =>
+      //   prevRoles.filter((role: any) => role.id !== roleToDelete)
+      // );
       setModalMessage(responseData.message || "Role deleted successfully!");
       setIsSuccess(true);
       setShowModal(true);

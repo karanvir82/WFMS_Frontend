@@ -65,9 +65,27 @@ const AttendanceStatus: React.FC = () => {
   const [remarks, setRemarks] = useState<{ [key: number]: string }>({});
   const [isAnimationReady, setIsAnimationReady] = useState(false);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
-  const [sortedRecords, setSortedRecords] = useState<AttendanceRecord[]>([]);
-  const [modalColumns, setModalColumns] = useState<SortField[] | null>(null);
 
+  const [modalColumns, setModalColumns] = useState<SortField[] | null>(null);
+  const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const [isAttendanceDropdownOpen, setIsAttendanceDropdownOpen] =
+    useState(false);
+  const [selectedAttendance, setSelectedAttendance] =
+    useState("Attendance Record");
+  const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
+    "date",
+    "employee_name",
+    "clock_in",
+    "clock_out",
+    "working_hours",
+    "apply_waiver",
+    "status",
+  ]);
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [tempColumns, setTempColumns] = useState<SortField[]>([]);
   const BASE_URL = "http://69.62.85.16:8000/";
 
   const user: User = {
@@ -384,11 +402,6 @@ const AttendanceStatus: React.FC = () => {
     }));
   };
 
-  const totalPages = Math.ceil(sortedRecords.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = Math.min(startIndex + itemsPerPage, sortedRecords.length);
-  const currentRecords = sortedRecords.slice(startIndex, endIndex);
-
   const handleSort = (field: SortField) => {
     const newDirection: SortDirection =
       sortField === field && sortDirection === "asc" ? "desc" : "asc";
@@ -416,9 +429,17 @@ const AttendanceStatus: React.FC = () => {
       </div>
     );
   }
-  const sortRecords = (recordsToSort: AttendanceRecord[]) => {
+  // Replace the current useEffect and sortRecords function with this:
+
+  // Memoize the sorted records
+  const sortedRecords = React.useMemo(() => {
+    if (!attendanceRecords) return [];
+
+    const recordsToSort = [...attendanceRecords];
+
     if (!sortField) return recordsToSort;
-    return [...recordsToSort].sort((a, b) => {
+
+    return recordsToSort.sort((a, b) => {
       let aValue: string | number = a[sortField];
       let bValue: string | number = b[sortField];
 
@@ -432,14 +453,12 @@ const AttendanceStatus: React.FC = () => {
       if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
       return 0;
     });
-  };
-
-  useEffect(() => {
-    if (attendanceRecords) {
-      setSortedRecords(sortRecords(attendanceRecords));
-    }
   }, [attendanceRecords, sortField, sortDirection]);
 
+  const totalPages = Math.ceil(sortedRecords.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = Math.min(startIndex + itemsPerPage, sortedRecords.length);
+  const currentRecords = sortedRecords.slice(startIndex, endIndex);
   const SortableHeader: React.FC<{
     field: SortField;
     children: React.ReactNode;
@@ -456,10 +475,6 @@ const AttendanceStatus: React.FC = () => {
       </div>
     </th>
   );
-  const [isAttendanceDropdownOpen, setIsAttendanceDropdownOpen] =
-    useState(false);
-  const [selectedAttendance, setSelectedAttendance] =
-    useState("Attendance Record");
 
   const toggleAttendanceDropdown = () => {
     setIsAttendanceDropdownOpen(!isAttendanceDropdownOpen);
@@ -469,9 +484,6 @@ const AttendanceStatus: React.FC = () => {
     setSelectedAttendance(value);
     setIsAttendanceDropdownOpen(false);
   };
-  const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
 
   const highlightMatch = (text: string) => {
     if (!searchQuery) return text;
@@ -528,18 +540,6 @@ const AttendanceStatus: React.FC = () => {
     },
   ];
 
-  const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
-    "date",
-    "employee_name",
-    "clock_in",
-    "clock_out",
-    "working_hours",
-    "apply_waiver",
-    "status",
-  ]);
-
-  const [showColumnModal, setShowColumnModal] = useState(false);
-  const [tempColumns, setTempColumns] = useState<SortField[]>([]);
   useEffect(() => {
     if (showColumnModal) {
       setTempColumns([...selectedColumns]);

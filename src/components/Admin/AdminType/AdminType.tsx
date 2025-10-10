@@ -5,8 +5,10 @@ import { useClient } from "@/hooks/useClient";
 import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
 import { useSitesByProject } from "@/hooks/useSite";
-import { useTypesByProject } from "@/hooks/useType";
-import { useActivitiesByProjectType } from "@/hooks/useActivity";
+import { useTypesByPO } from "@/hooks/useType";
+import { useActivitiesByPoType } from "@/hooks/useActivity";
+import { usePurchaseOrdersByProjectId } from "@/hooks/usePO";
+import { useEmployeesByCircle } from "@/hooks/useUser";
 
 interface TaskCard {
   id: string;
@@ -146,14 +148,6 @@ const TypeActivityCreation: React.FC = () => {
   const [activitySuggestion, setActivitySuggestion] = useState<string>("");
   const [siteSuggestion, setSiteSuggestion] = useState<string>("");
 
-  // API data states
-
-  // const [types, setTypes] = useState<Type[]>([]);
-  // const [activities, setActivities] = useState<Activity[]>([]);
-
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
-
   // Form states
   const [selectedClient, setSelectedClient] = useState<string>("");
   const [selectedProject, setSelectedProject] = useState<string>("");
@@ -167,16 +161,8 @@ const TypeActivityCreation: React.FC = () => {
     [typeId: number]: number[];
   }>({});
 
-  // Loading states
-
-  // const [isLoadingTypes, setIsLoadingTypes] = useState<boolean>(false);
-  // const [isLoadingActivities, setIsLoadingActivities] =
-  //   useState<boolean>(false);
-  const [isLoadingEmployees, setIsLoadingEmployees] = useState<boolean>(false);
-  const [isLoadingPOs, setIsLoadingPOs] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  // Error states
   const [apiError, setApiError] = useState<string | null>(null);
 
   // API Helper Functions
@@ -223,137 +209,54 @@ const TypeActivityCreation: React.FC = () => {
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
     null
   );
+  const [selectedCircleId, setSelectedCircleId] = useState<number | null>(null);
 
   const { data: projectResponse, isLoading: isLoadingProjects } =
     useProjectsByClient(selectedClientId ?? undefined);
 
-  // Directly use the fetched projects — no setProjects needed
   const projects = projectResponse?.data?.projects ?? [];
 
   const { data: circleResponse, isLoading: isLoadingCircles } =
     useCirclesByProject(selectedProjectId ?? undefined);
 
-  // Directly use the fetched projects — no setProjects needed
   const circles = circleResponse?.data?.circles ?? [];
 
-  const fetchEmployees = async (circleCode: string) => {
-    if (sessionStatus !== "authenticated") return;
-    setIsLoadingEmployees(true);
-
-    try {
-      const response = await apiCall(`/circle/employee?code=${circleCode}`);
-      if (response.success && response.data) {
-        console.log("Fetched employees:", response.data);
-        const employeeData = response.data || [];
-        setEmployees(employeeData);
-        const employeeNames = employeeData.map(
-          (emp: Employee) => `${emp.name} (${emp.code})`
-        );
-        setActivityItems(employeeNames);
-      }
-    } catch (error) {
-      setApiError("Failed to fetch employees");
-      console.error("Error fetching employees:", error);
-      setActivityItems([
-        "Emp 1",
-        "Emp 2",
-        "Emp 3",
-        "Emp 4",
-        "Emp 5",
-        "Emp 6",
-        "Emp 7",
-        "Emp 8",
-        "Emp 9",
-      ]);
-    } finally {
-      setIsLoadingEmployees(false);
-    }
-  };
-
-  // const fetchTypes = async (projectId: number) => {
-  //   if (sessionStatus !== "authenticated") return;
-  //   setIsLoadingTypes(true);
-
-  //   try {
-  //     const response = await apiCall(`/type/project/${projectId}`);
-  //     if (response.success && response.data) {
-  //       console.log("Fetched types:", response.data);
-  //       setTypes(response.data || []);
-  //     }
-  //   } catch (error) {
-  //     setApiError("Failed to fetch types");
-  //     console.error("Error fetching types:", error);
-  //   } finally {
-  //     setIsLoadingTypes(false);
-  //   }
-  // };
   const {
-    data: typeResponse,
-    isLoading: isLoadingTypes,
-    isError: isTypeError,
-    error: typeError,
-  } = useTypesByProject(selectedProjectId ?? undefined);
+    data: employeesResponse,
+    isLoading: isLoadingEmployees,
+    error: employeeError,
+  } = useEmployeesByCircle(selectedCircle ?? undefined, !!selectedCircleId);
 
-  // Directly use the fetched types — no need for setTypes
+  const employees = employeesResponse?.data?.employees ?? [];
+
+  const [selectedPOId, setSelectedPOId] = useState<number | null>(null);
+  const { data: typeResponse, isLoading: isLoadingTypes } = useTypesByPO(
+    selectedPOId ?? undefined
+  );
+
   const types = typeResponse?.data?.types ?? [];
 
-  // const fetchActivities = async (projectId: number, typeId: number) => {
-  //   if (sessionStatus !== "authenticated") return;
-  //   setIsLoadingActivities(true);
-
-  //   try {
-  //     const response = await apiCall(
-  //       `/activity/project-type?project_id=${projectId}&type_id=${typeId}`
-  //     );
-  //     if (response.success && response.data) {
-  //       console.log("Fetched activities:", response.data);
-  //       setActivities(response.data || []);
-  //     }
-  //   } catch (error) {
-  //     setApiError("Failed to fetch activities");
-  //     console.error("Error fetching activities:", error);
-  //   } finally {
-  //     setIsLoadingActivities(false);
-  //   }
-  // };
-  const {
-    data: activityResponse,
-    isLoading: isLoadingActivities,
-    isError: isActivityError,
-    error: activityError,
-  } = useActivitiesByProjectType(
-    selectedProjectId ?? undefined,
-    selectedTypeId ?? undefined
-  );
+  const { data: activityResponse, isLoading: isLoadingActivities } =
+    useActivitiesByPoType(
+      selectedPOId ?? undefined,
+      expandedTypeId ?? undefined,
+      !!selectedPOId && !!expandedTypeId
+    );
 
   const activities = activityResponse?.data?.activities ?? [];
 
-  const {
-    data: siteResponse,
-    isLoading: isLoadingSites,
-    error: siteError,
-  } = useSitesByProject(selectedProjectId || undefined);
+  const { data: siteResponse } = useSitesByProject(
+    selectedProjectId || undefined
+  );
 
-  // Then get sites array
   const sites = siteResponse?.data?.sites || [];
 
-  const fetchProjectDetails = async (projectId: number) => {
-    if (sessionStatus !== "authenticated") return;
-    setIsLoadingPOs(true);
-
-    try {
-      const response = await apiCall(`/po/rec/${projectId}`);
-      if (response.success && response.data) {
-        console.log("Fetched POs:", response.data);
-        setPurchaseOrders(response.data || []);
-      }
-    } catch (error) {
-      setApiError("Failed to fetch project details");
-      console.error("Error fetching project details:", error);
-    } finally {
-      setIsLoadingPOs(false);
-    }
-  };
+  const {
+    data: poData,
+    isLoading: isLoadingPOs,
+    error: poError,
+  } = usePurchaseOrdersByProjectId(selectedProjectId || undefined);
+  const purchaseOrders = poData?.data || [];
 
   // Handle form changes
   const handleClientChange = (clientName: string) => {
@@ -361,7 +264,6 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedProject("");
     setSelectedPO("");
     setSelectedCircle("");
-    setPurchaseOrders([]);
 
     // setActivities([]);
     setSelectedClientId(null);
@@ -384,22 +286,17 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  // Debugging state changes
-  useEffect(() => {
-    console.log("State - purchaseOrders:", purchaseOrders);
-    console.log("State - types:", types);
-    console.log("State - sites:", sites);
-    console.log("State - activities:", activities);
-    console.log("State - employees:", employees);
-  }, [purchaseOrders, types, sites, activities, employees]);
-
-  const handlePOChange = (poNumber: string) => {
+  const handlePOChange = (poNumber: string, poId: number) => {
     setSelectedPO(poNumber);
-  };
+    setSelectedPOId(poId);
 
+    // Clear types when PO changes
+    setSelectedTypes([]);
+    setSelectedActivities({});
+    setExpandedTypeId(null);
+  };
   const handleCircleChange = (circleCode: string) => {
     setSelectedCircle(circleCode);
-    fetchEmployees(circleCode);
   };
 
   const handleTypeActivityChange = (typeId: number, typeName: string) => {
@@ -435,12 +332,10 @@ const TypeActivityCreation: React.FC = () => {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const windowWidth = window.innerWidth;
     const windowHeight = window.innerHeight;
-    const menuWidth = 300; // submenu width
-    const menuHeight = 400; // expected max height
+    const menuWidth = 300;
+    const menuHeight = 400;
 
-    // Check if enough space to the right
     const openToRight = windowWidth - rect.right > menuWidth;
-    // Check if enough space below, otherwise adjust upward
     const fitsBelow = windowHeight - rect.top > menuHeight;
 
     setSubmenuPosition({
@@ -448,13 +343,9 @@ const TypeActivityCreation: React.FC = () => {
       left: openToRight ? rect.right - 30 : rect.left - menuWidth + 30,
     });
 
-    // const project = projects.find((p) => p.name === selectedProject);
-    // if (project) {
-    //   fetchActivities(project.id, typeId);
-    // }
+    // Set the selected type ID - this will trigger the useActivitiesByPOType hook
     setSelectedTypeId(typeId);
   };
-
   const handleActivitySelection = (typeId: number, activityId: number) => {
     setSelectedActivities((prev) => {
       const typeActivities = prev[typeId] || [];
@@ -816,7 +707,6 @@ const TypeActivityCreation: React.FC = () => {
         setSelectedTypeActivity("");
         setTaskCards([]);
         setSiteActivityMap({});
-        setPurchaseOrders([]);
 
         // setActivities([]);
         setSelectedActivities({});
@@ -1189,7 +1079,7 @@ const TypeActivityCreation: React.FC = () => {
                   <div className="absolute left-0 mt-[4px] w-full bg-white rounded-md shadow-lg border border-[#e3e3e3] z-50">
                     <div className="py-1 max-h-56 overflow-y-auto">
                       {purchaseOrders.length === 0 ? (
-                        <div className="px-4 py-2  text-black text-[13px]">
+                        <div className="px-4 py-2 text-black text-[13px]">
                           No POs Available
                         </div>
                       ) : (
@@ -1197,7 +1087,7 @@ const TypeActivityCreation: React.FC = () => {
                           <button
                             key={po.id}
                             onClick={() => {
-                              handlePOChange(po.po_number);
+                              handlePOChange(po.po_number, po.id); // Pass both PO number and ID
                               setIsPODropdownOpen(false);
                             }}
                             className={`w-full text-left px-4 py-1 text-sm hover:bg-gray-100 ${
@@ -1273,12 +1163,12 @@ const TypeActivityCreation: React.FC = () => {
               <div
                 onClick={toggleTypeActivityDropdown}
                 className={`w-full min-h-[34px] sm:min-h-[38px] border relative border-[#e3e3e3] outline-none flex items-center px-1 appearance-none
-    ${selectedProject ? "cursor-pointer " : "cursor-not-allowed "} 
+    ${selectedPO ? "cursor-pointer " : "cursor-not-allowed "} 
     ${selectedTypeActivity ? "text-black" : "text-[#b1b1b1] px-1"}`}
               >
                 <span style={{ flex: 1 }}>
-                  {!selectedProject
-                    ? "Select Project First"
+                  {!selectedPO
+                    ? "Select PO First"
                     : isLoadingTypes || isLoadingActivities
                       ? "Loading..."
                       : "Select Type & Activities"}
@@ -1994,7 +1884,6 @@ const TypeActivityCreation: React.FC = () => {
                         setSelectedTypeActivity("");
                         setTaskCards([]);
                         setSiteActivityMap({});
-                        setPurchaseOrders([]);
 
                         setApiError(null);
                       }}

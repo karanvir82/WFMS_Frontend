@@ -105,6 +105,7 @@ export default function POFormPage() {
   } = useCirclesByProject(selectedProjectObj?.id);
 
   const circles: Circle[] = circleData?.data?.circles || [];
+  const selectedCircleObj = circles.find((c) => c.code === form.circle);
 
   // ------------------- MUTATION -------------------
   const { mutateAsync: createPurchaseOrderAsync } = useCreatePurchaseOrder();
@@ -215,6 +216,8 @@ export default function POFormPage() {
         po_date: form.poDate,
         client_id: selectedClientObj?.id,
         project_id: selectedProjectObj?.id,
+
+        circle_id: selectedCircleObj?.id,
         quantity: parseInt(form.poQuantity) || 0,
         valid_from: form.validFrom,
         valid_to: form.validTo,
