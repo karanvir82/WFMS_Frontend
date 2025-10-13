@@ -11,6 +11,7 @@ import {
   useUpdateCircle,
   useViewCircle,
 } from "@/hooks/useCircle";
+import Pagination from "../../TableComponent/pagination";
 
 // import { Session } from 'next-auth';
 import Loader from "@/components/Loader/loader";
@@ -68,6 +69,7 @@ const CircleList: React.FC = () => {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [selectedCircle, setSelectedCircle] = useState<Circle | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [pageSize, setPageSize] = useState(10);
 
   const [circleError, setCircleError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -305,7 +307,9 @@ const CircleList: React.FC = () => {
     }
   };
   const { data, isLoading, isFetching, error } = useCircle(
-    sessionStatus === "authenticated"
+    sessionStatus === "authenticated",
+    currentPage,
+    pageSize
   );
 
   const circles: Circle[] = useMemo(() => {
@@ -381,10 +385,18 @@ const CircleList: React.FC = () => {
     };
   }, [isMenuOpen, isStatusDropdownOpen, actionMenuOpen]);
 
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = Math.min(startIndex + itemsPerPage, sortedCircles.length);
-  const currentCircles = sortedCircles.slice(startIndex, endIndex);
-  const totalPages = Math.ceil(sortedCircles.length / itemsPerPage);
+  const pageFromServer = data?.data?.page ?? currentPage;
+  const pageSizeFromServer = data?.data?.page_size ?? pageSize;
+  const totalEntries = data?.data?.total_records ?? sortedCircles.length;
+  const startIndex = (pageFromServer - 1) * pageSizeFromServer;
+  const endIndex = Math.min(startIndex + pageSizeFromServer, totalEntries);
+
+  // Apply client-side filtering/sorting/search on the server-provided page
+  const displayedCircles = sortedCircles;
+
+  const totalPagesServer =
+    data?.data?.total_pages ??
+    Math.max(1, Math.ceil(totalEntries / pageSizeFromServer));
 
   const SortableHeader: React.FC<{
     field: SortField;
@@ -688,7 +700,7 @@ const CircleList: React.FC = () => {
                     Error: {circleError}
                   </td>
                 </tr>
-              ) : currentCircles.length === 0 ? (
+              ) : displayedCircles.length === 0 ? (
                 <tr>
                   <td
                     colSpan={4}
@@ -698,7 +710,7 @@ const CircleList: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                currentCircles.map((circle, index) => (
+                displayedCircles.map((circle, index) => (
                   <tr
                     key={circle.id}
                     onClick={() => handleRowClick(circle.id)}
@@ -925,89 +937,21 @@ const CircleList: React.FC = () => {
         )}
 
         {sortedCircles.length > 0 && (
-          <div className="flex border-t border-[#e3e3e3] flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-2 bg-white  dark:text-white text-xs gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              <div className="text-[#5C5C5C] font-light text-xs">
-                Showing {startIndex + 1}-{endIndex} of {sortedCircles.length}{" "}
-                entries
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3">
-                  Entries per page:
-                </span>
-
-                <div className="relative" ref={dropdownRef}>
-                  <button
-                    onClick={() =>
-                      setIsEntriesDropdownOpen(!isEntriesDropdownOpen)
-                    }
-                    className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-[#5C5C5C] font-light text-xs hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
-                  >
-                    <span>{itemsPerPage}</span>
-                    <svg
-                      className={`w-3.5 h-3.5 font-thin text-[#5C5C5C] transform transition-transform ${
-                        isEntriesDropdownOpen ? "rotate-180" : ""
-                      }`}
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M19 9l-7 7-7-7"
-                      />
-                    </svg>
-                  </button>
-
-                  {isEntriesDropdownOpen && (
-                    <div className="absolute right-0 mt-1.5 w-12 bg-white dark:bg-gray-800 rounded-sm shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
-                      <div className="py-1">
-                        {[10, 20, 50, 100, 200].map((value) => (
-                          <button
-                            key={value}
-                            onClick={() => {
-                              setItemsPerPage(value);
-                              setIsEntriesDropdownOpen(false);
-                            }}
-                            className={`w-full text-left px-4 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                              itemsPerPage === value
-                                ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
-                                : "text-gray-700 dark:text-gray-300"
-                            }`}
-                          >
-                            {value}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
-              <button
-                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                disabled={currentPage === 1}
-                className="px-3 py-1 border border-[#e3e3e3] rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
-              >
-                Previous
-              </button>
-              <p className="px-2 text-xs text-[#5C5C5C] dark:text-[#5C5C5C] font-light">
-                {currentPage} of {totalPages} Pages
-              </p>
-              <button
-                onClick={() =>
-                  setCurrentPage(Math.min(totalPages, currentPage + 1))
-                }
-                disabled={currentPage === totalPages}
-                className="px-3 py-1 border border-[#e3e3e3] rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
-              >
-                Next
-              </button>
-            </div>
-          </div>
+          <Pagination
+            currentPage={pageFromServer}
+            totalCount={totalEntries}
+            pageSize={pageSizeFromServer}
+            totalPages={totalPagesServer}
+            isLoading={isFetching}
+            onPageChange={(p) => {
+              const newPage = Math.max(1, Math.min(totalPagesServer, p));
+              setCurrentPage(newPage);
+            }}
+            onPageSizeChange={(s) => {
+              setPageSize(s);
+              setCurrentPage(1);
+            }}
+          />
         )}
       </div>
 

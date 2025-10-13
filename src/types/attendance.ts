@@ -42,3 +42,17 @@ export interface AttendanceStatusResponse {
     attendance_id: number;
   };
 }
+
+export interface CheckInRequest {
+  latitude: number;
+  longitude: number;
+}
+
+export interface CheckInResponse {
+  success: boolean;
+  code: number;
+  message: string;
+  data?: {
+    checkin_time?: string;
+  };
+}

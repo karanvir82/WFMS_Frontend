@@ -8,9 +8,8 @@ import {
 } from "@/lib/api/role/roleApi";
 
 export function useRole(
-  page: number = 1,
-  pageSize: number = 10,
-  isActive: number = 1,
+  page: number = 0, // Change from 1 to 0 (zero-based)
+  limit: number = 10, // Change parameter name to match API
   {
     onError,
     onSuccess,
@@ -20,8 +19,8 @@ export function useRole(
   } = {}
 ) {
   return useQuery<RoleResponse, Error>({
-    queryKey: ["roles", page, pageSize, isActive],
-    queryFn: () => getRoles(page, pageSize, isActive),
+    queryKey: ["roles", page, limit], // Remove isActive since Postman doesn't use it
+    queryFn: () => getRoles(page, limit), // Remove isActive parameter
     meta: {
       onError,
       onSuccess,

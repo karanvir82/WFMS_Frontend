@@ -1,7 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { getAttendanceDetails } from "@/lib/api/attendance/attendanceApi";
+import {
+  checkInAttendance,
+  checkOutAttendance,
+  getAttendanceDetails,
+} from "@/lib/api/attendance/attendanceApi";
 import {
   AttendanceStatusResponse,
+  CheckInRequest,
+  CheckInResponse,
   FormattedAttendance,
 } from "@/types/attendance";
 import { getAttendanceStatus } from "@/lib/api/attendance/attendanceApi";
@@ -46,6 +52,36 @@ export function useAttendance(enabled = true) {
       return [];
     },
     enabled,
+  });
+}
+
+import { useMutation } from "@tanstack/react-query";
+
+export function useCheckIn({
+  onSuccess,
+  onError,
+}: {
+  onSuccess?: (data: CheckInResponse, variables: CheckInRequest) => void;
+  onError?: (error: Error) => void;
+} = {}) {
+  return useMutation<CheckInResponse, Error, CheckInRequest>({
+    mutationFn: checkInAttendance,
+    onSuccess,
+    onError,
+  });
+}
+
+export function useCheckOut({
+  onSuccess,
+  onError,
+}: {
+  onSuccess?: (data: CheckInResponse, variables: CheckInRequest) => void;
+  onError?: (error: Error) => void;
+} = {}) {
+  return useMutation<CheckInResponse, Error, CheckInRequest>({
+    mutationFn: checkOutAttendance,
+    onSuccess,
+    onError,
   });
 }
 

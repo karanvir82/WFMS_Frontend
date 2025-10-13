@@ -2,8 +2,17 @@ import httpClient from "../httpClient";
 import { CircleResponse } from "@/types/circle";
 import { Circle } from "@/types/circle";
 
-export async function getCircle(): Promise<CircleResponse> {
-  const response = await httpClient.get<CircleResponse>("/circle/all");
+export async function getCircle(
+  page: number = 0,
+  limit: number = 10
+): Promise<CircleResponse> {
+  const params = new URLSearchParams({
+    page: page.toString(),
+    limit: limit.toString(),
+  });
+  const response = await httpClient.get<CircleResponse>(
+    `/circle/all?${params.toString()}`
+  );
   return response.data;
 }
 

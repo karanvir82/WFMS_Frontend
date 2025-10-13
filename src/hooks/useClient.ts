@@ -8,12 +8,16 @@ import {
 } from "@/lib/api/client/clientApi";
 import { ClientResponse } from "@/types/client";
 
-export function useClient(enabled = true) {
+export function useClient(
+  enabled = true,
+  page: number = 0,
+  limit: number = 10
+) {
   return useQuery<ClientResponse, Error>({
-    queryKey: ["clients"],
+    queryKey: ["clients", page, limit],
     queryFn: async () => {
       try {
-        return await getClient();
+        return await getClient(page, limit);
       } catch (error: any) {
         console.error("Error fetching clients:", error.message || error);
         throw error;

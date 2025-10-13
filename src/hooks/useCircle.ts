@@ -9,12 +9,16 @@ import {
   updateCircle,
 } from "@/lib/api/po/circleApi";
 
-export function useCircle(enabled = true) {
+export function useCircle(
+  enabled = true,
+  page: number = 0,
+  limit: number = 10
+) {
   return useQuery<CircleResponse, Error>({
-    queryKey: ["circles"],
+    queryKey: ["circles", page, limit],
     queryFn: async () => {
       try {
-        return await getCircle();
+        return await getCircle(page, limit);
       } catch (error: any) {
         console.error("Error fetching circles:", error.message || error);
         throw error;

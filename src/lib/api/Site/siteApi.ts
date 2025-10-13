@@ -1,8 +1,17 @@
 import httpClient from "../httpClient";
 import { SiteResponse } from "@/types/site";
 
-export async function getSite(): Promise<SiteResponse> {
-  const response = await httpClient.get<SiteResponse>("/site/all");
+export async function getSite(
+  page: number = 0,
+  limit: number = 10
+): Promise<SiteResponse> {
+  const params = new URLSearchParams({
+    page: page.toString(),
+    limit: limit.toString(),
+  });
+  const response = await httpClient.get<SiteResponse>(
+    `/site/all?${params.toString()}`
+  );
   return response.data;
 }
 

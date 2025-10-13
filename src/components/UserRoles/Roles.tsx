@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
 import { useRole, useRolePermissions } from "@/hooks/useRole";
+import Pagination from "../TableComponent/pagination";
 
 const RolesTable = () => {
   const { data: session, status: sessionStatus } = useSession();
@@ -167,35 +168,17 @@ const RolesTable = () => {
 
     return response;
   };
-  const { data, error, isLoading, isFetching } = useRole(
-    currentPage,
-    pageSize,
-    1
-  );
+  const { data, error, isLoading, isFetching } = useRole(currentPage, pageSize);
 
   // derive values directly (no useEffect)
+
   const payload: any = data?.data;
-
-  const rolesArray = Array.isArray(payload)
-    ? payload
-    : Array.isArray(payload?.roles)
-      ? payload.roles
-      : [];
-
-  const totalCount = Array.isArray(payload)
-    ? payload.length
-    : typeof payload?.total_records === "number"
-      ? payload.total_records
-      : rolesArray.length;
-
-  const activeRoles = rolesArray.filter((role: any) => role.is_active === 1);
-
+  const rolesArray = payload?.roles || [];
+  const totalCount = payload?.total_records || 0;
   const totalPages = payload?.total_pages || 1;
 
-  // handle error message directly
-
-  // now assign derived data
-  const roles = activeRoles;
+  //  Remove client-side filtering - use server data directly
+  const displayedRoles = rolesArray;
   const [selectedRoleId, setSelectedRoleId] = useState<number | null>(null);
   const [selectedRoleName, setSelectedRoleName] = useState<string>("");
 
@@ -725,8 +708,8 @@ const RolesTable = () => {
                   Array.from({ length: 5 }).map((_, index) => (
                     <ShimmerRow key={`shimmer-${index}`} />
                   ))
-                ) : roles.length > 0 ? (
-                  roles.map((role: any) => (
+                ) : displayedRoles.length > 0 ? (
+                  displayedRoles.map((role: any) => (
                     <tr
                       key={role.id}
                       className="bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
@@ -816,119 +799,16 @@ const RolesTable = () => {
           </div>
 
           {/* Footer with Pagination and Page Size Selector */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-2 bg-white  dark:bg-gray-800 dark:text-white text-xs gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              <div className="text-[#5C5C5C] font-thin text-xs">
-                Showing {(currentPage - 1) * pageSize + 1}–
-                {Math.min(currentPage * pageSize, totalCount)} of {totalCount}{" "}
-                entries
-              </div>
 
-              {/* Page Size Selector */}
-              <div className="flex items-center space-x-2">
-                <label
-                  htmlFor="entriesPerPage"
-                  className="text-sm text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
-                >
-                  Entries per page:
-                </label>
-
-                <div className="relative" ref={pageSizeDropdownRef}>
-                  <button
-                    onClick={() =>
-                      setShowPageSizeDropdown(!showPageSizeDropdown)
-                    }
-                    className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
-                  >
-                    <span>{pageSize}</span>
-                    <svg
-                      className={`w-4 h-4 text-gray-600 transform transition-transform ${
-                        showPageSizeDropdown ? "rotate-180" : ""
-                      }`}
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 9l-7 7-7-7"
-                      />
-                    </svg>
-                  </button>
-
-                  {showPageSizeDropdown && (
-                    <div className="absolute left-0 mt-[6px] w-14 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
-                      <div className="py-1">
-                        {[10, 20, 50, 100, 200].map((size) => (
-                          <button
-                            key={size}
-                            onClick={() => handlePageSizeChange(size)}
-                            className={`w-full text-left px-4 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                              pageSize === size
-                                ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
-                                : "text-gray-700 dark:text-gray-300"
-                            }`}
-                          >
-                            {size}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Pagination Controls */}
-            <div className="flex items-center space-x-2">
-              {/* Previous Button */}
-              <button
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1 || isTableLoading}
-                className="flex items-center gap-1 px-3 py-1 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
-              >
-                {isTableLoading && currentPage > 1 ? (
-                  <>
-                    <div className="w-2.5 h-2.5 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                    <span className="hidden sm:inline">Previous</span>
-                    <span className="sm:hidden">Prev</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="hidden sm:inline">Previous</span>
-                    <span className="sm:hidden">Prev</span>
-                  </>
-                )}
-              </button>
-
-              {/* Page Counter */}
-              <span className="px-2 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                {currentPage} of {totalPages}
-              </span>
-
-              {/* Next Button */}
-              <button
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages || isTableLoading}
-                className="flex items-center gap-1 px-3 py-1 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
-              >
-                {isTableLoading && currentPage < totalPages ? (
-                  <>
-                    <span className="hidden sm:inline">Next</span>
-                    <span className="sm:hidden">Next</span>
-                    <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                  </>
-                ) : (
-                  <>
-                    <span className="hidden sm:inline">Next</span>
-                    <span className="sm:hidden">Next</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
+          <Pagination
+            currentPage={currentPage}
+            totalCount={totalCount}
+            pageSize={pageSize}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            isLoading={false} // or true if loading
+          />
         </div>
       </div>
     </div>

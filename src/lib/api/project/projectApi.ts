@@ -2,8 +2,20 @@ import httpClient from "../httpClient";
 import { ProjectResponse } from "@/types/project";
 import { Project } from "@/types/project";
 
-export async function getProject(): Promise<ProjectResponse> {
-  const response = await httpClient.get<ProjectResponse>("/project/all");
+// ✅ projectApi.ts
+export async function getProject(
+  page: number = 0,
+  limit: number = 10
+): Promise<ProjectResponse> {
+  const params = new URLSearchParams({
+    page: page.toString(),
+    limit: limit.toString(),
+  });
+
+  const response = await httpClient.get<ProjectResponse>(
+    `/project/all?${params.toString()}`
+  );
+
   return response.data;
 }
 

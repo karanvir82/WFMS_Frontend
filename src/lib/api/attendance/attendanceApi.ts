@@ -1,6 +1,8 @@
 import {
   AttendanceResponse,
   AttendanceStatusResponse,
+  CheckInResponse,
+  CheckInRequest,
 } from "@/types/attendance";
 import httpClient from "../httpClient";
 
@@ -11,6 +13,26 @@ export async function getAttendanceDetails(): Promise<AttendanceResponse> {
 
   const response = await httpClient.get<AttendanceResponse>(
     `/attendance/details?year=${year}&month=${month}`
+  );
+  return response.data;
+}
+
+export async function checkInAttendance(
+  payload: CheckInRequest
+): Promise<CheckInResponse> {
+  const response = await httpClient.post<CheckInResponse>(
+    "/attendance/checkin",
+    payload
+  );
+  return response.data;
+}
+
+export async function checkOutAttendance(
+  payload: CheckInRequest
+): Promise<CheckInResponse> {
+  const response = await httpClient.post<CheckInResponse>(
+    "/attendance/checkout",
+    payload
   );
   return response.data;
 }

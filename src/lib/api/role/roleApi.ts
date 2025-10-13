@@ -2,12 +2,22 @@ import httpClient from "../httpClient";
 import { DeleteRoleResponse, RoleResponse, Role } from "@/types/role";
 
 export async function getRoles(
-  page: number = 1,
+  page: number = 0, // Change from 1 to 0
   pageSize: number = 10,
-  isActive: number = 1
+  isActive?: number // Make optional since Postman doesn't use it
 ): Promise<RoleResponse> {
+  const params = new URLSearchParams({
+    page: page.toString(),
+    limit: pageSize.toString(), // Change from page_size to limit
+  });
+
+  // Only add is_active if provided
+  if (isActive !== undefined) {
+    params.append("is_active", isActive.toString());
+  }
+
   const response = await httpClient.get<RoleResponse>(
-    `/roles/get-roles?page=${page}&page_size=${pageSize}&is_active=${isActive}`
+    `/roles/get-roles?${params}`
   );
   return response.data;
 }

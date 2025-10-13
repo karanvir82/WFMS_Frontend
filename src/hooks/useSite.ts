@@ -11,12 +11,16 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createSite } from "@/lib/api/Site/siteApi";
 
-export function useSite(enabled: boolean) {
+export function useSite(
+  enabled: boolean,
+  page: number = 0,
+  limit: number = 10
+) {
   return useQuery<SiteResponse, Error>({
-    queryKey: ["sites"],
+    queryKey: ["sites", page, limit],
     queryFn: async () => {
       try {
-        return await getSite();
+        return await getSite(page, limit);
       } catch (error: any) {
         console.error(" Error fetching sites:", error.message || error);
         throw error;

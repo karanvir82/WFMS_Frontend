@@ -7,20 +7,26 @@ import {
   updateProject,
   deleteProject,
 } from "@/lib/api/project/projectApi";
+
 import { ProjectResponse } from "@/types/project";
 
-export function useProject(enabled = true) {
+export function useProject(
+  enabled = true,
+  page: number = 0,
+  limit: number = 10
+) {
   return useQuery<ProjectResponse, Error>({
-    queryKey: ["projects"],
+    queryKey: ["projects", page, limit],
     queryFn: async () => {
       try {
-        return await getProject();
+        return await getProject(page, limit);
       } catch (error: any) {
         console.error("Error fetching projects:", error.message || error);
         throw error;
       }
     },
     enabled,
+    // smooth pagination experience
   });
 }
 

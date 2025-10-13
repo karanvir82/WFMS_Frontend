@@ -1,9 +1,14 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Loader from "@/components/Loader/loader";
-import { useAttendance } from "@/hooks/useAttendanceInfo";
+import {
+  useAttendance,
+  useAttendanceStatus,
+  useCheckIn,
+  useCheckOut,
+} from "@/hooks/useAttendanceInfo";
 
 interface AttendanceRecord {
   id: number;
@@ -51,8 +56,9 @@ const AttendanceStatus: React.FC = () => {
   const [sortField, setSortField] = useState<SortField>("date");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [isCheckedIn, setIsCheckedIn] = useState(false);
+  // const [isCheckedIn, setIsCheckedIn] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [hasCompletedDay, setHasCompletedDay] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
@@ -86,7 +92,7 @@ const AttendanceStatus: React.FC = () => {
   ]);
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<SortField[]>([]);
-  const BASE_URL = "http://69.62.85.16:8000/";
+  const BASE_URL = "http://69.62.85.16:8000";
 
   const user: User = {
     name: "Vishal Kumar",
@@ -115,7 +121,7 @@ const AttendanceStatus: React.FC = () => {
     const token = session.accessToken;
     setIsLoading(true);
     try {
-      const response = await fetch(`${BASE_URL}attendance/statuses`, {
+      const response = await fetch(`${BASE_URL}/attendance/statuses`, {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
@@ -133,29 +139,41 @@ const AttendanceStatus: React.FC = () => {
   };
 
   // Fetch attendance status
-  const fetchAttendanceStatus = async () => {
-    if (sessionStatus === "loading" || !session) return;
+  // const fetchAttendanceStatus = async () => {
+  //   if (sessionStatus === "loading" || !session) return;
 
-    const token = session.accessToken;
-    setIsLoading(true);
-    try {
-      const response = await fetch(`${BASE_URL}attendance/checkin/status`, {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = await response.json();
-      if (data.success === false && data.code === 400) {
-        setIsCheckedIn(data.data.checked_in);
-      }
-    } catch (error) {
-      console.error("Error fetching attendance status:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  //   const token = session.accessToken;
+  //   setIsLoading(true);
+  //   try {
+  //     const response = await fetch(`${BASE_URL}/attendance/checkin/status`, {
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         Authorization: `Bearer ${token}`,
+  //       },
+  //     });
+  //     const data = await response.json();
+  //     // The API may return success:true (200) or success:false (400) with
+  //     // the checked_in flag inside data. Handle both cases to reliably set
+  //     // the local checked-in state (mirrors UserAttendance implementation).
+  //     if (data && data.data && typeof data.data.checked_in !== "undefined") {
+  //       setIsCheckedIn(Boolean(data.data.checked_in));
+  //     }
+  //   } catch (error) {
+  //     console.error("Error fetching attendance status:", error);
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // };
+  // Remove this line - you don't need it anymore
+  // const [isCheckedIn, setIsCheckedIn] = useState(false);
 
+  // Your hook already provides the checked in status
+  const {
+    data: attendanceStatus,
+    refetch: refetchAttendanceStatus,
+    isLoading: isAttendanceStatusLoading,
+  } = useAttendanceStatus();
+  const isCheckedIn = Boolean(attendanceStatus?.data?.checked_in);
   const {
     data: attendanceRecords = [],
     refetch,
@@ -219,14 +237,19 @@ const AttendanceStatus: React.FC = () => {
     }
   };
 
-  // Fetch data on mount
+  // Initial data loading
   useEffect(() => {
     if (sessionStatus === "authenticated" && session) {
       fetchApprovalStatuses();
-      fetchAttendanceStatus();
-      refetch();
     }
   }, [session, sessionStatus]);
+
+  // Add this new useEffect for completion checking
+  useEffect(() => {
+    if (attendanceRecords && attendanceRecords.length > 0) {
+      checkTodayAttendanceCompletion();
+    }
+  }, [attendanceRecords]);
 
   const getCurrentLocation = (): Promise<{
     latitude: number;
@@ -264,6 +287,85 @@ const AttendanceStatus: React.FC = () => {
     });
   };
 
+  // const handleCheckIn = async () => {
+  //   if (sessionStatus === "loading" || !session) {
+  //     setModalMessage("Please wait or log in.");
+  //     setShowModal(true);
+  //     setTimeout(() => setShowModal(false), 3000);
+  //     return;
+  //   }
+
+  //   const token = session.accessToken;
+  //   setIsLoading(true);
+
+  //   try {
+  //     const location = await getCurrentLocation();
+
+  //     const response = await fetch(`${BASE_URL}/attendance/checkin`, {
+  //       method: "POST",
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         Authorization: `Bearer ${token}`,
+  //       },
+  //       body: JSON.stringify({
+  //         latitude: location.latitude,
+  //         longitude: location.longitude,
+  //       }),
+  //     });
+
+  //     if (!response.ok) {
+  //       if (response.status === 401) {
+  //         throw new Error("Unauthorized: Please log in again");
+  //       }
+  //       throw new Error("Failed to mark attendance");
+  //     }
+
+  //     const data = await response.json();
+  //     if (data.success && data.code === 200) {
+  //       setIsCheckedIn(true);
+  //       setModalMessage("Attendance marked");
+  //       setShowModal(true);
+  //       setTimeout(() => setShowModal(false), 3000);
+  //       await fetchAttendanceStatus();
+  //       await refetch();
+  //     } else {
+  //       throw new Error(data.message || "Failed to mark attendance");
+  //     }
+  //   } catch (error) {
+  //     console.error("Check-in error:", error);
+  //     const errorMessage =
+  //       error instanceof Error ? error.message : "Error marking attendance";
+  //     setModalMessage(errorMessage);
+  //     setShowModal(true);
+  //     setTimeout(() => setShowModal(false), 3000);
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // };
+
+  const { mutate: checkIn, isPending } = useCheckIn({
+    onSuccess: async (res) => {
+      if (res.success && res.code === 200) {
+        // Remove this line - the hook will automatically update isCheckedIn
+        // IsCheckedIn(true);
+
+        setModalMessage("Attendance marked successfully");
+        setShowModal(true);
+        setTimeout(() => setShowModal(false), 3000);
+
+        // Just refetch the status to get updated checked_in state
+        await refetchAttendanceStatus();
+        await refetch();
+      } else {
+        throw new Error(res.message);
+      }
+    },
+    onError: (err) => {
+      setModalMessage(err.message || "Failed to check in");
+      setShowModal(true);
+      setTimeout(() => setShowModal(false), 3000);
+    },
+  });
   const handleCheckIn = async () => {
     if (sessionStatus === "loading" || !session) {
       setModalMessage("Please wait or log in.");
@@ -272,53 +374,91 @@ const AttendanceStatus: React.FC = () => {
       return;
     }
 
-    const token = session.accessToken;
-    setIsLoading(true);
+    const location = await getCurrentLocation();
 
-    try {
-      const location = await getCurrentLocation();
+    checkIn({
+      latitude: location.latitude,
+      longitude: location.longitude,
+    });
+  };
 
-      const response = await fetch(`${BASE_URL}attendance/checkin`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          latitude: location.latitude,
-          longitude: location.longitude,
-        }),
-      });
+  // const handleCheckOut = async () => {
+  //   if (sessionStatus === "loading" || !session) {
+  //     setModalMessage("Please wait or log in.");
+  //     setShowModal(true);
+  //     setTimeout(() => setShowModal(false), 3000);
+  //     return;
+  //   }
 
-      if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error("Unauthorized: Please log in again");
-        }
-        throw new Error("Failed to mark attendance");
-      }
+  //   const token = session.accessToken;
+  //   setIsLoading(true);
 
-      const data = await response.json();
+  //   try {
+  //     const location = await getCurrentLocation();
+
+  //     const response = await fetch(`${BASE_URL}/attendance/checkout`, {
+  //       method: "POST",
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         Authorization: `Bearer ${token}`,
+  //       },
+  //       body: JSON.stringify({
+  //         latitude: location.latitude,
+  //         longitude: location.longitude,
+  //       }),
+  //     });
+
+  //     if (!response.ok) {
+  //       if (response.status === 401) {
+  //         throw new Error("Unauthorized: Please log in again");
+  //       }
+  //       throw new Error("Failed to mark check-out");
+  //     }
+
+  //     const data = await response.json();
+  //     if (data.success && data.code === 200) {
+  //       setIsCheckedIn(false);
+  //       setModalMessage("Check-out marked successfully");
+  //       setShowModal(true);
+  //       setTimeout(() => setShowModal(false), 3000);
+  //       await fetchAttendanceStatus();
+  //       await refetch();
+  //     } else {
+  //       throw new Error(data.message || "Failed to mark check-out");
+  //     }
+  //   } catch (error) {
+  //     console.error("Check-out error:", error);
+  //     const errorMessage =
+  //       error instanceof Error ? error.message : "Error marking check-out";
+  //     setModalMessage(errorMessage);
+  //     setShowModal(true);
+  //     setTimeout(() => setShowModal(false), 3000);
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // };
+
+  const { mutateAsync: checkOut } = useCheckOut({
+    onSuccess: async (data) => {
       if (data.success && data.code === 200) {
-        setIsCheckedIn(true);
-        setModalMessage("Attendance marked");
+        // Remove this line - the hook will automatically update isCheckedIn
+        // setIsCheckedIn(false);
+
+        setModalMessage("Check-out marked successfully");
         setShowModal(true);
         setTimeout(() => setShowModal(false), 3000);
-        await fetchAttendanceStatus();
+
+        // Just refetch the status
+        await refetchAttendanceStatus();
         await refetch();
-      } else {
-        throw new Error(data.message || "Failed to mark attendance");
       }
-    } catch (error) {
-      console.error("Check-in error:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : "Error marking attendance";
-      setModalMessage(errorMessage);
+    },
+    onError: (error) => {
+      setModalMessage(error.message || "Error marking check-out");
       setShowModal(true);
       setTimeout(() => setShowModal(false), 3000);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    },
+  });
 
   const handleCheckOut = async () => {
     if (sessionStatus === "loading" || !session) {
@@ -328,61 +468,66 @@ const AttendanceStatus: React.FC = () => {
       return;
     }
 
-    const token = session.accessToken;
-    setIsLoading(true);
-
     try {
       const location = await getCurrentLocation();
 
-      const response = await fetch(`${BASE_URL}attendance/checkout`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          latitude: location.latitude,
-          longitude: location.longitude,
-        }),
+      await checkOut({
+        latitude: location.latitude,
+        longitude: location.longitude,
       });
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error("Unauthorized: Please log in again");
-        }
-        throw new Error("Failed to mark check-out");
-      }
-
-      const data = await response.json();
-      if (data.success && data.code === 200) {
-        setIsCheckedIn(false);
-        setModalMessage("Check-out marked successfully");
-        setShowModal(true);
-        setTimeout(() => setShowModal(false), 3000);
-        await fetchAttendanceStatus();
-        await refetch();
-      } else {
-        throw new Error(data.message || "Failed to mark check-out");
-      }
-    } catch (error) {
-      console.error("Check-out error:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : "Error marking check-out";
-      setModalMessage(errorMessage);
-      setShowModal(true);
-      setTimeout(() => setShowModal(false), 3000);
-    } finally {
-      setIsLoading(false);
+    } catch (err) {
+      console.error("Check-out error:", err);
     }
   };
 
   const handleAttendanceClick = () => {
+    if (hasCompletedDay) return;
     if (isCheckedIn) {
       handleCheckOut();
     } else {
       handleCheckIn();
     }
   };
+  // Check if user has completed both check-in and check-out for today
+  const checkTodayAttendanceCompletion = () => {
+    if (
+      !attendanceRecords ||
+      !Array.isArray(attendanceRecords) ||
+      attendanceRecords.length === 0
+    ) {
+      setHasCompletedDay(false);
+      return;
+    }
+
+    const today = new Date();
+    const todayString = today.toISOString().split("T")[0];
+
+    const todayRecord = attendanceRecords.find((record) => {
+      if (!record.date) return false;
+
+      // Parse date safely
+      const recordDate = new Date(record.date);
+      if (isNaN(recordDate.getTime())) {
+        return false; // Skip invalid dates
+      }
+
+      const recordDateString = recordDate.toISOString().split("T")[0];
+
+      // Check if it's today's record AND has clock_out time
+      const hasClockOut =
+        record.clock_out &&
+        record.clock_out.trim() !== "" &&
+        record.clock_out !== null;
+
+      return recordDateString === todayString && hasClockOut;
+    });
+
+    setHasCompletedDay(!!todayRecord);
+  };
+  // Check attendance completion when records change
+  useEffect(() => {
+    checkTodayAttendanceCompletion();
+  }, [attendanceRecords]);
 
   const handleRowClick = (employeeId: number) => {
     router.push(`/admin/attendance/${employeeId}`);
@@ -402,12 +547,15 @@ const AttendanceStatus: React.FC = () => {
     }));
   };
 
-  const handleSort = (field: SortField) => {
-    const newDirection: SortDirection =
-      sortField === field && sortDirection === "asc" ? "desc" : "asc";
-    setSortField(field);
-    setSortDirection(newDirection);
-  };
+  const handleSort = useCallback(
+    (field: SortField) => {
+      const newDirection: SortDirection =
+        sortField === field && sortDirection === "asc" ? "desc" : "asc";
+      setSortField(field);
+      setSortDirection(newDirection);
+    },
+    [sortField, sortDirection]
+  );
 
   if (sessionStatus === "loading") {
     return (
@@ -429,10 +577,8 @@ const AttendanceStatus: React.FC = () => {
       </div>
     );
   }
-  // Replace the current useEffect and sortRecords function with this:
-
   // Memoize the sorted records
-  const sortedRecords = React.useMemo(() => {
+  const sortedRecords = useMemo(() => {
     if (!attendanceRecords) return [];
 
     const recordsToSort = [...attendanceRecords];
@@ -440,8 +586,8 @@ const AttendanceStatus: React.FC = () => {
     if (!sortField) return recordsToSort;
 
     return recordsToSort.sort((a, b) => {
-      let aValue: string | number = a[sortField];
-      let bValue: string | number = b[sortField];
+      let aValue: string | number = (a as any)[sortField];
+      let bValue: string | number = (b as any)[sortField];
 
       // For string fields, compare case-insensitively
       if (typeof aValue === "string" && typeof bValue === "string") {
@@ -459,21 +605,21 @@ const AttendanceStatus: React.FC = () => {
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = Math.min(startIndex + itemsPerPage, sortedRecords.length);
   const currentRecords = sortedRecords.slice(startIndex, endIndex);
-  const SortableHeader: React.FC<{
-    field: SortField;
-    children: React.ReactNode;
-  }> = ({ field, children }) => (
-    <th
-      className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] "
-      onClick={() => handleSort(field)}
-    >
-      <div className="flex items-center space-x-1">
-        <span>{children}</span>
-        <div className="text-gray-400 text-sm mt-[-2px] hover:text-black">
-          <span className="font-medium text-[10px] ml-[1px] ">&#8597;</span>{" "}
+  const SortableHeader = useCallback(
+    ({ field, children }: { field: SortField; children: React.ReactNode }) => (
+      <th
+        className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] "
+        onClick={() => handleSort(field)}
+      >
+        <div className="flex items-center space-x-1">
+          <span>{children}</span>
+          <div className="text-gray-400 text-sm mt-[-2px] hover:text-black">
+            <span className="font-medium text-[10px] ml-[1px] ">&#8597;</span>{" "}
+          </div>
         </div>
-      </div>
-    </th>
+      </th>
+    ),
+    [handleSort]
   );
 
   const toggleAttendanceDropdown = () => {
@@ -498,47 +644,50 @@ const AttendanceStatus: React.FC = () => {
       )
     );
   };
-  const allColumns: {
-    key: SortField;
-    label: string;
-    render?: (record: AttendanceRecord) => React.ReactNode;
-  }[] = [
-    {
-      key: "date",
-      label: "Date",
-      render: (record) => highlightMatch(record.date),
-    },
-    {
-      key: "employee_name",
-      label: "Employee Name",
-      render: (record) => highlightMatch(record.employee_name),
-    },
-    {
-      key: "clock_in",
-      label: "Clock In",
-      render: (record) => highlightMatch(record.clock_in),
-    },
-    {
-      key: "clock_out",
-      label: "Clock Out",
-      render: (record) => highlightMatch(record.clock_out),
-    },
-    {
-      key: "working_hours",
-      label: "Working Hours",
-      render: (record) => highlightMatch(record.working_hours),
-    },
-    {
-      key: "apply_waiver",
-      label: "Apply Waiver",
-      render: (record) => <span>{highlightMatch(record.apply_waiver)}</span>,
-    },
-    {
-      key: "status",
-      label: "Status",
-      render: (record) => highlightMatch(record.status),
-    },
-  ];
+  const allColumns = useMemo(
+    () => [
+      {
+        key: "date" as SortField,
+        label: "Date",
+        render: (record: AttendanceRecord) => highlightMatch(record.date),
+      },
+      {
+        key: "employee_name" as SortField,
+        label: "Employee Name",
+        render: (record: AttendanceRecord) =>
+          highlightMatch(record.employee_name),
+      },
+      {
+        key: "clock_in" as SortField,
+        label: "Clock In",
+        render: (record: AttendanceRecord) => highlightMatch(record.clock_in),
+      },
+      {
+        key: "clock_out" as SortField,
+        label: "Clock Out",
+        render: (record: AttendanceRecord) => highlightMatch(record.clock_out),
+      },
+      {
+        key: "working_hours" as SortField,
+        label: "Working Hours",
+        render: (record: AttendanceRecord) =>
+          highlightMatch(record.working_hours),
+      },
+      {
+        key: "apply_waiver" as SortField,
+        label: "Apply Waiver",
+        render: (record: AttendanceRecord) => (
+          <span>{highlightMatch(record.apply_waiver)}</span>
+        ),
+      },
+      {
+        key: "status" as SortField,
+        label: "Status",
+        render: (record: AttendanceRecord) => highlightMatch(record.status),
+      },
+    ],
+    [searchQuery]
+  );
 
   useEffect(() => {
     if (showColumnModal) {
@@ -663,11 +812,13 @@ const AttendanceStatus: React.FC = () => {
         <div className="flex items-center space-x-1">
           <button
             onClick={handleAttendanceClick}
-            disabled={isLoading}
+            disabled={isLoading || hasCompletedDay}
             className={`px-2 py-0.5 gap-1 ${
-              isCheckedIn
-                ? "bg-red-500 hover:bg-red-600 border border-red-500"
-                : "bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25]"
+              hasCompletedDay
+                ? "bg-gray-400 cursor-not-allowed"
+                : isCheckedIn
+                  ? "bg-red-500 hover:bg-red-600 border border-red-500"
+                  : "bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25]"
             }font-medium rounded-[3px] flex items-center text-xs text-white
     disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200`}
           >
@@ -693,17 +844,31 @@ const AttendanceStatus: React.FC = () => {
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                   ></path>
                 </svg>
-                Loading...
+                <span>Loading...</span>
               </>
             ) : (
               <>
-                {isCheckedIn ? "End your day" : "Start your day"}
+                <span>
+                  {hasCompletedDay
+                    ? "Day Completed"
+                    : isCheckedIn
+                      ? "End your day"
+                      : "Start your day"}
+                </span>
                 <div
-                  className={`bg-white text-[8px] w-2.5 h-2.5 flex items-center justify-center rounded ${
-                    isCheckedIn ? "text-red-500" : "text-[#F7AC25]"
-                  }`}
+                  className={`bg-white text-[8px] w-2.5 h-2.5 flex items-center justify-center rounded`}
                 >
-                  <span>{isCheckedIn ? "−" : "+"}</span>
+                  <span
+                    className={`${
+                      hasCompletedDay
+                        ? "text-gray-400"
+                        : isCheckedIn
+                          ? "text-red-500"
+                          : "text-[#F7AC25]"
+                    } text-xs font-bold`}
+                  >
+                    {hasCompletedDay ? "✓" : isCheckedIn ? "−" : "+"}
+                  </span>
                 </div>
               </>
             )}
@@ -858,7 +1023,7 @@ const AttendanceStatus: React.FC = () => {
             </thead>
 
             <tbody>
-              {currentRecords.map((record, index) => (
+              {currentRecords.map((record) => (
                 <tr
                   key={record.id}
                   className={
