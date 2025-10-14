@@ -30,18 +30,18 @@ jobs:
       - name: Copy files to dev server
         uses: appleboy/scp-action@v0.1.7
         with:
-          host: ${{ secrets.DEV_DEPLOY_SERVER_IP }}
-          username: ${{ secrets.DEV_DEPLOY_USER }}
-          key: ${{ secrets.DEV_DEPLOY_KEY }}
+          host: ${{ secrets.DEPLOY_SERVER_IP }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_KEY }}
           source: "."
           target: "~/wfms/wfms_frontend"
 
       - name: Deploy on dev server via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.DEV_DEPLOY_SERVER_IP }}
-          username: ${{ secrets.DEV_DEPLOY_USER }}
-          key: ${{ secrets.DEV_DEPLOY_KEY }}
+          host: ${{ secrets.DEPLOY_SERVER_IP }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_KEY }}
           script: |
             cd ~/wfms/wfms_frontend
             docker compose down || true
