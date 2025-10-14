@@ -383,14 +383,12 @@ const RolesTable = () => {
 
           <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg ">
             <div className="overflow-x-auto">
-              <table className="table-auto min-w-full text-xs text-left text-gray-500 dark:text-gray-400">
+              <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
                 <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
                   <tr>
-                    <th className="px-4 py-3">Role Name</th>
-                    <th className="px-4 py-3 hidden sm:table-cell">
-                      Description
-                    </th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 ">Role Name</th>
+                    <th className="px-4  hidden sm:table-cell">Description</th>
+                    <th className="px-4  text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -677,7 +675,7 @@ const RolesTable = () => {
             <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
               <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                 <tr>
-                  <th className="px-2  text-left text-sm font-medium text-gray-500 dark:text-gray-300 r">
+                  <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300 r">
                     <div className="flex items-center ">
                       Role Name
                       <button className="text-gray-400 text-xs  hover:text-black">
@@ -687,7 +685,7 @@ const RolesTable = () => {
                       </button>
                     </div>
                   </th>
-                  <th className="px-2  text-left text-sm font-medium text-gray-500 dark:text-gray-300">
+                  <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300">
                     <div className="flex items-center ">
                       Description
                       <button className="text-gray-400 text-xs hover:text-black">
@@ -697,7 +695,7 @@ const RolesTable = () => {
                       </button>
                     </div>
                   </th>
-                  <th className="px-2  text-left text-sm font-medium text-gray-500 dark:text-gray-300 ">
+                  <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300 ">
                     <div className="flex items-center ">Action</div>
                   </th>
                 </tr>
@@ -714,7 +712,7 @@ const RolesTable = () => {
                       key={role.id}
                       className="bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
                     >
-                      <td className="px-2 text-sm text-gray-600">
+                      <td className="px-2 text-xs text-gray-600">
                         {" "}
                         <div className="min-w-0 flex-1">
                           <button
@@ -731,11 +729,11 @@ const RolesTable = () => {
                           </div>
                         </div>
                       </td>
-                      <td className="px-2 text-sm text-gray-600">
+                      <td className="px-2 text-xs text-gray-600">
                         {" "}
                         {role.description || "No description"}
                       </td>
-                      <td className="px-2 text-sm text-gray-600">
+                      <td className="px-2 text-xs text-gray-600">
                         <div className="flex space-x-2 justify-start text-blue-600 dark:text-blue-500">
                           <button
                             className="flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"

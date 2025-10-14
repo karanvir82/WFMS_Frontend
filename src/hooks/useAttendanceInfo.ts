@@ -55,7 +55,7 @@ export function useAttendance(enabled = true) {
   });
 }
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export function useCheckIn({
   onSuccess,
@@ -64,9 +64,19 @@ export function useCheckIn({
   onSuccess?: (data: CheckInResponse, variables: CheckInRequest) => void;
   onError?: (error: Error) => void;
 } = {}) {
+  const queryClient = useQueryClient();
+
   return useMutation<CheckInResponse, Error, CheckInRequest>({
     mutationFn: checkInAttendance,
-    onSuccess,
+    onSuccess: (data, variables) => {
+      // Invalidate both queries to trigger automatic refetch
+      queryClient.invalidateQueries({ queryKey: ["attendance"] });
+
+      // Call custom onSuccess if provided
+      if (onSuccess) {
+        onSuccess(data, variables);
+      }
+    },
     onError,
   });
 }
@@ -78,9 +88,19 @@ export function useCheckOut({
   onSuccess?: (data: CheckInResponse, variables: CheckInRequest) => void;
   onError?: (error: Error) => void;
 } = {}) {
+  const queryClient = useQueryClient();
+
   return useMutation<CheckInResponse, Error, CheckInRequest>({
     mutationFn: checkOutAttendance,
-    onSuccess,
+    onSuccess: (data, variables) => {
+      // Invalidate both queries to trigger automatic refetch
+      queryClient.invalidateQueries({ queryKey: ["attendance"] });
+
+      // Call custom onSuccess if provided
+      if (onSuccess) {
+        onSuccess(data, variables);
+      }
+    },
     onError,
   });
 }

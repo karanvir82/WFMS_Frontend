@@ -403,7 +403,7 @@ const CircleList: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-6 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 select-none"
+      className="px-6 text-left text-xs font-medium text-gray-500 dark:text-gray-300  cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 select-none"
       onClick={() => handleSort(field)}
     >
       <div className="flex items-center space-x-1">
@@ -489,7 +489,7 @@ const CircleList: React.FC = () => {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
+    <div className="container mx-auto bg-white dark:bg-gray-900 ">
       <div className="flex justify-between items-center mb-1 mt-[-6px]">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
@@ -631,7 +631,7 @@ const CircleList: React.FC = () => {
       </div>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
         <div className="overflow-x-auto overflow-visible">
-          <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
+          <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>
                 <th className="pl-2   text-right text-xs font-medium text-gray-500 dark:text-gray-300 ">
@@ -650,7 +650,7 @@ const CircleList: React.FC = () => {
                     </SortableHeader>
                   );
                 })}
-                <th className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] ">
+                <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
                   Action
                 </th>
                 <th
@@ -724,7 +724,7 @@ const CircleList: React.FC = () => {
                     {selectedColumns.map((colKey) => {
                       const col = allColumns.find((c) => c.key === colKey);
                       return (
-                        <td key={colKey} className="px-6 text-sm text-gray-600">
+                        <td key={colKey} className="px-6 text-xs text-gray-600">
                           {col?.render
                             ? col.render(circle, index)
                             : (circle as any)[colKey]}
@@ -732,7 +732,7 @@ const CircleList: React.FC = () => {
                       );
                     })}
                     <td
-                      className="px-2 text-sm text-gray-600"
+                      className="px-2 text-xs text-gray-600"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="relative action-menu">
@@ -758,7 +758,7 @@ const CircleList: React.FC = () => {
                                 onClick={() =>
                                   handleCircleAction("View", circle.id)
                                 }
-                                className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                                 disabled={isProcessing}
                               >
                                 View
@@ -769,7 +769,7 @@ const CircleList: React.FC = () => {
                                     onClick={() =>
                                       handleCircleAction("Edit", circle.id)
                                     }
-                                    className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                                     disabled={isProcessing}
                                   >
                                     Edit
@@ -778,7 +778,7 @@ const CircleList: React.FC = () => {
                                     onClick={() =>
                                       handleCircleAction("Delete", circle.id)
                                     }
-                                    className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
                                     disabled={isProcessing}
                                   >
                                     Delete

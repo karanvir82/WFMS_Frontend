@@ -135,7 +135,7 @@ const TaskDashboard: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] cursor-pointer select-none"
+      className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] cursor-pointer select-none"
       onClick={() => handleSort(field)}
     >
       <div className="flex items-center space-x-1">
@@ -424,7 +424,7 @@ const TaskDashboard: React.FC = () => {
 
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
               <div className="overflow-x-auto overflow-visible">
-                <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
+                <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
                   <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                     <tr className="border-b border-[#e3e3e3]">
                       <th className="pl-2 w-10   text-right text-xs font-medium text-gray-500 dark:text-gray-300 ">
@@ -491,7 +491,7 @@ const TaskDashboard: React.FC = () => {
                               return (
                                 <td
                                   key={colKey}
-                                  className="px-2 text-sm text-gray-600"
+                                  className="px-2 text-xs text-gray-600"
                                 >
                                   {col?.render
                                     ? col.render(task)

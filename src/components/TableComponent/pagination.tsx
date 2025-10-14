@@ -41,7 +41,7 @@ const Pagination: React.FC<PaginationProps> = ({
         <div className="flex items-center space-x-2">
           <label
             htmlFor="entriesPerPage"
-            className="text-sm text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
+            className="text-xs text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
           >
             Entries per page:
           </label>
@@ -49,7 +49,7 @@ const Pagination: React.FC<PaginationProps> = ({
           <div className="relative" ref={pageSizeDropdownRef}>
             <button
               onClick={() => setShowPageSizeDropdown(!showPageSizeDropdown)}
-              className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
+              className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
             >
               <span>{pageSize}</span>
               <svg
@@ -97,7 +97,7 @@ const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1 || isLoading}
-          className="flex items-center gap-1 px-3 py-1 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+          className="flex items-center gap-1 px-3 py-1 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded text-xs text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
         >
           {isLoading && currentPage > 1 ? (
             <>
@@ -113,14 +113,14 @@ const Pagination: React.FC<PaginationProps> = ({
           )}
         </button>
 
-        <span className="px-2 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
+        <span className="px-2 text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap">
           {currentPage} of {totalPages}
         </span>
 
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages || isLoading}
-          className="flex items-center gap-1 px-3 py-1 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+          className="flex items-center gap-1 px-3 py-1 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded text-xs text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
         >
           {isLoading && currentPage < totalPages ? (
             <>

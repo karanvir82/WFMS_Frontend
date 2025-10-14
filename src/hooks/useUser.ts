@@ -82,35 +82,43 @@ export function useUpdateUserRole({
     },
   });
 }
-
 export function useEmployeesByCircle(
   circleCode?: string,
   enabled: boolean = true
 ) {
-  return useQuery<UserResponse, Error>({
+  return useQuery({
     queryKey: ["employees-by-circle", circleCode],
     queryFn: async () => {
       if (!circleCode) throw new Error("Circle code is required");
 
-      const res = await getEmployeesByCircle(circleCode);
+      console.log("🔍 Fetching employees for circle:", circleCode); // Debug log
 
-      // Normalize response
-      const normalized: UserResponse = {
-        code: res.code ?? 200,
-        message: res.message ?? "Employees fetched successfully.",
-        success: res.success ?? true,
+      const response = await getEmployeesByCircle(circleCode);
+      console.log("📥 Raw API response:", response); // Debug log
+
+      // The API returns data directly in response.data array
+      // Handle both possible response structures
+      const employeesArray = Array.isArray(response.data)
+        ? response.data
+        : Array.isArray(response.data?.employees)
+          ? response.data.employees
+          : [];
+
+      console.log("👥 Processed employees:", employeesArray); // Debug log
+
+      // Return normalized response
+      return {
+        code: response.code ?? 200,
+        message: response.message ?? "Employees fetched successfully.",
+        success: response.success ?? true,
         data: {
-          employees: Array.isArray(res.data?.employees)
-            ? res.data.employees
-            : [],
-          total_records:
-            res.data?.total_records ?? res.data?.employees?.length ?? 0,
-          total_pages: res.data?.total_pages ?? 1,
+          employees: employeesArray,
+          total_records: employeesArray.length,
+          total_pages: 1,
         },
       };
-
-      return normalized;
     },
     enabled: enabled && !!circleCode,
+    retry: 1,
   });
 }

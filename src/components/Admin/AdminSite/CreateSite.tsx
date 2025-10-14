@@ -552,7 +552,7 @@ const SiteList: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] "
+      className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] "
       onClick={() => handleSort(field)}
     >
       <div className="flex items-center space-x-1">
@@ -826,7 +826,7 @@ const SiteList: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
         <div className="overflow-x-auto overflow-visible">
-          <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
+          <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>
                 <th className="pl-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300">
@@ -846,7 +846,7 @@ const SiteList: React.FC = () => {
                     </SortableHeader>
                   );
                 })}
-                <th className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] ">
+                <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
                   Action
                 </th>
                 <th
@@ -916,7 +916,7 @@ const SiteList: React.FC = () => {
                     {selectedColumns.map((colKey) => {
                       const col = allColumns.find((c) => c.key === colKey);
                       return (
-                        <td key={colKey} className="px-2 text-sm text-gray-600">
+                        <td key={colKey} className="px-2 text-xs text-gray-600">
                           {col?.render
                             ? col.render(site, index)
                             : (site as any)[colKey]}
@@ -924,7 +924,7 @@ const SiteList: React.FC = () => {
                       );
                     })}
                     <td
-                      className="px-2 text-sm text-gray-600"
+                      className="px-2 text-xs text-gray-600"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="relative action-menu">
@@ -950,7 +950,7 @@ const SiteList: React.FC = () => {
                                 onClick={() =>
                                   handleSiteAction("View", site.id)
                                 }
-                                className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700"
+                                className="w-full text-left px-4 py-2 text-xs hover:bg-gray-100 dark:hover:bg-gray-700"
                                 disabled={isProcessing}
                               >
                                 View
@@ -961,7 +961,7 @@ const SiteList: React.FC = () => {
                                     onClick={() =>
                                       handleSiteAction("Edit", site.id)
                                     }
-                                    className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    className="w-full text-left px-4 py-2 text-xs hover:bg-gray-100 dark:hover:bg-gray-700"
                                     disabled={isProcessing}
                                   >
                                     Edit
@@ -970,7 +970,7 @@ const SiteList: React.FC = () => {
                                     onClick={() =>
                                       handleSiteAction("Delete", site.id)
                                     }
-                                    className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700"
                                     disabled={isProcessing}
                                   >
                                     Delete

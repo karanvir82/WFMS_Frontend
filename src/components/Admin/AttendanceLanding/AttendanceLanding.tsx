@@ -90,6 +90,9 @@ const AttendanceStatus: React.FC = () => {
     "apply_waiver",
     "status",
   ]);
+
+  const [modalType, setModalType] = useState("success"); // 'success' | 'error'
+
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<SortField[]>([]);
   const BASE_URL = "http://69.62.85.16:8000";
@@ -343,24 +346,24 @@ const AttendanceStatus: React.FC = () => {
   //   }
   // };
 
-  const { mutate: checkIn, isPending } = useCheckIn({
+  const { mutateAsync: checkIn, isPending } = useCheckIn({
     onSuccess: async (res) => {
       if (res.success && res.code === 200) {
         // Remove this line - the hook will automatically update isCheckedIn
         // IsCheckedIn(true);
-
+        setModalType("success");
         setModalMessage("Attendance marked successfully");
         setShowModal(true);
         setTimeout(() => setShowModal(false), 3000);
+        await refetch();
 
         // Just refetch the status to get updated checked_in state
-        await refetchAttendanceStatus();
-        await refetch();
       } else {
         throw new Error(res.message);
       }
     },
     onError: (err) => {
+      setModalType("error");
       setModalMessage(err.message || "Failed to check in");
       setShowModal(true);
       setTimeout(() => setShowModal(false), 3000);
@@ -374,69 +377,19 @@ const AttendanceStatus: React.FC = () => {
       return;
     }
 
-    const location = await getCurrentLocation();
-
-    checkIn({
-      latitude: location.latitude,
-      longitude: location.longitude,
-    });
+    try {
+      const location = await getCurrentLocation();
+      if (!location?.latitude || !location?.longitude) {
+        throw new Error("Could not fetch location");
+      }
+      await checkIn({
+        latitude: location.latitude,
+        longitude: location.longitude,
+      });
+    } catch (err) {
+      console.error("Check-in failed:", err);
+    }
   };
-
-  // const handleCheckOut = async () => {
-  //   if (sessionStatus === "loading" || !session) {
-  //     setModalMessage("Please wait or log in.");
-  //     setShowModal(true);
-  //     setTimeout(() => setShowModal(false), 3000);
-  //     return;
-  //   }
-
-  //   const token = session.accessToken;
-  //   setIsLoading(true);
-
-  //   try {
-  //     const location = await getCurrentLocation();
-
-  //     const response = await fetch(`${BASE_URL}/attendance/checkout`, {
-  //       method: "POST",
-  //       headers: {
-  //         "Content-Type": "application/json",
-  //         Authorization: `Bearer ${token}`,
-  //       },
-  //       body: JSON.stringify({
-  //         latitude: location.latitude,
-  //         longitude: location.longitude,
-  //       }),
-  //     });
-
-  //     if (!response.ok) {
-  //       if (response.status === 401) {
-  //         throw new Error("Unauthorized: Please log in again");
-  //       }
-  //       throw new Error("Failed to mark check-out");
-  //     }
-
-  //     const data = await response.json();
-  //     if (data.success && data.code === 200) {
-  //       setIsCheckedIn(false);
-  //       setModalMessage("Check-out marked successfully");
-  //       setShowModal(true);
-  //       setTimeout(() => setShowModal(false), 3000);
-  //       await fetchAttendanceStatus();
-  //       await refetch();
-  //     } else {
-  //       throw new Error(data.message || "Failed to mark check-out");
-  //     }
-  //   } catch (error) {
-  //     console.error("Check-out error:", error);
-  //     const errorMessage =
-  //       error instanceof Error ? error.message : "Error marking check-out";
-  //     setModalMessage(errorMessage);
-  //     setShowModal(true);
-  //     setTimeout(() => setShowModal(false), 3000);
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // };
 
   const { mutateAsync: checkOut } = useCheckOut({
     onSuccess: async (data) => {
@@ -447,10 +400,9 @@ const AttendanceStatus: React.FC = () => {
         setModalMessage("Check-out marked successfully");
         setShowModal(true);
         setTimeout(() => setShowModal(false), 3000);
+        await refetch();
 
         // Just refetch the status
-        await refetchAttendanceStatus();
-        await refetch();
       }
     },
     onError: (error) => {
@@ -462,6 +414,7 @@ const AttendanceStatus: React.FC = () => {
 
   const handleCheckOut = async () => {
     if (sessionStatus === "loading" || !session) {
+      setModalType("success");
       setModalMessage("Please wait or log in.");
       setShowModal(true);
       setTimeout(() => setShowModal(false), 3000);
@@ -608,7 +561,7 @@ const AttendanceStatus: React.FC = () => {
   const SortableHeader = useCallback(
     ({ field, children }: { field: SortField; children: React.ReactNode }) => (
       <th
-        className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] "
+        className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] "
         onClick={() => handleSort(field)}
       >
         <div className="flex items-center space-x-1">
@@ -694,6 +647,9 @@ const AttendanceStatus: React.FC = () => {
       setTempColumns([...selectedColumns]);
     }
   }, [showColumnModal, selectedColumns]);
+  const dayCompleted =
+    hasCompletedDay ||
+    (attendanceStatus?.data?.checked_in && attendanceStatus?.data?.checked_out);
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 ">
@@ -709,7 +665,7 @@ const AttendanceStatus: React.FC = () => {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-          <div className="bg-white  shadow-lg p-8 w-full max-w-sm text-center relative">
+          <div className="bg-white shadow-lg p-8 w-full max-w-sm text-center relative rounded-lg">
             {/* Close Button */}
             <button
               onClick={() => setShowModal(false)}
@@ -718,37 +674,65 @@ const AttendanceStatus: React.FC = () => {
               ✕
             </button>
 
-            {/* Check Icon */}
-            <div className="flex items-center border-[5px] border-green-500 justify-center w-16 h-16 mx-auto rounded-full mb-4">
-              <svg
-                className="w-8 h-8 text-green-500"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="3"
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
+            {/* Icon */}
+            <div
+              className={`flex items-center justify-center w-16 h-16 mx-auto rounded-full mb-4 border-[5px] ${
+                modalType === "success" ? "border-green-500" : "border-red-500"
+              }`}
+            >
+              {modalType === "success" ? (
+                <svg
+                  className="w-8 h-8 text-green-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="3"
+                    d="M5 13l4 4L19 7"
+                  />
+                </svg>
+              ) : (
+                <svg
+                  className="w-8 h-8 text-red-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="3"
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              )}
             </div>
 
             {/* Title */}
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">Success!</h2>
+            <h2
+              className={`text-2xl font-bold ${
+                modalType === "success" ? "text-green-600" : "text-red-600"
+              } mb-2`}
+            >
+              {modalType === "success" ? "Success!" : "Error!"}
+            </h2>
 
             {/* Description */}
-            <p className="text-sm text-gray-500 mb-6">
-              Your attendance marked successfully
-            </p>
+            <p className="text-sm text-gray-600 mb-6">{modalMessage}</p>
 
             {/* Button */}
             <button
               onClick={() => setShowModal(false)}
-              className="bg-[#1763D0] text-white px-6 py-2  font-medium hover:bg-blue-700 transition"
+              className={`px-6 py-2 font-medium text-white transition rounded ${
+                modalType === "success"
+                  ? "bg-[#1763D0] hover:bg-blue-700"
+                  : "bg-red-500 hover:bg-red-600"
+              }`}
             >
-              Awesome!
+              Okay
             </button>
           </div>
         </div>
@@ -812,9 +796,9 @@ const AttendanceStatus: React.FC = () => {
         <div className="flex items-center space-x-1">
           <button
             onClick={handleAttendanceClick}
-            disabled={isLoading || hasCompletedDay}
+            disabled={isLoading || dayCompleted}
             className={`px-2 py-0.5 gap-1 ${
-              hasCompletedDay
+              dayCompleted
                 ? "bg-gray-400 cursor-not-allowed"
                 : isCheckedIn
                   ? "bg-red-500 hover:bg-red-600 border border-red-500"
@@ -849,7 +833,7 @@ const AttendanceStatus: React.FC = () => {
             ) : (
               <>
                 <span>
-                  {hasCompletedDay
+                  {dayCompleted
                     ? "Day Completed"
                     : isCheckedIn
                       ? "End your day"
@@ -860,14 +844,14 @@ const AttendanceStatus: React.FC = () => {
                 >
                   <span
                     className={`${
-                      hasCompletedDay
+                      dayCompleted
                         ? "text-gray-400"
                         : isCheckedIn
                           ? "text-red-500"
                           : "text-[#F7AC25]"
                     } text-xs font-bold`}
                   >
-                    {hasCompletedDay ? "✓" : isCheckedIn ? "−" : "+"}
+                    {dayCompleted ? "✓" : isCheckedIn ? "−" : "+"}
                   </span>
                 </div>
               </>
@@ -1027,7 +1011,7 @@ const AttendanceStatus: React.FC = () => {
                 <tr
                   key={record.id}
                   className={
-                    "border-b border-gray-200 hover:bg-gray-50 h-11 cursor-pointer"
+                    "border-b border-gray-200 hover:bg-gray-50  cursor-pointer"
                   }
                   onClick={() => handleRowClick(record.employee_id)}
                 >
@@ -1035,7 +1019,7 @@ const AttendanceStatus: React.FC = () => {
                   {selectedColumns.map((colKey) => {
                     const col = allColumns.find((c) => c.key === colKey);
                     return (
-                      <td key={colKey} className="px-2 text-sm text-gray-600">
+                      <td key={colKey} className="px-2 text-xs text-gray-600">
                         {col?.render
                           ? col.render(record)
                           : (record as any)[colKey]}

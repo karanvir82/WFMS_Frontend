@@ -225,7 +225,7 @@ const TypeActivityCreation: React.FC = () => {
     data: employeesResponse,
     isLoading: isLoadingEmployees,
     error: employeeError,
-  } = useEmployeesByCircle(selectedCircle ?? undefined, !!selectedCircleId);
+  } = useEmployeesByCircle(selectedCircle ?? undefined, !!selectedCircle);
 
   const employees = employeesResponse?.data?.employees ?? [];
 
@@ -295,6 +295,7 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedActivities({});
     setExpandedTypeId(null);
   };
+
   const handleCircleChange = (circleCode: string) => {
     setSelectedCircle(circleCode);
   };
@@ -473,36 +474,42 @@ const TypeActivityCreation: React.FC = () => {
 
   // Filter and suggestion functions
   const filterList = (section: "activity" | "site", value: string) => {
-    const items =
-      section === "activity"
-        ? currentActivityList
-        : sites.map((s) => `${s.site_id} - ${s.name}`);
-
-    if (section === "activity") {
+    if (section === "activity" && selectedCriteria === "Employee") {
+      // For employees, we filter in the render method above
       setActivitySearch(value);
     } else {
-      setSiteSearch(value);
-    }
+      // Original logic for vendors and sites
+      const items =
+        section === "activity"
+          ? currentActivityList
+          : sites.map((s) => `${s.site_id} - ${s.name}`);
 
-    const matchesPrefix = items.some((item) =>
-      item.toLowerCase().startsWith(value.toLowerCase())
-    );
-
-    if (!matchesPrefix && value.trim()) {
       if (section === "activity") {
-        setActivitySuggestion(value);
-        setShowActivityNewWrapper(false);
+        setActivitySearch(value);
       } else {
-        setSiteSuggestion(value);
-        setShowSiteNewWrapper(false);
+        setSiteSearch(value);
       }
-    } else {
-      if (section === "activity") {
-        setActivitySuggestion("");
-        setShowActivityNewWrapper(false);
+
+      const matchesPrefix = items.some((item) =>
+        item.toLowerCase().startsWith(value.toLowerCase())
+      );
+
+      if (!matchesPrefix && value.trim()) {
+        if (section === "activity") {
+          setActivitySuggestion(value);
+          setShowActivityNewWrapper(false);
+        } else {
+          setSiteSuggestion(value);
+          setShowSiteNewWrapper(false);
+        }
       } else {
-        setSiteSuggestion("");
-        setShowSiteNewWrapper(false);
+        if (section === "activity") {
+          setActivitySuggestion("");
+          setShowActivityNewWrapper(false);
+        } else {
+          setSiteSuggestion("");
+          setShowSiteNewWrapper(false);
+        }
       }
     }
   };
@@ -1371,7 +1378,7 @@ const TypeActivityCreation: React.FC = () => {
           {/* Container */}
           <div className="grid md:[grid-template-columns:9fr_9fr_1fr_9fr] grid-cols-4 mt-4 gap-2 ">
             {/* Employee/Vendor Section */}
-            <div className="relative  border border-[#E7E7E7] shadow-md  bg-white h-[90vh]">
+            <div className="relative border border-[#E7E7E7] shadow-md bg-white h-[90vh]">
               <div className="font-medium text-sm ml-2 mt-3 text-[#1763D0] relative w-fit">
                 <select
                   value={selectedCriteria}
@@ -1394,22 +1401,29 @@ const TypeActivityCreation: React.FC = () => {
               </div>
 
               <div className="w-full mt-2.5 border-b border-[#E7E7E7]"></div>
+
               <div style={{ display: "flex", flexDirection: "column" }}>
                 <div
-                  onClick={() => toggleDropdown("activity")}
-                  className="
-    w-90%  mx-3 mt-2   font-normal bg-white text-sm text-[#B1B1B1] border border-[#E3E3E3]  flex  items-center  px-3 py-2 cursor-pointer
-  "
+                  onClick={() => {
+                    if (!selectedCircle) {
+                      alert("⚠ Please select a Circle first.");
+                      return;
+                    }
+                    toggleDropdown("activity");
+                  }}
+                  className="w-90% mx-3 mt-2 font-normal bg-white text-sm text-[#B1B1B1] border border-[#E3E3E3] flex items-center px-3 py-2 cursor-pointer"
                 >
                   <input
                     type="text"
                     placeholder={
-                      selectedCriteria === "Vendor"
-                        ? "Select Vendor"
-                        : "Select Employee"
+                      !selectedCircle
+                        ? "Select Circle First"
+                        : selectedCriteria === "Vendor"
+                          ? "Select Vendor"
+                          : "Select Employee"
                     }
                     readOnly
-                    className="border-0 outline-none bg-transparent flex-1 text-[14px] cursor-pointer  font-normal text-[#B1B1B1]"
+                    className="border-0 outline-none bg-transparent flex-1 text-[14px] cursor-pointer font-normal text-[#B1B1B1]"
                   />
                   <svg
                     className="w-3 h-3 text-[#B1B1B1] pointer-events-none"
@@ -1420,7 +1434,8 @@ const TypeActivityCreation: React.FC = () => {
                     <polygon points="0,0 10,0 5,6" />
                   </svg>
                 </div>
-                {activityDropdownOpen && (
+
+                {activityDropdownOpen && selectedCircle && (
                   <div className="flex flex-col bg-transparent m-0">
                     <div className="flex items-center w-90% mx-3 my-1 px-3 py-2 gap-2 bg-transparent border border-[#E3E3E3]">
                       <svg
@@ -1440,113 +1455,130 @@ const TypeActivityCreation: React.FC = () => {
 
                       <input
                         type="text"
-                        placeholder="Search"
+                        placeholder="Search employees..."
                         value={activitySearch}
                         onChange={(e) => filterList("activity", e.target.value)}
                         className="flex-1 border-none text-black outline-none font-normal text-[12px] placeholder-[#1763D0] bg-transparent"
                       />
-                      <span
-                        className="text-[#1763D0] text-lg font-normal cursor-pointer"
-                        onClick={() => setShowSiteNewWrapper(true)}
-                      >
-                        +
-                      </span>
                     </div>
 
-                    {activitySuggestion && (
-                      <div className="flex  mx-3  pl-3  justify-between items-center bg-white  w-90%  border border-[#E7E7E7]  overflow-x-auto">
-                        <span className="   text-[14px]  cursor-pointer  font-normal text-[#B1B1B1]">
-                          Not found. Add item
-                        </span>
-                        <div className="flex gap-[2px] ml-3">
-                          <button
-                            onClick={() =>
-                              handleYes("activity", activitySuggestion)
-                            }
-                            className="  rounded-sm text-xs px-2.5 py-3 bg-[#1763D0] text-white border-none cursor-pointer"
-                          >
-                            Yes
-                          </button>
-                          <button
-                            onClick={() => cancelAddSuggestion("activity")}
-                            className=" rounded-sm  text-xs px-2.5 py-3 bg-[#1763D0] text-white border-none cursor-pointer"
-                          >
-                            No
-                          </button>
-                        </div>
+                    {isLoadingEmployees && (
+                      <div className="mx-3 p-2 text-center text-[12px] text-gray-500">
+                        Loading employees...
                       </div>
                     )}
 
-                    {showActivityNewWrapper && (
-                      <div className="w-full   flex justify-center px-3 ">
-                        <input
-                          type="text"
-                          placeholder="New Type"
-                          value={activityNewInput}
-                          onChange={(e) => setActivityNewInput(e.target.value)}
-                          className=" w-full py-2  px-3 text-sm border border-[#E7E7E7] bg-white outline-none"
-                        />
-                        <button
-                          onClick={() => addNewItem("activity")}
-                          className=" bg-[#1763D0] text-white border-none p-2 text-[14px] cursor-pointer whitespace-nowrap"
-                        >
-                          Add
-                        </button>
+                    {employeeError && (
+                      <div className="mx-3 p-2 text-center text-[12px] text-red-500">
+                        Error loading employees: {employeeError.message}
                       </div>
                     )}
+
                     <div className="mx-3">
-                      <ul className="list-none p-1 m-0 max-h-[300px] overflow-y-auto border border-[#e7e7e7]  ">
-                        {getFilteredItems("activity").map((item, index) => (
-                          <li
-                            key={index}
-                            className="w-full px-3 py-1 text-black text-[8px] flex items-center font-light gap-2 cursor-pointer relative transition-colors duration-200 ease-in-out"
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.backgroundColor = "#f9fafb";
-                              const btn = e.currentTarget.querySelector(
-                                ".list-add-btn"
-                              ) as HTMLElement;
-                              if (btn) btn.style.display = "inline";
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.backgroundColor =
-                                "transparent";
-                              const btn = e.currentTarget.querySelector(
-                                ".list-add-btn"
-                              ) as HTMLElement;
-                              if (btn) btn.style.display = "none";
-                            }}
-                            onClick={() => addEmployeeToCard(item)}
-                          >
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className="w-3 h-3 text-black"
-                            >
-                              {/* First chevron */}
-                              <path d="M5 5l5 7-5 7" />
-                              {/* Second chevron with bigger horizontal offset */}
-                              <path d="M14 5l5 7-5 7" />
-                            </svg>
-                            <span className="flex-1 text-[12px] font-light text-black">
-                              {item}
-                            </span>
-                            <button
-                              className="list-add-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                addEmployeeToCard(item);
-                              }}
-                            >
-                              +
-                            </button>
-                          </li>
-                        ))}
+                      <ul className="list-none p-1 m-0 max-h-[300px] overflow-y-auto border border-[#e7e7e7]">
+                        {selectedCriteria === "Employee"
+                          ? // Show actual employees from API
+                            employees
+                              .filter(
+                                (employee) =>
+                                  !activitySearch ||
+                                  employee.name
+                                    .toLowerCase()
+                                    .includes(activitySearch.toLowerCase()) ||
+                                  employee.code
+                                    .toLowerCase()
+                                    .includes(activitySearch.toLowerCase())
+                              )
+                              .map((employee) => (
+                                <li
+                                  key={employee.id}
+                                  className="w-full px-3 py-2 text-black text-[12px] flex items-center font-light gap-2 cursor-pointer hover:bg-gray-50 transition-colors duration-200"
+                                  onClick={() =>
+                                    addEmployeeToCard(
+                                      `${employee.name} (${employee.code})`
+                                    )
+                                  }
+                                >
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    className="w-3 h-3 text-black"
+                                  >
+                                    <path d="M5 5l5 7-5 7" />
+                                    <path d="M14 5l5 7-5 7" />
+                                  </svg>
+                                  <div className="flex-1">
+                                    <div className="font-medium text-[#1d4ed8]">
+                                      {employee.name}
+                                    </div>
+                                    <div className="text-[10px] text-gray-600">
+                                      Code: {employee.code}
+                                    </div>
+                                    <div className="text-[10px] text-gray-500">
+                                      {employee.email}
+                                    </div>
+                                  </div>
+                                  <button
+                                    className="text-[#1763D0] font-bold text-lg hover:text-[#1458B8]"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      addEmployeeToCard(
+                                        `${employee.name} (${employee.code})`
+                                      );
+                                    }}
+                                  >
+                                    +
+                                  </button>
+                                </li>
+                              ))
+                          : // Show vendors (your existing hardcoded list)
+                            getFilteredItems("activity").map((item, index) => (
+                              <li
+                                key={index}
+                                className="w-full px-3 py-1 text-black text-[12px] flex items-center font-light gap-2 cursor-pointer hover:bg-gray-50 transition-colors duration-200"
+                                onClick={() => addEmployeeToCard(item)}
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  className="w-3 h-3 text-black"
+                                >
+                                  <path d="M5 5l5 7-5 7" />
+                                  <path d="M14 5l5 7-5 7" />
+                                </svg>
+                                <span className="flex-1 text-[12px] font-light text-black">
+                                  {item}
+                                </span>
+                                <button
+                                  className="text-[#1763D0] font-bold text-lg hover:text-[#1458B8]"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    addEmployeeToCard(item);
+                                  }}
+                                >
+                                  +
+                                </button>
+                              </li>
+                            ))}
                       </ul>
+
+                      {selectedCriteria === "Employee" &&
+                        employees.length === 0 &&
+                        !isLoadingEmployees && (
+                          <div className="text-center text-[12px] text-gray-500 p-3">
+                            No employees found for this circle
+                          </div>
+                        )}
                     </div>
                   </div>
                 )}
