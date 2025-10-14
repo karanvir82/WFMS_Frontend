@@ -1,19 +1,29 @@
 "use client";
+
 export interface Circle {
   id: number;
-  name: string;
   code: string;
+  name: string;
   is_active: number;
-  created_by?: {
+  created_by: {
     id: number;
     name: string;
   };
   created_at: string;
 }
 
+export interface CircleData {
+  page: number;
+  page_size: number;
+  total_count: number;
+  total_records: number;
+  total_pages: number;
+  circles: Circle[];
+}
+
 export interface CircleResponse {
   code: number;
   message: string;
-  data: Circle[];
+  data: CircleData;
   success: boolean;
 }

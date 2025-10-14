@@ -1,14 +1,15 @@
 "use client";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
-import { useRole } from "@/hooks/useRole";
+import { useRole, useRolePermissions } from "@/hooks/useRole";
+import Pagination from "../TableComponent/pagination";
 
 const RolesTable = () => {
   const { data: session, status: sessionStatus } = useSession();
-  const [roles, setRoles] = useState([]);
+
   const [Loading, setIsLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -22,8 +23,7 @@ const RolesTable = () => {
   const [viewRolePermissions, setViewRolePermissions] = useState<any>({});
   const [viewRoleName, setViewRoleName] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
+
   const [pageSize, setPageSize] = useState(10);
 
   // New state for page size dropdown
@@ -168,114 +168,90 @@ const RolesTable = () => {
 
     return response;
   };
-  const { data, error, isLoading, isFetching } = useRole(
-    currentPage,
-    pageSize,
-    1
-  );
+  const { data, error, isLoading, isFetching } = useRole(currentPage, pageSize);
 
-  useEffect(() => {
-    if (data?.success && data.data) {
-      const payload: any = data.data;
+  // derive values directly (no useEffect)
 
-      // roles array
-      const rolesArray = Array.isArray(payload)
-        ? payload
-        : Array.isArray(payload?.roles)
-          ? payload.roles
-          : [];
+  const payload: any = data?.data;
+  const rolesArray = payload?.roles || [];
+  const totalCount = payload?.total_records || 0;
+  const totalPages = payload?.total_pages || 1;
 
-      // total count
-      const total = Array.isArray(payload)
-        ? payload.length
-        : typeof payload?.total_records === "number"
-          ? payload.total_records
-          : rolesArray.length;
+  //  Remove client-side filtering - use server data directly
+  const displayedRoles = rolesArray;
+  const [selectedRoleId, setSelectedRoleId] = useState<number | null>(null);
+  const [selectedRoleName, setSelectedRoleName] = useState<string>("");
 
-      // filter active roles (if you want to enforce it client-side too)
-      const activeRoles = rolesArray.filter(
-        (role: any) => role.is_active === 1
-      );
-
-      setRoles(activeRoles);
-      setTotalPages(payload?.total_pages || 1);
-      setTotalCount(total);
-    } else if (error) {
-      setModalMessage(error.message || "Roles API is not responding");
-      setRoles([]);
-    }
-  }, [data, error]);
-
-  // const fetchRoles = async (page: number = 1, isInitialLoad = false) => {
+  // const fetchRolePermissions = async (roleId: number, roleName: string) => {
   //   if (sessionStatus === "loading" || !session) return;
 
   //   try {
-  //     if (isInitialLoad) {
-  //       setIsLoading(true);
-  //     } else {
-  //       setIsTableLoading(true);
-  //     }
-
   //     const response = await fetchWithAuth(
-  //       `${BASE_URL}roles/get-roles?page=${page}&page_size=${pageSize}&is_active=1`
+  //       `${BASE_URL}roles/get-role/${roleId}`
   //     );
 
-  //     if (!response.ok) throw new Error("Failed to fetch");
+  //     if (!response.ok) throw new Error("Failed to fetch role permissions");
   //     const data = await response.json();
-  //     const activeRoles = data.data.roles.filter(
-  //       (role: any) => role.is_active === 1
+
+  //     const groupedPermissions = data.data.features.reduce(
+  //       (acc: any, feature: any) => {
+  //         const featureName = feature.feature_name;
+  //         const accessLevels = feature.access_levels.map(
+  //           (access: any) => access.access
+  //         );
+  //         acc[featureName] = accessLevels;
+  //         return acc;
+  //       },
+  //       {}
   //     );
-  //     setRoles(activeRoles);
-  //     setTotalPages(data.data.total_pages || 1);
-  //     setTotalCount(data.data.total_records || 0);
+
+  //     setViewRolePermissions(groupedPermissions);
+  //     setViewRoleName(roleName);
+  //     setShowViewModal(true);
+  //     setIsViewModalAnimating(false); // Start with false for slide-in effect
   //   } catch (error) {
-  //     console.error("Error fetching roles:", error);
-  //     setModalMessage("Failed to fetch roles.");
+  //     console.error("Error fetching role permissions:", error);
+  //     setModalMessage("Failed to fetch role permissions.");
   //     setIsSuccess(false);
   //     setShowModal(true);
-  //   } finally {
-  //     if (isInitialLoad) {
-  //       setIsLoading(false);
-  //     } else {
-  //       setIsTableLoading(false);
-  //     }
   //   }
   // };
 
-  const fetchRolePermissions = async (roleId: number, roleName: string) => {
-    if (sessionStatus === "loading" || !session) return;
+  // Use the permissions hook with onSuccess callback
+  // Replace the current useRolePermissions usage with this:
 
-    try {
-      const response = await fetchWithAuth(
-        `${BASE_URL}roles/get-role/${roleId}`
-      );
+  const {
+    data: rolePermissions,
+    isLoading: isPermissionsLoading,
+    error: permissionsError,
+  } = useRolePermissions(selectedRoleId || undefined);
 
-      if (!response.ok) throw new Error("Failed to fetch role permissions");
-      const data = await response.json();
-
-      const groupedPermissions = data.data.features.reduce(
-        (acc: any, feature: any) => {
-          const featureName = feature.feature_name;
-          const accessLevels = feature.access_levels.map(
-            (access: any) => access.access
-          );
-          acc[featureName] = accessLevels;
-          return acc;
-        },
-        {}
-      );
-
-      setViewRolePermissions(groupedPermissions);
-      setViewRoleName(roleName);
+  // Add useEffect to handle the data when it's fetched
+  useEffect(() => {
+    if (rolePermissions && selectedRoleId) {
+      setViewRolePermissions(rolePermissions);
+      setViewRoleName(selectedRoleName);
       setShowViewModal(true);
-      setIsViewModalAnimating(false); // Start with false for slide-in effect
-    } catch (error) {
-      console.error("Error fetching role permissions:", error);
+      setIsViewModalAnimating(false);
+    }
+  }, [rolePermissions, selectedRoleId, selectedRoleName]);
+  // Single function to handle view permissions
+  const fetchRolePermissions = (roleId: number, roleName: string) => {
+    console.log("Fetching permissions for:", roleId, roleName);
+    setSelectedRoleId(roleId);
+    setSelectedRoleName(roleName);
+    // The hook will automatically fetch because selectedRoleId is now set
+  };
+
+  // Add useEffect to handle errors
+  useEffect(() => {
+    if (permissionsError) {
+      console.error("Error fetching role permissions:", permissionsError);
       setModalMessage("Failed to fetch role permissions.");
       setIsSuccess(false);
       setShowModal(true);
     }
-  };
+  }, [permissionsError]);
 
   // Sync local loading states with the hook's loading/fetching state
   useEffect(() => {
@@ -307,9 +283,9 @@ const RolesTable = () => {
       if (!response.ok) {
         throw new Error(responseData.message || "Failed to delete role");
       }
-      setRoles((prevRoles) =>
-        prevRoles.filter((role: any) => role.id !== roleToDelete)
-      );
+      // setRoles((prevRoles) =>
+      //   prevRoles.filter((role: any) => role.id !== roleToDelete)
+      // );
       setModalMessage(responseData.message || "Role deleted successfully!");
       setIsSuccess(true);
       setShowModal(true);
@@ -407,14 +383,12 @@ const RolesTable = () => {
 
           <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg ">
             <div className="overflow-x-auto">
-              <table className="table-auto min-w-full text-xs text-left text-gray-500 dark:text-gray-400">
+              <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
                 <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
                   <tr>
-                    <th className="px-4 py-3">Role Name</th>
-                    <th className="px-4 py-3 hidden sm:table-cell">
-                      Description
-                    </th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 ">Role Name</th>
+                    <th className="px-4  hidden sm:table-cell">Description</th>
+                    <th className="px-4  text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -701,7 +675,7 @@ const RolesTable = () => {
             <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
               <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                 <tr>
-                  <th className="px-2  text-left text-sm font-medium text-gray-500 dark:text-gray-300 r">
+                  <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300 r">
                     <div className="flex items-center ">
                       Role Name
                       <button className="text-gray-400 text-xs  hover:text-black">
@@ -711,7 +685,7 @@ const RolesTable = () => {
                       </button>
                     </div>
                   </th>
-                  <th className="px-2  text-left text-sm font-medium text-gray-500 dark:text-gray-300">
+                  <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300">
                     <div className="flex items-center ">
                       Description
                       <button className="text-gray-400 text-xs hover:text-black">
@@ -721,7 +695,7 @@ const RolesTable = () => {
                       </button>
                     </div>
                   </th>
-                  <th className="px-2  text-left text-sm font-medium text-gray-500 dark:text-gray-300 ">
+                  <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300 ">
                     <div className="flex items-center ">Action</div>
                   </th>
                 </tr>
@@ -732,13 +706,13 @@ const RolesTable = () => {
                   Array.from({ length: 5 }).map((_, index) => (
                     <ShimmerRow key={`shimmer-${index}`} />
                   ))
-                ) : roles.length > 0 ? (
-                  roles.map((role: any) => (
+                ) : displayedRoles.length > 0 ? (
+                  displayedRoles.map((role: any) => (
                     <tr
                       key={role.id}
                       className="bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
                     >
-                      <td className="px-2 text-sm text-gray-600">
+                      <td className="px-2 text-xs text-gray-600">
                         {" "}
                         <div className="min-w-0 flex-1">
                           <button
@@ -755,11 +729,11 @@ const RolesTable = () => {
                           </div>
                         </div>
                       </td>
-                      <td className="px-2 text-sm text-gray-600">
+                      <td className="px-2 text-xs text-gray-600">
                         {" "}
                         {role.description || "No description"}
                       </td>
-                      <td className="px-2 text-sm text-gray-600">
+                      <td className="px-2 text-xs text-gray-600">
                         <div className="flex space-x-2 justify-start text-blue-600 dark:text-blue-500">
                           <button
                             className="flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
@@ -823,119 +797,16 @@ const RolesTable = () => {
           </div>
 
           {/* Footer with Pagination and Page Size Selector */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-2 bg-white  dark:bg-gray-800 dark:text-white text-xs gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              <div className="text-[#5C5C5C] font-thin text-xs">
-                Showing {(currentPage - 1) * pageSize + 1}–
-                {Math.min(currentPage * pageSize, totalCount)} of {totalCount}{" "}
-                entries
-              </div>
 
-              {/* Page Size Selector */}
-              <div className="flex items-center space-x-2">
-                <label
-                  htmlFor="entriesPerPage"
-                  className="text-sm text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
-                >
-                  Entries per page:
-                </label>
-
-                <div className="relative" ref={pageSizeDropdownRef}>
-                  <button
-                    onClick={() =>
-                      setShowPageSizeDropdown(!showPageSizeDropdown)
-                    }
-                    className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
-                  >
-                    <span>{pageSize}</span>
-                    <svg
-                      className={`w-4 h-4 text-gray-600 transform transition-transform ${
-                        showPageSizeDropdown ? "rotate-180" : ""
-                      }`}
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 9l-7 7-7-7"
-                      />
-                    </svg>
-                  </button>
-
-                  {showPageSizeDropdown && (
-                    <div className="absolute left-0 mt-[6px] w-14 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
-                      <div className="py-1">
-                        {[10, 20, 50, 100, 200].map((size) => (
-                          <button
-                            key={size}
-                            onClick={() => handlePageSizeChange(size)}
-                            className={`w-full text-left px-4 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                              pageSize === size
-                                ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
-                                : "text-gray-700 dark:text-gray-300"
-                            }`}
-                          >
-                            {size}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Pagination Controls */}
-            <div className="flex items-center space-x-2">
-              {/* Previous Button */}
-              <button
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1 || isTableLoading}
-                className="flex items-center gap-1 px-3 py-1 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
-              >
-                {isTableLoading && currentPage > 1 ? (
-                  <>
-                    <div className="w-2.5 h-2.5 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                    <span className="hidden sm:inline">Previous</span>
-                    <span className="sm:hidden">Prev</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="hidden sm:inline">Previous</span>
-                    <span className="sm:hidden">Prev</span>
-                  </>
-                )}
-              </button>
-
-              {/* Page Counter */}
-              <span className="px-2 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                {currentPage} of {totalPages}
-              </span>
-
-              {/* Next Button */}
-              <button
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages || isTableLoading}
-                className="flex items-center gap-1 px-3 py-1 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
-              >
-                {isTableLoading && currentPage < totalPages ? (
-                  <>
-                    <span className="hidden sm:inline">Next</span>
-                    <span className="sm:hidden">Next</span>
-                    <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                  </>
-                ) : (
-                  <>
-                    <span className="hidden sm:inline">Next</span>
-                    <span className="sm:hidden">Next</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
+          <Pagination
+            currentPage={currentPage}
+            totalCount={totalCount}
+            pageSize={pageSize}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            isLoading={false} // or true if loading
+          />
         </div>
       </div>
     </div>
