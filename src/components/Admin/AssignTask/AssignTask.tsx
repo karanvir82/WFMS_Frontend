@@ -13,62 +13,25 @@ import {
   Hourglass,
   CheckCircle,
 } from "lucide-react";
+import { useTasks } from "@/hooks/useAssign";
+import { OpenTask } from "@/types/assign";
 
 // Types
-interface OpenTask {
-  id: string;
-  startDate: string;
-  project: string;
-  siteId: string;
-  type: string;
-  status: "WIP" | "COMPLETED" | "OPEN";
-}
 
-interface ApiResponse {
-  code: number;
-  message: string;
-  data: {
-    page: number;
-    page_size: number;
-    total_count: number;
-    total_records: number;
-    total_pages: number;
-    records: {
-      id: number;
-      employee: { id: number; name: string };
-      project: { id: number; client: number; name: string };
-      site: { id: number; name: string };
-      type: {
-        id: number;
-        name: string;
-        activity: { id: number; name: string }[];
-      }[];
-      circle: { id: number; name: string };
-      status: "WIP" | "COMPLETED" | "OPEN";
-      assigned_by: { id: number; name: string };
-      started_at: string;
-      completed_at: string;
-      created_at: string;
-      updated_at: string;
-    }[];
-  };
-  success: boolean;
-}
-type SortField = "startDate" | "project" | "siteId" | "type" | "status";
+
+type SortField = "startDate" | "employee" | "project" | "siteId" | "type" | "status";
 type SortDirection = "asc" | "desc";
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://69.62.85.16:8000";
 
 const TaskDashboard: React.FC = () => {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [selectedPage, setSelectedPage] = useState("Assign Task");
   const [openTaskTab, setOpenTaskTab] = useState("open");
-  const [tasks, setTasks] = useState<OpenTask[]>([]);
-  const [loading, setLoading] = useState(true);
+  // const [tasks, setTasks] = useState<OpenTask[]>([]);
+  // const [loading, setLoading] = useState(true);
   const [sortedTasks, setSortedTasks] = useState<OpenTask[]>([]);
 
-  const [error, setError] = useState<string | null>(null);
+  // const [error, setError] = useState<string | null>(null);
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const itemsPerPage = 10; // number of rows per page
@@ -83,143 +46,12 @@ const TaskDashboard: React.FC = () => {
     }
   }, [status, router]);
 
-  // Fetch tasks from API when authenticated
-  // useEffect(() => {
-  //   if (status !== "authenticated") return;
-  //   setLoading(true);
-  //   const fetchTasks = async () => {
-  //     try {
-  //       const response = await fetch(`${BASE_URL}/work/all`, {
-  //         headers: {
-  //           Authorization: `Bearer ${session?.accessToken}`,
-  //           "Content-Type": "application/json",
-  //         },
-  //       });
-  //       if (!response.ok) {
-  //         throw new Error("Failed to fetch tasks");
-  //       }
-  //       const data: ApiResponse = await response.json();
+  const {
+    data: tasks = [],
+    isLoading: loading,
+    error,
+  } = useTasks(status === "authenticated");
 
-  //       // Map API data to OpenTask format
-  //       const mappedTasks: OpenTask[] = data.data.records.map((task) => ({
-  //         id: task.id.toString(),
-  //         startDate: task.started_at
-  //           ? new Date(task.started_at)
-  //               .toLocaleDateString("en-GB", {
-  //                 day: "2-digit",
-  //                 month: "2-digit",
-  //                 year: "numeric",
-  //               })
-  //               .split("/")
-  //               .join("-")
-  //           : "N/A",
-  //         project: task.project.name,
-  //         siteId: task.site.id.toString(),
-  //         type: task.type[0]?.name || "N/A",
-  //         status: task.status,
-  //       }));
-
-  //       setTasks(mappedTasks);
-  //       setSortedTasks(mappedTasks);
-
-  //       setError(null);
-  //     } catch (err) {
-  //       setError("Error fetching tasks. Please try again later.");
-  //       console.error(err);
-  //     } finally {
-  //       setLoading(false);
-  //     }
-  //   };
-
-  //   fetchTasks();
-  // }, [status, session?.accessToken]);
-
-  useEffect(() => {
-    if (status !== "authenticated") return;
-    setLoading(true);
-    const fetchTasks = async () => {
-      try {
-        const response = await fetch(`${BASE_URL}/work/all`, {
-          headers: {
-            Authorization: `Bearer ${session?.accessToken}`,
-            "Content-Type": "application/json",
-          },
-        });
-
-        const text = await response.text();
-        let parsed: any = null;
-        try {
-          parsed = text ? JSON.parse(text) : null;
-        } catch (parseErr) {
-          console.error(
-            "[Admin AssignTask] fetchTasks - JSON parse error:",
-            parseErr,
-            "raw:",
-            text
-          );
-        }
-
-        if (!response.ok) {
-          console.error(
-            "[Admin AssignTask] fetchTasks - non-ok response:",
-            response.status,
-            response.statusText,
-            "body:",
-            parsed || text
-          );
-          throw new Error(
-            `Failed to fetch tasks: ${response.status} ${response.statusText}`
-          );
-        }
-
-        const data: ApiResponse | null = parsed;
-
-        if (!data || !data.data || !Array.isArray(data.data.records)) {
-          console.error(
-            "[Admin AssignTask] fetchTasks - unexpected response shape:",
-            parsed
-          );
-          setTasks([]);
-          setSortedTasks([]);
-          setError("No tasks returned from server");
-          return;
-        }
-
-        // Map API data to OpenTask format
-        const mappedTasks: OpenTask[] = data.data.records.map((task) => ({
-          id: task.id.toString(),
-          startDate: task.started_at
-            ? new Date(task.started_at)
-                .toLocaleDateString("en-GB", {
-                  day: "2-digit",
-                  month: "2-digit",
-                  year: "numeric",
-                })
-                .split("/")
-                .join("-")
-            : "N/A",
-          project: task.project?.name || "N/A",
-          siteId: task.site?.id?.toString() || "N/A",
-          type: task.type?.[0]?.name || "N/A",
-          status: task.status,
-        }));
-
-        setTasks(mappedTasks);
-        setSortedTasks(mappedTasks);
-
-        setError(null);
-      } catch (err) {
-        setError("Error fetching tasks. Please try again later.");
-        console.error("[Admin AssignTask] fetchTasks - error:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchTasks();
-  }, [status, session?.accessToken]);
-
-  // Show loading state while checking session
   if (status === "loading") {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -297,7 +129,7 @@ const TaskDashboard: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] cursor-pointer select-none"
+      className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] cursor-pointer select-none"
       onClick={() => handleSort(field)}
     >
       <div className="flex items-center space-x-1">
@@ -362,6 +194,11 @@ const TaskDashboard: React.FC = () => {
       render: (t) => highlightMatch(t.startDate),
     },
     {
+      key: "employee",
+      label: "Employee",
+      render: (t) => highlightMatch(t.employee),
+    },
+    {
       key: "project",
       label: "Project",
       render: (t) => highlightMatch(t.project),
@@ -393,6 +230,7 @@ const TaskDashboard: React.FC = () => {
 
   const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
     "startDate",
+    "employee",
     "project",
     "siteId",
     "type",
@@ -554,7 +392,7 @@ const TaskDashboard: React.FC = () => {
             Task List
           </h3>
           {error && (
-            <div className="text-center py-4 text-red-600">{error}</div>
+            <div className="text-center py-4 text-red-600">{error.message}</div>
           )}
 
           <div className="border border-gray-200 rounded-lg ">
@@ -586,7 +424,7 @@ const TaskDashboard: React.FC = () => {
 
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
               <div className="overflow-x-auto overflow-visible">
-                <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
+                <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
                   <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                     <tr className="border-b border-[#e3e3e3]">
                       <th className="pl-2 w-10   text-right text-xs font-medium text-gray-500 dark:text-gray-300 ">
@@ -653,7 +491,7 @@ const TaskDashboard: React.FC = () => {
                               return (
                                 <td
                                   key={colKey}
-                                  className="px-2 text-sm text-gray-600"
+                                  className="px-2 text-xs text-gray-600"
                                 >
                                   {col?.render
                                     ? col.render(task)

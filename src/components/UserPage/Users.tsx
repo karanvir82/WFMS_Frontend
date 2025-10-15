@@ -1149,15 +1149,15 @@ const Users = () => {
         {/* Table Container */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
           <div className="overflow-x-auto overflow-visible">
-            <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
+            <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
               <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                 <tr>
-                  <th className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] ">
+                  <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
                     <div className="flex items-center ">
                       Name
                       <button
                         onClick={() => setSortAsc(!sortAsc)}
-                        className="text-gray-400 text-sm mt-[-2px] hover:text-black"
+                        className="text-gray-400 text-xs mt-[-2px] hover:text-black"
                       >
                         <span className="font-medium text-[10px] ml-[1px] ">
                           &#8597;
@@ -1165,7 +1165,7 @@ const Users = () => {
                       </button>
                     </div>
                   </th>
-                  <th className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] ">
+                  <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
                     <div
                       className="flex items-center  relative"
                       ref={circleFilterRef}
@@ -1173,7 +1173,7 @@ const Users = () => {
                       Circle
                       <button
                         onClick={() => setSortAsc(!sortAsc)}
-                        className="text-gray-400 text-sm mt-[-2px] hover:text-black"
+                        className="text-gray-400 text-xs mt-[-2px] hover:text-black"
                       >
                         <span className="font-medium text-[10px] ml-[1px] ">
                           &#8597;
@@ -1199,7 +1199,7 @@ const Users = () => {
                       )}
                     </div>
                   </th>
-                  <th className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] ">
+                  <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
                     <div
                       className="flex items-center  relative"
                       ref={designationFilterRef}
@@ -1235,7 +1235,7 @@ const Users = () => {
                       )}
                     </div>
                   </th>
-                  <th className="px-2 text-left text-sm font-medium text-gray-500 dark:text-[#e3e3e3] ">
+                  <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
                     <div
                       className="flex items-center  relative"
                       ref={rolesFilterRef}
@@ -1288,7 +1288,7 @@ const Users = () => {
                         key={user.id}
                         className="bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
                       >
-                        <td className="px-2 text-sm text-gray-600">
+                        <td className="px-2 text-xs text-gray-600">
                           {" "}
                           <div className="flex items-center gap-2">
                             <div
@@ -1300,7 +1300,7 @@ const Users = () => {
                               {user.name.charAt(0).toUpperCase()}
                             </div>
                             <div className="min-w-0 flex-1">
-                              <div className="font-normal text-sm text-gray-900 dark:text-white truncate">
+                              <div className="font-normal text-xs text-gray-900 dark:text-white truncate">
                                 {user.name}
                               </div>
                               <div className="text-xs text-gray-500 truncate">
@@ -1318,17 +1318,17 @@ const Users = () => {
                             </div>
                           </div>
                         </td>
-                        <td className="px-2 text-sm text-gray-600">
+                        <td className="px-2 text-xs text-gray-600">
                           {" "}
                           {user.circle}
                         </td>
-                        <td className="px-2 text-sm text-gray-600">
+                        <td className="px-2 text-xs text-gray-600">
                           {" "}
                           {user.designation}
                         </td>
-                        <td className="px-2 text-sm text-gray-600">
+                        <td className="px-2 text-xs text-gray-600 relative">
                           <div
-                            className="flex items-center gap-1"
+                            className="flex items-center gap-x-2 min-w-[100px]"
                             ref={(el) =>
                               (roleDropdownRefs.current[user.id] = el)
                             }
@@ -1336,18 +1336,20 @@ const Users = () => {
                             <span
                               className="cursor-pointer hover:underline"
                               onClick={() => toggleRoleDropdown(user.id)}
+                              style={{ minWidth: '60px', textAlign: 'left' }}
                             >
                               {user.roles}
                             </span>
                             <button
                               onClick={() => toggleRoleDropdown(user.id)}
-                              className="text-gray-400 text-xs hover:text-black"
+                              className="text-gray-400 text-xs hover:text-black flex items-center"
+                              style={{ paddingLeft: '2px' }}
                             >
                               ▼
                             </button>
                           </div>
                           {openRoleDropdownId === user.id && (
-                            <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
+                            <div className="absolute left-1/2 transform -translate-x-1/2 top-full mt-1 bg-white border border-gray-200 shadow-lg rounded-md z-50 min-w-[160px] max-h-60 overflow-y-auto">
                               {rolesLoading ? (
                                 <div className="p-1 text-gray-500">
                                   Loading roles...
@@ -1716,7 +1718,7 @@ const Users = () => {
               <div className="flex items-center space-x-2">
                 <label
                   htmlFor="entriesPerPage"
-                  className="text-sm text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
+                  className="text-xs text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
                 >
                   Entries per page:
                 </label>
@@ -1726,7 +1728,7 @@ const Users = () => {
                     onClick={() =>
                       setShowPageSizeDropdown(!showPageSizeDropdown)
                     }
-                    className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
+                    className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
                   >
                     <span>{pageSize}</span>
                     <svg

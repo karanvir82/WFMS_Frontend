@@ -49,9 +49,18 @@ export interface TypeActivity {
   id: string;
   name: string;
 }
+export interface ProjectData {
+  page: number;
+  page_size: number;
+  total_count: number;
+  total_records: number;
+  total_pages: number;
+  projects: Project[];
+}
+
 export interface ProjectResponse {
   code: number;
   message: string;
-  data: Project[];
   success: boolean;
+  data: ProjectData;
 }

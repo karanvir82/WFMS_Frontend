@@ -1,4 +1,3 @@
-"use client";
 export interface Client {
   id: number;
   company_name: string;
@@ -15,9 +14,18 @@ export interface Client {
   created_at: string;
 }
 
+export interface ClientData {
+  page: number;
+  page_size: number;
+  total_count: number;
+  total_records: number;
+  total_pages: number;
+  clients: Client[];
+}
+
 export interface ClientResponse {
   code: number;
   message: string;
-  data: Client[];
   success: boolean;
+  data: ClientData;
 }
