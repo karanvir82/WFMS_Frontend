@@ -1,6 +1,7 @@
 // Types
 export interface OpenTask {
   id: string;
+  employee: string;
   startDate: string;
   project: string;
   siteId: string;
