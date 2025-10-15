@@ -7,10 +7,16 @@ export interface AttendanceResponse {
   message: string;
 }
 
+export interface AttendanceEmployee {
+  id: number;
+  name: string;
+  code: string;
+}
+
 export interface AttendanceDetail {
   id: number;
   created_at: string;
-  employee_id: number;
+  employee: AttendanceEmployee; 
   checkin: { time: string };
   checkout: { time: string | null };
   work_hours: string;

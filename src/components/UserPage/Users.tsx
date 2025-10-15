@@ -1328,7 +1328,7 @@ const Users = () => {
                         </td>
                         <td className="px-2 text-xs text-gray-600 relative">
                           <div
-                            className="flex items-center gap-1"
+                            className="flex items-center gap-x-2 min-w-[100px]"
                             ref={(el) =>
                               (roleDropdownRefs.current[user.id] = el)
                             }
@@ -1336,19 +1336,20 @@ const Users = () => {
                             <span
                               className="cursor-pointer hover:underline"
                               onClick={() => toggleRoleDropdown(user.id)}
+                              style={{ minWidth: '60px', textAlign: 'left' }}
                             >
                               {user.roles}
                             </span>
                             <button
                               onClick={() => toggleRoleDropdown(user.id)}
-                              className="text-gray-400 text-xs hover:text-black"
+                              className="text-gray-400 text-xs hover:text-black flex items-center"
+                              style={{ paddingLeft: '2px' }}
                             >
                               ▼
                             </button>
                           </div>
                           {openRoleDropdownId === user.id && (
                             <div className="absolute left-1/2 transform -translate-x-1/2 top-full mt-1 bg-white border border-gray-200 shadow-lg rounded-md z-50 min-w-[160px] max-h-60 overflow-y-auto">
-                              {" "}
                               {rolesLoading ? (
                                 <div className="p-1 text-gray-500">
                                   Loading roles...

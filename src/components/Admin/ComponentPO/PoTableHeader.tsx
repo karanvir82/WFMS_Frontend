@@ -3,9 +3,7 @@ import React from "react";
 import { useState } from "react";
 import Pagination from "./Pagination";
 import { usePurchaseOrders } from "@/hooks/usePO";
-import { useProject } from "@/hooks/useProject";
-import { useClient } from "@/hooks/useClient";
-import { useCircle } from "@/hooks/useCircle";
+
 
 interface TableRow {
   date: string;
@@ -35,28 +33,15 @@ export default function Table() {
 
   // Use React Query hook
   const { data: poData, isLoading, error } = usePurchaseOrders();
-  const { data: projectData } = useProject();
-  const { data: clientData } = useClient();
-  const { data: circleData } = useCircle();
-
-  const projectMap = new Map(
-    (projectData?.data?.projects || []).map((p: any) => [p.id, p.name])
-  );
-  const clientMap = new Map(
-    (clientData?.data?.clients || []).map((c: any) => [c.id, c.company_name])
-  );
-  const circleMap = new Map(
-    (circleData?.data?.circles || []).map((c: any) => [c.id, c.name])
-  );
 
   // Map API data to TableRow[]
   const tableData: TableRow[] = Array.isArray(poData?.data)
     ? poData.data.map((item: any) => ({
         date: item.created_at?.split("T")[0] || "",
         poNumber: item.po_number || "",
-        project: projectMap.get(item.project_id) || "N/A",
-        client: clientMap.get(item.client_id) || "N/A",
-        circle: item.circle_id ? circleMap.get(item.circle_id) || "N/A" : "N/A",
+        project: item.project?.name || "N/A",
+        client: item.client?.name || "N/A",
+        circle: item.circle?.name || "N/A",
         poDate: item.po_date || "",
         quantity: item.quantity || 0,
         amount: item.po_value || "-",

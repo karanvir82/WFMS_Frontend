@@ -768,8 +768,6 @@ const ProjectList: React.FC = () => {
     "client_name",
     "project_name",
     "circle",
-    "type",
-    "activity",
   ]);
   const allColumns: {
     key: string;
@@ -796,23 +794,7 @@ const ProjectList: React.FC = () => {
       label: "Circle",
       render: (p) =>
         highlightMatch(p.circle?.map((c) => c.name).join(", ") || "-"),
-    },
-    {
-      key: "type",
-      label: "Type",
-      render: (p) =>
-        highlightMatch(p.type?.map((t) => t.name).join(", ") || "-"),
-    },
-    {
-      key: "activity",
-      label: "Activity",
-      render: (p) =>
-        highlightMatch(
-          p.type
-            ?.flatMap((t) => t.activity?.map((act) => act.name) || [])
-            .join(", ") || "-"
-        ),
-    },
+    }
   ];
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<string[]>([]);
@@ -1384,32 +1366,6 @@ const ProjectList: React.FC = () => {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-normal text-black dark:text-gray-400 mb-0.5">
-                      Type/Activity
-                    </label>
-                    <div className="w-full px-2 py-2 border font-normal text-black border-[#e3e3e3] dark:border-[#e5e5e5]  dark:bg-gray-700 dark:text-gray-100 text-xs">
-                      {Object.entries(selectedTypeActivities).map(
-                        ([type, activities]) => (
-                          <div key={type} className="mb-0.5">
-                            <div className="font-medium">{type}:</div>
-                            <div className="ml-1 text-black dark:text-gray-400">
-                              {activities.join(", ")}
-                            </div>
-                          </div>
-                        )
-                      )}
-                      {selectedProject?.type?.map((type, index) => (
-                        <div key={index} className="mb-1">
-                          <div className="font-medium">{type.name}:</div>
-                          <div className="ml-1 text-black dark:text-gray-400">
-                            {type.activity?.map((act) => act.name).join(", ") ||
-                              "No activities"}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
                   <div>
                     <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
                       Publish By
