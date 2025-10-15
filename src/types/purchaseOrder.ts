@@ -9,17 +9,34 @@ export interface Type {
   activities: Activity[];
 }
 
+
+export interface Circle {
+  id: number;
+  name: string;
+  code: string;
+}
+
+export interface Client {
+  id: number;
+  name: string;
+}
+
+export interface Project {
+  id: number;
+  name: string;
+}
+
 export interface PurchaseOrder {
   id: number;
   po_number: string;
   po_date: string;
-  circle_id: number | null;
-  client_id: number;
-  project_id: number;
+  circle: Circle | null;
+  client: Client;
+  project: Project;
   quantity: number;
-  valid_from: string;
-  valid_to: string;
-  location: string;
+  valid_from: string | null;
+  valid_to: string | null;
+  location: string | null;
   created_at: string;
   types: Type[];
 }

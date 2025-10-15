@@ -14,18 +14,12 @@ import {
   CheckCircle,
 } from "lucide-react";
 import { useTasks } from "@/hooks/useAssign";
+import { OpenTask } from "@/types/assign";
 
 // Types
-interface OpenTask {
-  id: string;
-  startDate: string;
-  project: string;
-  siteId: string;
-  type: string;
-  status: "WIP" | "COMPLETED" | "OPEN";
-}
 
-type SortField = "startDate" | "project" | "siteId" | "type" | "status";
+
+type SortField = "startDate" | "employee" | "project" | "siteId" | "type" | "status";
 type SortDirection = "asc" | "desc";
 
 const TaskDashboard: React.FC = () => {
@@ -200,6 +194,11 @@ const TaskDashboard: React.FC = () => {
       render: (t) => highlightMatch(t.startDate),
     },
     {
+      key: "employee",
+      label: "Employee",
+      render: (t) => highlightMatch(t.employee),
+    },
+    {
       key: "project",
       label: "Project",
       render: (t) => highlightMatch(t.project),
@@ -231,6 +230,7 @@ const TaskDashboard: React.FC = () => {
 
   const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
     "startDate",
+    "employee",
     "project",
     "siteId",
     "type",

@@ -26,8 +26,8 @@ export function useAttendance(enabled = true) {
             month: "2-digit",
             year: "2-digit",
           }),
-          employee_name: `Employee ${record.employee_id}`,
-          employee_id: record.employee_id,
+          employee_name: `${record.employee.name} / ${record.employee.code}`,
+          employee_id: record.employee.id,
           clock_in: new Date(record.checkin.time).toLocaleTimeString("en-US", {
             hour: "2-digit",
             minute: "2-digit",

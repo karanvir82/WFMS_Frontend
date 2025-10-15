@@ -56,7 +56,6 @@ const AttendanceStatus: React.FC = () => {
   const [sortField, setSortField] = useState<SortField>("date");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  // const [isCheckedIn, setIsCheckedIn] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [hasCompletedDay, setHasCompletedDay] = useState(false);
 
@@ -176,7 +175,11 @@ const AttendanceStatus: React.FC = () => {
     refetch: refetchAttendanceStatus,
     isLoading: isAttendanceStatusLoading,
   } = useAttendanceStatus();
-  const isCheckedIn = Boolean(attendanceStatus?.data?.checked_in);
+
+  // Determine checked-in and day completed status from API response
+  const isCheckedIn = attendanceStatus?.code === 200 && attendanceStatus?.data?.checked_in === true;
+  const dayCompleted = attendanceStatus?.data?.checked_in === true && attendanceStatus?.data?.checked_out === true;
+
   const {
     data: attendanceRecords = [],
     refetch,
@@ -349,15 +352,12 @@ const AttendanceStatus: React.FC = () => {
   const { mutateAsync: checkIn, isPending } = useCheckIn({
     onSuccess: async (res) => {
       if (res.success && res.code === 200) {
-        // Remove this line - the hook will automatically update isCheckedIn
-        // IsCheckedIn(true);
         setModalType("success");
         setModalMessage("Attendance marked successfully");
         setShowModal(true);
         setTimeout(() => setShowModal(false), 3000);
         await refetch();
-
-        // Just refetch the status to get updated checked_in state
+        await refetchAttendanceStatus();
       } else {
         throw new Error(res.message);
       }
@@ -394,15 +394,11 @@ const AttendanceStatus: React.FC = () => {
   const { mutateAsync: checkOut } = useCheckOut({
     onSuccess: async (data) => {
       if (data.success && data.code === 200) {
-        // Remove this line - the hook will automatically update isCheckedIn
-        // setIsCheckedIn(false);
-
         setModalMessage("Check-out marked successfully");
         setShowModal(true);
         setTimeout(() => setShowModal(false), 3000);
         await refetch();
-
-        // Just refetch the status
+        await refetchAttendanceStatus();
       }
     },
     onError: (error) => {
@@ -434,7 +430,7 @@ const AttendanceStatus: React.FC = () => {
   };
 
   const handleAttendanceClick = () => {
-    if (hasCompletedDay) return;
+    if (dayCompleted) return;
     if (isCheckedIn) {
       handleCheckOut();
     } else {
@@ -647,9 +643,7 @@ const AttendanceStatus: React.FC = () => {
       setTempColumns([...selectedColumns]);
     }
   }, [showColumnModal, selectedColumns]);
-  const dayCompleted =
-    hasCompletedDay ||
-    (attendanceStatus?.data?.checked_in && attendanceStatus?.data?.checked_out);
+  // dayCompleted is now derived from attendanceStatus above
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 ">
