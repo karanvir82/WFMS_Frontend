@@ -124,8 +124,8 @@ const EmployeeAttendanceDetail: React.FC = () => {
       return;
     }
     try {
-      // Use the custom hook to fetch work records (like AttendanceDetails)
-      const queryResult = await useWorkRecords(employeeId, workDate);
+  // Use the custom hook to fetch work records (like AttendanceDetails)
+  const queryResult = await useWorkRecords(employeeId, Array.isArray(workDate) ? workDate[0] : workDate);
       const apiData = queryResult?.data;
       if (apiData && apiData.success && apiData.code === 200) {
         setUser({
