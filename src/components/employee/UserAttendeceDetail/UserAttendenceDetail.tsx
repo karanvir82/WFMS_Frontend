@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { useWorkRecords } from "@/hooks/useUser";
 import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
 import Lottie from "react-lottie-player";
@@ -87,7 +88,10 @@ const EmployeeAttendanceDetail: React.FC = () => {
   const router = useRouter();
   const params = useParams();
   const employeeId = Number(params?.user);
-  const workDate = params?.date;
+  let workDate = params?.date;
+  if (Array.isArray(workDate)) {
+    workDate = workDate[0];
+  }
 
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
   const [siteVisits, setSiteVisits] = useState<SiteVisit[]>([]);
@@ -106,7 +110,6 @@ const EmployeeAttendanceDetail: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const BASE_URL = "http://69.62.85.16:8000/";
 
   const fetchWorkRecords = async () => {
     if (
@@ -116,55 +119,37 @@ const EmployeeAttendanceDetail: React.FC = () => {
       isNaN(employeeId) ||
       !workDate
     ) {
-      console.error("Missing required parameters:", {
-        sessionStatus,
-        session,
-        employeeId,
-        workDate,
-      });
       setError("Missing required parameters for fetching data");
       setIsLoading(false);
       return;
     }
-
-    const token = session.accessToken;
-
     try {
-      const response = await fetch(
-        `${BASE_URL}work/emp/records?employee_id=${employeeId}&work_date=${workDate}`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-      const data: ApiResponse = await response.json();
-
-      if (data.success && data.code === 200) {
+      // Use the custom hook to fetch work records (like AttendanceDetails)
+      const queryResult = await useWorkRecords(employeeId, workDate);
+      const apiData = queryResult?.data;
+      if (apiData && apiData.success && apiData.code === 200) {
         setUser({
-          name: data.data.employee_name,
-          phone: data.data.phone || "+91 67686-52551",
-          designation: data.data.designation || "Technical",
+          name: apiData.data.employee_name,
+          phone: apiData.data.phone || "+91 67686-52551",
+          designation: apiData.data.designation || "Technical",
           reported_to: {
             name:
-              typeof data.data.reported_to === "string"
-                ? data.data.reported_to
-                : data.data.reported_to?.name || "Raghav Menon",
+              typeof apiData.data.reported_to === "object"
+                ? apiData.data.reported_to?.name || "Raghav Menon"
+                : "Raghav Menon",
             avatar:
-              typeof data.data.reported_to === "string"
-                ? "/api/placeholder/22/21"
-                : data.data.reported_to?.avatar || "/api/placeholder/22/21",
+              typeof apiData.data.reported_to === "object"
+                ? apiData.data.reported_to?.avatar || "/api/placeholder/22/21"
+                : "/api/placeholder/22/21",
           },
-          avatar_initials: data.data.employee_name
-            ? `${data.data.employee_name.split(" ")[0][0]}${data.data.employee_name.split(" ").slice(-1)[0][0]}`.toUpperCase()
+          avatar_initials: apiData.data.employee_name
+            ? `${apiData.data.employee_name.split(" ")[0][0]}${apiData.data.employee_name.split(" ").slice(-1)[0][0]}`.toUpperCase()
             : "UK",
-          circle: data.data.circle || "Circle-HP",
+          circle: apiData.data.circle || "Circle-HP",
         });
-
-        const visits = data.data.site.map((record: WorkRecord) => ({
+        const visits = apiData.data.site.map((record: WorkRecord) => ({
           id: record.work_site_id,
-          circle: data.data.circle || "Circle-HP",
+          circle: apiData.data.circle || "Circle-HP",
           totalSpendHours: `${record.total_working_hours.toFixed(2)} Hours`,
           project: record.project_name,
           siteId: record.site_id,
@@ -181,13 +166,11 @@ const EmployeeAttendanceDetail: React.FC = () => {
           }),
           status: record.status,
         }));
-
         setSiteVisits(visits);
-
         if (visits.length > 0) {
-          const firstRecord = data.data.site[0];
+          const firstRecord = apiData.data.site[0];
           setTimeSummary({
-            distance: "105 Km",
+            distance: "N/A", // No distance in WorkRecord, set default or remove if not needed
             signInTime: new Date(firstRecord.started_at).toLocaleTimeString(
               "en-US",
               {
@@ -218,88 +201,14 @@ const EmployeeAttendanceDetail: React.FC = () => {
           setTimeSummary(null);
         }
       } else {
-        console.error("Failed to fetch work records:", data.message);
-        setError(`Failed to fetch work records: ${data.message}`);
-        setSiteVisits([
-          {
-            id: 1,
-            circle: "Circle-HP",
-            totalSpendHours: "04:40 Hours",
-            project: "BSNL-Tower",
-            siteId: "445213",
-            activity: "ATP",
-            startTime: "10:10 AM",
-            endTime: "12:10 PM",
-            status: "COMPLETED",
-          },
-          {
-            id: 2,
-            circle: "Circle-HP",
-            totalSpendHours: "04:40 Hours",
-            project: "BSNL-Tower",
-            siteId: "445213",
-            activity: "I&C",
-            startTime: "10:10 AM",
-            endTime: "12:10 PM",
-            status: "OPEN",
-          },
-        ]);
-        setTimeSummary({
-          distance: "105 Km",
-          signInTime: "09:10 am",
-          signOutTime: "05:30 pm",
-          totalWorkingHours: "08:40 Hours",
-          project: "BSNL-Tower",
-          siteId: "445213",
-          type: "Survey",
-          activity: "ATP",
-          visitNumber: 2,
-          note: "Description or remarks by Project Manager",
-          workSiteId: 1,
-          status: "COMPLETED",
-        });
+        setError(`Failed to fetch work records: ${apiData?.message || "Unknown error"}`);
+        setSiteVisits([]);
+        setTimeSummary(null);
       }
     } catch (error) {
-      console.error("Error fetching work records:", error);
       setError("Error fetching work records. Please try again.");
-      setSiteVisits([
-        {
-          id: 1,
-          circle: "Circle-HP",
-          totalSpendHours: "04:40 Hours",
-          project: "BSNL-Tower",
-          siteId: "445213",
-          activity: "ATP",
-          startTime: "10:10 AM",
-          endTime: "12:10 PM",
-          status: "COMPLETED",
-        },
-        {
-          id: 2,
-          circle: "Circle-HP",
-          totalSpendHours: "04:40 Hours",
-          project: "BSNL-Tower",
-          siteId: "445213",
-          activity: "I&C",
-          startTime: "10:10 AM",
-          endTime: "12:10 PM",
-          status: "OPEN",
-        },
-      ]);
-      setTimeSummary({
-        distance: "105 Km",
-        signInTime: "09:10 am",
-        signOutTime: "05:30 pm",
-        totalWorkingHours: "08:40 Hours",
-        project: "BSNL-Tower",
-        siteId: "445213",
-        type: "Survey",
-        activity: "ATP",
-        visitNumber: 2,
-        note: "Description or remarks by Project Manager",
-        workSiteId: 1,
-        status: "COMPLETED",
-      });
+      setSiteVisits([]);
+      setTimeSummary(null);
     }
     setIsLoading(false);
   };

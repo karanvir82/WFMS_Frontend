@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
-import { useRole, useRolePermissions } from "@/hooks/useRole";
+import { useDeleteRole, useRole, useRolePermissions } from "@/hooks/useRole";
 import Pagination from "../TableComponent/pagination";
 
 const RolesTable = () => {
@@ -30,7 +30,6 @@ const RolesTable = () => {
   const [showPageSizeDropdown, setShowPageSizeDropdown] = useState(false);
 
   const router = useRouter();
-  const BASE_URL = "http://69.62.85.16:8000/";
   const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
   // Refs for click-outside functionality
@@ -168,7 +167,7 @@ const RolesTable = () => {
 
     return response;
   };
-  const { data, error, isLoading, isFetching } = useRole(currentPage, pageSize);
+  const { data, error, isLoading, isFetching } = useRole(currentPage, pageSize, 1);
 
   // derive values directly (no useEffect)
 
@@ -271,39 +270,34 @@ const RolesTable = () => {
     }
   }, [isLoading, isFetching]);
 
+  
+  const { mutate: deleteRole } = useDeleteRole();
   const handleDelete = async () => {
-    if (!roleToDelete || sessionStatus === "loading" || !session) return;
+    if (!roleToDelete) return;
     setIsDeleting(true);
-    try {
-      const response = await fetchWithAuth(`${BASE_URL}roles/delete-roles`, {
-        method: "DELETE",
-        body: JSON.stringify({ role_id: [roleToDelete] }),
-      });
-      const responseData = await response.json();
-      if (!response.ok) {
-        throw new Error(responseData.message || "Failed to delete role");
+    deleteRole(
+      [roleToDelete],
+      {
+        onSuccess: (responseData: any) => {
+          setModalMessage(responseData.message || "Role deleted successfully!");
+          setIsSuccess(true);
+          setShowModal(true);
+          if (router && typeof router.refresh === "function") {
+            router.refresh();
+          }
+        },
+        onError: (error: any) => {
+          setModalMessage("Failed to delete role.");
+          setIsSuccess(false);
+          setShowModal(true);
+        },
+        onSettled: () => {
+          setIsDeleting(false);
+          setShowConfirmModal(false);
+          setRoleToDelete(null);
+        },
       }
-      // setRoles((prevRoles) =>
-      //   prevRoles.filter((role: any) => role.id !== roleToDelete)
-      // );
-      setModalMessage(responseData.message || "Role deleted successfully!");
-      setIsSuccess(true);
-      setShowModal(true);
-      // Refresh the roles list after deletion by reloading the current route
-      // this triggers the `useRole` hook to refetch its data
-      if (router && typeof router.refresh === "function") {
-        router.refresh();
-      }
-    } catch (error) {
-      console.error("Deletion error:", error);
-      setModalMessage("Failed to delete role.");
-      setIsSuccess(false);
-      setShowModal(true);
-    } finally {
-      setIsDeleting(false);
-      setShowConfirmModal(false);
-      setRoleToDelete(null);
-    }
+    );
   };
 
   const openConfirmModal = (roleId: number) => {
