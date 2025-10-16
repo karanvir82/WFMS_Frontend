@@ -3,6 +3,8 @@ import React, { useState, useEffect, useRef } from "react";
 import PermissionSection from "./UserRoles";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useAccessFeatures, useCreateRole, useUpdateRole } from "@/hooks/useAccessFeatures";
+import { setAccessToken } from "@/lib/api/httpClient";
 
 interface RoleSection {
   title: string;
@@ -30,7 +32,7 @@ const EditRole: React.FC = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const BASE_URL = "http://69.62.85.16:8000/";
+  // Network calls now use react-query hooks
 
   // Refs for click-outside functionality
   const modalRef = useRef<HTMLDivElement>(null);
@@ -100,102 +102,78 @@ const EditRole: React.FC = () => {
     };
   }, [showModal]);
 
-  // Fetch with NextAuth token
-  const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-    if (sessionStatus === "loading" || !session) {
-      throw new Error("Authentication required");
+  // Set access token for httpClient
+  useEffect(() => {
+    if (session?.accessToken) {
+      setAccessToken(session.accessToken);
     }
+  }, [session]);
 
-    const token = session.accessToken;
-    const headers = {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      ...options.headers,
-    };
-
-    const response = await fetch(url, { ...options, headers });
-
-    if (response.status === 401) {
-      setModalMessage("Session expired. Please log in again.");
-      setIsSuccess(false);
-      setShowModal(true);
-      setTimeout(() => router.push("/"), 2000);
-      throw new Error("Unauthorized");
-    }
-
-    return response;
-  };
+  const { data, isLoading: accessLoading, error: accessError } = useAccessFeatures();
+  const createRoleMutation = useCreateRole();
+  const updateRoleMutation = useUpdateRole(roleId ?? 0);
+  const fetchedFeatures = data?.data?.features;
+  const fetchedAccessLevels = data?.data?.access_levels;
 
   useEffect(() => {
-    const fetchData = async () => {
-      if (sessionStatus === "loading" || !session) return;
+    if (sessionStatus === "loading" || !session) return;
 
-      setLoading(true);
-      try {
-        const response = await fetchWithAuth(`${BASE_URL}features-access`);
+    setLoading(true);
 
-        if (!response.ok) throw new Error("Failed to fetch data");
-
-        const result = await response.json();
-        const fetchedFeatures = result.data.features;
-        const fetchedAccessLevels = result.data.access_levels;
-
-        setFeaturesList(fetchedFeatures);
-        setAccessLevels(fetchedAccessLevels);
-
-        let initializedSections: RoleSection[] = fetchedFeatures.map(
-          (feature: any) => {
-            const emptyPermissions: { [key: string]: boolean } = {};
-            fetchedAccessLevels.forEach((level: any) => {
-              emptyPermissions[level.access_name] = false;
-            });
-            return {
-              title: feature.feature_name,
-              permissions: emptyPermissions,
-            };
-          }
-        );
-
-        const roleQuery = searchParams ? searchParams.get("role") : null;
-        if (roleQuery) {
-          const role = JSON.parse(roleQuery);
-          setIsEditing(true);
-          setRoleId(role.id);
-          setRoleName(role.role_name);
-          setDescription(role.description || "");
-
-          initializedSections = initializedSections.map((section) => {
-            const roleFeature = role.features.find(
-              (f: any) => f.feature_name === section.title
-            );
-            if (roleFeature) {
-              const permissions = { ...section.permissions };
-              roleFeature.access_levels.forEach((access: any) => {
-                if (permissions.hasOwnProperty(access.access)) {
-                  permissions[access.access] = true;
-                }
-              });
-              return { ...section, permissions };
-            }
-            return section;
-          });
-        }
-
-        setRoleSections(initializedSections);
-      } catch (error) {
-        console.error("Error fetching role metadata:", error);
-        setModalMessage("Failed to load role data.");
-        setIsSuccess(false);
-        setShowModal(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (sessionStatus === "authenticated" && session) {
-      fetchData();
+    if (accessError) {
+      setModalMessage("Failed to load role data.");
+      setIsSuccess(false);
+      setShowModal(true);
+      setLoading(false);
+      return;
     }
-  }, [sessionStatus, session, searchParams]);
+
+    if (!accessLoading && fetchedFeatures && fetchedAccessLevels) {
+      setFeaturesList(fetchedFeatures);
+      setAccessLevels(fetchedAccessLevels);
+
+      let initializedSections: RoleSection[] = fetchedFeatures.map(
+        (feature: any) => {
+          const emptyPermissions: { [key: string]: boolean } = {};
+          fetchedAccessLevels.forEach((level: any) => {
+            emptyPermissions[level.access_name] = false;
+          });
+          return {
+            title: feature.feature_name,
+            permissions: emptyPermissions,
+          };
+        }
+      );
+
+      const roleQuery = searchParams ? searchParams.get("role") : null;
+      if (roleQuery) {
+        const role = JSON.parse(roleQuery);
+        setIsEditing(true);
+        setRoleId(role.id);
+        setRoleName(role.role_name);
+        setDescription(role.description || "");
+
+        initializedSections = initializedSections.map((section) => {
+          const roleFeature = role.features.find(
+            (f: any) => f.feature_name === section.title
+          );
+          if (roleFeature) {
+            const permissions = { ...section.permissions };
+            roleFeature.access_levels.forEach((access: any) => {
+              if (permissions.hasOwnProperty(access.access)) {
+                permissions[access.access] = true;
+              }
+            });
+            return { ...section, permissions };
+          }
+          return section;
+        });
+      }
+
+      setRoleSections(initializedSections);
+      setLoading(false);
+    }
+  }, [sessionStatus, session, searchParams, fetchedFeatures, fetchedAccessLevels, accessLoading, accessError]);
 
   const handlePermissionChange = (
     index: number,
@@ -223,26 +201,16 @@ const EditRole: React.FC = () => {
 
     setIsSubmitting(true);
 
-    const featureIdMap = Object.fromEntries(
-      features.map((f) => [f.feature_name, f.id])
-    );
-    const accessLevelMap = Object.fromEntries(
-      access_levels.map((al) => [al.access_name, al.id])
-    );
+    const featureIdMap = Object.fromEntries(features.map((f) => [f.feature_name, f.id]));
+    const accessLevelMap = Object.fromEntries(access_levels.map((al) => [al.access_name, al.id]));
 
-    // Construct features array to be compatible with both create and edit role APIs
     const featuresPayload = roleSections.map((section) => {
-      const access = Object.entries(section.permissions).map(
-        ([perm, value]) => ({
-          id: accessLevelMap[perm],
-          have_access: value,
-        })
-      );
-      const accessLevelIds = access
-        .filter((a) => a.have_access)
-        .map((a) => a.id);
+      const access = Object.entries(section.permissions).map(([perm, value]) => ({
+        id: accessLevelMap[perm],
+        have_access: value,
+      }));
+      const accessLevelIds = access.filter((a) => a.have_access).map((a) => a.id);
       const isActive = access.some((a) => a.have_access) ? 1 : 0;
-
       return {
         feature_id: featureIdMap[section.title],
         is_active: isActive,
@@ -251,7 +219,6 @@ const EditRole: React.FC = () => {
       };
     });
 
-    // Basic validation
     if (!roleName.trim()) {
       setModalMessage("Role name is required.");
       setIsSuccess(false);
@@ -260,10 +227,7 @@ const EditRole: React.FC = () => {
       return;
     }
 
-    // Check if at least one feature has access
-    const hasAnyAccess = featuresPayload.some(
-      (feature) => feature.is_active === 1
-    );
+    const hasAnyAccess = featuresPayload.some((feature) => feature.is_active === 1);
     if (!hasAnyAccess) {
       setModalMessage("At least one permission must be selected.");
       setIsSuccess(false);
@@ -278,63 +242,26 @@ const EditRole: React.FC = () => {
       features: featuresPayload,
     };
 
-    try {
-      const url = isEditing
-        ? `${BASE_URL}roles/${roleId}`
-        : `${BASE_URL}roles/create-role`;
-      const method = isEditing ? "PUT" : "POST";
-
-      const response = await fetchWithAuth(url, {
-        method,
-        body: JSON.stringify(payload),
-      });
-
-      let responseData;
-      try {
-        responseData = await response.json();
-      } catch (jsonError) {
-        console.error("Error parsing JSON response:", jsonError);
-        throw new Error("Invalid response from server");
-      }
-
-      if (!response.ok) {
-        let errorMessage = `Failed to ${isEditing ? "update" : "create"} role.`;
-        if (response.status === 400) {
-          errorMessage =
-            responseData?.message || "A role with this name already exists.";
-        } else if (response.status === 403) {
-          errorMessage = "You do not have permission to perform this action.";
-        } else if (response.status === 500) {
-          errorMessage = "Server error. Please try again later.";
-        } else if (responseData?.message) {
-          errorMessage = responseData.message;
-        }
-        throw new Error(errorMessage);
-      }
-
-      setModalMessage(
-        responseData?.message ||
-          `Role ${isEditing ? "updated" : "created"} successfully!`
-      );
-      setIsSuccess(true);
-      setShowModal(true);
-      setTimeout(() => {
-        setShowModal(false);
-        router.push("/admin/userroles");
-      }, 2000);
-    } catch (error: any) {
-      console.error("Submission error:", {
-        message: error.message,
-        stack: error.stack,
-      });
-      setModalMessage(
-        error.message || `Failed to ${isEditing ? "update" : "create"} role.`
-      );
-      setIsSuccess(false);
-      setShowModal(true);
-    } finally {
-      setIsSubmitting(false);
-    }
+    const mutation = isEditing ? updateRoleMutation : createRoleMutation;
+    mutation.mutate(payload, {
+      onSuccess: (data: any) => {
+        setModalMessage(data?.message || `Role ${isEditing ? "updated" : "created"} successfully!`);
+        setIsSuccess(true);
+        setShowModal(true);
+        setTimeout(() => {
+          setShowModal(false);
+          router.push("/admin/userroles");
+        }, 2000);
+      },
+      onError: (error: any) => {
+        setModalMessage(error?.message || `Failed to ${isEditing ? "update" : "create"} role.`);
+        setIsSuccess(false);
+        setShowModal(true);
+      },
+      onSettled: () => {
+        setIsSubmitting(false);
+      },
+    });
   };
 
   const closeModal = () => {

@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
 import Lottie from "react-lottie-player";
 import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
+import { useWorkRecords } from "@/hooks/useUser";
 
 // Interfaces based on API response and existing structure
 interface MaterialItem {
@@ -111,7 +112,6 @@ const AttendanceDetail: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [remark, setRemark] = useState<string>(""); // Added state for remark input
 
-  const BASE_URL = "http://69.62.85.16:8000/";
 
   const fetchWorkRecords = async () => {
     if (
@@ -121,42 +121,33 @@ const AttendanceDetail: React.FC = () => {
       isNaN(employeeId)
     )
       return;
-
-    const token = session.accessToken;
     const today = new Date().toISOString().split("T")[0];
 
     try {
-      const response = await fetch(
-        `${BASE_URL}work/emp/records?employee_id=${employeeId}&work_date=${today}`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-      const data: ApiResponse = await response.json();
+      // Use the custom hook to fetch work records
+      const queryResult = await useWorkRecords(employeeId, today);
+      const apiData = queryResult?.data;
 
-      if (data.success && data.code === 200) {
+      if (apiData && apiData.success && apiData.code === 200) {
         setUser({
-          name: data.data.employee_name,
-          phone: data.data.phone || "+91 67686-52551",
-          designation: data.data.designation || "Technical",
+          name: apiData.data.employee_name,
+          phone: apiData.data.phone || "+91 67686-52551",
+          designation: apiData.data.designation || "Technical",
           reported_to: {
-            name: data.data.reported_to
-              ? data.data.reported_to.name
+            name: apiData.data.reported_to
+              ? apiData.data.reported_to.name
               : "Raghav Menon",
             avatar: "/api/placeholder/22/21",
           },
-          avatar_initials: data.data.employee_name
-            ? `${data.data.employee_name.split(" ")[0][0]}${data.data.employee_name.split(" ").slice(-1)[0][0]}`.toUpperCase()
+          avatar_initials: apiData.data.employee_name
+            ? `${apiData.data.employee_name.split(" ")[0][0]}${apiData.data.employee_name.split(" ").slice(-1)[0][0]}`.toUpperCase()
             : "UK",
-          circle: data.data.circle || "Circle-HP",
+          circle: apiData.data.circle || "Circle-HP",
         });
 
-        const visits = data.data.site.map((record: WorkRecord) => ({
+        const visits = apiData.data.site.map((record: WorkRecord) => ({
           id: record.work_site_id,
-          circle: data.data.circle || "Circle-HP",
+          circle: apiData.data.circle || "Circle-HP",
           totalSpendHours: `${record.total_working_hours.toFixed(2)} Hours`,
           project: record.project_name,
           siteId: record.site_id,
@@ -177,9 +168,9 @@ const AttendanceDetail: React.FC = () => {
         setSiteVisits(visits);
 
         if (visits.length > 0) {
-          const firstRecord = data.data.site[0];
+          const firstRecord = apiData.data.site[0];
           setTimeSummary({
-            distance: "105 Km",
+            distance: firstRecord.distance || "",
             signInTime: new Date(firstRecord.started_at).toLocaleTimeString(
               "en-US",
               {
@@ -209,131 +200,60 @@ const AttendanceDetail: React.FC = () => {
           setTimeSummary(null);
         }
       } else {
-        console.error("Failed to fetch work records:", data.message);
-        setSiteVisits([
-          {
-            id: 1,
-            circle: "Circle-HP",
-            totalSpendHours: "04:40 Hours",
-            project: "BSNL-Tower",
-            siteId: "445213",
-            activity: "ATP",
-            startTime: "10:10 AM",
-            endTime: "12:10 PM",
-            status: "COMPLETED",
-          },
-          {
-            id: 2,
-            circle: "Circle-HP",
-            totalSpendHours: "04:40 Hours",
-            project: "BSNL-Tower",
-            siteId: "445213",
-            activity: "I&C",
-            startTime: "10:10 AM",
-            endTime: "12:10 PM",
-            status: "OPEN",
-          },
-        ]);
-        setTimeSummary({
-          distance: "105 Km",
-          signInTime: "09:10 am",
-          signOutTime: "05:30 pm",
-          totalWorkingHours: "08:40 Hours",
-          project: "BSNL-Tower",
-          siteId: "445213",
-          type: "Survey",
-          activity: "ATP",
-          visitNumber: 2,
-          note: "Description or remarks by Project Manager",
-          workSiteId: 1,
-        });
+        setSiteVisits([]);
+        setTimeSummary(null);
       }
     } catch (error) {
       console.error("Error fetching work records:", error);
-      setSiteVisits([
-        {
-          id: 1,
-          circle: "Circle-HP",
-          totalSpendHours: "04:40 Hours",
-          project: "BSNL-Tower",
-          siteId: "445213",
-          activity: "ATP",
-          startTime: "10:10 AM",
-          endTime: "12:10 PM",
-          status: "COMPLETED",
-        },
-        {
-          id: 2,
-          circle: "Circle-HP",
-          totalSpendHours: "04:40 Hours",
-          project: "BSNL-Tower",
-          siteId: "445213",
-          activity: "I&C",
-          startTime: "10:10 AM",
-          endTime: "12:10 PM",
-          status: "OPEN",
-        },
-      ]);
-      setTimeSummary({
-        distance: "105 Km",
-        signInTime: "09:10 am",
-        signOutTime: "05:30 pm",
-        totalWorkingHours: "08:40 Hours",
-        project: "BSNL-Tower",
-        siteId: "445213",
-        type: "Survey",
-        activity: "ATP",
-        visitNumber: 2,
-        note: "Description or remarks by Project Manager",
-        workSiteId: 1,
-      });
+      setSiteVisits([]);
+      setTimeSummary(null);
     }
   };
 
-  const handleApproveReject = async (status: number) => {
-    if (!session || !timeSummary || !employeeId) {
-      alert("Cannot process request: Missing session or data");
-      return;
-    }
+  // const handleApproveReject = async (status: number) => {
+  //   if (!session || !timeSummary || !employeeId) {
+  //     alert("Cannot process request: Missing session or data");
+  //     return;
+  //   }
 
-    const token = session.accessToken;
-    const requestBody: ApproveRequest = {
-      work_site_id: timeSummary.workSiteId,
-      employee_id: employeeId,
-      status: status,
-      remarks: remark || "No remarks provided", // Use user-entered remark
-    };
+  //   const token = session.accessToken;
+  //   const requestBody: ApproveRequest = {
+  //     work_site_id: timeSummary.workSiteId,
+  //     employee_id: employeeId,
+  //     status: status,
+  //     remarks: remark || "No remarks provided", // Use user-entered remark
+  //   };
 
-    try {
-      const response = await fetch(`${BASE_URL}work/approve`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(requestBody),
-      });
-      const data = await response.json();
+  //   try {
+  //     const response = await fetch(`${BASE_URL}work/approve`, {
+  //       method: "POST",
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         Authorization: `Bearer ${token}`,
+  //       },
+  //       body: JSON.stringify(requestBody),
+  //     });
+  //     const data = await response.json();
 
-      if (data.success && data.code === 200) {
-        alert(status === 1 ? "Attendance Approved!" : "Attendance Rejected!");
-        setRemark(""); // Clear remark input after submission
-        await fetchWorkRecords();
-      } else {
-        alert(
-          `Failed to ${status === 1 ? "approve" : "reject"} attendance: ${data.message}`
-        );
-      }
-    } catch (error) {
-      console.error(
-        `Error ${status === 1 ? "approving" : "rejecting"} attendance:`,
-        error
-      );
-      alert(
-        `Error ${status === 1 ? "approving" : "rejecting"} attendance. Please try again.`
-      );
-    }
-  };
+  //     if (data.success && data.code === 200) {
+  //       alert(status === 1 ? "Attendance Approved!" : "Attendance Rejected!");
+  //       setRemark(""); // Clear remark input after submission
+  //       await fetchWorkRecords();
+  //     } else {
+  //       alert(
+  //         `Failed to ${status === 1 ? "approve" : "reject"} attendance: ${data.message}`
+  //       );
+  //     }
+  //   } catch (error) {
+  //     console.error(
+  //       `Error ${status === 1 ? "approving" : "rejecting"} attendance:`,
+  //       error
+  //     );
+  //     alert(
+  //       `Error ${status === 1 ? "approving" : "rejecting"} attendance. Please try again.`
+  //     );
+  //   }
+  // };
 
   const fetchMaterialData = () => {
     const mockMaterials: MaterialItem[] = [

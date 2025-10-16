@@ -4,7 +4,7 @@ import { DeleteRoleResponse, RoleResponse, Role } from "@/types/role";
 export async function getRoles(
   page: number = 0, // Change from 1 to 0
   pageSize: number = 10,
-  isActive?: number // Make optional since Postman doesn't use it
+  isActive?: number 
 ): Promise<RoleResponse> {
   const params = new URLSearchParams({
     page: page.toString(),
@@ -46,13 +46,13 @@ export async function getRolePermissions(
   return groupedPermissions;
 }
 
-// export async function deleteRole(
-//   roleIds: number[]
-// ): Promise<DeleteRoleResponse> {
-//   const response = await httpClient.request<DeleteRoleResponse>({
-//     url: "/roles/delete-roles",
-//     method: "DELETE",
-//     data: { role_id: roleIds },
-//   } as any); // cast config to skip over type mismatch
-//   return response.data;
-// }
+export async function deleteRole(
+  roleIds: number[]
+): Promise<DeleteRoleResponse> {
+  const response = await httpClient.request<DeleteRoleResponse>({
+    url: "/roles/delete-roles",
+    method: "DELETE",
+    data: { role_id: roleIds },
+  } as any); // cast config to skip over type mismatch
+  return response.data;
+}
