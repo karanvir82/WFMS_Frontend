@@ -1,3 +1,39 @@
+export interface WorkReportedTo {
+  id: number;
+  name: string;
+}
+
+export interface WorkSite {
+  work_site_id: number;
+  started_at: string;
+  ended_at: string;
+  status: string;
+  remarks: string | null;
+  total_working_hours: number;
+  site_id: string;
+  site_name: string;
+  project_name: string;
+  type: string;
+  activity: string;
+}
+
+export interface WorkRecordsData {
+  employee_id: number;
+  employee_name: string;
+  phone: string;
+  circle: string;
+  designation: string;
+  reported_to: WorkReportedTo;
+  site: WorkSite[];
+}
+
+export interface WorkRecordsResponse {
+  code: number;
+  message: string;
+  data: WorkRecordsData;
+  success: boolean;
+}
+
 // First, update your User interface to match the API response structure
 export interface User {
   id: number;
@@ -47,5 +83,28 @@ export interface UserResponse {
     total_records: number;
     total_pages?: number;
   };
+  success: boolean;
+}
+
+//-----------------------------------------------------------------------------
+// New interfaces for role update functionality
+//------------------------------------------------------------------------------
+
+export interface EmployeeRole {
+  id: number;
+  name: string;
+}
+
+export interface EmployeeRoleUpdateData {
+  employee_id: number;
+  employee_name: string;
+  role: EmployeeRole;
+  created_at: string;
+}
+
+export interface EmployeeRoleUpdateResponse {
+  code: number;
+  message: string;
+  data: EmployeeRoleUpdateData;
   success: boolean;
 }

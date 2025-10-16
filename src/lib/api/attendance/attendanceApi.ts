@@ -43,3 +43,4 @@ export async function getAttendanceStatus(): Promise<AttendanceStatusResponse> {
   );
   return response.data;
 }
+

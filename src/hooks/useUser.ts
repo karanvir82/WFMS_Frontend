@@ -1,9 +1,10 @@
 // In your React Query hook file
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getEmployeesByCircle,
   getUsers,
   updateUserRole,
+  getWorkRecords
 } from "@/lib/api/user/userApi";
 import { UserResponse } from "@/types/user";
 
@@ -18,7 +19,33 @@ export function useUser(
   });
 }
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+// Bulk upload users hook
+// ...existing code...
+import { bulkUploadUsers } from "@/lib/api/user/userApi";
+
+export function useBulkUpload({
+  onSuccess,
+  onError,
+}: {
+  onSuccess?: (result?: any) => void;
+  onError?: (error: unknown) => void;
+} = {}) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ file, roleId }: { file: File; roleId?: string }) => {
+      return await bulkUploadUsers(file, roleId);
+    },
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: ["users"] });
+      onSuccess?.(result);
+    },
+    onError: (error) => {
+      onError?.(error);
+    },
+  });
+}
+
+// ...existing code...
 import { deleteUser } from "@/lib/api/user/userApi";
 
 export function useDeleteUser({
@@ -38,9 +65,7 @@ export function useDeleteUser({
       await queryClient.invalidateQueries({ queryKey: ["users"] });
       onSuccess?.();
     },
-
     onError: (error) => {
-      console.error("Error deleting user:", error);
       onError?.(error);
     },
   });
@@ -66,10 +91,6 @@ export function useUpdateUserRole({
 
     onSuccess: async (result) => {
       if (result?.success) {
-        // Refresh user list
-        await queryClient.invalidateQueries({ queryKey: ["users"] });
-
-        // Optional UI callback
         onSuccess?.(result.message || "Role updated successfully.");
       } else {
         throw new Error(result?.message || "Failed to update role");
@@ -119,6 +140,25 @@ export function useEmployeesByCircle(
       };
     },
     enabled: enabled && !!circleCode,
+    retry: 1,
+  });
+}
+
+
+
+export function useWorkRecords(
+  employeeId: number,
+  today: string,
+  enabled: boolean = true
+) {
+  return useQuery({
+    queryKey: ["work-records", employeeId, today],
+    queryFn: async () => {
+      if (!employeeId || !today) throw new Error("Employee ID and date are required");
+      const data = await getWorkRecords(employeeId, today);
+      return data;
+    },
+    enabled: enabled && !!employeeId && !!today,
     retry: 1,
   });
 }

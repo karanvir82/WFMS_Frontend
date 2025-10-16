@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import EditEmployeeModal from "./EditEmployeeModal";
 import Loader from "@/components/Loader/loader";
-import { useUser } from "@/hooks/useUser";
+import { useBulkUpload, useUpdateUserRole, useUser } from "@/hooks/useUser";
+import { useRole } from "@/hooks/useRole";
+import { useDeleteUser } from "@/hooks/useUser";
 
 type Branch = {
   name: string;
@@ -56,7 +58,8 @@ type User = {
 const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 // Base URL
 
-const BASE_URL = "http://69.62.85.16:8000/";
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
 
 const Users = () => {
   const { data: session, status: sessionStatus } = useSession();
@@ -91,7 +94,7 @@ const Users = () => {
   const [availableRoles, setAvailableRoles] = useState<
     { id: number; name: string }[]
   >([]);
-  const [rolesLoading, setRolesLoading] = useState(false);
+  const [rolesLoadingState, setRolesLoadingState] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirmAction, setConfirmAction] = useState<() => void>(
     () => () => {}
@@ -290,35 +293,31 @@ const Users = () => {
     return response;
   };
 
-  // Fetch roles
-  const fetchRoles = async () => {
-    if (sessionStatus === "loading" || !session) return;
+  const {
+    data: rolesData,
+    error: rolesError,
+    isLoading: rolesLoading,
+    isFetching: rolesFetching,
+    refetch: refetchRoles,
+  } = useRole(currentPage, pageSize, 1);
 
-    try {
-      setRolesLoading(true);
-      const response = await fetchWithAuth(
-        `${BASE_URL}roles/get-roles?page=1&page_size=10&is_active=1`
-      );
-
-      if (!response.ok) throw new Error("Failed to fetch roles");
-      const data = await response.json();
-      const activeRoles = data.data.roles
+  useEffect(() => {
+    if (rolesData?.success && rolesData.data?.roles) {
+      const activeRoles = rolesData.data.roles
         .filter((role: any) => role.is_active === 1)
         .map((role: any) => ({
           id: role.id,
           name: role.role_name,
         }));
       setAvailableRoles(activeRoles);
-    } catch (error) {
-      console.error("Error fetching roles:", error);
+    } else if (rolesError) {
+      console.error("Error fetching roles:", rolesError);
       setModalMessage("Failed to fetch roles.");
       setIsSuccess(false);
       setShowModal(true);
       setAvailableRoles([]);
-    } finally {
-      setRolesLoading(false);
     }
-  };
+  }, [rolesData, rolesError]);
 
   // In your component - use centralized user hook
   const { data, error, isLoading, isFetching, refetch } = useUser(
@@ -511,7 +510,7 @@ const Users = () => {
   // Fetch roles on auth; user data is handled by react-query via `useUser`
   useEffect(() => {
     if (sessionStatus === "authenticated" && session) {
-      fetchRoles();
+      refetchRoles();
     }
   }, [sessionStatus, session]);
 
@@ -532,6 +531,9 @@ const Users = () => {
   }, [isLoading, isFetching]);
 
   // Handle bulk upload
+  // Use the useBulkUpload hook from useUser
+  const { mutate: bulkUpload, isPending: isBulkUploading } = useBulkUpload();
+
   const handleBulkUpload = async (file: File, roleId?: string) => {
     if (sessionStatus === "loading" || !session) {
       setModalMessage("Please wait for authentication.");
@@ -540,49 +542,27 @@ const Users = () => {
       return;
     }
 
-    try {
-      setLoading(true);
-      const formData = new FormData();
-      formData.append("file", file);
-      if (roleId) {
-        formData.append("role_id", roleId);
+    bulkUpload(
+      { file, roleId },
+      {
+        onSuccess: async (result: any) => {
+          setModalMessage(result.message || "Employees uploaded successfully.");
+          setIsSuccess(true);
+          setShowModal(true);
+          setCurrentPage(1);
+          await refetch();
+          closeBulkUploadModal();
+        },
+        onError: (error: any) => {
+          console.error("Error uploading file:", error);
+          setModalMessage(
+            error?.message || "Failed to upload employees"
+          );
+          setIsSuccess(false);
+          setShowModal(true);
+        },
       }
-
-      const response = await fetchWithAuth(`${BASE_URL}employee/bulk`, {
-        method: "POST",
-        body: formData,
-        headers: {}, // Remove Content-Type for FormData
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(
-          errorData.detail?.map((err: any) => err.msg).join(", ") ||
-            "Failed to upload file"
-        );
-      }
-
-      const result = await response.json();
-      if (result.success) {
-        setModalMessage(result.message || "Employees uploaded successfully.");
-        setIsSuccess(true);
-        setShowModal(true);
-        setCurrentPage(1);
-        await refetch();
-        closeBulkUploadModal();
-      } else {
-        throw new Error(result.message || "Failed to upload employees");
-      }
-    } catch (error) {
-      console.error("Error uploading file:", error);
-      setModalMessage(
-        error instanceof Error ? error.message : "Failed to upload file."
-      );
-      setIsSuccess(false);
-      setShowModal(true);
-    } finally {
-      setLoading(false);
-    }
+    );
   };
 
   // Open bulk upload modal
@@ -698,45 +678,39 @@ const Users = () => {
   };
 
   // Update user role with confirmation
+  const { mutate: updateUserRole, isPending: isUpdatingRole } =
+    useUpdateUserRole();
+
   const handleUpdateRole = async (employeeId: number, roleId: number) => {
-    if (sessionStatus === "loading" || !session) return;
+  if (sessionStatus === "loading" || !session) return;
 
-    try {
-      const response = await fetchWithAuth(
-        `${BASE_URL}employee/update-role/${employeeId}`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ role_id: roleId }),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to update role");
-      }
-
-      const result = await response.json();
-      if (result.success) {
-        setUsers(
-          users.map((user) =>
-            user.id === employeeId
-              ? { ...user, roles: result.data.role.name }
-              : user
-          )
-        );
+  updateUserRole(
+    { employeeId, roleId },
+    {
+      onSuccess: (result: any) => {
         setModalMessage(result.message || "Role updated successfully.");
         setIsSuccess(true);
         setShowModal(true);
         setOpenRoleDropdownId(null);
-      } else {
-        throw new Error(result.message || "Failed to update role");
-      }
-    } catch (error) {
-      console.error("Error updating role:", error);
-      setModalMessage("Failed to update role.");
-      setIsSuccess(false);
-      setShowModal(true);
+
+        // Update only the affected user's role locally
+        setUsers((prevUsers) =>
+          prevUsers.map((user) =>
+            user.id === employeeId
+              ? { ...user, roles: availableRoles.find(r => r.id === roleId)?.name || user.roles }
+              : user
+          )
+        );
+      },
+      onError: (error: any) => {
+        console.error("Error updating role:", error);
+        setModalMessage(error?.message || "Failed to update role.");
+        setIsSuccess(false);
+        setShowModal(true);
+      },
     }
-  };
+  );
+};
 
   // Show confirmation modal for role update
   const confirmUpdateRole = (
@@ -782,34 +756,28 @@ const Users = () => {
   };
 
   // Delete user with confirmation
+  const { mutate: deleteUser, isPending: isDeletingUser } = useDeleteUser();
+
   const handleDeleteUser = async (employeeId: number) => {
     if (sessionStatus === "loading" || !session) return;
 
-    try {
-      const response = await fetchWithAuth(
-        `${BASE_URL}employee/${employeeId}`,
-        {
-          method: "DELETE",
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to delete user");
-      }
-
-      setModalMessage("User deleted successfully.");
-      setIsSuccess(true);
-      setShowModal(true);
-      setOpenDropdownId(null);
-      setSelectedUser(null);
-      setCurrentPage(1);
-      await refetch(); // Refresh users
-    } catch (error) {
-      console.error("Error deleting user:", error);
-      setModalMessage("Failed to delete user.");
-      setIsSuccess(false);
-      setShowModal(true);
-    }
+    deleteUser(employeeId, {
+      onSuccess: (result: any) => {
+        setModalMessage(result.message || "User deleted successfully.");
+        setIsSuccess(true);
+        setShowModal(true);
+        setOpenDropdownId(null);
+        setSelectedUser(null);
+        setCurrentPage(1);
+        refetch(); // Refresh users
+      },
+      onError: (error: any) => {
+        console.error("Error deleting user:", error);
+        setModalMessage(error?.message || "Failed to delete user.");
+        setIsSuccess(false);
+        setShowModal(true);
+      },
+    });
   };
 
   // Show confirmation modal for delete
@@ -1336,14 +1304,14 @@ const Users = () => {
                             <span
                               className="cursor-pointer hover:underline"
                               onClick={() => toggleRoleDropdown(user.id)}
-                              style={{ minWidth: '60px', textAlign: 'left' }}
+                              style={{ minWidth: "60px", textAlign: "left" }}
                             >
                               {user.roles}
                             </span>
                             <button
                               onClick={() => toggleRoleDropdown(user.id)}
                               className="text-gray-400 text-xs hover:text-black flex items-center"
-                              style={{ paddingLeft: '2px' }}
+                              style={{ paddingLeft: "2px" }}
                             >
                               ▼
                             </button>

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { GoogleMap, LoadScript, Marker } from '@react-google-maps/api';
 import { useRouter } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
+import { useUser } from '@/hooks/useUser';
 
 const UserPage: React.FC = () => {
     const { data: session, status: sessionStatus } = useSession();
@@ -26,8 +27,6 @@ const UserPage: React.FC = () => {
     const [modalMessage, setModalMessage] = useState('');
     const [isSuccess, setIsSuccess] = useState(true);
     const router = useRouter();
-
-    const BASE_URL = "http://69.62.85.16:8000/";
 
     const mapContainerStyle = {
         width: '100%',
@@ -66,20 +65,22 @@ const UserPage: React.FC = () => {
 
     // Fetch dropdown options
     useEffect(() => {
-        const fetchData = async () => {
-            if (sessionStatus === "loading" || !session) return;
+        if (sessionStatus !== "authenticated" || !session) return;
 
+        const currentPage = 1;
+        const pageSize = 10;
+
+        const fetchDropdownOptions = async () => {
             try {
                 setIsLoading(true);
-                const response = await fetchWithAuth(`${BASE_URL}employee/all?page=1&page_size=10`);
-
-                if (!response.ok) {
-                    throw new Error('Failed to fetch employee data');
-                }
-
-                const result = await response.json();
-                if (result.success && result.data.employees) {
-                    const employees = result.data.employees;
+                // Use useUser hook to fetch employee data
+                const { data, error } = await useUser(currentPage, pageSize, 1);
+                if (error) {
+                    setModalMessage('Failed to fetch dropdown options.');
+                    setIsSuccess(false);
+                    setShowModal(true);
+                } else if (data?.data.employees) {
+                    const employees = data.data.employees;
                     const circles = Array.from(new Set(employees.map((emp: any) => emp.job_details?.circle).filter(Boolean))) as string[];
                     const branches = Array.from(new Set(employees.map((emp: any) => emp.job_details?.branch).filter(Boolean))) as string[];
                     const departments = Array.from(new Set(employees.map((emp: any) => emp.job_details?.department).filter(Boolean))) as string[];
@@ -89,13 +90,9 @@ const UserPage: React.FC = () => {
                     setProjectOptions(departments.length > 0 ? departments : ['Project 1', 'Project 2', 'Project 3']);
                     setSiteIdOptions(branches.length > 0 ? branches : ['Site 1', 'Site 2', 'Site 3']);
                     setActivityOptions(divisions.length > 0 ? divisions : ['Activity 1', 'Activity 2', 'Activity 3']);
-                } else {
-                    setModalMessage('Failed to fetch dropdown options.');
-                    setIsSuccess(false);
-                    setShowModal(true);
                 }
             } catch (error) {
-                console.error('Error fetching data:', error);
+                console.error('Error fetching dropdown options:', error);
                 setModalMessage('Error fetching data from API.');
                 setIsSuccess(false);
                 setShowModal(true);
@@ -104,9 +101,7 @@ const UserPage: React.FC = () => {
             }
         };
 
-        if (sessionStatus === "authenticated" && session) {
-            fetchData();
-        }
+        fetchDropdownOptions();
     }, [sessionStatus, session]);
 
     // Check if all fields are filled
@@ -140,7 +135,7 @@ const UserPage: React.FC = () => {
             };
 
             // Example API call to submit activity
-            const response = await fetchWithAuth(`${BASE_URL}activity/submit`, {
+            const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_BASE_URL}/activity/submit`, {
                 method: 'POST',
                 body: JSON.stringify(formData),
             });
