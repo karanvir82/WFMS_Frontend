@@ -303,11 +303,11 @@ const AttendanceDetail: React.FC = () => {
   }, [session, sessionStatus, employeeId]);
 
   const handleApprove = () => {
-    handleApproveReject(1);
+    //handleApproveReject(1);
   };
 
   const handleReject = () => {
-    handleApproveReject(2);
+    //handleApproveReject(2);
   };
   const Loader = () => (
     <div className="absolute inset-0 bg-white flex items-center justify-center z-50">
