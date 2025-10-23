@@ -4,6 +4,8 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Loader from "@/components/Loader/loader";
 import {
+  useApprovalStatuses,
+  useApproveAttendance,
   useAttendance,
   useAttendanceStatus,
   useCheckIn,
@@ -90,11 +92,14 @@ const AttendanceStatus: React.FC = () => {
     "status",
   ]);
 
+  const [selectedStatus, setSelectedStatus] = useState<string>("");
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
   const [modalType, setModalType] = useState("success"); // 'success' | 'error'
 
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<SortField[]>([]);
-  const BASE_URL = "http://69.62.85.16:8000";
 
   const user: User = {
     name: "Vishal Kumar",
@@ -115,61 +120,53 @@ const AttendanceStatus: React.FC = () => {
     preload.onload = () => setIsAnimationReady(true);
     preload.onerror = () => setIsAnimationReady(true);
   }, []);
+  // Update your approvalStatuses state to use the data from the hook
 
   // Fetch approval statuses
-  const fetchApprovalStatuses = async () => {
-    if (sessionStatus === "loading" || !session) return;
+  // Remove the fetchApprovalStatuses function and replace with:
+  const {
+    data: approvalStatusesData,
+    isLoading: isApprovalStatusesLoading,
+    refetch: refetchApprovalStatuses,
+  } = useApprovalStatuses();
 
-    const token = session.accessToken;
-    setIsLoading(true);
-    try {
-      const response = await fetch(`${BASE_URL}/attendance/statuses`, {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = await response.json();
-      if (data && Array.isArray(data)) {
-        setApprovalStatuses(data);
-      }
-    } catch (error) {
-      console.error("Error fetching approval statuses:", error);
-    } finally {
-      setIsLoading(false);
+  // Add useEffect to set approvalStatuses when data is loaded
+  useEffect(() => {
+    if (approvalStatusesData?.data) {
+      setApprovalStatuses(approvalStatusesData.data);
+    }
+  }, [approvalStatusesData]);
+
+  // Remove the old fetchApprovalStatuses function and its useEffect
+  // Add this function to map API status codes to your UI statuses
+  // Update your mapping functions to handle the API response properly
+  // Replace your hardcoded mapping functions with these dynamic ones
+
+  const mapComponentStatusToApi = (componentStatus: string): number => {
+    if (approvalStatuses.length === 0) {
+      // Fallback to hardcoded mapping if statuses not loaded yet
+      const fallbackMap: { [key: string]: number } = {
+        pending: 1, // Map to "P" code
+        approved: 2, // Map to "A" code
+        rejected: 3, // Map to "L" code
+      };
+      return fallbackMap[componentStatus] || 1;
+    }
+
+    // Find the appropriate API status code based on component status
+    switch (componentStatus) {
+      case "approved":
+        return approvalStatuses.find((s) => s.name === "A")?.code || 2;
+      case "rejected":
+        return approvalStatuses.find((s) => s.name === "L")?.code || 3;
+      case "pending":
+      default:
+        return approvalStatuses.find((s) => s.name === "P")?.code || 1;
     }
   };
 
-  // Fetch attendance status
-  // const fetchAttendanceStatus = async () => {
-  //   if (sessionStatus === "loading" || !session) return;
+  // Then in your useEffect that populates selectedStatuses:
 
-  //   const token = session.accessToken;
-  //   setIsLoading(true);
-  //   try {
-  //     const response = await fetch(`${BASE_URL}/attendance/checkin/status`, {
-  //       headers: {
-  //         "Content-Type": "application/json",
-  //         Authorization: `Bearer ${token}`,
-  //       },
-  //     });
-  //     const data = await response.json();
-  //     // The API may return success:true (200) or success:false (400) with
-  //     // the checked_in flag inside data. Handle both cases to reliably set
-  //     // the local checked-in state (mirrors UserAttendance implementation).
-  //     if (data && data.data && typeof data.data.checked_in !== "undefined") {
-  //       setIsCheckedIn(Boolean(data.data.checked_in));
-  //     }
-  //   } catch (error) {
-  //     console.error("Error fetching attendance status:", error);
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // };
-  // Remove this line - you don't need it anymore
-  // const [isCheckedIn, setIsCheckedIn] = useState(false);
-
-  // Your hook already provides the checked in status
   const {
     data: attendanceStatus,
     refetch: refetchAttendanceStatus,
@@ -177,8 +174,12 @@ const AttendanceStatus: React.FC = () => {
   } = useAttendanceStatus();
 
   // Determine checked-in and day completed status from API response
-  const isCheckedIn = attendanceStatus?.code === 200 && attendanceStatus?.data?.checked_in === true;
-  const dayCompleted = attendanceStatus?.data?.checked_in === true && attendanceStatus?.data?.checked_out === true;
+  const isCheckedIn =
+    attendanceStatus?.code === 200 &&
+    attendanceStatus?.data?.checked_in === true;
+  const dayCompleted =
+    attendanceStatus?.data?.checked_in === true &&
+    attendanceStatus?.data?.checked_out === true;
 
   const {
     data: attendanceRecords = [],
@@ -189,66 +190,60 @@ const AttendanceStatus: React.FC = () => {
   // Fetch attendance details
 
   // Handle approval submission
-  const handleApproveAttendance = async (attendanceId: number) => {
-    if (sessionStatus === "loading" || !session) {
-      setModalMessage("Please wait or log in.");
-      setShowModal(true);
-
-      return;
-    }
-
-    const token = session.accessToken;
-    const selectedStatus = selectedStatuses[attendanceId];
-    const remark = remarks[attendanceId] || "";
-    setIsLoading(true);
-
-    try {
-      const response = await fetch(
-        `${BASE_URL}attendance/approve/${attendanceId}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            status: selectedStatus,
-            remarks: remark,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to approve attendance");
-      }
-
-      const data = await response.json();
+  const { mutate: approveAttendanceMutation } = useApproveAttendance({
+    onSuccess: async (data) => {
       if (data.success && data.code === 200) {
         setModalMessage("Attendance approved successfully");
         setShowModal(true);
         setTimeout(() => setShowModal(false), 3000);
+
+        // ✅ Re-fetch to update table
         await refetch();
       } else {
-        throw new Error(data.message || "Failed to approve attendance");
+        setModalMessage(data.message || "Failed to approve attendance");
+        setShowModal(true);
       }
-    } catch (error) {
-      console.error("Approval error:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : "Error approving attendance";
-      setModalMessage(errorMessage);
+    },
+    onError: (error) => {
+      setModalMessage(error.message);
       setShowModal(true);
-      setTimeout(() => setShowModal(false), 3000);
-    } finally {
-      setIsLoading(false);
+    },
+  });
+
+  const handleApproveAttendance = (attendanceId: number) => {
+    if (sessionStatus === "loading" || !session) {
+      setModalMessage("Please wait or log in.");
+      setShowModal(true);
+      return;
     }
+
+    const selectedStatus = selectedStatuses[attendanceId];
+    const remark = remarks[attendanceId] || "";
+
+    // Determine if remarks are required for rejection
+    const isRejectedStatus = () => {
+      if (approvalStatuses.length > 0) {
+        const status = approvalStatuses.find((s) => s.code === selectedStatus);
+        return status?.name === "L";
+      }
+      return selectedStatus === 3; // Fallback
+    };
+
+    // For rejected status, require remarks
+    if (isRejectedStatus() && !remark.trim()) {
+      setModalMessage("Remarks are required when rejecting attendance.");
+      setShowModal(true);
+      return;
+    }
+
+    approveAttendanceMutation({
+      attendanceId,
+      status: selectedStatus,
+      remarks: remark,
+    });
   };
 
   // Initial data loading
-  useEffect(() => {
-    if (sessionStatus === "authenticated" && session) {
-      fetchApprovalStatuses();
-    }
-  }, [session, sessionStatus]);
 
   // Add this new useEffect for completion checking
   useEffect(() => {
@@ -292,62 +287,6 @@ const AttendanceStatus: React.FC = () => {
       );
     });
   };
-
-  // const handleCheckIn = async () => {
-  //   if (sessionStatus === "loading" || !session) {
-  //     setModalMessage("Please wait or log in.");
-  //     setShowModal(true);
-  //     setTimeout(() => setShowModal(false), 3000);
-  //     return;
-  //   }
-
-  //   const token = session.accessToken;
-  //   setIsLoading(true);
-
-  //   try {
-  //     const location = await getCurrentLocation();
-
-  //     const response = await fetch(`${BASE_URL}/attendance/checkin`, {
-  //       method: "POST",
-  //       headers: {
-  //         "Content-Type": "application/json",
-  //         Authorization: `Bearer ${token}`,
-  //       },
-  //       body: JSON.stringify({
-  //         latitude: location.latitude,
-  //         longitude: location.longitude,
-  //       }),
-  //     });
-
-  //     if (!response.ok) {
-  //       if (response.status === 401) {
-  //         throw new Error("Unauthorized: Please log in again");
-  //       }
-  //       throw new Error("Failed to mark attendance");
-  //     }
-
-  //     const data = await response.json();
-  //     if (data.success && data.code === 200) {
-  //       setIsCheckedIn(true);
-  //       setModalMessage("Attendance marked");
-  //       setShowModal(true);
-  //       setTimeout(() => setShowModal(false), 3000);
-  //       await fetchAttendanceStatus();
-  //       await refetch();
-  //     } else {
-  //       throw new Error(data.message || "Failed to mark attendance");
-  //     }
-  //   } catch (error) {
-  //     console.error("Check-in error:", error);
-  //     const errorMessage =
-  //       error instanceof Error ? error.message : "Error marking attendance";
-  //     setModalMessage(errorMessage);
-  //     setShowModal(true);
-  //     setTimeout(() => setShowModal(false), 3000);
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // };
 
   const { mutateAsync: checkIn, isPending } = useCheckIn({
     onSuccess: async (res) => {
@@ -477,9 +416,8 @@ const AttendanceStatus: React.FC = () => {
   useEffect(() => {
     checkTodayAttendanceCompletion();
   }, [attendanceRecords]);
-
-  const handleRowClick = (employeeId: number) => {
-    router.push(`/admin/attendance/${employeeId}`);
+  const handleRowClick = (employeeId: number, date: string) => {
+    router.push(`/admin/attendance/${employeeId}?date=${date}`);
   };
 
   const handleStatusChange = (attendanceId: number, statusCode: number) => {
@@ -495,7 +433,20 @@ const AttendanceStatus: React.FC = () => {
       [attendanceId]: remark,
     }));
   };
-
+  // Add this useEffect to populate selectedStatuses from your attendance records
+  // Update this useEffect to use the correct API status codes
+  // Update this useEffect to use the actual API status directly
+  useEffect(() => {
+    if (attendanceRecords && attendanceRecords.length > 0) {
+      const initialStatuses: { [key: number]: number } = {};
+      attendanceRecords.forEach((record) => {
+        // Use the actual API status directly - no mapping needed
+        const apiStatus = (record as any).status;
+        initialStatuses[record.id] = apiStatus;
+      });
+      setSelectedStatuses(initialStatuses);
+    }
+  }, [attendanceRecords]);
   const handleSort = useCallback(
     (field: SortField) => {
       const newDirection: SortDirection =
@@ -593,6 +544,9 @@ const AttendanceStatus: React.FC = () => {
       )
     );
   };
+  const [selectedRecord, setSelectedRecord] = useState<AttendanceRecord | null>(
+    null
+  );
   const allColumns = useMemo(
     () => [
       {
@@ -632,11 +586,161 @@ const AttendanceStatus: React.FC = () => {
       {
         key: "status" as SortField,
         label: "Status",
-        render: (record: AttendanceRecord) => highlightMatch(record.status),
+        render: (record: AttendanceRecord) => {
+          // Get the current status for this record
+          const currentStatus =
+            selectedStatuses[record.id] !== undefined
+              ? selectedStatuses[record.id]
+              : mapComponentStatusToApi(record.status);
+
+          // Helper function to get display text for status
+          const getStatusDisplay = (statusCode: number): string => {
+            if (approvalStatuses.length === 0) {
+              const fallbackMap: { [key: number]: string } = {
+                1: "Pending",
+                2: "Approved",
+                3: "Rejected",
+              };
+              return fallbackMap[statusCode] || "Pending";
+            }
+
+            const status = approvalStatuses.find((s) => s.code === statusCode);
+            const statusDisplayMap: { [key: string]: string } = {
+              A: "Approved",
+              L: "Rejected",
+              P: "Pending",
+              NO_ACTION: "Pending",
+            };
+            return statusDisplayMap[status?.name || "P"] || "Pending";
+          };
+
+          // Helper function to get CSS classes for status
+          const getStatusClasses = (statusCode: number): string => {
+            if (approvalStatuses.length === 0) {
+              const fallbackMap: { [key: number]: string } = {
+                1: "bg-yellow-100 text-yellow-700",
+                2: "bg-green-100 text-green-700",
+                3: "bg-red-100 text-red-700",
+              };
+              return fallbackMap[statusCode] || "bg-yellow-100 text-yellow-700";
+            }
+
+            const status = approvalStatuses.find((s) => s.code === statusCode);
+            switch (status?.name) {
+              case "A":
+                return "bg-green-100 text-green-700";
+              case "L":
+                return "bg-red-100 text-red-700";
+              case "P":
+              case "NO_ACTION":
+              default:
+                return "bg-yellow-100 text-yellow-700";
+            }
+          };
+
+          // Determine if dropdown should be shown (for pending statuses)
+          const shouldShowDropdown = (): boolean => {
+            if (approvalStatuses.length === 0) {
+              return currentStatus === 1; // Fallback: show dropdown for status 1
+            }
+
+            const status = approvalStatuses.find(
+              (s) => s.code === currentStatus
+            );
+            return status?.name === "P" || status?.name === "NO_ACTION";
+          };
+
+          // Get available status options for dropdown
+          const getStatusOptions = () => {
+            if (approvalStatuses.length === 0) {
+              return [
+                { code: 1, name: "Pending" },
+                { code: 2, name: "Approved" },
+                { code: 3, name: "Rejected" },
+              ];
+            }
+
+            return approvalStatuses.filter(
+              (status) =>
+                status.name === "P" ||
+                status.name === "A" ||
+                status.name === "L"
+            );
+          };
+
+          return (
+            <div className="relative" onClick={(e) => e.stopPropagation()}>
+              {shouldShowDropdown() ? (
+                <select
+                  value={currentStatus}
+                  onChange={(e) => {
+                    const newStatus = parseInt(e.target.value);
+                    handleStatusChange(record.id, newStatus);
+                    if (newStatus !== currentStatus) {
+                      setSelectedRecord(record);
+                      const newStatusName = getStatusDisplay(newStatus);
+                      setSelectedStatus(newStatusName);
+                      setIsModalOpen(true);
+                    }
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className="px-2 py-1 border border-gray-300 rounded-md text-xs cursor-pointer bg-white text-gray-800 focus:ring-1 focus:ring-blue-400 focus:outline-none w-full"
+                >
+                  {getStatusOptions().map((status) => (
+                    <option key={status.code} value={status.code}>
+                      {getStatusDisplay(status.code)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span
+                  className={`px-2 py-1 text-xs font-medium rounded-md ${getStatusClasses(currentStatus)}`}
+                >
+                  {getStatusDisplay(currentStatus)}
+                </span>
+              )}
+            </div>
+          );
+        },
       },
     ],
     [searchQuery]
   );
+
+  const handleModalSubmit = async () => {
+    if (!selectedRecord || !selectedStatus) return;
+    try {
+      // Use the fetched statuses to determine the status code
+      let statusCode: number;
+      if (approvalStatuses.length > 0) {
+        statusCode =
+          selectedStatus === "Approved"
+            ? approvalStatuses.find((s) => s.name === "A")?.code || 2
+            : approvalStatuses.find((s) => s.name === "L")?.code || 3;
+      } else {
+        // Fallback to hardcoded values
+        statusCode = selectedStatus === "Approved" ? 2 : 3;
+      }
+
+      // Call the approval API
+      await handleApproveAttendance(selectedRecord.id);
+      // Refetch attendance records after approval
+      if (typeof refetch === "function") {
+        await refetch();
+      }
+      setIsModalOpen(false);
+      setSelectedRecord(null);
+      setSelectedStatus("");
+      setRemarks((prev) => {
+        const newRemarks = { ...prev };
+        delete newRemarks[selectedRecord.id];
+        return newRemarks;
+      });
+    } catch (err) {
+      console.error("Error updating attendance:", err);
+    }
+  };
 
   useEffect(() => {
     if (showColumnModal) {
@@ -1005,22 +1109,32 @@ const AttendanceStatus: React.FC = () => {
                 <tr
                   key={record.id}
                   className={
-                    "border-b border-gray-200 hover:bg-gray-50  cursor-pointer"
+                    "border-b border-gray-200 hover:bg-gray-50 cursor-pointer"
                   }
-                  onClick={() => handleRowClick(record.employee_id)}
+                  onClick={() =>
+                    handleRowClick(record.employee_id, record.date)
+                  }
                 >
                   <td className="pl-2"></td>
                   {selectedColumns.map((colKey) => {
                     const col = allColumns.find((c) => c.key === colKey);
                     return (
-                      <td key={colKey} className="px-2 text-xs text-gray-600">
+                      <td
+                        key={colKey}
+                        className="px-2 text-xs text-gray-600"
+                        // Add stopPropagation for status column to prevent row click when interacting with dropdown
+                        onClick={
+                          colKey === "status"
+                            ? (e) => e.stopPropagation()
+                            : undefined
+                        }
+                      >
                         {col?.render
                           ? col.render(record)
                           : (record as any)[colKey]}
                       </td>
                     );
                   })}
-
                   <td className="px-2"></td>
                 </tr>
               ))}
@@ -1166,6 +1280,84 @@ const AttendanceStatus: React.FC = () => {
           </div>
         )}
 
+        {/* Approval/Rejection Modal */}
+        {isModalOpen && selectedRecord && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+            <div className="bg-white p-6 rounded-lg w-96 shadow-lg">
+              <h2 className="text-lg font-semibold mb-3">
+                {selectedStatus === "Approved"
+                  ? "Approve Attendance"
+                  : "Reject Attendance"}
+              </h2>
+
+              <div className="mb-4">
+                <p className="text-sm text-gray-600 mb-2">
+                  <strong>Employee:</strong> {selectedRecord.employee_name}
+                </p>
+                <p className="text-sm text-gray-600 mb-2">
+                  <strong>Date:</strong> {selectedRecord.date}
+                </p>
+                <p className="text-sm text-gray-600">
+                  <strong>Status:</strong> {selectedStatus}
+                </p>
+              </div>
+
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Remarks{" "}
+                  {selectedStatus === "Rejected" && (
+                    <span className="text-red-500">*</span>
+                  )}
+                </label>
+                <textarea
+                  className="w-full border border-gray-300 rounded p-2 text-sm focus:ring-1 focus:ring-blue-400 focus:outline-none"
+                  placeholder="Enter remarks..."
+                  rows={4}
+                  value={remarks[selectedRecord.id] || ""}
+                  onChange={(e) =>
+                    handleRemarkChange(selectedRecord.id, e.target.value)
+                  }
+                />
+                {selectedStatus === "Rejected" &&
+                  !remarks[selectedRecord.id] && (
+                    <p className="text-red-500 text-xs mt-1">
+                      Remarks are required for rejection
+                    </p>
+                  )}
+              </div>
+
+              <div className="flex justify-end space-x-2">
+                <button
+                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded hover:bg-gray-300 transition-colors"
+                  onClick={() => {
+                    setIsModalOpen(false);
+                    setSelectedRecord(null);
+                    setSelectedStatus("");
+                    // Reset status back to pending if modal is cancelled
+                    if (selectedRecord) {
+                      handleStatusChange(selectedRecord.id, 0);
+                    }
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  className={`px-4 py-2 text-sm font-medium text-white rounded transition-colors ${
+                    selectedStatus === "Approved"
+                      ? "bg-green-600 hover:bg-green-700"
+                      : "bg-red-600 hover:bg-red-700"
+                  } disabled:opacity-50 disabled:cursor-not-allowed`}
+                  onClick={handleModalSubmit}
+                  disabled={
+                    selectedStatus === "Rejected" && !remarks[selectedRecord.id]
+                  }
+                >
+                  Submit
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         {!isLoading && (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-2 bg-white  dark:text-white text-xs gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">

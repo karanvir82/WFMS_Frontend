@@ -16,10 +16,11 @@ export interface AttendanceEmployee {
 export interface AttendanceDetail {
   id: number;
   created_at: string;
-  employee: AttendanceEmployee; 
+  employee: AttendanceEmployee;
   checkin: { time: string };
   checkout: { time: string | null };
   work_hours: string;
+  status: number;
   can_hr_mark_attendance: boolean;
 }
 
@@ -61,4 +62,23 @@ export interface CheckInResponse {
   data?: {
     checkin_time?: string;
   };
+}
+
+// attendance.ts
+
+export interface ApproveAttendanceResponse {
+  success: boolean;
+  code: number;
+  message: string;
+}
+export interface ApprovalStatusResponse {
+  success: boolean;
+  code: number;
+  message: string;
+  data: ApprovalStatus[];
+}
+
+export interface ApprovalStatus {
+  code: number;
+  name: string;
 }
