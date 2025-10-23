@@ -87,6 +87,8 @@ const CircleList: React.FC = () => {
   const [formCode, setFormCode] = useState("");
   const [modalColumns, setModalColumns] = useState<SortField[] | null>(null);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const userEmail = session?.user?.email || "-";
+  const userRole = session?.user?.role || "-";
 
   const AlertModal: React.FC<{
     isOpen: boolean;
@@ -1100,14 +1102,12 @@ const CircleList: React.FC = () => {
                 <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
                   Publish By
                 </div>
-                <div className="flex justify-between items-center ">
-                  <div className="  text-black font-normal text-medium ">
-                    User
-                  </div>
+                <div className="flex justify-between items-center">
+                  <div className="text-black font-normal text-medium">User</div>
                   <div className="text-black flex font-normal text-medium gap-3">
-                    <div>karanveer@atvantiq.com</div>
+                    <div>{session?.user?.email || "-"}</div>
                     <div>|</div>
-                    <div>Admin</div>
+                    <div>{session?.user?.role || "-"}</div>
                   </div>
                 </div>
               </div>

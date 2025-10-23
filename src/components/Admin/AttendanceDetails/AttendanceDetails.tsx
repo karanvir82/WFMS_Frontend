@@ -89,7 +89,16 @@ interface ApproveRequest {
   status: number;
   remarks: string;
 }
-
+interface SiteVisitMock {
+  id: number;
+  circle: string;
+  project: string;
+  siteId: string;
+  activity: string;
+  startTime: string;
+  endTime: string;
+  totalHours: string;
+}
 const AttendanceDetail: React.FC = () => {
   const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
@@ -293,6 +302,45 @@ const AttendanceDetail: React.FC = () => {
     setMaterialList(mockMaterials);
   };
 
+  const siteVisitsMock: SiteVisitMock[] = [
+    {
+      id: 1,
+      circle: "HP",
+      project: "ESM - Tower",
+      siteId: "44625",
+      activity: "ATP",
+      startTime: "10:10 PM",
+      endTime: "12:10 PM",
+      totalHours: "04:00 Hours",
+    },
+    {
+      id: 2,
+      circle: "HP",
+      project: "ESM - Tower",
+      siteId: "44625",
+      activity: "MSC",
+      startTime: "10:10 PM",
+      endTime: "12:10 PM",
+      totalHours: "04:00 Hours",
+    },
+  ];
+
+  const timeSummaryMock = {
+    circle: "Circle - HP",
+    distance: "105 Km",
+    signInTime: "09:10 am",
+    signOutTime: "05:30 pm",
+    totalWorkingHours: "08:40 Hours",
+    project: "BSNL-Tower",
+    siteId: "445213",
+    type: "Survey",
+    activity: "ATP(4)",
+    visitNumber: 2,
+    status: "Completed",
+    note: "Description or remarks by Project Manager",
+  };
+  const [selectedId, setSelectedId] = useState<number>(siteVisitsMock[0].id);
+
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
@@ -436,17 +484,19 @@ const AttendanceDetail: React.FC = () => {
         </div>
       </div>
 
-      <div className=" p-2 border border-[#e3e3e3]  bg-white">
-        <h3 className="text-md font-bold mb-2 text-[#071C50]">Shift Details</h3>
+      <div className=" px-2 py-1 border border-[#e3e3e3]  bg-white  ">
+        <h3 className="text-md font-semibold text-[#071C50] mb-1">
+          Shift Details
+        </h3>
         <div className="flex gap-3">
           <div className="flex-1">
-            <div className="mb-8">
-              <div className="bg-blue-50 border-l-4 border-blue-500 p-3 mb-4">
-                <h4 className="text-base font-semibold text-blue-700">
+            <div className=" border border-[#e3e3e3] p-2 mb-1">
+              <div className=" p-1 ">
+                <h4 className="text-base font-semibold text-black">
                   Sites Visit Today
                 </h4>
               </div>
-              {siteVisits.map((visit, index) => (
+              {/* {siteVisits.map((visit, index) => (
                 <div key={visit.id} className="mb-4 p-4 bg-gray-50 rounded-lg">
                   <div className="flex items-center gap-2 mb-3">
                     <span className="bg-gray-800 text-white px-2 py-1 rounded-full text-sm font-medium w-6 h-6 flex items-center justify-center">
@@ -507,36 +557,90 @@ const AttendanceDetail: React.FC = () => {
                     </div>
                   </div>
                 </div>
+              ))} */}
+
+              {siteVisitsMock.map((visit) => (
+                <div
+                  key={visit.id}
+                  onClick={() => setSelectedId(visit.id)}
+                  className={`mb-3 py-3 px-2 rounded-md cursor-pointer transition-all duration-200 border border-[#e3e3e3]
+            ${
+              selectedId === visit.id
+                ? "bg-gray-50 shadow-[0px_4px_4px_0px_#5A5A5A40]"
+                : "bg-white shadow-[0px_4px_4px_0px_#5A5A5A40]"
+            }`}
+                >
+                  <div className="flex items-center gap-3 mb-1">
+                    <span className=" text-black px-2 py-1 border bg-white rounded-full text-sm font-medium w-6 h-6 flex items-center justify-center">
+                      {visit.id}
+                    </span>
+                    <span className="text-[#E97D29] font-medium text-sm">
+                      Circle- {visit.circle}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-xs text-black">
+                    <div className="ml-9">
+                      <div className="mb-1 text-xs font-normal whitespace-nowrap">
+                        Total Spend Hours
+                      </div>
+                      <div className="font-light text-xs whitespace-nowrap">
+                        {visit.totalHours}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="mb-1 text-xs font-normal">Project</div>
+                      <div className="font-light text-xs">{visit.project}</div>
+                    </div>
+                    <div>
+                      <div className="mb-1 text-xs font-normal">Site ID</div>
+                      <div className="font-light text-xs">{visit.siteId}</div>
+                    </div>
+                    <div>
+                      <div className="mb-1 text-xs font-normal">Activity</div>
+                      <div className="font-light text-xs">{visit.activity}</div>
+                    </div>
+                    <div>
+                      <div className="mb-1 text-xs font-normal">Start Time</div>
+                      <div className="font-light text-xs">
+                        {visit.startTime}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="mb-1 text-xs font-normal">End Time</div>
+                      <div className="font-light text-xs">{visit.endTime}</div>
+                    </div>
+                  </div>
+                </div>
               ))}
             </div>
 
-            <div>
-              <div className="bg-blue-50 border-l-4 border-[#e3e3e3] p-1 mb-2">
-                <h4 className="text-md font-semibold text-black">
+            <div className=" border border-[#e3e3e3] px-2 py-3  ">
+              <div>
+                <h4 className="text-md font-semibold text-black mb-1 mx-1 hover:cursor-pointer">
                   Material List
                 </h4>
               </div>
-              <p className="text-sm text-black mb-2">
+              <p className="text-sm text-black mb-2 mx-1">
                 Description from the employee or user regarding the material use
                 will mention in this place.
               </p>
-              {/* <div className="overflow-x-auto overflow-visible">
-                <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
+              <div>
+                <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1">
                   <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                     <tr>
-                      <th className="px-6  text-left text-xs font-medium text-[#071C50] uppercase tracking-wider">
+                      <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
                         Sr.No.
                       </th>
-                      <th className="px-6  text-left text-xs font-medium text-[#071C50] uppercase tracking-wider">
+                      <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
                         Material Name
                       </th>
-                      <th className="px-6  text-left text-xs font-medium text-[#071C50]uppercase tracking-wider">
+                      <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
                         Unit
                       </th>
-                      <th className="px-6  text-left text-xs font-medium text-[#071C50] uppercase tracking-wider">
+                      <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
                         Material Code
                       </th>
-                      <th className="px-6  text-left text-xs font-medium text-[#071C50] uppercase tracking-wider">
+                      <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
                         Consumed Quantity
                       </th>
                     </tr>
@@ -548,30 +652,32 @@ const AttendanceDetail: React.FC = () => {
                         key={item.id}
                         className="bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
                       >
-                        <td className="px-6 py-2 text-sm text-black font-medium">
+                        <td className="px-2 text-xs text-gray-600">
                           {index + 1}
                         </td>
-                        <td className="px-6 py-2 text-sm">
+                        <td className="px-2 text-xs text-gray-600">
                           {item.materialName}
                         </td>
-                        <td className="px-6 py-2 text-sm">{item.unit}</td>
-                        <td className="px-6 py-2 text-sm">
+                        <td className="px-2 text-xs text-gray-600">
+                          {item.unit}
+                        </td>
+                        <td className="px-2 text-xs text-gray-600">
                           {item.materialCode}
                         </td>
-                        <td className="px-4 py-2 text-sm ">
+                        <td className="px-2 text-xs text-gray-600">
                           {item.consumedQuantity}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div> */}
+              </div>
             </div>
           </div>
 
           <div className="w-96">
             <div className="mb-2">
-              <div className="w-full h-64 bg-green-100 border border-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
+              <div className="w-full h-40 bg-green-100 border border-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
                 <img
                   src="/api/placeholder/400/256"
                   alt="Map"
@@ -580,29 +686,29 @@ const AttendanceDetail: React.FC = () => {
               </div>
             </div>
 
-            {timeSummary ? (
-              <div className="bg-white border border-gray-200 rounded-lg p-4">
-                <div className="flex justify-between items-center mb-4">
-                  <h4 className="text-base font-semibold text-gray-900">
+            {timeSummaryMock ? (
+              <div className="bg-white border border-gray-200 rounded-md py-2">
+                <div className="flex justify-between items-center mx-2">
+                  <h4 className=" font-normal text-black text-xs">
                     Time Summary
                   </h4>
-                  <span className="text-orange-500 font-medium">
+                  <span className="text-[#E97D29] font-normal  text-xs ">
                     {user.circle}
                   </span>
                 </div>
 
-                <div className="mb-4">
-                  <span className="text-xl font-bold text-gray-900">
-                    {timeSummary.distance}
+                <div className="mb-2 mx-2">
+                  <span className="text-[14px] font-medium text-black">
+                    {timeSummaryMock.distance}
                   </span>
-                  <span className="text-gray-600 ml-2">- today</span>
+                  <span className="text-[#777777] ml-2 text-xs">- today</span>
                 </div>
 
-                <div className="space-y-3 mb-4">
-                  <div className="flex justify-between items-center">
-                    <span className="flex items-center text-sm text-gray-700">
+                <div className="space-y-1 mb-1 border-t border-[#E5EDF9]">
+                  <div className="flex justify-between items-center border-b border-[#E5EDF9] py-1 px-2">
+                    <span className="flex items-center text-xs text-black font-normal">
                       <svg
-                        className="w-4 h-4 mr-2 text-blue-600"
+                        className="w-4 h-4 mr-2 text-[#167BE3]"
                         fill="currentColor"
                         viewBox="0 0 20 20"
                       >
@@ -614,14 +720,14 @@ const AttendanceDetail: React.FC = () => {
                       </svg>
                       Sign In Time
                     </span>
-                    <span className="text-sm font-medium text-gray-900">
-                      {timeSummary.signInTime}
+                    <span className="text-xs text-black font-normal">
+                      {timeSummaryMock.signInTime}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center">
-                    <span className="flex items-center text-sm text-gray-700">
+                  <div className="flex justify-between items-center px-2 py-1 border-b border-[#E5EDF9]">
+                    <span className="flex items-center text-xs text-black font-normal">
                       <svg
-                        className="w-4 h-4 mr-2 text-red-600"
+                        className="w-4 h-4 mr-2 text-[#167BE3]"
                         fill="currentColor"
                         viewBox="0 0 20 20"
                       >
@@ -633,87 +739,89 @@ const AttendanceDetail: React.FC = () => {
                       </svg>
                       Sign Out Time
                     </span>
-                    <span className="text-sm font-medium text-gray-900">
-                      {timeSummary.signOutTime}
+                    <span className="text-xs text-black font-normal">
+                      {timeSummaryMock.signOutTime}
                     </span>
                   </div>
                 </div>
 
-                <div className="mb-4">
-                  <h5 className="text-sm font-semibold text-gray-900 mb-3">
+                <div className="mb-2 border-b border-[#E5EDF9] pb-1">
+                  <h5 className="text-xs font-medium text-black mb-1 mx-2">
                     Details
                   </h5>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Total Working Hours</span>
-                      <span className="text-gray-900">
-                        {timeSummary.totalWorkingHours}
+                  <div className="space-y-1 text-xs mx-2">
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-black">Total Working Hours</span>
+                      <span className="text-black">
+                        {timeSummaryMock.totalWorkingHours}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Project</span>
-                      <span className="text-gray-900">
-                        {timeSummary.project}
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-black">Project</span>
+                      <span className="text-black">
+                        {timeSummaryMock.project}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Site ID</span>
-                      <span className="text-gray-900">
-                        {timeSummary.siteId}
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-black">Site ID</span>
+                      <span className="text-black">
+                        {timeSummaryMock.siteId}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Type</span>
-                      <span className="text-gray-900">{timeSummary.type}</span>
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-black">Type</span>
+                      <span className="text-black">{timeSummaryMock.type}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Activity</span>
-                      <span className="text-gray-900">
-                        {timeSummary.activity}
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-black">Activity</span>
+                      <span className="text-black">
+                        {timeSummaryMock.activity}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Visit Number</span>
-                      <span className="text-gray-900">
-                        {timeSummary.visitNumber}
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-black">Visit Number</span>
+                      <span className="text-black">
+                        {timeSummaryMock.visitNumber}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-black">Status</span>
+                      <span className="text-black">
+                        {timeSummaryMock.status}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mb-4">
-                  <p className="text-sm text-gray-700">
-                    <strong>Note:</strong> {timeSummary.note}
+                <div className="mb-1 px-2">
+                  <p className="text-xs text-black">
+                    Note: {timeSummaryMock.note}
                   </p>
                 </div>
 
-                <div className="mb-4">
-                  <label
-                    htmlFor="remark"
-                    className="block text-sm font-semibold text-gray-900 mb-2"
-                  >
-                    Remarks
-                  </label>
-                  <textarea
-                    id="remark"
-                    value={remark}
-                    onChange={(e) => setRemark(e.target.value)}
-                    className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    rows={4}
-                    placeholder="Enter your remarks here..."
-                  />
+                <div className="mb-2 border-b border-[#E5EDF9] ">
+                  <div className="px-2">
+                    <textarea
+                      id="remark"
+                      value={remark}
+                      onChange={(e) => setRemark(e.target.value)}
+                      className="w-full p-2 border border-[#E5EDF9] rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      rows={2}
+                      placeholder="Remark by DH"
+                    />
+                  </div>
                 </div>
 
-                <div className="flex gap-3">
+                <div className="flex gap-3 mx-2">
                   <button
                     onClick={handleApprove}
-                    className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 transition-colors"
+                    className="px-3 py-1 text-xs font-medium text-white bg-[#57A566] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     Approve
                   </button>
                   <button
                     onClick={handleReject}
-                    className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 transition-colors"
+                    className="px-4.5 py-1 text-xs font-medium text-white bg-[#E74242] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     Reject
                   </button>

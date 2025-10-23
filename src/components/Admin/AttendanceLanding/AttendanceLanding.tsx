@@ -587,13 +587,11 @@ const AttendanceStatus: React.FC = () => {
         key: "status" as SortField,
         label: "Status",
         render: (record: AttendanceRecord) => {
-          // Get the current status for this record
           const currentStatus =
             selectedStatuses[record.id] !== undefined
               ? selectedStatuses[record.id]
               : mapComponentStatusToApi(record.status);
 
-          // Helper function to get display text for status
           const getStatusDisplay = (statusCode: number): string => {
             if (approvalStatuses.length === 0) {
               const fallbackMap: { [key: number]: string } = {
@@ -614,43 +612,37 @@ const AttendanceStatus: React.FC = () => {
             return statusDisplayMap[status?.name || "P"] || "Pending";
           };
 
-          // Helper function to get CSS classes for status
           const getStatusClasses = (statusCode: number): string => {
             if (approvalStatuses.length === 0) {
               const fallbackMap: { [key: number]: string } = {
-                1: "bg-yellow-100 text-yellow-700",
-                2: "bg-green-100 text-green-700",
-                3: "bg-red-100 text-red-700",
+                1: "text-yellow-700 border border-yellow-300",
+                2: "text-[#48952A] border border-[#48952A]",
+                3: "text-red-700 border border-red-300",
               };
-              return fallbackMap[statusCode] || "bg-yellow-100 text-yellow-700";
+              return fallbackMap[statusCode] || "text-yellow-700";
             }
 
             const status = approvalStatuses.find((s) => s.code === statusCode);
             switch (status?.name) {
               case "A":
-                return "bg-green-100 text-green-700";
+                return " text-green-700 border border-green-300";
               case "L":
-                return "bg-red-100 text-red-700";
-              case "P":
-              case "NO_ACTION":
+                return " text-red-700 border border-red-300";
               default:
-                return "bg-yellow-100 text-yellow-700";
+                return " text-yellow-700 border border-yellow-300";
             }
           };
 
-          // Determine if dropdown should be shown (for pending statuses)
           const shouldShowDropdown = (): boolean => {
             if (approvalStatuses.length === 0) {
-              return currentStatus === 1; // Fallback: show dropdown for status 1
+              return true;
             }
-
             const status = approvalStatuses.find(
               (s) => s.code === currentStatus
             );
-            return status?.name === "P" || status?.name === "NO_ACTION";
+            return ["A", "L", "P", "NO_ACTION"].includes(status?.name || "");
           };
 
-          // Get available status options for dropdown
           const getStatusOptions = () => {
             if (approvalStatuses.length === 0) {
               return [
@@ -659,7 +651,6 @@ const AttendanceStatus: React.FC = () => {
                 { code: 3, name: "Rejected" },
               ];
             }
-
             return approvalStatuses.filter(
               (status) =>
                 status.name === "P" ||
@@ -668,34 +659,73 @@ const AttendanceStatus: React.FC = () => {
             );
           };
 
+          // Determine if dropdown should be disabled (Approved or Rejected)
+          const isDisabled = (() => {
+            if (approvalStatuses.length === 0) {
+              return currentStatus === 2 || currentStatus === 3; // Approved or Rejected
+            }
+            const status = approvalStatuses.find(
+              (s) => s.code === currentStatus
+            );
+            return status?.name === "A" || status?.name === "L"; // Approved or Rejected
+          })();
+
           return (
             <div className="relative" onClick={(e) => e.stopPropagation()}>
               {shouldShowDropdown() ? (
-                <select
-                  value={currentStatus}
-                  onChange={(e) => {
-                    const newStatus = parseInt(e.target.value);
-                    handleStatusChange(record.id, newStatus);
-                    if (newStatus !== currentStatus) {
-                      setSelectedRecord(record);
-                      const newStatusName = getStatusDisplay(newStatus);
-                      setSelectedStatus(newStatusName);
-                      setIsModalOpen(true);
-                    }
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  className="px-2 py-1 border border-gray-300 rounded-md text-xs cursor-pointer bg-white text-gray-800 focus:ring-1 focus:ring-blue-400 focus:outline-none w-full"
-                >
-                  {getStatusOptions().map((status) => (
-                    <option key={status.code} value={status.code}>
-                      {getStatusDisplay(status.code)}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    value={currentStatus}
+                    onChange={(e) => {
+                      if (isDisabled) return; // prevent change when disabled
+                      const newStatus = parseInt(e.target.value);
+                      handleStatusChange(record.id, newStatus);
+                      if (newStatus !== currentStatus) {
+                        setSelectedRecord(record);
+                        const newStatusName = getStatusDisplay(newStatus);
+                        setSelectedStatus(newStatusName);
+                        setIsModalOpen(true);
+                      }
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                    disabled={isDisabled}
+                    className={`px-3 py-1 text-xs font-medium rounded-full w-full cursor-pointer focus:outline-none transition-colors appearance-none pr-3
+                ${
+                  isDisabled
+                    ? "border border-gray-300 text-gray-400 cursor-not-allowed bg-gray-100"
+                    : "border border-[#48952A] text-[#48952A] bg-white hover:bg-green-50 cursor-pointer"
+                }`}
+                  >
+                    {getStatusOptions().map((status) => (
+                      <option
+                        key={status.code}
+                        value={status.code}
+                        disabled={isDisabled && status.code !== currentStatus}
+                      >
+                        {getStatusDisplay(status.code)}
+                      </option>
+                    ))}
+                  </select>
+                  {/* Dropdown Icon */}
+                  <div
+                    className={`absolute right-2 top-1/2 transform -translate-y-1/2 pointer-events-none ${
+                      isDisabled ? "text-gray-400 px-2" : "text-[#48952A] px-2"
+                    }`}
+                  >
+                    <svg
+                      className={`w-3 h-3 ${isDisabled ? "text-gray-400" : "text-[#48952A]"} `}
+                      viewBox="0 0 10 6"
+                      fill="currentColor"
+                    >
+                      <polygon points="0,0 10,0 5,6" />
+                    </svg>
+                  </div>
+                </div>
               ) : (
                 <span
-                  className={`px-2 py-1 text-xs font-medium rounded-md ${getStatusClasses(currentStatus)}`}
+                  className={`px-3 py-1 text-xs font-medium rounded-full inline-block text-center ${getStatusClasses(
+                    currentStatus
+                  )}`}
                 >
                   {getStatusDisplay(currentStatus)}
                 </span>

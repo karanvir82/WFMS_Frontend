@@ -9,11 +9,18 @@ import { useTypesByPO } from "@/hooks/useType";
 import { useActivitiesByPoType } from "@/hooks/useActivity";
 import { usePurchaseOrdersByProjectId } from "@/hooks/usePO";
 import { useEmployeesByCircle } from "@/hooks/useUser";
+import { useRouter } from "next/navigation";
+
+interface ActivityObject {
+  id: number;
+  name: string;
+}
 
 interface TaskCard {
   id: string;
   type: string;
-  activities: string[];
+  typeId: number; // Add this
+  activities: ActivityObject[]; // Change from string[] to ActivityObject[]
   sites: string[];
   employees: string[];
   isSelected: boolean;
@@ -210,6 +217,7 @@ const TypeActivityCreation: React.FC = () => {
     null
   );
   const [selectedCircleId, setSelectedCircleId] = useState<number | null>(null);
+  const router = useRouter();
 
   const { data: projectResponse, isLoading: isLoadingProjects } =
     useProjectsByClient(selectedClientId ?? undefined);
@@ -374,15 +382,18 @@ const TypeActivityCreation: React.FC = () => {
 
     const type = types.find((t) => t.id === expandedTypeId);
     const selectedActivityIds = selectedActivities[expandedTypeId];
-    const selectedActivityNames = activities
+
+    // Store activity IDs instead of names
+    const selectedActivityObjects = activities
       .filter((a) => selectedActivityIds.includes(a.id))
-      .map((a) => a.name);
+      .map((a) => ({ id: a.id, name: a.name }));
 
     if (type) {
       const newCard: TaskCard = {
         id: `card-${type.id}-${Date.now()}`,
         type: type.name,
-        activities: selectedActivityNames,
+        typeId: type.id, // Store type ID as well
+        activities: selectedActivityObjects, // Store objects with id and name
         sites: [],
         employees: [],
         isSelected: true,
@@ -649,18 +660,10 @@ const TypeActivityCreation: React.FC = () => {
       }
 
       const employeePayload = taskCards.map((card) => {
-        const typeObj = types.find((t) => t.name === card.type);
-        if (!typeObj) {
-          throw new Error(`Type ${card.type} not found`);
-        }
-
-        const activityIds = card.activities.map((activityName) => {
-          const activityObj = activities.find((a) => a.name === activityName);
-          if (!activityObj) {
-            throw new Error(`Activity ${activityName} not found`);
-          }
-          return { id: activityObj.id };
-        });
+        // Use the stored activity objects directly - no need to look them up by name
+        const activityIds = card.activities.map((activity) => ({
+          id: activity.id, // Use the stored activity ID directly
+        }));
 
         const siteIds = card.sites.map((siteName) => {
           const siteObj = sites.find(
@@ -684,8 +687,8 @@ const TypeActivityCreation: React.FC = () => {
           site: siteIds,
           type: [
             {
-              id: typeObj.id,
-              activity: activityIds,
+              id: card.typeId, // Use stored typeId
+              activity: activityIds, // Use stored activity IDs
             },
           ],
         };
@@ -699,13 +702,17 @@ const TypeActivityCreation: React.FC = () => {
         employee: employeePayload,
       };
 
+      console.log("Submitting payload:", payload);
+
       const response = await apiCall("/work/assign", {
         method: "POST",
         body: JSON.stringify(payload),
       });
 
       if (response.success) {
-        alert(response.message || "Work assignment created successfully!");
+        setTimeout(() => {
+          alert(response.message || "Work assignment created successfully!");
+        }, 2000);
 
         setSelectedClient("");
         setSelectedProject("");
@@ -714,9 +721,8 @@ const TypeActivityCreation: React.FC = () => {
         setSelectedTypeActivity("");
         setTaskCards([]);
         setSiteActivityMap({});
-
-        // setActivities([]);
         setSelectedActivities({});
+        router.push("/admin/assigntask");
       } else {
         throw new Error(response.message || "Failed to create work assignment");
       }
@@ -1819,7 +1825,9 @@ const TypeActivityCreation: React.FC = () => {
                             color: "#666",
                           }}
                         >
-                          Activities: {card.activities.join(", ") || "None"}
+                          Activities:{" "}
+                          {card.activities.map((a) => a.name).join(", ") ||
+                            "None"}
                         </span>
                       </div>
                       <div style={{ marginBottom: "8px" }}>
