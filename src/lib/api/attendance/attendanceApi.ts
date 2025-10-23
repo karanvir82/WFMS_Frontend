@@ -44,3 +44,23 @@ export async function getAttendanceStatus(): Promise<AttendanceStatusResponse> {
   return response.data;
 }
 
+import { ApproveAttendanceResponse } from "@/types/attendance";
+
+export async function approveAttendance(
+  attendanceId: number,
+  payload: { status: number; remarks: string }
+): Promise<ApproveAttendanceResponse> {
+  const response = await httpClient.post<ApproveAttendanceResponse>(
+    `/attendance/approve/${attendanceId}`,
+    payload
+  );
+  return response.data;
+}
+import { ApprovalStatusResponse } from "@/types/attendance";
+
+export async function getApprovalStatuses(): Promise<ApprovalStatusResponse> {
+  const response = await httpClient.get<ApprovalStatusResponse>(
+    "/attendance/statuses"
+  );
+  return response.data;
+}

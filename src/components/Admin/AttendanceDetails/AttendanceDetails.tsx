@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import Lottie from "react-lottie-player";
 import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
 import { useWorkRecords } from "@/hooks/useUser";
+import { useSearchParams } from "next/navigation";
 
 // Interfaces based on API response and existing structure
 interface MaterialItem {
@@ -95,6 +96,9 @@ const AttendanceDetail: React.FC = () => {
   const params = useParams();
   const employeeId = Number(params?.id);
 
+  const searchParams = useSearchParams();
+  const selectedDate = searchParams.get("date") as string;
+
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
   const [siteVisits, setSiteVisits] = useState<SiteVisit[]>([]);
   const [timeSummary, setTimeSummary] = useState<TimeSummary | null>(null);
@@ -112,7 +116,6 @@ const AttendanceDetail: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [remark, setRemark] = useState<string>(""); // Added state for remark input
 
-
   const fetchWorkRecords = async () => {
     if (
       sessionStatus === "loading" ||
@@ -121,11 +124,12 @@ const AttendanceDetail: React.FC = () => {
       isNaN(employeeId)
     )
       return;
-    const today = new Date().toISOString().split("T")[0];
+    // const today = new Date().toISOString().split("T")[0];
+    console.log("selected datw", selectedDate);
 
     try {
       // Use the custom hook to fetch work records
-      const queryResult = await useWorkRecords(employeeId, today);
+      const queryResult = await useWorkRecords(employeeId, selectedDate);
       const apiData = queryResult?.data;
 
       if (apiData && apiData.success && apiData.code === 200) {
@@ -424,12 +428,7 @@ const AttendanceDetail: React.FC = () => {
               <div className="grid grid-cols-[120px_1fr] items-center">
                 <span className="text-sm font-normal opacity-50">Date</span>
                 <span className="text-xs font-medium opacity-50">
-                  📅{" "}
-                  {new Date().toLocaleDateString("en-GB", {
-                    day: "2-digit",
-                    month: "2-digit",
-                    year: "2-digit",
-                  })}
+                  📅 {selectedDate || new Date().toLocaleDateString("en-GB")}
                 </span>
               </div>
             </div>
