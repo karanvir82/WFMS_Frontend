@@ -15,7 +15,11 @@ interface MaterialItem {
   materialCode: string;
   consumedQuantity: string;
 }
-
+interface TypeActivity {
+  id: number;
+  type: string;
+  activity: string;
+}
 interface SiteVisit {
   id: number;
   circle: string;
@@ -93,8 +97,8 @@ interface SiteVisitMock {
   id: number;
   circle: string;
   project: string;
-  siteId: string;
-  activity: string;
+  site: string;
+
   startTime: string;
   endTime: string;
   totalHours: string;
@@ -109,10 +113,11 @@ const AttendanceDetail: React.FC = () => {
   const selectedDate = searchParams.get("date") as string;
 
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
+  const [typeActivityList, setTypeActivityList] = useState<TypeActivity[]>([]);
   const [siteVisits, setSiteVisits] = useState<SiteVisit[]>([]);
   const [timeSummary, setTimeSummary] = useState<TimeSummary | null>(null);
   const [user, setUser] = useState<User>({
-    name: "Loading...",
+    name: "Admin",
     phone: "+91 67686-52551",
     designation: "Technical",
     reported_to: {
@@ -124,6 +129,7 @@ const AttendanceDetail: React.FC = () => {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [remark, setRemark] = useState<string>(""); // Added state for remark input
+  const [activeTab, setActiveTab] = useState<"material" | "type">("material");
 
   const fetchWorkRecords = async () => {
     if (
@@ -143,7 +149,7 @@ const AttendanceDetail: React.FC = () => {
 
       if (apiData && apiData.success && apiData.code === 200) {
         setUser({
-          name: apiData.data.employee_name,
+          name: apiData.data.employee_name || "admin",
           phone: apiData.data.phone || "+91 67686-52551",
           designation: apiData.data.designation || "Technical",
           reported_to: {
@@ -302,13 +308,39 @@ const AttendanceDetail: React.FC = () => {
     setMaterialList(mockMaterials);
   };
 
+  const fetchTypeActivityData = () => {
+    const mockTypeActivity: TypeActivity[] = [
+      {
+        id: 1,
+        type: "Survey",
+        activity: "ATP(3), RF(Radio Frequency), LOS",
+      },
+      {
+        id: 2,
+        type: "Type 2",
+        activity: "ATP(3), RF(Radio Frequency), LOS",
+      },
+      {
+        id: 3,
+        type: "Type 3",
+        activity: "ATP(3), RF(Radio Frequency), LOS",
+      },
+      {
+        id: 4,
+        type: "Type 4",
+        activity: "ATP(3), RF(Radio Frequency), LOS",
+      },
+    ];
+
+    setTypeActivityList(mockTypeActivity);
+  };
+
   const siteVisitsMock: SiteVisitMock[] = [
     {
       id: 1,
       circle: "HP",
       project: "ESM - Tower",
-      siteId: "44625",
-      activity: "ATP",
+      site: "I-HP-KLLU-ENB-0119",
       startTime: "10:10 PM",
       endTime: "12:10 PM",
       totalHours: "04:00 Hours",
@@ -317,8 +349,8 @@ const AttendanceDetail: React.FC = () => {
       id: 2,
       circle: "HP",
       project: "ESM - Tower",
-      siteId: "44625",
-      activity: "MSC",
+      site: "I-HP-KLLU-ENB-0119",
+
       startTime: "10:10 PM",
       endTime: "12:10 PM",
       totalHours: "04:00 Hours",
@@ -326,15 +358,14 @@ const AttendanceDetail: React.FC = () => {
   ];
 
   const timeSummaryMock = {
-    circle: "Circle - HP",
+    site: "I-HP-KLLU-ENB-0119",
     distance: "105 Km",
     signInTime: "09:10 am",
     signOutTime: "05:30 pm",
     totalWorkingHours: "08:40 Hours",
     project: "BSNL-Tower",
-    siteId: "445213",
-    type: "Survey",
-    activity: "ATP(4)",
+    circle: "HP",
+
     visitNumber: 2,
     status: "Completed",
     note: "Description or remarks by Project Manager",
@@ -346,6 +377,7 @@ const AttendanceDetail: React.FC = () => {
       setIsLoading(true);
       await fetchWorkRecords();
       fetchMaterialData();
+      fetchTypeActivityData();
       setIsLoading(false);
     };
 
@@ -492,7 +524,7 @@ const AttendanceDetail: React.FC = () => {
           <div className="flex-1">
             <div className=" border border-[#e3e3e3] p-2 mb-1">
               <div className=" p-1 ">
-                <h4 className="text-base font-semibold text-black">
+                <h4 className="text-sm font-semibold text-black">
                   Sites Visit Today
                 </h4>
               </div>
@@ -571,11 +603,11 @@ const AttendanceDetail: React.FC = () => {
             }`}
                 >
                   <div className="flex items-center gap-3 mb-1">
-                    <span className=" text-black px-2 py-1 border bg-white rounded-full text-sm font-medium w-6 h-6 flex items-center justify-center">
+                    <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
                       {visit.id}
                     </span>
-                    <span className="text-[#E97D29] font-medium text-sm">
-                      Circle- {visit.circle}
+                    <span className="text-[#E97D29] font-medium text-xs">
+                      {visit.site}
                     </span>
                   </div>
                   <div className="flex justify-between text-xs text-black">
@@ -592,13 +624,10 @@ const AttendanceDetail: React.FC = () => {
                       <div className="font-light text-xs">{visit.project}</div>
                     </div>
                     <div>
-                      <div className="mb-1 text-xs font-normal">Site ID</div>
-                      <div className="font-light text-xs">{visit.siteId}</div>
+                      <div className="mb-1 text-xs font-normal">Circle</div>
+                      <div className="font-light text-xs">{visit.circle}</div>
                     </div>
-                    <div>
-                      <div className="mb-1 text-xs font-normal">Activity</div>
-                      <div className="font-light text-xs">{visit.activity}</div>
-                    </div>
+
                     <div>
                       <div className="mb-1 text-xs font-normal">Start Time</div>
                       <div className="font-light text-xs">
@@ -614,64 +643,116 @@ const AttendanceDetail: React.FC = () => {
               ))}
             </div>
 
-            <div className=" border border-[#e3e3e3] px-2 py-3  ">
-              <div>
-                <h4 className="text-md font-semibold text-black mb-1 mx-1 hover:cursor-pointer">
+            <div className="border border-[#e3e3e3] px-2 py-3">
+              {/* Tabs */}
+              <div className="flex space-x-6">
+                <button
+                  onClick={() => setActiveTab("material")}
+                  className={`relative pb-1 text-sm font-semibold transition-colors ${
+                    activeTab === "material"
+                      ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
+                      : "text-gray-500 hover:text-black"
+                  }`}
+                >
                   Material List
-                </h4>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab("type")}
+                  className={`relative pb-1 text-sm font-semibold transition-colors ${
+                    activeTab === "type"
+                      ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
+                      : "text-gray-500 hover:text-black"
+                  }`}
+                >
+                  Type/Activity
+                </button>
               </div>
-              <p className="text-sm text-black mb-2 mx-1">
+
+              {/* Description */}
+              <p className="text-sm text-black mb-2 mx-1 mt-2">
                 Description from the employee or user regarding the material use
                 will mention in this place.
               </p>
-              <div>
-                <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1">
-                  <thead className="bg-[#F4F8FB] dark:bg-gray-700">
-                    <tr>
-                      <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
-                        Sr.No.
-                      </th>
-                      <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
-                        Material Name
-                      </th>
-                      <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
-                        Unit
-                      </th>
-                      <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
-                        Material Code
-                      </th>
-                      <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
-                        Consumed Quantity
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {" "}
-                    {materialList.map((item, index) => (
-                      <tr
-                        key={item.id}
-                        className="bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
-                      >
-                        <td className="px-2 text-xs text-gray-600">
-                          {index + 1}
-                        </td>
-                        <td className="px-2 text-xs text-gray-600">
-                          {item.materialName}
-                        </td>
-                        <td className="px-2 text-xs text-gray-600">
-                          {item.unit}
-                        </td>
-                        <td className="px-2 text-xs text-gray-600">
-                          {item.materialCode}
-                        </td>
-                        <td className="px-2 text-xs text-gray-600">
-                          {item.consumedQuantity}
-                        </td>
+
+              {/* Conditional Rendering */}
+              {activeTab === "material" ? (
+                <div>
+                  <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1">
+                    <thead className="bg-[#F4F8FB]">
+                      <tr>
+                        <th className="px-2 text-left text-xs font-medium text-gray-500">
+                          Sr.No.
+                        </th>
+                        <th className="px-2 text-left text-xs font-medium text-gray-500">
+                          Material Name
+                        </th>
+                        <th className="px-2 text-left text-xs font-medium text-gray-500">
+                          Unit
+                        </th>
+                        <th className="px-2 text-left text-xs font-medium text-gray-500">
+                          Material Code
+                        </th>
+                        <th className="px-2 text-left text-xs font-medium text-gray-500">
+                          Consumed Quantity
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {materialList.map((item, index) => (
+                        <tr
+                          key={item.id}
+                          className="bg-white border-b border-[#e3e3e3] hover:bg-gray-50 text-xs transition-colors duration-200"
+                        >
+                          <td className="px-2 text-gray-600">{index + 1}</td>
+                          <td className="px-2 text-gray-600">
+                            {item.materialName}
+                          </td>
+                          <td className="px-2 text-gray-600">{item.unit}</td>
+                          <td className="px-2 text-gray-600">
+                            {item.materialCode}
+                          </td>
+                          <td className="px-2 text-gray-600">
+                            {item.consumedQuantity}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div>
+                  <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1">
+                    <thead className="bg-[#F4F8FB]">
+                      <tr>
+                        <th className="px-12 text-left text-xs font-medium text-gray-500">
+                          Sr.No.
+                        </th>
+                        <th className="px-12 text-left text-xs font-medium text-gray-500">
+                          Type
+                        </th>
+                        <th className="px-12 text-left text-xs font-medium text-gray-500">
+                          Activity
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {typeActivityList.map((item, index) => (
+                        <tr
+                          key={item.id}
+                          className="bg-white border-b border-[#e3e3e3] hover:bg-gray-50 text-xs transition-colors duration-200"
+                        >
+                          <td className="px-12 text-gray-600">{index + 1}</td>
+                          <td className="px-12 text-gray-600">{item.type}</td>
+                          <td className="px-12 text-gray-600">
+                            {item.activity}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
 
@@ -693,7 +774,7 @@ const AttendanceDetail: React.FC = () => {
                     Time Summary
                   </h4>
                   <span className="text-[#E97D29] font-normal  text-xs ">
-                    {user.circle}
+                    {timeSummaryMock.site}
                   </span>
                 </div>
 
@@ -745,7 +826,7 @@ const AttendanceDetail: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mb-2 border-b border-[#E5EDF9] pb-1">
+                <div className="  pb-1">
                   <h5 className="text-xs font-medium text-black mb-1 mx-2">
                     Details
                   </h5>
@@ -765,19 +846,10 @@ const AttendanceDetail: React.FC = () => {
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Site ID</span>
                       <span className="text-black">
-                        {timeSummaryMock.siteId}
+                        {timeSummaryMock.circle}
                       </span>
                     </div>
-                    <div className="flex justify-between text-[11px]">
-                      <span className="text-black">Type</span>
-                      <span className="text-black">{timeSummaryMock.type}</span>
-                    </div>
-                    <div className="flex justify-between text-[11px]">
-                      <span className="text-black">Activity</span>
-                      <span className="text-black">
-                        {timeSummaryMock.activity}
-                      </span>
-                    </div>
+
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Visit Number</span>
                       <span className="text-black">
@@ -793,13 +865,17 @@ const AttendanceDetail: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mb-1 px-2">
+                <div className="mb-1 px-2 border-b border-[#E5EDF9] pb-1 ">
                   <p className="text-xs text-black">
-                    Note: {timeSummaryMock.note}
+                    Remarks: {timeSummaryMock.note}
                   </p>
                 </div>
 
                 <div className="mb-2 border-b border-[#E5EDF9] ">
+                  <div className="flex justify-between items-center text-xs mx-2 mb-1">
+                    <span className="text-black">Status</span>
+                    <span className="text-[#57A566]">Approved</span>
+                  </div>
                   <div className="px-2">
                     <textarea
                       id="remark"
