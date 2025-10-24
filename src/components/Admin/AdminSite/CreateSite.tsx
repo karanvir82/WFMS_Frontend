@@ -682,6 +682,8 @@ const SiteList: React.FC = () => {
   const searchRef = useRef<HTMLTableCellElement>(null);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const userEmail = session?.user?.email || "-";
+  const userRole = session?.user?.role || "-";
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 ">
@@ -1272,14 +1274,14 @@ const SiteList: React.FC = () => {
                     <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
                       Publish By
                     </div>
-                    <div className="flex justify-between items-center ">
-                      <div className="  text-black font-normal text-medium ">
+                    <div className="flex justify-between items-center">
+                      <div className="text-black font-normal text-medium">
                         User
                       </div>
                       <div className="text-black flex font-normal text-medium gap-3">
-                        <div>karanveer@atvantiq.com</div>
+                        <div>{session?.user?.email || "-"}</div>
                         <div>|</div>
-                        <div>Admin</div>
+                        <div>{session?.user?.role || "-"}</div>
                       </div>
                     </div>
                   </div>
@@ -1498,17 +1500,19 @@ const SiteList: React.FC = () => {
                       </div>
                     )}
                     <div>
-                      <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
-                        Publish By
-                      </div>
-                      <div className="flex justify-between items-center ">
-                        <div className="  text-black font-normal text-medium ">
-                          User
+                      <div>
+                        <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
+                          Publish By
                         </div>
-                        <div className="text-black flex font-normal text-medium gap-3">
-                          <div>karanveer@atvantiq.com</div>
-                          <div>|</div>
-                          <div>Admin</div>
+                        <div className="flex justify-between items-center">
+                          <div className="text-black font-normal text-medium">
+                            User
+                          </div>
+                          <div className="text-black flex font-normal text-medium gap-3">
+                            <div>{session?.user?.email || "-"}</div>
+                            <div>|</div>
+                            <div>{session?.user?.role || "-"}</div>
+                          </div>
                         </div>
                       </div>
                     </div>
