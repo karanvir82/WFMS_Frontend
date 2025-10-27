@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import Lottie from "react-lottie-player";
 import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
 import { useWorkRecords } from "@/hooks/useUser";
+import { useWorkSitesByEmployeeAndDate } from "@/hooks/useAttendanceDetail";
 import { useSearchParams } from "next/navigation";
 
 // Interfaces based on API response and existing structure
@@ -127,152 +128,106 @@ const AttendanceDetail: React.FC = () => {
     avatar_initials: "UK",
     circle: "Circle-HP",
   });
+
+  // Convert date to YYYY-MM-DD format
+  //  Convert any valid date input into YYYY-MM-DD
+  // Convert any valid date input into YYYY-MM-DD
+  const formatDateForAPI = (dateString: string | null) => {
+    if (!dateString) {
+      // If no date provided, use today's date
+      return new Date().toISOString().split("T")[0];
+    }
+
+    // Try to parse the date string
+    let date: Date;
+
+    // First, try parsing as ISO format (YYYY-MM-DD)
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+      date = new Date(dateString);
+    }
+    // Try parsing as DD/MM/YYYY or DD-MM-YYYY
+    else if (dateString.includes("/") || dateString.includes("-")) {
+      const parts = dateString.split(/[\/\-]/);
+      if (parts.length === 3) {
+        const day = parts[0].padStart(2, "0");
+        const month = parts[1].padStart(2, "0");
+        const year = parts[2];
+
+        // If year is 2 digits, assume 20XX
+        const fullYear = year.length === 2 ? `20${year}` : year;
+
+        date = new Date(`${fullYear}-${month}-${day}`);
+      } else {
+        // Fallback to current date if parsing fails
+        return new Date().toISOString().split("T")[0];
+      }
+    } else {
+      // Fallback to current date if format is unrecognized
+      return new Date().toISOString().split("T")[0];
+    }
+
+    // Check if date is valid
+    if (isNaN(date.getTime())) {
+      console.warn("Invalid date provided, using current date");
+      return new Date().toISOString().split("T")[0];
+    }
+
+    return date.toISOString().split("T")[0];
+  };
+
   const [isLoading, setIsLoading] = useState(true);
   const [remark, setRemark] = useState<string>(""); // Added state for remark input
   const [activeTab, setActiveTab] = useState<"material" | "type">("material");
+  const formattedDate = formatDateForAPI(selectedDate);
+  console.log("employee id:", employeeId);
+  console.log("Original date:", selectedDate);
+  console.log("Formatted date for API:", formattedDate);
 
-  const fetchWorkRecords = async () => {
-    if (
-      sessionStatus === "loading" ||
-      !session ||
-      !employeeId ||
-      isNaN(employeeId)
-    )
-      return;
-    // const today = new Date().toISOString().split("T")[0];
-    console.log("selected datw", selectedDate);
+  const {
+    data: apiData,
+    isError,
+    error,
+  } = useWorkSitesByEmployeeAndDate(employeeId, formattedDate);
 
-    try {
-      // Use the custom hook to fetch work records
-      const queryResult = await useWorkRecords(employeeId, selectedDate);
-      const apiData = queryResult?.data;
+  // Derived data
+  const users = apiData?.data?.employee;
+  const workSites = apiData?.data?.work_site ?? [];
+  console.log("Work Sites Data:", workSites);
+  console.log("Employee Data:", users);
 
-      if (apiData && apiData.success && apiData.code === 200) {
-        setUser({
-          name: apiData.data.employee_name || "admin",
-          phone: apiData.data.phone || "+91 67686-52551",
-          designation: apiData.data.designation || "Technical",
-          reported_to: {
-            name: apiData.data.reported_to
-              ? apiData.data.reported_to.name
-              : "Raghav Menon",
-            avatar: "/api/placeholder/22/21",
-          },
-          avatar_initials: apiData.data.employee_name
-            ? `${apiData.data.employee_name.split(" ")[0][0]}${apiData.data.employee_name.split(" ").slice(-1)[0][0]}`.toUpperCase()
-            : "UK",
-          circle: apiData.data.circle || "Circle-HP",
-        });
+  const calculateHours = (start: string | null, end: string | null) => {
+    if (!start || !end) return "-";
 
-        const visits = apiData.data.site.map((record: WorkRecord) => ({
-          id: record.work_site_id,
-          circle: apiData.data.circle || "Circle-HP",
-          totalSpendHours: `${record.total_working_hours.toFixed(2)} Hours`,
-          project: record.project_name,
-          siteId: record.site_id,
-          activity: record.activity,
-          startTime: new Date(record.started_at).toLocaleTimeString("en-US", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-          }),
-          endTime: new Date(record.ended_at).toLocaleTimeString("en-US", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-          }),
-          status: record.status,
-        }));
+    const startDate = new Date(start);
+    const endDate = new Date(end);
 
-        setSiteVisits(visits);
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) return "-";
 
-        if (visits.length > 0) {
-          const firstRecord = apiData.data.site[0];
-          setTimeSummary({
-            distance: firstRecord.distance || "",
-            signInTime: new Date(firstRecord.started_at).toLocaleTimeString(
-              "en-US",
-              {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-              }
-            ),
-            signOutTime: new Date(firstRecord.ended_at).toLocaleTimeString(
-              "en-US",
-              {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-              }
-            ),
-            totalWorkingHours: `${firstRecord.total_working_hours.toFixed(2)} Hours`,
-            project: firstRecord.project_name,
-            siteId: firstRecord.site_id,
-            type: firstRecord.type,
-            activity: firstRecord.activity,
-            visitNumber: visits.length,
-            note: firstRecord.remarks,
-            workSiteId: firstRecord.work_site_id,
-          });
-        } else {
-          setTimeSummary(null);
-        }
-      } else {
-        setSiteVisits([]);
-        setTimeSummary(null);
-      }
-    } catch (error) {
-      console.error("Error fetching work records:", error);
-      setSiteVisits([]);
-      setTimeSummary(null);
-    }
+    const diffMs = endDate.getTime() - startDate.getTime();
+    if (diffMs < 0) return "-";
+
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffMinutes = Math.floor((diffMs / (1000 * 60)) % 60);
+
+    return `${String(diffHours).padStart(2, "0")}:${String(diffMinutes).padStart(2, "0")} Hours`;
   };
 
-  // const handleApproveReject = async (status: number) => {
-  //   if (!session || !timeSummary || !employeeId) {
-  //     alert("Cannot process request: Missing session or data");
-  //     return;
-  //   }
+  function getInitials(name?: string): string {
+    if (!name) return "";
 
-  //   const token = session.accessToken;
-  //   const requestBody: ApproveRequest = {
-  //     work_site_id: timeSummary.workSiteId,
-  //     employee_id: employeeId,
-  //     status: status,
-  //     remarks: remark || "No remarks provided", // Use user-entered remark
-  //   };
+    // Remove extra spaces and split by space
+    const parts = name.trim().split(/\s+/);
 
-  //   try {
-  //     const response = await fetch(`${BASE_URL}work/approve`, {
-  //       method: "POST",
-  //       headers: {
-  //         "Content-Type": "application/json",
-  //         Authorization: `Bearer ${token}`,
-  //       },
-  //       body: JSON.stringify(requestBody),
-  //     });
-  //     const data = await response.json();
+    if (parts.length === 1) {
+      return parts[0].charAt(0).toUpperCase();
+    }
 
-  //     if (data.success && data.code === 200) {
-  //       alert(status === 1 ? "Attendance Approved!" : "Attendance Rejected!");
-  //       setRemark(""); // Clear remark input after submission
-  //       await fetchWorkRecords();
-  //     } else {
-  //       alert(
-  //         `Failed to ${status === 1 ? "approve" : "reject"} attendance: ${data.message}`
-  //       );
-  //     }
-  //   } catch (error) {
-  //     console.error(
-  //       `Error ${status === 1 ? "approving" : "rejecting"} attendance:`,
-  //       error
-  //     );
-  //     alert(
-  //       `Error ${status === 1 ? "approving" : "rejecting"} attendance. Please try again.`
-  //     );
-  //   }
-  // };
+    // Take first letter of first & last word
+    return (
+      parts[0].charAt(0).toUpperCase() +
+      parts[parts.length - 1].charAt(0).toUpperCase()
+    );
+  }
 
   const fetchMaterialData = () => {
     const mockMaterials: MaterialItem[] = [
@@ -375,7 +330,7 @@ const AttendanceDetail: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
-      await fetchWorkRecords();
+      // await fetchWorkRecords();
       fetchMaterialData();
       fetchTypeActivityData();
       setIsLoading(false);
@@ -455,14 +410,14 @@ const AttendanceDetail: React.FC = () => {
           <div className="flex flex-col py-2">
             <div className="flex items-start gap-3">
               <div className="w-13 h-13 bg-[rgba(100,121,171,0.19)] rounded-full flex items-center justify-center text-xl font-semibold text-[rgba(7, 28, 80, 0.44)] ">
-                {user.avatar_initials}
+                {getInitials(users?.name)}
               </div>
               <div>
                 <h4 className="text-md font-semibold text-[#071C50] mb-2 mt-1">
-                  {user.name}
+                  {users?.name}
                 </h4>
                 <p className="text-[rgba(7, 28, 80, 0.5)] text-xs mt-1 ">
-                  {user.phone}
+                  {users?.phone}
                 </p>
               </div>
             </div>
@@ -474,7 +429,7 @@ const AttendanceDetail: React.FC = () => {
                 Edit
               </a>
               <a href="#" className="text-[#7d9be7] font-semibold text-sm">
-                {user.circle}
+                {users?.circle?.name}
               </a>
             </div>
           </div>
@@ -486,7 +441,9 @@ const AttendanceDetail: React.FC = () => {
                 <span className="text-sm font-normal opacity-50">
                   Designation
                 </span>
-                <span className="text-xs font-medium">{user.designation}</span>
+                <span className="text-xs font-medium">
+                  {users?.designation}
+                </span>
               </div>
               <div className="grid grid-cols-[120px_1fr] items-center">
                 <span className="text-sm font-normal opacity-50">
@@ -501,7 +458,7 @@ const AttendanceDetail: React.FC = () => {
                     />
                   </div>
                   <span className="text-xs font-medium">
-                    {user.reported_to.name}
+                    {users?.reporting_manager?.name}
                   </span>
                 </div>
               </div>
@@ -591,7 +548,7 @@ const AttendanceDetail: React.FC = () => {
                 </div>
               ))} */}
 
-              {siteVisitsMock.map((visit) => (
+              {workSites.map((visit, index) => (
                 <div
                   key={visit.id}
                   onClick={() => setSelectedId(visit.id)}
@@ -604,10 +561,10 @@ const AttendanceDetail: React.FC = () => {
                 >
                   <div className="flex items-center gap-3 mb-1">
                     <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
-                      {visit.id}
+                      {index + 1}
                     </span>
                     <span className="text-[#E97D29] font-medium text-xs">
-                      {visit.site}
+                      {visit?.site?.name}
                     </span>
                   </div>
                   <div className="flex justify-between text-xs text-black">
@@ -616,27 +573,33 @@ const AttendanceDetail: React.FC = () => {
                         Total Spend Hours
                       </div>
                       <div className="font-light text-xs whitespace-nowrap">
-                        {visit.totalHours}
+                        {calculateHours(visit?.started_at, visit?.completed_at)}
                       </div>
                     </div>
                     <div>
                       <div className="mb-1 text-xs font-normal">Project</div>
-                      <div className="font-light text-xs">{visit.project}</div>
+                      <div className="font-light text-xs">
+                        {visit?.project?.name}
+                      </div>
                     </div>
                     <div>
                       <div className="mb-1 text-xs font-normal">Circle</div>
-                      <div className="font-light text-xs">{visit.circle}</div>
+                      <div className="font-light text-xs">
+                        {visit?.circle?.name}
+                      </div>
                     </div>
 
                     <div>
                       <div className="mb-1 text-xs font-normal">Start Time</div>
                       <div className="font-light text-xs">
-                        {visit.startTime}
+                        {visit?.started_at}
                       </div>
                     </div>
                     <div>
                       <div className="mb-1 text-xs font-normal">End Time</div>
-                      <div className="font-light text-xs">{visit.endTime}</div>
+                      <div className="font-light text-xs">
+                        {visit?.completed_at}
+                      </div>
                     </div>
                   </div>
                 </div>
