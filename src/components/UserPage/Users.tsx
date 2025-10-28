@@ -60,7 +60,6 @@ const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-
 const Users = () => {
   const { data: session, status: sessionStatus } = useSession();
   const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
@@ -299,7 +298,11 @@ const Users = () => {
     isLoading: rolesLoading,
     isFetching: rolesFetching,
     refetch: refetchRoles,
-  } = useRole(currentPage, pageSize, 1);
+  } = useRole({
+    page: currentPage,
+    limit: pageSize,
+    isActive: 1,
+  });
 
   useEffect(() => {
     if (rolesData?.success && rolesData.data?.roles) {
@@ -555,9 +558,7 @@ const Users = () => {
         },
         onError: (error: any) => {
           console.error("Error uploading file:", error);
-          setModalMessage(
-            error?.message || "Failed to upload employees"
-          );
+          setModalMessage(error?.message || "Failed to upload employees");
           setIsSuccess(false);
           setShowModal(true);
         },
@@ -682,35 +683,40 @@ const Users = () => {
     useUpdateUserRole();
 
   const handleUpdateRole = async (employeeId: number, roleId: number) => {
-  if (sessionStatus === "loading" || !session) return;
+    if (sessionStatus === "loading" || !session) return;
 
-  updateUserRole(
-    { employeeId, roleId },
-    {
-      onSuccess: (result: any) => {
-        setModalMessage(result.message || "Role updated successfully.");
-        setIsSuccess(true);
-        setShowModal(true);
-        setOpenRoleDropdownId(null);
+    updateUserRole(
+      { employeeId, roleId },
+      {
+        onSuccess: (result: any) => {
+          setModalMessage(result.message || "Role updated successfully.");
+          setIsSuccess(true);
+          setShowModal(true);
+          setOpenRoleDropdownId(null);
 
-        // Update only the affected user's role locally
-        setUsers((prevUsers) =>
-          prevUsers.map((user) =>
-            user.id === employeeId
-              ? { ...user, roles: availableRoles.find(r => r.id === roleId)?.name || user.roles }
-              : user
-          )
-        );
-      },
-      onError: (error: any) => {
-        console.error("Error updating role:", error);
-        setModalMessage(error?.message || "Failed to update role.");
-        setIsSuccess(false);
-        setShowModal(true);
-      },
-    }
-  );
-};
+          // Update only the affected user's role locally
+          setUsers((prevUsers) =>
+            prevUsers.map((user) =>
+              user.id === employeeId
+                ? {
+                    ...user,
+                    roles:
+                      availableRoles.find((r) => r.id === roleId)?.name ||
+                      user.roles,
+                  }
+                : user
+            )
+          );
+        },
+        onError: (error: any) => {
+          console.error("Error updating role:", error);
+          setModalMessage(error?.message || "Failed to update role.");
+          setIsSuccess(false);
+          setShowModal(true);
+        },
+      }
+    );
+  };
 
   // Show confirmation modal for role update
   const confirmUpdateRole = (

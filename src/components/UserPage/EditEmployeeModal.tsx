@@ -202,7 +202,7 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
     try {
       const refreshToken = localStorage.getItem("refresh_token");
       if (!refreshToken) throw new Error("No refresh token available");
-      const response = await fetch("http://69.62.85.16:8000/refresh-token", {
+      const response = await fetch("http://31.97.62.78:8000//refresh-token", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: refreshToken }),
@@ -323,7 +323,7 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
 
     try {
       const response = await fetchWithAuth(
-        `http://69.62.85.16:8000/employee/${user.id}`,
+        `http://31.97.62.78:8000//employee/${user.id}`,
         {
           method: "PUT",
           headers: {

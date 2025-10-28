@@ -1,26 +1,32 @@
 import httpClient from "../httpClient";
 import { DeleteRoleResponse, RoleResponse, Role } from "@/types/role";
 
-export async function getRoles(
-  page: number = 0, // Change from 1 to 0
-  pageSize: number = 10,
-  isActive?: number 
-): Promise<RoleResponse> {
-  const params = new URLSearchParams({
-    page: page.toString(),
-    limit: pageSize.toString(), // Change from page_size to limit
-  });
+export async function getRoles(params: {
+  page?: number;
+  limit?: number;
+  isActive?: number;
+  fetchAll?: boolean;
+}): Promise<RoleResponse> {
+  const searchParams = new URLSearchParams();
 
-  // Only add is_active if provided
-  if (isActive !== undefined) {
-    params.append("is_active", isActive.toString());
+  if (!params.fetchAll) {
+    if (params.page !== undefined)
+      searchParams.append("page", params.page.toString());
+    if (params.limit !== undefined)
+      searchParams.append("limit", params.limit.toString());
   }
 
+  if (params.isActive !== undefined) {
+    searchParams.append("is_active", params.isActive.toString());
+  }
+
+  const query = searchParams.toString() ? `?${searchParams}` : "";
   const response = await httpClient.get<RoleResponse>(
-    `/roles/get-roles?${params}`
+    `/roles/get-roles${query}`
   );
   return response.data;
 }
+
 export interface GroupedPermissions {
   [featureName: string]: string[];
 }

@@ -947,10 +947,10 @@ const TypeActivityCreation: React.FC = () => {
                   style={{ display: "flex", flexDirection: "column" }}
                   ref={typeDropdownRef}
                 >
-                  <label className="text-black text-sm mt-1 pl-3.5 font-normal">
+                  {/* <label className="text-black text-sm mt-1 pl-3.5 font-normal">
                     Type
-                  </label>
-                  <div
+                  </label> */}
+                  {/* <div
                     onClick={() => toggleDropdown("type")}
                     className="
     w-90%    mx-3 mt-2  font-normal bg-white text-sm text-[#B1B1B1] border border-[#E3E3E3]  flex  items-center  pr-3 pl-2 py-2 cursor-pointer
@@ -970,9 +970,9 @@ const TypeActivityCreation: React.FC = () => {
                     >
                       <polygon points="0,0 10,0 5,6" />
                     </svg>
-                  </div>
+                  </div> */}
 
-                  {dropdownStates.type && (
+                  {
                     <div className="flex flex-col bg-transparent m-0">
                       <div className="flex items-center w-90% mx-3 my-1 px-3 py-2 gap-2 bg-transparent border border-[#E3E3E3]">
                         <svg
@@ -1075,7 +1075,10 @@ const TypeActivityCreation: React.FC = () => {
                                 {/* Second chevron with bigger horizontal offset */}
                                 <path d="M14 5l5 7-5 7" />
                               </svg>
-                              <span className="flex-1 text-[12px] font-light text-black">
+                              <span
+                                className="flex-1 text-[12px] font-light text-black"
+                                onClick={() => handleAdd("type", item)}
+                              >
                                 {item.name}
                               </span>
                               <button
@@ -1090,7 +1093,7 @@ const TypeActivityCreation: React.FC = () => {
                         </ul>
                       </div>
                     </div>
-                  )}
+                  }
                 </div>
               </div>
 
@@ -1107,7 +1110,7 @@ const TypeActivityCreation: React.FC = () => {
                   style={{ display: "flex", flexDirection: "column" }}
                   ref={activityDropdownRef}
                 >
-                  <label className="text-black text-sm mt-1 pl-3.5 font-normal">
+                  {/* <label className="text-black text-sm mt-1 pl-3.5 font-normal">
                     Activity
                   </label>
                   <div
@@ -1138,9 +1141,9 @@ const TypeActivityCreation: React.FC = () => {
                     >
                       <polygon points="0,0 10,0 5,6" />
                     </svg>
-                  </div>
+                  </div> */}
 
-                  {dropdownStates.activity && selectedType && (
+                  {selectedType && (
                     <div className="flex flex-col bg-transparent m-0">
                       <div className="flex items-center w-90% mx-3 my-1 px-3 py-2 gap-2 bg-transparent border border-[#E3E3E3]">
                         <svg
@@ -1246,7 +1249,10 @@ const TypeActivityCreation: React.FC = () => {
                                 {/* Second chevron with bigger horizontal offset */}
                                 <path d="M14 5l5 7-5 7" />
                               </svg>
-                              <span className="flex-1 text-[12px] font-light text-black">
+                              <span
+                                className="flex-1 text-[12px] font-light text-black"
+                                onClick={() => handleAdd("activity", item)}
+                              >
                                 {item.name}
                               </span>
                               <button

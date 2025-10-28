@@ -15,25 +15,26 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 // New interfaces for role update functionality
 //------------------------------------------------------------------------------
 
+// adjust path
+
 export function useRole(
-  page: number = 0, // Change from 1 to 0 (zero-based)
-  limit: number = 10, 
-  isActive?: number,
-  {
-    onError,
-    onSuccess,
-  }: {
+  options?: {
+    page?: number;
+    limit?: number;
+    isActive?: number;
+    fetchAll?: boolean; // Explicit flag for all roles
+  },
+  callbacks: {
     onError?: (error: Error) => void;
     onSuccess?: (data: RoleResponse) => void;
   } = {}
 ) {
+  const { page, limit, isActive, fetchAll = false } = options || {};
+
   return useQuery<RoleResponse, Error>({
-    queryKey: ["roles", page, limit, isActive], // Include isActive in queryKey
-    queryFn: () => getRoles(page, limit, isActive),
-    meta: {
-      onError,
-      onSuccess,
-    },
+    queryKey: ["roles", page, limit, isActive, fetchAll],
+    queryFn: () => getRoles({ page, limit, isActive, fetchAll }),
+    meta: callbacks,
   });
 }
 

@@ -1,7 +1,16 @@
 "use client";
-import React, { useState, useCallback, memo, useEffect, useRef } from "react";
+import React, {
+  useState,
+  useCallback,
+  memo,
+  useEffect,
+  useRef,
+  useMemo,
+} from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useRole } from "@/hooks/useRole";
+import { useReportedTo, useTeam } from "@/hooks/useUser";
 
 // Define interfaces for component props
 interface InputFieldProps {
@@ -126,7 +135,7 @@ const refreshAccessToken = async (
 ) => {
   try {
     if (!session?.refreshToken) throw new Error("No refresh token available");
-    const response = await fetch("http://69.62.85.16:8000/refresh-token", {
+    const response = await fetch("http://31.97.62.78:8000//refresh-token", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: session.refreshToken }),
@@ -592,131 +601,66 @@ const EmployeeInput: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [roles, setRoles] = useState<{ value: string; label: string }[]>([]);
-  const [rolesLoading, setRolesLoading] = useState(false);
-  const [reportedToOptions, setReportedToOptions] = useState<
-    { value: string; label: string }[]
-  >([]);
-  const [reportedToLoading, setReportedToLoading] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [allRolesFetched, setAllRolesFetched] = useState(false);
+
   const [circleOptions, setCircleOptions] = useState<
     { value: string; label: string }[]
   >([]);
   const [circleLoading, setCircleLoading] = useState(false);
 
-  useEffect(() => {
-    const fetchRoles = async () => {
-      if (allRolesFetched || rolesLoading || sessionStatus !== "authenticated")
-        return;
+  const {
+    data,
+    isLoading: isLoadingRole,
+    error: queryError,
+  } = useRole(
+    {
+      fetchAll: true,
+      isActive: 1,
+    },
+    {
+      onError: (err) => {
+        console.error("Error fetching roles:", err);
+        setError(err.message);
+      },
+    }
+  );
 
-      try {
-        setRolesLoading(true);
-        const response = await fetchWithAuth(
-          `http://69.62.85.16:8000/roles/get-roles?page=${currentPage}&page_size=10`,
-          {
-            headers: { "Content-Type": "application/json" },
-          },
-          router,
-          setError,
-          session
-        );
+  //  Compute activeRoles memoized — re-calculates only when `data` changes
+  const roles = useMemo(() => {
+    if (!data?.data?.roles) return [];
 
-        let responseData;
-        try {
-          responseData = await response.json();
-        } catch (jsonError) {
-          console.error("Error parsing JSON response:", jsonError);
-          throw new Error("Invalid response from server");
-        }
+    return data.data.roles
+      .filter((role: any) => role.is_active === 1)
+      .map((role: any) => ({
+        value: role.id.toString(),
+        label: role.role_name,
+      }));
+  }, [data]);
 
-        console.log("Roles API Response:", {
-          status: response.status,
-          ok: response.ok,
-          data: responseData,
-        });
+  const {
+    data: reportedData,
+    isLoading: reportedToLoading,
+    error: reportingError,
+  } = useReportedTo(sessionStatus === "authenticated", {
+    onError: (err) => setError(err.message),
+  });
 
-        if (!response.ok) {
-          const errorMessage = responseData?.message || "Failed to fetch roles";
-          throw new Error(errorMessage);
-        }
+  // 🟦 Memoized reported-to options
+  const reportedToOptions = useMemo(() => {
+    if (!reportedData?.data) return [];
+    return reportedData.data.map((employee: any) => ({
+      value: employee.id.toString(),
+      label: `${employee.name} (${employee.code})`,
+    }));
+  }, [reportedData]);
 
-        const fetchedRoles = responseData?.data?.roles || [];
-        const activeRoles = fetchedRoles
-          .filter((role: any) => role.is_active === 1)
-          .map((role: any) => ({
-            value: role.id.toString(),
-            label: role.role_name,
-          }));
-
-        setRoles((prev) => [...prev, ...activeRoles]);
-        setTotalPages(responseData?.data?.total_pages || 1);
-
-        if (currentPage >= (responseData?.data?.total_pages || 1)) {
-          setAllRolesFetched(true);
-        } else {
-          setCurrentPage((prev) => prev + 1);
-        }
-      } catch (error: any) {
-        console.error("Error fetching roles:", {
-          message: error.message,
-          stack: error.stack,
-        });
-        setError(error.message || "Failed to fetch roles. Please try again.");
-      } finally {
-        setRolesLoading(false);
-      }
-    };
-
-    fetchRoles();
-  }, [router, currentPage, allRolesFetched, rolesLoading, sessionStatus]);
-
-  useEffect(() => {
-    const fetchReportedToOptions = async () => {
-      try {
-        setReportedToLoading(true);
-        const response = await fetchWithAuth(
-          "http://69.62.85.16:8000/employee/management/emp",
-          {
-            headers: { "Content-Type": "application/json" },
-          },
-          router,
-          setError,
-          session
-        );
-
-        const responseData = await response.json();
-        if (!response.ok) {
-          throw new Error(
-            responseData?.message || "Failed to fetch reported-to options"
-          );
-        }
-
-        const options =
-          responseData?.data?.map((employee: any) => ({
-            value: employee.id.toString(),
-            label: `${employee.name} (${employee.code})`,
-          })) || [];
-
-        setReportedToOptions(options);
-      } catch (error: any) {
-        console.error("Error fetching reported-to options:", error.message);
-        setError(error.message || "Failed to fetch reported-to options.");
-      } finally {
-        setReportedToLoading(false);
-      }
-    };
-
-    fetchReportedToOptions();
-  }, [router, session]);
+  // Optional: mirror loading state if other parts rely on it
 
   useEffect(() => {
     const fetchCircles = async () => {
       try {
         setCircleLoading(true);
         const response = await fetchWithAuth(
-          "http://69.62.85.16:8000/circle/all",
+          "http://31.97.62.78:8000/circle/all",
           {
             headers: { "Content-Type": "application/json" },
           },
@@ -928,7 +872,7 @@ const EmployeeInput: React.FC = () => {
 
     try {
       const response = await fetchWithAuth(
-        "http://69.62.85.16:8000/employee/manual",
+        "http://31.97.62.78:8000//employee/manual",
         {
           method: "POST",
           headers: {
@@ -999,7 +943,7 @@ const EmployeeInput: React.FC = () => {
 
     try {
       const response = await fetchWithAuth(
-        "http://69.62.85.16:8000/employee/bulk",
+        "http://31.97.62.78:8000//employee/bulk",
         {
           method: "POST",
           headers: { Accept: "application/json" },
@@ -1099,7 +1043,7 @@ const EmployeeInput: React.FC = () => {
               isLoading={isLoading}
               setError={setError}
               roles={roles}
-              rolesLoading={rolesLoading}
+              rolesLoading={isLoadingRole}
               reportedToOptions={reportedToOptions}
             />
           )}
@@ -1113,7 +1057,7 @@ const EmployeeInput: React.FC = () => {
               isLoading={isLoading}
               setError={setError}
               roles={roles}
-              rolesLoading={rolesLoading}
+              rolesLoading={isLoadingRole}
             />
           )}
           {step === 3 && (
@@ -1126,7 +1070,7 @@ const EmployeeInput: React.FC = () => {
               isLoading={isLoading}
               setError={setError}
               roles={roles}
-              rolesLoading={rolesLoading}
+              rolesLoading={isLoading}
               circleOptions={circleOptions}
             />
           )}
@@ -1140,7 +1084,7 @@ const EmployeeInput: React.FC = () => {
               isLoading={isLoading}
               setError={setError}
               roles={roles}
-              rolesLoading={rolesLoading}
+              rolesLoading={isLoadingRole}
             />
           )}
         </form>

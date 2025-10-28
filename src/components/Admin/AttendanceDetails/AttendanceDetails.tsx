@@ -5,8 +5,12 @@ import { useRouter, useParams } from "next/navigation";
 import Lottie from "react-lottie-player";
 import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
 import { useWorkRecords } from "@/hooks/useUser";
-import { useWorkSitesByEmployeeAndDate } from "@/hooks/useAttendanceDetail";
+import {
+  useGeoTrackingByEmployeeAndDate,
+  useWorkSitesByEmployeeAndDate,
+} from "@/hooks/useAttendanceDetail";
 import { useSearchParams } from "next/navigation";
+import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 
 // Interfaces based on API response and existing structure
 interface MaterialItem {
@@ -177,7 +181,7 @@ const AttendanceDetail: React.FC = () => {
 
   const [isLoading, setIsLoading] = useState(true);
   const [remark, setRemark] = useState<string>(""); // Added state for remark input
-  const [activeTab, setActiveTab] = useState<"material" | "type">("material");
+  const [activeTab, setActiveTab] = useState<"material" | "type">("type");
   const formattedDate = formatDateForAPI(selectedDate);
   console.log("employee id:", employeeId);
   console.log("Original date:", selectedDate);
@@ -188,10 +192,21 @@ const AttendanceDetail: React.FC = () => {
     isError,
     error,
   } = useWorkSitesByEmployeeAndDate(employeeId, formattedDate);
+  const { data: geoData } = useGeoTrackingByEmployeeAndDate(
+    employeeId,
+    formattedDate
+  );
+
+  const geoTrackingCoords =
+    geoData?.data?.map((item) => ({
+      lat: item.latitude,
+      lng: item.longitude,
+    })) ?? [];
 
   // Derived data
   const users = apiData?.data?.employee;
-  const workSites = apiData?.data?.work_site ?? [];
+  const workSites = apiData?.data?.work_sites ?? [];
+
   console.log("Work Sites Data:", workSites);
   console.log("Employee Data:", users);
 
@@ -228,6 +243,18 @@ const AttendanceDetail: React.FC = () => {
       parts[parts.length - 1].charAt(0).toUpperCase()
     );
   }
+
+  const formatTimeOnly = (dateString: string | null) => {
+    if (!dateString) return "-";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "-";
+
+    return date.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
 
   const fetchMaterialData = () => {
     const mockMaterials: MaterialItem[] = [
@@ -485,68 +512,6 @@ const AttendanceDetail: React.FC = () => {
                   Sites Visit Today
                 </h4>
               </div>
-              {/* {siteVisits.map((visit, index) => (
-                <div key={visit.id} className="mb-4 p-4 bg-gray-50 rounded-lg">
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className="bg-gray-800 text-white px-2 py-1 rounded-full text-sm font-medium w-6 h-6 flex items-center justify-center">
-                      {index + 1}
-                    </span>
-                    <span className="text-orange-500 font-medium text-sm">
-                      {visit.circle}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-7 gap-4 text-sm">
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">
-                        Total Spend Hours
-                      </div>
-                      <div className="font-medium text-gray-900">
-                        {visit.totalSpendHours}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">Project</div>
-                      <div className="font-medium text-gray-900">
-                        {visit.project}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">Site ID</div>
-                      <div className="font-medium text-gray-900">
-                        {visit.siteId}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">Activity</div>
-                      <div className="font-medium text-gray-900">
-                        {visit.activity}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">
-                        Start Time
-                      </div>
-                      <div className="font-medium text-gray-900">
-                        {visit.startTime}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">End Time</div>
-                      <div className="font-medium text-gray-900">
-                        {visit.endTime}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">Status</div>
-                      <div
-                        className={`font-medium ${visit.status === "COMPLETED" ? "text-green-600" : "text-yellow-600"}`}
-                      >
-                        {visit.status}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))} */}
 
               {workSites.map((visit, index) => (
                 <div
@@ -564,7 +529,7 @@ const AttendanceDetail: React.FC = () => {
                       {index + 1}
                     </span>
                     <span className="text-[#E97D29] font-medium text-xs">
-                      {visit?.site?.name}
+                      {visit?.site?.site_id}
                     </span>
                   </div>
                   <div className="flex justify-between text-xs text-black">
@@ -573,7 +538,7 @@ const AttendanceDetail: React.FC = () => {
                         Total Spend Hours
                       </div>
                       <div className="font-light text-xs whitespace-nowrap">
-                        {calculateHours(visit?.started_at, visit?.completed_at)}
+                        {calculateHours(visit?.start_time, visit?.end_time)}
                       </div>
                     </div>
                     <div>
@@ -592,13 +557,13 @@ const AttendanceDetail: React.FC = () => {
                     <div>
                       <div className="mb-1 text-xs font-normal">Start Time</div>
                       <div className="font-light text-xs">
-                        {visit?.started_at}
+                        {formatTimeOnly(visit?.start_time)}
                       </div>
                     </div>
                     <div>
                       <div className="mb-1 text-xs font-normal">End Time</div>
                       <div className="font-light text-xs">
-                        {visit?.completed_at}
+                        {formatTimeOnly(visit?.end_time)}
                       </div>
                     </div>
                   </div>
@@ -610,17 +575,6 @@ const AttendanceDetail: React.FC = () => {
               {/* Tabs */}
               <div className="flex space-x-6">
                 <button
-                  onClick={() => setActiveTab("material")}
-                  className={`relative pb-1 text-sm font-semibold transition-colors ${
-                    activeTab === "material"
-                      ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
-                      : "text-gray-500 hover:text-black"
-                  }`}
-                >
-                  Material List
-                </button>
-
-                <button
                   onClick={() => setActiveTab("type")}
                   className={`relative pb-1 text-sm font-semibold transition-colors ${
                     activeTab === "type"
@@ -629,6 +583,16 @@ const AttendanceDetail: React.FC = () => {
                   }`}
                 >
                   Type/Activity
+                </button>
+                <button
+                  onClick={() => setActiveTab("material")}
+                  className={`relative pb-1 text-sm font-semibold transition-colors ${
+                    activeTab === "material"
+                      ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
+                      : "text-gray-500 hover:text-black"
+                  }`}
+                >
+                  Material List
                 </button>
               </div>
 
@@ -688,13 +652,13 @@ const AttendanceDetail: React.FC = () => {
                   <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1">
                     <thead className="bg-[#F4F8FB]">
                       <tr>
-                        <th className="px-12 text-left text-xs font-medium text-gray-500">
+                        <th className="px-4 text-left text-xs font-medium text-gray-500">
                           Sr.No.
                         </th>
-                        <th className="px-12 text-left text-xs font-medium text-gray-500">
+                        <th className="px-4 text-left text-xs font-medium text-gray-500">
                           Type
                         </th>
-                        <th className="px-12 text-left text-xs font-medium text-gray-500">
+                        <th className="px-4 text-left text-xs font-medium text-gray-500">
                           Activity
                         </th>
                       </tr>
@@ -705,9 +669,9 @@ const AttendanceDetail: React.FC = () => {
                           key={item.id}
                           className="bg-white border-b border-[#e3e3e3] hover:bg-gray-50 text-xs transition-colors duration-200"
                         >
-                          <td className="px-12 text-gray-600">{index + 1}</td>
-                          <td className="px-12 text-gray-600">{item.type}</td>
-                          <td className="px-12 text-gray-600">
+                          <td className="px-4 text-gray-600">{index + 1}</td>
+                          <td className="px-4 text-gray-600">{item.type}</td>
+                          <td className="px-4 text-gray-600">
                             {item.activity}
                           </td>
                         </tr>
@@ -721,17 +685,19 @@ const AttendanceDetail: React.FC = () => {
 
           <div className="w-96">
             <div className="mb-2">
-              <div className="w-full h-40 bg-green-100 border border-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
-                <img
-                  src="/api/placeholder/400/256"
-                  alt="Map"
-                  className="w-full h-full object-cover"
-                />
+              <div className="mb-2">
+                <div className="mb-2">
+                  <GoogleMapComponent
+                    coords={geoTrackingCoords}
+                    zoom={14}
+                    className="h-60 border border-[#e3e3e3]"
+                  />
+                </div>
               </div>
             </div>
 
             {timeSummaryMock ? (
-              <div className="bg-white border border-gray-200 rounded-md py-2">
+              <div className="bg-white border border-[#e3e3e3]  py-2">
                 <div className="flex justify-between items-center mx-2">
                   <h4 className=" font-normal text-black text-xs">
                     Time Summary
