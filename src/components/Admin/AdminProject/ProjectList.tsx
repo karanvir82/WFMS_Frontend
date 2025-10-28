@@ -145,7 +145,8 @@ const ProjectList: React.FC = () => {
     message: string;
     isError: boolean;
   }>({ isOpen: false, message: "", isError: false });
-
+  const userEmail = session?.user?.email || "-";
+  const userRole = session?.user?.role || "-";
   // Form data
 
   // const [circles, setCircles] = useState<Circle[]>([]);
@@ -794,7 +795,7 @@ const ProjectList: React.FC = () => {
       label: "Circle",
       render: (p) =>
         highlightMatch(p.circle?.map((c) => c.name).join(", ") || "-"),
-    }
+    },
   ];
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<string[]>([]);
@@ -1367,17 +1368,19 @@ const ProjectList: React.FC = () => {
                   </div>
 
                   <div>
-                    <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
-                      Publish By
-                    </div>
-                    <div className="flex justify-between items-center ">
-                      <div className="  text-black font-normal text-medium ">
-                        User
+                    <div>
+                      <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
+                        Publish By
                       </div>
-                      <div className="text-black flex font-normal text-medium gap-3">
-                        <div>karanveer@atvantiq.com</div>
-                        <div>|</div>
-                        <div>Admin</div>
+                      <div className="flex justify-between items-center">
+                        <div className="text-black font-normal text-medium">
+                          User
+                        </div>
+                        <div className="text-black flex font-normal text-medium gap-3">
+                          <div>{session?.user?.email || "-"}</div>
+                          <div>|</div>
+                          <div>{session?.user?.role || "-"}</div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1614,17 +1617,19 @@ const ProjectList: React.FC = () => {
                       </button> */}
                   {/* </div> */}
                   <div>
-                    <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
-                      Publish By
-                    </div>
-                    <div className="flex justify-between items-center ">
-                      <div className="  text-black font-normal text-medium ">
-                        User
+                    <div>
+                      <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
+                        Publish By
                       </div>
-                      <div className="text-black flex font-normal text-medium gap-3">
-                        <div>karanveer@atvantiq.com</div>
-                        <div>|</div>
-                        <div>Admin</div>
+                      <div className="flex justify-between items-center">
+                        <div className="text-black font-normal text-medium">
+                          User
+                        </div>
+                        <div className="text-black flex font-normal text-medium gap-3">
+                          <div>{session?.user?.email || "-"}</div>
+                          <div>|</div>
+                          <div>{session?.user?.role || "-"}</div>
+                        </div>
                       </div>
                     </div>
                   </div>
