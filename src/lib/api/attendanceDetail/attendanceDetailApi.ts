@@ -1,6 +1,9 @@
 // api/workSiteApi.ts
 import httpClient from "../httpClient";
-import { WorkSiteResponse } from "@/types/attendanceDetail";
+import {
+  WorkSiteResponse,
+  GeoTrackingResponse,
+} from "@/types/attendanceDetail";
 
 export async function getWorkSitesByEmployeeAndDate(
   employeeId: number,
@@ -8,6 +11,15 @@ export async function getWorkSitesByEmployeeAndDate(
 ): Promise<WorkSiteResponse> {
   const response = await httpClient.get<WorkSiteResponse>(
     `/work/sites/${employeeId}?date=${date}`
+  );
+  return response.data;
+}
+export async function getGeoTrackingByEmployeeAndDate(
+  employeeId: number,
+  date: string
+): Promise<GeoTrackingResponse> {
+  const response = await httpClient.get<GeoTrackingResponse>(
+    `/geo-tracking/locations?employee_id=${employeeId}&date=${date}`
   );
   return response.data;
 }

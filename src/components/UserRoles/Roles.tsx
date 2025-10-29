@@ -167,7 +167,11 @@ const RolesTable = () => {
 
     return response;
   };
-  const { data, error, isLoading, isFetching } = useRole(currentPage, pageSize, 1);
+  const { data, error, isLoading, isFetching } = useRole({
+    page: currentPage,
+    limit: pageSize,
+    isActive: 1,
+  });
 
   // derive values directly (no useEffect)
 
@@ -270,34 +274,30 @@ const RolesTable = () => {
     }
   }, [isLoading, isFetching]);
 
-  
   const { mutate: deleteRole } = useDeleteRole();
   const handleDelete = async () => {
     if (!roleToDelete) return;
     setIsDeleting(true);
-    deleteRole(
-      [roleToDelete],
-      {
-        onSuccess: (responseData: any) => {
-          setModalMessage(responseData.message || "Role deleted successfully!");
-          setIsSuccess(true);
-          setShowModal(true);
-          if (router && typeof router.refresh === "function") {
-            router.refresh();
-          }
-        },
-        onError: (error: any) => {
-          setModalMessage("Failed to delete role.");
-          setIsSuccess(false);
-          setShowModal(true);
-        },
-        onSettled: () => {
-          setIsDeleting(false);
-          setShowConfirmModal(false);
-          setRoleToDelete(null);
-        },
-      }
-    );
+    deleteRole([roleToDelete], {
+      onSuccess: (responseData: any) => {
+        setModalMessage(responseData.message || "Role deleted successfully!");
+        setIsSuccess(true);
+        setShowModal(true);
+        if (router && typeof router.refresh === "function") {
+          router.refresh();
+        }
+      },
+      onError: (error: any) => {
+        setModalMessage("Failed to delete role.");
+        setIsSuccess(false);
+        setShowModal(true);
+      },
+      onSettled: () => {
+        setIsDeleting(false);
+        setShowConfirmModal(false);
+        setRoleToDelete(null);
+      },
+    });
   };
 
   const openConfirmModal = (roleId: number) => {

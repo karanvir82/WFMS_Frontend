@@ -1,5 +1,10 @@
 import httpClient from "../httpClient";
-import { EmployeeRoleUpdateResponse, UserResponse } from "@/types/user";
+import {
+  EmployeeRoleUpdateResponse,
+  ReportedToResponse,
+  TeamResponse,
+  UserResponse,
+} from "@/types/user";
 
 export async function getUsers(
   page: number = 1,
@@ -20,9 +25,12 @@ export async function updateUserRole(
   employeeId: number,
   roleId: number
 ): Promise<EmployeeRoleUpdateResponse> {
-  const response = await httpClient.put<EmployeeRoleUpdateResponse>(`/employee/update-role/${employeeId}`, {
-    role_id: roleId,
-  });
+  const response = await httpClient.put<EmployeeRoleUpdateResponse>(
+    `/employee/update-role/${employeeId}`,
+    {
+      role_id: roleId,
+    }
+  );
   return response.data; // expected to contain { success, data, message }
 }
 
@@ -45,8 +53,10 @@ export async function getWorkRecords(
   return response.data;
 }
 
-
-export async function bulkUploadUsers(file: File, roleId?: string): Promise<any> {
+export async function bulkUploadUsers(
+  file: File,
+  roleId?: string
+): Promise<any> {
   const formData = new FormData();
   formData.append("file", file);
   if (roleId) {
@@ -56,5 +66,17 @@ export async function bulkUploadUsers(file: File, roleId?: string): Promise<any>
   const response = await httpClient.post(`/employee/bulk`, formData, {
     headers: {},
   });
+  return response.data;
+}
+
+export async function getTeam(): Promise<TeamResponse> {
+  const response = await httpClient.get<TeamResponse>("/employee/my-team");
+  return response.data;
+}
+
+export async function getReportedTo(): Promise<ReportedToResponse> {
+  const response = await httpClient.get<ReportedToResponse>(
+    "employee/management/emp" // replace with your actual endpoint
+  );
   return response.data;
 }

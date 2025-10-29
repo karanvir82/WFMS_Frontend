@@ -20,18 +20,7 @@ export function useAttendance(enabled = true) {
 
       if (data.success && data.code === 200) {
         return data.data.records.map((record) => {
-          // Use the same status mapping as your component
-          // This ensures consistency between the hook and component
-          const statusMap: {
-            [key: number]: "approved" | "rejected" | "pending";
-          } = {
-            0: "pending", // NO_ACTION → pending
-            1: "pending", // P → pending
-            2: "approved", // A → approved
-            3: "rejected", // L → rejected
-          };
-
-          // Get the raw API status
+          // Use the raw API status as a number
           const apiStatus = (record as any).status;
 
           return {
@@ -62,10 +51,8 @@ export function useAttendance(enabled = true) {
             apply_waiver: record.checkout?.time
               ? "Apply Waiver"
               : "Forget to mark evening attendance",
-            status: statusMap[apiStatus] || "pending",
+            status: apiStatus, // Use the raw numeric status
             can_hr_mark_attendance: record.can_hr_mark_attendance,
-            // Add the raw API status for internal use
-            _rawStatus: apiStatus, // This helps with debugging
           };
         });
       }
