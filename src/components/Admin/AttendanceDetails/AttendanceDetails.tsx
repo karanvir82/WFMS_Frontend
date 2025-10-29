@@ -8,6 +8,7 @@ import { useWorkSiteProgressByEmployeeAndDate } from "@/hooks/useAttendanceDetai
 import {
   useGeoTrackingByEmployeeAndDate,
   useWorkSitesByEmployeeAndDate,
+  useWorkApprove,
 } from "@/hooks/useAttendanceDetail";
 import { useSearchParams } from "next/navigation";
 import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
@@ -135,7 +136,6 @@ const AttendanceDetail: React.FC = () => {
   };
 
   const [isLoading, setIsLoading] = useState(true);
-  const [remark, setRemark] = useState<string>(""); // Added state for remark input
   const [activeTab, setActiveTab] = useState<"material" | "type">("type");
   const formattedDate = formatDateForAPI(selectedDate);
   console.log("employee id:", employeeId);
@@ -312,14 +312,6 @@ const AttendanceDetail: React.FC = () => {
     }
   }, [session, sessionStatus, employeeId]);
 
-  const handleApprove = () => {
-    //handleApproveReject(1);
-  };
-
-  const handleReject = () => {
-    //handleApproveReject(2);
-  };
-
   const selectedSite = workSites.find((site) => site.id === selectedId);
 
   const timeSummary = selectedSite
@@ -338,6 +330,47 @@ const AttendanceDetail: React.FC = () => {
         status: "completed",
       }
     : null;
+
+  const [remark, setRemark] = useState(""); // Controlled input for remarks
+  const [statusText, setStatusText] = useState(""); // For UI feedback (e.g., "Approved", "Rejected")
+
+  const { mutate: approveWork, isPending } = useWorkApprove({
+    onSuccess: (res) => {
+      setStatusText(res?.data?.status === 1 ? "Approved " : "Rejected ");
+      console.log("API Response:", res);
+    },
+    onError: (err) => {
+      setStatusText("Failed: " + err.message);
+    },
+  });
+
+  const handleApprove = () => {
+    if (!selectedId || !employeeId) {
+      setStatusText("⚠️ Missing work site or employee ID.");
+      return;
+    }
+
+    approveWork({
+      work_site_id: selectedId,
+      employee_id: employeeId,
+      status: 1, // Approved
+      remarks: remark || "Approved by DH",
+    });
+  };
+
+  const handleReject = () => {
+    if (!selectedId || !employeeId) {
+      setStatusText("⚠️ Missing work site or employee ID.");
+      return;
+    }
+
+    approveWork({
+      work_site_id: selectedId,
+      employee_id: employeeId,
+      status: 0, // Rejected
+      remarks: remark || "Rejected by DH",
+    });
+  };
 
   const Loader = () => (
     <div className="absolute inset-0 bg-white flex items-center justify-center z-50">
@@ -764,7 +797,7 @@ const AttendanceDetail: React.FC = () => {
                     </div>
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Status</span>
-                      <span className="text-black">{timeSummary.status}</span>
+                      <span className="text-black">-</span>
                     </div>
                   </div>
                 </div>
@@ -778,17 +811,24 @@ const AttendanceDetail: React.FC = () => {
                 <div className="mb-2 border-b border-[#E5EDF9] ">
                   <div className="flex justify-between items-center text-xs mx-2 mb-1">
                     <span className="text-black">Status</span>
-                    <span className="text-[#57A566]">Approved</span>
+
+                    {statusText && (
+                      <span className="text-xs  text-black">{statusText}</span>
+                    )}
                   </div>
                   <div className="px-2">
-                    <textarea
-                      id="remark"
-                      value={remark}
-                      onChange={(e) => setRemark(e.target.value)}
-                      className="w-full p-2 border border-[#E5EDF9] rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      rows={2}
-                      placeholder="Remark by DH"
-                    />
+                    <div className="mt-2">
+                      <label className="block text-xs font-normal text-gray-700">
+                        Remarks
+                      </label>
+                      <input
+                        type="text"
+                        value={remark}
+                        onChange={(e) => setRemark(e.target.value)}
+                        placeholder="Remarks By DH"
+                        className="mt-1 w-full rounded-md border border-gray-300 px-3 py-1 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
 

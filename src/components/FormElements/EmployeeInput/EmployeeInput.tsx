@@ -10,7 +10,7 @@ import React, {
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useRole } from "@/hooks/useRole";
-import { useReportedTo, useTeam } from "@/hooks/useUser";
+import { useEmployeeManual, useReportedTo, useTeam } from "@/hooks/useUser";
 import { useCircle } from "@/hooks/useCircle";
 
 // Define interfaces for component props
@@ -777,24 +777,32 @@ const EmployeeInput: React.FC = () => {
     []
   );
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const { mutate: createEmployee, isPending } = useEmployeeManual({
+    onSuccess: (res) => {
+      if (res.code === 200) {
+        setSuccess(res.message || "Employee created successfully!");
+        setFormData({});
+        setStep(1);
+        router.push("/admin/users");
+      } else {
+        setError(res.message || "Failed to create employee.");
+      }
+    },
+    onError: (err) => {
+      setError(err.message || "Server error. Please try again later.");
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSuccess(null);
-    setIsLoading(true);
-
-    if (sessionStatus !== "authenticated") {
-      setError("Please log in to submit the form.");
-      setIsLoading(false);
-      return;
-    }
 
     const missingFields = validateAllPages();
     if (missingFields.length > 0) {
       setError(
         `Please fill in all mandatory fields: ${missingFields.join(", ")}`
       );
-      setIsLoading(false);
       return;
     }
 
@@ -839,7 +847,7 @@ const EmployeeInput: React.FC = () => {
         division: formData.division || "",
         date_of_joining: formData.date_of_joining || "",
         date_of_leaving: formData.date_of_leaving || "",
-        reporting_manager: parseInt(formData.reported_to) || 0, // Added reporting_manager
+        reporting_manager: parseInt(formData.reported_to) || 0,
       },
       emp_details: {
         fathers_name: formData.fathers_name || "",
@@ -859,56 +867,7 @@ const EmployeeInput: React.FC = () => {
       addresses: finalAddresses,
     };
 
-    try {
-      const response = await fetchWithAuth(
-        "http://31.97.62.78:8000//employee/manual",
-        {
-          method: "POST",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(requestBody),
-        },
-        router,
-        setError,
-        session
-      );
-
-      if (response.ok) {
-        const result = await response.json();
-        if (result.code === 200) {
-          setSuccess(result.message || "Employee created successfully!");
-          setFormData({});
-          setStep(1);
-          router.push("/admin/users");
-        } else {
-          setError(
-            result.message ||
-              "Failed to create employee. Please check your inputs."
-          );
-        }
-      } else {
-        const result = await response.json();
-        if (response.status === 422) {
-          const errors = result.detail
-            .map((err: any) => `${err.loc.join(" -> ")}: ${err.msg}`)
-            .join(", ");
-          setError(`Validation error: ${errors}`);
-        } else if (response.status === 401) {
-          setError("Unauthorized: Invalid or missing token.");
-        } else {
-          setError(
-            result.message || "Failed to submit form. Please check your inputs."
-          );
-        }
-      }
-    } catch (err) {
-      setError("Server is down. We are working on it, please try again later.");
-      console.error("Error submitting form:", err);
-    } finally {
-      setIsLoading(false);
-    }
+    createEmployee(requestBody);
   };
 
   const handleBulkUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
