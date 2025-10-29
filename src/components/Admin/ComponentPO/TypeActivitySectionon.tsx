@@ -25,67 +25,50 @@ const TypeActivity: React.FC<TypeActivityProps> = ({
     <div className="w-full py-2 border-t font-normal text-black border-[#e3e3e3] dark:border-[#e5e5e5] dark:bg-gray-700 dark:text-gray-100 text-xs">
       <div className="flex justify-between items-center mb-2">
         <h3 className="font-medium text-sm">Type/Activity</h3>
-        <button
-          type="button"
-          onClick={handleAddTypeActivity}
-          className="bg-[#1763D0] hover:bg-[#1452a5] text-white text-xs px-3 py-1 rounded"
-        >
-          + New
-        </button>
       </div>
 
       {/* Selected Type/Activity List */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        {Object.entries(selectedTypeActivities).map(([type, activities]) => {
-          // activities may be either an array of strings (legacy) OR
-          // the new shape where activities is an object like { typeId?, activities: [{id,name}] }
-          // Normalize to an array of activity names for rendering and for onRemove callbacks.
-          let activityNames: string[] = [];
-          if (Array.isArray(activities)) {
-            activityNames = activities.map((a: any) => String(a));
-          } else if (activities && typeof activities === "object") {
-            // If it's the new shape, it may be { typeId, activities: [{id, name}] }
-            if (Array.isArray((activities as any).activities)) {
-              activityNames = (activities as any).activities.map((a: any) =>
-                String(a.name || a)
-              );
-            } else {
-              // Fallback: try to treat object as map of names
-              activityNames = Object.values(activities).map((v: any) =>
-                String(v)
-              );
-            }
-          }
+        {Object.entries(selectedTypeActivities).map(([type, typeData]) => {
+          // Normalize structure
+          const activities =
+            Array.isArray((typeData as any).activities) &&
+            (typeData as any).activities.length > 0
+              ? (typeData as any).activities
+              : [];
+
+          const totalAmount = (typeData as any).totalAmount || 0;
 
           return (
             <div
               key={type}
-              className="border border-[#e3e3e3] py-1 min-h-[100px]"
+              className="border border-[#e3e3e3] rounded-lg shadow-sm py-2  min-h-[120px] bg-white"
             >
-              {/* Card Header */}
-              <div className="flex justify-between items-center border-b border-[#e3e3e3] mb-1">
-                <span className="font-medium text-sm ml-2 pb-1 text-[#0E3A7A]">
+              {/* Header */}
+              <div className="flex justify-between items-center mb-1  mx-2">
+                <span className="font-semibold text-sm text-[#0E3A7A]">
                   {type}
                 </span>
-                <div className="flex gap-1 mr-2">
-                  {/* Toggle edit mode */}
+                <div className="flex gap-2 items-center">
+                  {/* Edit toggle */}
                   <button
                     type="button"
                     onClick={() =>
                       setEditModeType(editModeType === type ? null : type)
                     }
-                    className="text-[#0E3A7A] text-xs font-normal"
+                    className="text-[#0E3A7A] text-xs font-medium"
                   >
                     {editModeType === type ? "Done" : "Edit"}
                   </button>
 
-                  <div className="border-l border-[#e3e3e3]" />
+                  {/* Divider */}
+                  <div className="border-l h-4 border-[#e3e3e3]" />
 
-                  {/* Delete entire type card */}
+                  {/* Delete type */}
                   <button
                     type="button"
                     onClick={() => onDeleteType(type)}
-                    className="p-0 m-0"
+                    className="p-0"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -104,27 +87,52 @@ const TypeActivity: React.FC<TypeActivityProps> = ({
                   </button>
                 </div>
               </div>
+              <div className="border-b border-[#e3e3e3] h-[1px] mt-[2px]"></div>
 
               {/* Activities */}
-              <div className="flex flex-wrap gap-1 mt-1 ml-2">
-                {activityNames.map((act, i) => (
-                  <span
-                    key={i}
-                    className="p-2 border border-[#e3e3e3] text-[10px] px-2 py-0.5 rounded-full flex items-center gap-2"
-                  >
-                    <span>{act}</span>
-                    {/* Show cross only in edit mode */}
-                    {editModeType === type && (
-                      <button
-                        type="button"
-                        onClick={() => onRemoveActivity(type, act)}
-                        className=" text-xs font-normal mt-1"
+              <div className=" min-h-[60px]">
+                {activities.length === 0 ? (
+                  <div className="text-[13px] text-gray-400 font-light mt-1 mx-2">
+                    No activities added yet
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {activities.map((act: any, index: number) => (
+                      <div
+                        key={index}
+                        className=" mx-2 flex justify-between items-center text-[12px] text-black mt-1 "
                       >
-                        ×
-                      </button>
-                    )}
-                  </span>
-                ))}
+                        {/* Activity Name */}
+                        <span>{act.name}</span>
+
+                        {/* Amount + optional cross */}
+                        <div className="flex items-center gap-2 mx-2">
+                          <span className="text-gray-700 font-medium">
+                            ₹ {act.amount?.toLocaleString() || 0}
+                          </span>
+
+                          {/* Remove only in edit mode */}
+                          {editModeType === type && (
+                            <button
+                              type="button"
+                              onClick={() => onRemoveActivity(type, act.name)}
+                              className="text-xs text-black"
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Total */}
+              <div className="border-t border-[#e3e3e3] mt-2 pt-1 text-right pr-2">
+                <span className="text-xs font-semibold text-[#0E3A7A]">
+                  Total: ₹{totalAmount.toLocaleString()}
+                </span>
               </div>
             </div>
           );
