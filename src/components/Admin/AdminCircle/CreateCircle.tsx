@@ -309,9 +309,15 @@ const CircleList: React.FC = () => {
     }
   };
   const { data, isLoading, isFetching, error } = useCircle(
-    sessionStatus === "authenticated",
-    currentPage,
-    pageSize
+    {
+      page: currentPage,
+      limit: pageSize,
+      fetchAll: false, // or true if you want all circles
+    },
+    {
+      onError: (err) => console.error("Error fetching circles:", err),
+      onSuccess: (res) => console.log("Fetched circles:", res),
+    }
   );
 
   const circles: Circle[] = useMemo(() => {

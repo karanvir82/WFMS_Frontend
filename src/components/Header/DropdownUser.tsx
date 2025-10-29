@@ -1,4 +1,4 @@
-'use client';
+"use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -43,7 +43,8 @@ const DropdownUser = () => {
       setError(null);
 
       try {
-        const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://69.62.85.16:3000";
+        const baseUrl =
+          process.env.NEXT_PUBLIC_BASE_URL || "http://31.97.62.78:8000";
         const response = await fetch(`${baseUrl}/employee/me`, {
           method: "GET",
           headers: {
@@ -76,7 +77,8 @@ const DropdownUser = () => {
   // Redirect to login if unauthenticated
   useEffect(() => {
     if (status === "unauthenticated") {
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://69.62.85.16:3000";
+      const baseUrl =
+        process.env.NEXT_PUBLIC_BASE_URL || "http://31.97.62.78:8000";
       router.push(`${baseUrl}/auth/signin`);
     }
   }, [status, router]);
@@ -89,7 +91,8 @@ const DropdownUser = () => {
     localStorage.removeItem("saved_password");
 
     // Sign out and redirect
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://69.62.85.16:3000";
+    const baseUrl =
+      process.env.NEXT_PUBLIC_BASE_URL || "http://31.97.62.78:8000";
     await signOut({ callbackUrl: `${baseUrl}/` });
   };
 
@@ -108,7 +111,8 @@ const DropdownUser = () => {
 
   // Fallback data if API fails
   const displayName = userData?.name || session?.user?.name || "User";
-  const displayEmail = userData?.email || session?.user?.email || "user@example.com";
+  const displayEmail =
+    userData?.email || session?.user?.email || "user@example.com";
 
   return (
     <ClickOutside onClick={() => setDropdownOpen(false)} className="relative">
@@ -152,9 +156,7 @@ const DropdownUser = () => {
       </Link>
 
       {dropdownOpen && (
-        <div
-          className="absolute right-0 mt-7.5 flex w-[280px] flex-col rounded-lg border-[0.5px] border-stroke bg-white shadow-default dark:border-dark-3 dark:bg-gray-dark"
-        >
+        <div className="absolute right-0 mt-7.5 flex w-[280px] flex-col rounded-lg border-[0.5px] border-stroke bg-white shadow-default dark:border-dark-3 dark:bg-gray-dark">
           <div className="flex items-center gap-2.5 px-5 pb-5.5 pt-3.5">
             <span className="relative block h-12 w-12 rounded-full">
               <Image

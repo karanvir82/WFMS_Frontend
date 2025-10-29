@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useRole } from "@/hooks/useRole";
 import { useReportedTo, useTeam } from "@/hooks/useUser";
+import { useCircle } from "@/hooks/useCircle";
 
 // Define interfaces for component props
 interface InputFieldProps {
@@ -602,9 +603,6 @@ const EmployeeInput: React.FC = () => {
   const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const [circleOptions, setCircleOptions] = useState<
-    { value: string; label: string }[]
-  >([]);
   const [circleLoading, setCircleLoading] = useState(false);
 
   const {
@@ -655,42 +653,33 @@ const EmployeeInput: React.FC = () => {
 
   // Optional: mirror loading state if other parts rely on it
 
-  useEffect(() => {
-    const fetchCircles = async () => {
-      try {
-        setCircleLoading(true);
-        const response = await fetchWithAuth(
-          "http://31.97.62.78:8000/circle/all",
-          {
-            headers: { "Content-Type": "application/json" },
-          },
-          router,
-          setError,
-          session
-        );
+  const {
+    data: circleData,
+    isLoading: isLoadingCircle,
+    error: circleError,
+  } = useCircle(
+    {
+      fetchAll: true,
+    },
+    {
+      onError: (err) => {
+        console.error("Error fetching circles:", err);
+        setError(err.message);
+      },
+      onSuccess: (res) => {
+        console.log("Fetched circles:", res);
+      },
+    }
+  );
 
-        const responseData = await response.json();
-        if (!response.ok) {
-          throw new Error(responseData?.message || "Failed to fetch circles");
-        }
+  const circleOptions = useMemo(() => {
+    if (!circleData?.data?.circles) return [];
 
-        const options =
-          responseData?.data?.circles?.map((circle: any) => ({
-            value: circle.code,
-            label: `${circle.code} (${circle.name})`,
-          })) || [];
-
-        setCircleOptions(options);
-      } catch (error: any) {
-        console.error("Error fetching circles:", error.message);
-        setError(error.message || "Failed to fetch circles.");
-      } finally {
-        setCircleLoading(false);
-      }
-    };
-
-    fetchCircles();
-  }, [router, session]);
+    return circleData.data.circles.map((circle: any) => ({
+      value: circle.code,
+      label: `${circle.code} (${circle.name})`,
+    }));
+  }, [circleData]);
 
   const validatePage = useCallback(
     (page: number): string[] => {

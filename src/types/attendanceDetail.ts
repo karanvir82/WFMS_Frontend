@@ -65,3 +65,29 @@ export interface GeoTrackingResponse {
   success: boolean;
   data: GeoTracking[];
 }
+
+// Type definitions for Work Site Activities API response
+
+// Type definitions for Work Site Activities API response
+
+export interface WorkSiteActivitiesResponse {
+  code: number;
+  message: string;
+  data: WorkSiteData;
+  success: boolean;
+}
+
+export interface WorkSiteData {
+  project: Project;
+  circle: Circle;
+  activities: WorkSiteActivity[];
+}
+
+export interface WorkSiteActivity {
+  id: number;
+  status: "PENDING" | "IN_PROGRESS" | "COMPLETED" | string; // allows flexibility
+  type_id: number;
+  type_name: string;
+  activity_id: number;
+  activity_name: string;
+}
