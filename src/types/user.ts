@@ -142,3 +142,74 @@ export interface ReportedToResponse {
   data: ReportedToEmployee[];
   success: boolean;
 }
+
+// models/EmployeeCreateResponse.ts
+
+export interface OfficialLocation {
+  latitude: number;
+  longitude: number;
+}
+
+export interface EmployeeManualRequest {
+  role_id: number;
+  core: {
+    email: string;
+    employee_code: string;
+    first_name: string;
+    middle_name?: string;
+    last_name: string;
+    short_name: string;
+    phone: string;
+    date_of_birth: string;
+    gender: string;
+  };
+  job_details: {
+    circle: string;
+    designation: string;
+    department: string;
+    branch: string;
+    division: string;
+    date_of_joining: string;
+    date_of_leaving?: string;
+    reporting_manager: number;
+  };
+  emp_details: {
+    fathers_name: string;
+    mothers_name: string;
+    marital_status: string;
+    spouse_name?: string;
+    alternate_phone?: string;
+    pan_no: string;
+    adhar_no: string;
+  };
+  official_location: OfficialLocation;
+  addresses:
+    | {
+        type: string;
+        res_no: string;
+        res_name: string;
+        road_street: string;
+        locality_area: string;
+        city: string;
+        state: string;
+        pincode: number;
+      }[]
+    | null;
+}
+
+export interface EmployeeManualResponse {
+  code: number;
+  message: string;
+  success: boolean;
+  data: {
+    employee_id: number;
+    email: string;
+    employee_code: string;
+    first_name: string;
+    last_name: string;
+    short_name: string;
+    role_id: number | null;
+    role_name: string | null;
+    official_location: OfficialLocation;
+  } | null;
+}
