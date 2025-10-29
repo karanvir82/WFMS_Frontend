@@ -18,6 +18,7 @@ interface TaskCard {
 interface Activity {
   id: string;
   name: string;
+  amount?: number;
 }
 
 const TypeActivityCreation: React.FC = () => {
@@ -26,12 +27,7 @@ const TypeActivityCreation: React.FC = () => {
 
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [taskCards, setTaskCards] = useState<TaskCard[]>([]);
-  const [dropdownStates, setDropdownStates] = useState<{
-    [key: string]: boolean;
-  }>({
-    type: true, // Open by default
-    activity: true, // Open by default
-  });
+
   const [searchValues, setSearchValues] = useState<{ [key: string]: string }>({
     type: "",
     activity: "",
@@ -49,6 +45,10 @@ const TypeActivityCreation: React.FC = () => {
   // For the Type/Activity dropdown
 
   const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
+  const [showActivityModal, setShowActivityModal] = useState(false);
+  const [selectedActivityForModal, setSelectedActivityForModal] =
+    useState<Activity | null>(null);
+  const [activityAmount, setActivityAmount] = useState<string>("");
 
   // Refs for managing clicks outside dropdowns
   const typeDropdownRef = useRef<HTMLDivElement>(null);
@@ -75,6 +75,7 @@ const TypeActivityCreation: React.FC = () => {
                 ? payload.activities.map((a: any) => ({
                     id: String(a.id),
                     name: String(a.name),
+                    amount: a.amount ? Number(a.amount) : undefined,
                   }))
                 : [],
             })
@@ -93,23 +94,36 @@ const TypeActivityCreation: React.FC = () => {
     const typeActivities: {
       [key: string]: {
         typeId?: string;
-        activities: { id: string; name: string }[];
+        activities: { id: string; name: string; amount?: number }[];
+        totalAmount: number;
       };
     } = {};
 
     taskCards.forEach((card) => {
+      // Calculate total amount for this card
+      const totalAmount = card.activities.reduce(
+        (sum, a) => sum + (a.amount || 0),
+        0
+      );
+
       typeActivities[card.type] = {
         typeId: card.typeId,
-
-        activities: card.activities.map((a) => ({ id: a.id, name: a.name })),
+        activities: card.activities.map((a) => ({
+          id: a.id,
+          name: a.name,
+          amount: a.amount,
+        })),
+        totalAmount, //
       };
     });
+
     console.log("Saving typeActivities:", typeActivities);
 
     sessionStorage.setItem(
       "selectedTypeActivities",
       JSON.stringify(typeActivities)
     );
+
     router.push("/admin/po/PoForm");
   };
 
@@ -121,27 +135,6 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedType(null);
     router.push("/admin/po/PoForm");
   };
-
-  // Handle clicks outside dropdowns
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        typeDropdownRef.current &&
-        !typeDropdownRef.current.contains(event.target as Node)
-      ) {
-        setDropdownStates((prev) => ({ ...prev, type: false })); // Close dropdown
-      }
-      if (
-        activityDropdownRef.current &&
-        !activityDropdownRef.current.contains(event.target as Node)
-      ) {
-        setDropdownStates((prev) => ({ ...prev, activity: false })); // Close dropdown
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   const token = session?.accessToken;
 
@@ -162,15 +155,6 @@ const TypeActivityCreation: React.FC = () => {
         name: a.name,
       }))
     : [];
-
-  // Dropdown Logic
-  const toggleDropdown = (section: "type" | "activity") => {
-    setDropdownStates((prev) => ({
-      ...prev,
-      [section]: !prev[section],
-    }));
-    setShowNewInput((prev) => ({ ...prev, [section]: false }));
-  };
 
   const filterList = (section: "type" | "activity", value: string) => {
     setSearchValues((prev) => ({ ...prev, [section]: value }));
@@ -234,20 +218,26 @@ const TypeActivityCreation: React.FC = () => {
     if (!value) return;
 
     if (section === "type") {
-      // Check for duplicate
       if (typeItems.some((t) => t.name.toLowerCase() === value.toLowerCase())) {
-        alert("This type already exists.");
+        alert("⚠ This type already exists.");
         return;
       }
 
-      // Call the create type API
-      createTypeMutation(value);
-
-      // Immediately render task card for the new one (optional)
-      renderTaskCard({ id: String(Date.now()), name: value });
+      // ✅ Call API to create type — no auto-add to task cart
+      createTypeMutation(value, {
+        onSuccess: () => {
+          setNewItemValues((prev) => ({ ...prev, type: "" }));
+          setShowNewInput((prev) => ({ ...prev, type: false }));
+        },
+        onError: (err: any) => {
+          alert(err.message || "Failed to create type");
+        },
+      });
     } else {
       if (!selectedType) {
-        alert("⚠ Please select a task card first.");
+        alert(
+          "⚠ Please select a task card first before creating an activity."
+        );
         return;
       }
 
@@ -258,19 +248,17 @@ const TypeActivityCreation: React.FC = () => {
         return;
       }
 
-      // Call the create activity API
-      createActivityMutation(value);
-
-      // Immediately append to UI (optimistic)
-      appendActivityToCard(selectedType, {
-        id: String(Date.now()),
-        name: value,
+      // ✅ Call API to create activity — no auto-add to task cart
+      createActivityMutation(value, {
+        onSuccess: () => {
+          setNewItemValues((prev) => ({ ...prev, activity: "" }));
+          setShowNewInput((prev) => ({ ...prev, activity: false }));
+        },
+        onError: (err: any) => {
+          alert(err.message || "Failed to create activity");
+        },
       });
     }
-
-    // Clear input and close field
-    setNewItemValues((prev) => ({ ...prev, [section]: "" }));
-    setShowNewInput((prev) => ({ ...prev, [section]: false }));
   };
 
   const showInputBar = (section: "type" | "activity") => {
@@ -312,9 +300,21 @@ const TypeActivityCreation: React.FC = () => {
     setTaskCards((prev) =>
       prev.map((card) => {
         if (card.type === type) {
-          if (!card.activities.find((a) => a.id === activity.id)) {
-            return { ...card, activities: [...card.activities, activity] };
+          // Check if activity already exists in this card
+          const isDuplicate = card.activities.some(
+            (existingActivity) =>
+              existingActivity.name.toLowerCase() ===
+              activity.name.toLowerCase()
+          );
+
+          if (isDuplicate) {
+            alert(
+              `⚠ Activity "${activity.name}" is already added to this task card.`
+            );
+            return card;
           }
+
+          return { ...card, activities: [...card.activities, activity] };
         }
         return card;
       })
@@ -325,6 +325,7 @@ const TypeActivityCreation: React.FC = () => {
     setTaskCards((prev) => prev.filter((card) => card.type !== type));
     if (selectedType === type) {
       setSelectedType(null);
+      setShowActivityModal(false);
     }
   };
 
@@ -348,472 +349,6 @@ const TypeActivityCreation: React.FC = () => {
     );
   };
 
-  // Drag and Drop handlers
-  const handleDragStart = (
-    e: React.DragEvent,
-    item: any,
-    section: "type" | "activity"
-  ) => {
-    // store both id and name so drop handlers can reconstruct
-    e.dataTransfer.setData("text/plain", JSON.stringify(item));
-    e.dataTransfer.setData("section", section);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    const itemStr = e.dataTransfer.getData("text/plain");
-    let item: any = itemStr;
-    try {
-      item = JSON.parse(itemStr);
-    } catch (err) {
-      // keep as string
-    }
-    const section = e.dataTransfer.getData("section") as "type" | "activity";
-
-    if (section === "type") {
-      renderTaskCard(item);
-    } else if (section === "activity") {
-      if (!selectedType) {
-        let base = "New Type",
-          i = 1,
-          name = base;
-        while (taskCards.some((card) => card.type === name)) {
-          name = `${base} ${i++}`;
-        }
-        // setTypeItems((prev) => [...prev, { id: String(Date.now()), name }]);
-        renderTaskCard(name);
-      }
-      if (selectedType) {
-        // item may be string or Activity object
-        const activityObj: Activity =
-          typeof item === "string"
-            ? { id: String(Date.now()), name: item }
-            : { id: String(item.id), name: String(item.name) };
-        appendActivityToCard(selectedType, activityObj);
-      }
-    }
-  };
-
-  const handleCardDrop = (e: React.DragEvent, cardType: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const itemStr = e.dataTransfer.getData("text/plain");
-    let item: any = itemStr;
-    try {
-      item = JSON.parse(itemStr);
-    } catch (err) {
-      // leave as string
-    }
-    const section = e.dataTransfer.getData("section") as "type" | "activity";
-
-    if (section === "type") {
-      renderTaskCard(item);
-    } else if (section === "activity") {
-      setSelectedType(cardType);
-      const activityObj: Activity =
-        typeof item === "string"
-          ? { id: String(Date.now()), name: item }
-          : { id: String(item.id), name: String(item.name) };
-      appendActivityToCard(cardType, activityObj);
-    }
-  };
-
-  const moveToTaskCart = () => {
-    console.log("Move to task cart clicked");
-  };
-
-  // CSS styles as objects
-  const styles = {
-    container: {
-      margin: 0,
-      padding: 0,
-      boxSizing: "border-box" as const,
-      lineHeight: "100%",
-      letterSpacing: "0%",
-      display: "flex",
-      justifyContent: "center",
-      backgroundColor: "white",
-      fontFamily: "Inter, sans-serif",
-    },
-    pageContent: {
-      position: "relative" as const,
-    },
-    header: {
-      width: "1424.92px",
-      height: "36px",
-      position: "relative" as const,
-      display: "flex",
-      justifyContent: "space-between" as const,
-    },
-    titleSelect: {
-      width: "284px",
-      height: "29px",
-      marginTop: "5px",
-      fontFamily: "Inter",
-      fontWeight: 500,
-      fontSize: "24px",
-      border: "none",
-      outline: "none",
-      cursor: "pointer",
-      color: "#000000",
-    },
-    actions: {
-      display: "flex",
-      gap: "6px",
-    },
-    btn: {
-      fontFamily: "Inter",
-      fontWeight: 500,
-      fontSize: "15px",
-      borderRadius: "6px",
-      height: "35px",
-      outline: "none",
-      cursor: "pointer",
-    },
-    btnPrimary: {
-      width: "88px",
-      background: "rgba(247, 172, 37, 1)",
-      color: "white",
-      border: "none",
-    },
-    btnSecondary: {
-      width: "130px",
-      border: "1px solid #e5e5e5",
-      color: "#5c5c5c",
-      backgroundColor: "white",
-    },
-    btnDots: {
-      width: "36.62px",
-      color: "rgba(92, 92, 92, 1)",
-      border: "none",
-      backgroundColor: "white",
-    },
-    containerHeader: {
-      width: "1424px",
-      height: "1014px",
-      marginTop: "11px",
-    },
-    formHeader: {
-      display: "flex",
-      marginTop: "27px",
-      marginLeft: "26px",
-      gap: "9px",
-    },
-    formField: {
-      width: "417px",
-      height: "73px",
-      fontFamily: "Inter",
-      fontWeight: 400,
-      fontSize: "16px",
-      display: "flex",
-      flexDirection: "column" as const,
-    },
-    formSelect: {
-      width: "100%",
-      height: "45px",
-      border: "1px solid rgba(227, 227, 227, 1)",
-      color: "rgba(177, 177, 177, 1)",
-      padding: "8px",
-      outline: "none",
-    },
-    mainContainer: {
-      display: "flex",
-      marginLeft: "26px",
-      marginTop: "23px",
-      flexWrap: "wrap" as const,
-      gap: "9px",
-    },
-    section: {
-      position: "relative" as const,
-      display: "flex",
-      flexDirection: "column" as const,
-      border: "1px solid rgba(231, 231, 231, 1)",
-      boxShadow: "0px 4px 8px 3px rgba(159, 159, 159, 0.25)",
-      width: "417px",
-      height: "856px",
-      borderRadius: "8px",
-      backgroundColor: "white",
-    },
-    sectionTitle: {
-      fontFamily: "Inter",
-      fontWeight: 500,
-      fontSize: "18px",
-      marginLeft: "20px",
-      marginTop: "20px",
-      color: "#1d4ed8",
-    },
-    divider: {
-      height: "1px",
-      marginTop: "10px",
-      borderBottom: "1px solid rgba(231, 231, 231, 1)",
-    },
-    dropdownLabel: {
-      fontFamily: "Inter",
-      fontWeight: 400,
-      marginTop: "18px",
-      marginLeft: "18px",
-      color: "black",
-      fontSize: "16px",
-    },
-    dropdownToggle: {
-      width: "381px",
-      height: "45px",
-      marginTop: "11px",
-      marginLeft: "18px",
-      fontFamily: "Inter",
-      fontWeight: 400,
-      background: "white",
-      fontSize: "16px",
-      color: "rgba(177, 177, 177, 1)",
-      border: "1px solid rgba(227, 227, 227, 1)",
-      display: "flex",
-      alignItems: "center",
-      padding: "8px 12px",
-      cursor: "pointer",
-    },
-    dropdownInput: {
-      fontFamily: "Inter",
-      fontWeight: 400,
-      fontSize: "16px",
-      color: "rgba(177, 177, 177, 1)",
-      cursor: "pointer",
-      border: "none",
-      outline: "none",
-      background: "transparent",
-      flex: 1,
-    },
-    searchBar: {
-      display: "flex",
-      alignItems: "center",
-      width: "381px",
-      height: "45px",
-      padding: "0 10px",
-      marginTop: "7px",
-      marginLeft: "18px",
-      gap: "8px",
-      background: "transparent",
-      border: "1px solid rgba(227, 227, 227, 1)",
-    },
-    searchInput: {
-      flex: 1,
-      border: "none",
-      outline: "none",
-      fontSize: "12px",
-      background: "transparent",
-    },
-    newInputWrapper: {
-      width: "391px",
-      height: "35px",
-      marginLeft: "18px",
-      marginTop: "5px",
-      display: "flex",
-      justifyContent: "center",
-      padding: "6px 0",
-    },
-    newInput: {
-      marginLeft: "-5px",
-      width: "341px",
-      height: "35px",
-      padding: "8px",
-      fontSize: "12px",
-      border: "1px solid rgba(227, 227, 227, 1)",
-      background: "white",
-      outline: "none",
-    },
-    submitBtn: {
-      width: "40px",
-      height: "35px",
-      backgroundColor: "#3c6cf0",
-      color: "white",
-      border: "none",
-      padding: "2px",
-      fontSize: "14px",
-      cursor: "pointer",
-      whiteSpace: "nowrap" as const,
-    },
-    listItem: {
-      width: "381px",
-      height: "35px",
-      marginTop: "7px",
-      marginLeft: "18px",
-      color: "rgba(0, 0, 0, 1)",
-      padding: "10px 8px",
-      fontSize: "13px",
-      display: "flex",
-      alignItems: "center",
-      fontFamily: "Inter",
-      fontWeight: 300,
-      gap: "8px",
-      cursor: "pointer",
-      position: "relative" as const,
-      transition: "background 0.2s ease-in-out",
-    },
-    listAddBtn: {
-      display: "none",
-      background: "none",
-      border: "none",
-      color: "rgba(14, 58, 122, 1)",
-      cursor: "pointer",
-      fontSize: "20px",
-      transition: "color 0.2s",
-    },
-    bottomBox: {
-      width: "100%",
-      position: "absolute" as const,
-      background: "rgba(243, 243, 243, 1)",
-      height: "85px",
-      borderRadius: "8px",
-      display: "flex",
-      top: "771px",
-    },
-    arrowContainer: {
-      height: "856px",
-      width: "60px",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    arrowButton: {
-      height: "60px",
-      width: "100%",
-      borderRadius: "50%",
-      boxShadow: "0px 4px 4px 0px rgba(115, 115, 115, 0.25)",
-      background: "rgba(244, 249, 255, 1)",
-      color: "rgba(23, 99, 208, 1)",
-      display: "flex",
-      fontWeight: 600,
-      fontFamily: "Inter",
-      fontSize: "24px",
-      textAlign: "center" as const,
-      justifyContent: "center",
-      alignItems: "center",
-      marginLeft: "4px",
-      marginRight: "4px",
-      cursor: "pointer",
-      border: "none",
-    },
-    siteSection: {
-      position: "relative" as const,
-      display: "flex",
-      flexDirection: "column" as const,
-      border: "1px solid rgba(231, 231, 231, 1)",
-      boxShadow: "0px 4px 8px 3px rgba(159, 159, 159, 0.25)",
-      width: "468px",
-      height: "856px",
-      borderRadius: "8px",
-      background: "rgba(244, 249, 255, 1)",
-    },
-    taskCard: {
-      backgroundColor: "white",
-      minHeight: "120px",
-      marginRight: "20px",
-      marginLeft: "20px",
-      marginTop: "10px",
-      marginBottom: "14px",
-      borderRadius: "4px",
-      width: "420px",
-      cursor: "pointer",
-      transition: "all 0.2s ease-in-out",
-    },
-    taskCardHeader: {
-      height: "45px",
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingTop: "10px",
-      paddingLeft: "10px",
-      paddingRight: "10px",
-      borderBottom: "1px solid rgba(227, 227, 227, 1)",
-    },
-    taskTypeTitle: {
-      fontFamily: "Inter",
-      fontWeight: 600,
-      fontSize: "15px",
-      color: "#1d4ed8",
-    },
-    removeBtn: {
-      background: "none",
-      border: "none",
-      color: "black",
-      fontSize: "16px",
-      cursor: "pointer",
-      padding: "4px",
-      lineHeight: 1,
-    },
-    taskCardBody: {
-      padding: "10px",
-      minHeight: "60px",
-      display: "flex",
-      flexWrap: "wrap" as const,
-      alignContent: "flex-start" as const,
-    },
-    activityChip: {
-      marginLeft: "3px",
-      display: "inline-flex",
-      alignItems: "center",
-      backgroundColor: "#f1f5f9",
-      color: "black",
-      padding: "6px 12px",
-      margin: "1px",
-      borderRadius: "20px",
-      fontSize: "10px",
-      fontWeight: 300,
-      position: "relative" as const,
-      border: "1px solid rgba(227, 227, 227, 1)",
-      fontFamily: "Inter",
-    },
-    removeChip: {
-      background: "none",
-      border: "none",
-      color: "black",
-      marginLeft: "8px",
-      cursor: "pointer",
-      fontSize: "10px",
-      padding: "0",
-      lineHeight: 1,
-    },
-    buttonsContainer: {
-      width: "190px",
-      marginTop: "25px",
-      marginLeft: "228px",
-      gap: "10px",
-      display: "flex",
-    },
-    cancelBtn: {
-      width: "100px",
-      fontFamily: "Inter",
-      fontWeight: 500,
-      fontSize: "15px",
-      height: "36px",
-      padding: "9.99px 6px 9.99px 6px",
-      background: "rgba(23, 99, 208, 1)",
-      color: "white",
-      border: "none",
-      borderRadius: "4px",
-      cursor: "pointer",
-    },
-    submitBtnFinal: {
-      width: "100px",
-      fontFamily: "Inter",
-      fontWeight: 500,
-      fontSize: "15px",
-      height: "36px",
-      padding: "9.99px 6px 9.99px 6px",
-      background: "rgba(247, 172, 37, 1)",
-      color: "white",
-      border: "none",
-      borderRadius: "4px",
-      cursor: "pointer",
-      opacity: taskCards.length === 0 ? 0.6 : 1,
-      pointerEvents: (taskCards.length === 0
-        ? "none"
-        : "auto") as React.CSSProperties["pointerEvents"],
-    },
-  };
   const [selectedtypeActivity, setSelectedTypeActivity] = useState(
     "Type/Activity Creation"
   );
@@ -907,7 +442,6 @@ const TypeActivityCreation: React.FC = () => {
                 <input
                   type="text"
                   placeholder="xyz"
-                  style={styles.formSelect}
                   value={
                     JSON.parse(sessionStorage.getItem("poFormData") || "{}")
                       .client || ""
@@ -921,7 +455,6 @@ const TypeActivityCreation: React.FC = () => {
                 <input
                   type="text"
                   placeholder="select project"
-                  style={styles.formSelect}
                   value={
                     JSON.parse(sessionStorage.getItem("poFormData") || "{}")
                       .project || ""
@@ -947,32 +480,7 @@ const TypeActivityCreation: React.FC = () => {
                   style={{ display: "flex", flexDirection: "column" }}
                   ref={typeDropdownRef}
                 >
-                  <label className="text-black text-sm mt-1 pl-3.5 font-normal">
-                    Type
-                  </label>
-                  <div
-                    onClick={() => toggleDropdown("type")}
-                    className="
-    w-90%    mx-3 mt-2  font-normal bg-white text-sm text-[#B1B1B1] border border-[#E3E3E3]  flex  items-center  pr-3 pl-2 py-2 cursor-pointer
-  "
-                  >
-                    <input
-                      type="text"
-                      placeholder="List Type"
-                      readOnly
-                      className=" w-90% border-0 outline-none bg-transparent flex-1 text-[14px] cursor-pointer  font-normal text-[#B1B1B1]"
-                    />
-                    <svg
-                      className="w-3 h-3 text-[#B1B1B1] pointer-events-none"
-                      viewBox="0 0 10 6"
-                      fill="currentColor"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <polygon points="0,0 10,0 5,6" />
-                    </svg>
-                  </div>
-
-                  {dropdownStates.type && (
+                  {
                     <div className="flex flex-col bg-transparent m-0">
                       <div className="flex items-center w-90% mx-3 my-1 px-3 py-2 gap-2 bg-transparent border border-[#E3E3E3]">
                         <svg
@@ -1038,10 +546,6 @@ const TypeActivityCreation: React.FC = () => {
                           {getFilteredItems("type").map((item, index) => (
                             <li
                               key={index}
-                              draggable
-                              onDragStart={(e) =>
-                                handleDragStart(e, item, "type")
-                              }
                               className="w-full px-3 py-1 text-black text-[8px] flex items-center  font-light gap-2 cursor-pointer relative transition-colors duration-200 ease-in-out"
                               onMouseEnter={(e) => {
                                 e.currentTarget.style.backgroundColor =
@@ -1075,13 +579,15 @@ const TypeActivityCreation: React.FC = () => {
                                 {/* Second chevron with bigger horizontal offset */}
                                 <path d="M14 5l5 7-5 7" />
                               </svg>
-                              <span className="flex-1 text-[12px] font-light text-black">
+                              <span
+                                className="flex-1 text-[12px] font-light text-black"
+                                onClick={() => handleAdd("type", item)}
+                              >
                                 {item.name}
                               </span>
                               <button
-                                className="list-add-btn"
+                                className="list-add-btn hidden bg-transparent border-none text-[20px] text-[#0e3a7a] cursor-pointer transition-colors duration-200 hover:text-[#1a4fa0]"
                                 onClick={() => handleAdd("type", item)}
-                                style={styles.listAddBtn}
                               >
                                 +
                               </button>
@@ -1090,7 +596,7 @@ const TypeActivityCreation: React.FC = () => {
                         </ul>
                       </div>
                     </div>
-                  )}
+                  }
                 </div>
               </div>
 
@@ -1107,40 +613,7 @@ const TypeActivityCreation: React.FC = () => {
                   style={{ display: "flex", flexDirection: "column" }}
                   ref={activityDropdownRef}
                 >
-                  <label className="text-black text-sm mt-1 pl-3.5 font-normal">
-                    Activity
-                  </label>
-                  <div
-                    style={{
-                      cursor: selectedType ? "pointer" : "not-allowed",
-                      opacity: selectedType ? 1 : 0.6,
-                    }}
-                    className="
-    w-90%   mx-3 mt-2   font-normal bg-white text-sm text-[#B1B1B1] border border-[#E3E3E3]  flex  items-center  pr-3 pl-2 py-2 cursor-pointer
-  "
-                    onClick={() => selectedType && toggleDropdown("activity")}
-                  >
-                    <input
-                      type="text"
-                      placeholder="Create Activity"
-                      readOnly
-                      disabled={!selectedType}
-                      style={{
-                        cursor: selectedType ? "pointer" : "not-allowed",
-                      }}
-                      className=" w-90% border-0 outline-none bg-transparent flex-1 text-[14px] cursor-pointer  font-normal text-[#B1B1B1]"
-                    />
-                    <svg
-                      className="w-3 h-3 text-[#B1B1B1] pointer-events-none"
-                      viewBox="0 0 10 6"
-                      fill="currentColor"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <polygon points="0,0 10,0 5,6" />
-                    </svg>
-                  </div>
-
-                  {dropdownStates.activity && selectedType && (
+                  {selectedType && (
                     <div className="flex flex-col bg-transparent m-0">
                       <div className="flex items-center w-90% mx-3 my-1 px-3 py-2 gap-2 bg-transparent border border-[#E3E3E3]">
                         <svg
@@ -1204,15 +677,61 @@ const TypeActivityCreation: React.FC = () => {
                         </div>
                       )}
 
+                      {showActivityModal && selectedActivityForModal && (
+                        <div className="mx-3 my-0.5 p-1 border border-[#e3e3e3]  bg-white animate-fadeIn">
+                          <div className="flex flex-col space-y-1">
+                            <label className="text-xs font-medium text-gray-700">
+                              Activity
+                            </label>
+                            <input
+                              type="text"
+                              value={selectedActivityForModal.name}
+                              readOnly
+                              className="w-full border border-[#e3e3e3] px-1 py-1 text-xs "
+                            />
+
+                            <label className="text-xs font-medium text-gray-700">
+                              Price
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="number"
+                                placeholder="Enter Activity Amount"
+                                value={activityAmount}
+                                onChange={(e) =>
+                                  setActivityAmount(e.target.value)
+                                }
+                                className="flex-1 border border-[#e3e3e3]  px-1 py-1 text-xs outline-none"
+                              />
+                              <button
+                                onClick={() => {
+                                  if (!activityAmount) {
+                                    alert("Please enter an amount");
+                                    return;
+                                  }
+
+                                  appendActivityToCard(selectedType!, {
+                                    id: selectedActivityForModal.id,
+                                    name: selectedActivityForModal.name,
+                                    amount: Number(activityAmount),
+                                  });
+
+                                  setShowActivityModal(false);
+                                }}
+                                className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"
+                              >
+                                Submit
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
                       <div className="mx-3">
                         <ul className="list-none p-1 m-0 max-h-[300px] overflow-y-auto border border-[#e7e7e7]  ">
                           {getFilteredItems("activity").map((item, index) => (
                             <li
                               key={index}
-                              draggable
-                              onDragStart={(e) =>
-                                handleDragStart(e, item, "activity")
-                              }
                               className="w-full px-3 py-1 text-black text-[8px] flex items-center  font-light gap-2 cursor-pointer relative transition-colors duration-200 ease-in-out"
                               onMouseEnter={(e) => {
                                 e.currentTarget.style.backgroundColor =
@@ -1246,13 +765,84 @@ const TypeActivityCreation: React.FC = () => {
                                 {/* Second chevron with bigger horizontal offset */}
                                 <path d="M14 5l5 7-5 7" />
                               </svg>
-                              <span className="flex-1 text-[12px] font-light text-black">
+                              <span
+                                className="flex-1 text-[12px] font-light text-black"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+
+                                  // Ensure a type card is selected
+                                  if (!selectedType) {
+                                    alert(
+                                      "⚠ Please select a task card first."
+                                    );
+                                    return;
+                                  }
+
+                                  // Find the selected type card
+                                  const selectedCard = taskCards.find(
+                                    (card) => card.type === selectedType
+                                  );
+
+                                  // Check if the activity already exists in that card
+                                  const alreadyExists =
+                                    selectedCard?.activities.some(
+                                      (a) =>
+                                        a.name.split(" (₹")[0].toLowerCase() ===
+                                        item.name.toLowerCase()
+                                    );
+
+                                  if (alreadyExists) {
+                                    alert(
+                                      `⚠ Activity "${item.name}" is already added to "${selectedType}".`
+                                    );
+                                    return; // ❌ Prevent opening modal
+                                  }
+
+                                  // ✅ If not added, open modal to enter price
+                                  setSelectedActivityForModal(item);
+                                  setActivityAmount("");
+                                  setShowActivityModal(true);
+                                }}
+                              >
                                 {item.name}
                               </span>
                               <button
-                                className="list-add-btn"
-                                onClick={() => handleAdd("activity", item)}
-                                style={styles.listAddBtn}
+                                className="list-add-btn hidden bg-transparent border-none text-[20px] text-[#0e3a7a] cursor-pointer transition-colors duration-200 hover:text-[#1a4fa0]"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+
+                                  // Ensure a type card is selected
+                                  if (!selectedType) {
+                                    alert(
+                                      "⚠ Please select a task card first."
+                                    );
+                                    return;
+                                  }
+
+                                  // Find the selected type card
+                                  const selectedCard = taskCards.find(
+                                    (card) => card.type === selectedType
+                                  );
+
+                                  // Check if the activity already exists in that card
+                                  const alreadyExists =
+                                    selectedCard?.activities.some(
+                                      (a) =>
+                                        a.name.split(" (₹")[0].toLowerCase() ===
+                                        item.name.toLowerCase()
+                                    );
+
+                                  if (alreadyExists) {
+                                    alert(
+                                      ` Activity "${item.name}" is already added to "${selectedType}".`
+                                    );
+                                    return;
+                                  }
+
+                                  setSelectedActivityForModal(item);
+                                  setActivityAmount("");
+                                  setShowActivityModal(true);
+                                }}
                               >
                                 +
                               </button>
@@ -1286,46 +876,27 @@ const TypeActivityCreation: React.FC = () => {
                 </div>
                 <div className="w-full mt-2.5 border-b border-[#E7E7E7]"></div>
 
-                <div
-                  className="p-0 overflow-y-auto max-h-[650px]  w-90% mx-3 my-1"
-                  onDragOver={handleDragOver}
-                  onDrop={handleDrop}
-                >
-                  {taskCards.length === 0 ? (
-                    <div className="text-center text-[14px] text-[#b1b1b1] p-5  font-thin">
-                      Drag items here to create task cards
-                    </div>
-                  ) : (
-                    taskCards.map((card) => (
+                <div className="p-0 overflow-y-auto max-h-[650px]  w-90% mx-3 my-1">
+                  {taskCards.map((card) => {
+                    const totalAmount = card.activities.reduce(
+                      (sum, a) => sum + (a.amount || 0),
+                      0
+                    );
+
+                    return (
                       <div
                         key={card.id}
-                        style={{
-                          border:
-                            selectedType === card.type
-                              ? "2px solid #1d4ed8"
-                              : "1px solid rgba(227, 227, 227, 1)",
-                          boxShadow:
-                            selectedType === card.type
-                              ? "0 0 6px rgba(29, 78, 216, 0.4)"
-                              : "none",
-                        }}
                         onClick={() => toggleCardSelection(card.type)}
-                        onDragOver={handleDragOver}
-                        onDrop={(e) => handleCardDrop(e, card.type)}
-                        onMouseEnter={(e) => {
-                          if (selectedType !== card.type) {
-                            e.currentTarget.style.backgroundColor = "#f9fafb";
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          if (selectedType !== card.type) {
-                            e.currentTarget.style.backgroundColor = "white";
-                          }
-                        }}
-                        className="h-[120px] mb-[8px]  w-95% cursor-pointer"
+                        className={`w-[95%] mb-2 cursor-pointer rounded-xl border transition-all duration-200 
+        ${
+          selectedType === card.type
+            ? "border-blue-600 shadow-md shadow-blue-200"
+            : "border-gray-200 hover:bg-gray-50"
+        }`}
                       >
-                        <div className="flex justify-between items-center px-2  border-b border-[#E3E3E3]">
-                          <div className="text-[12px] text-[#1763D0] font-semibold">
+                        {/* Header */}
+                        <div className="flex justify-between items-center px-2 py-1 border-b border-[#e3e3e3]">
+                          <div className="text-[13px] font-semibold text-[#0E3A7A]">
                             {card.type}
                           </div>
                           <button
@@ -1333,46 +904,60 @@ const TypeActivityCreation: React.FC = () => {
                               e.stopPropagation();
                               removeCard(card.type);
                             }}
-                            className="bg-none border-none text-[#0E3A7A] text-[12px] cursor-pointer  ml-3 font-bold p-1"
+                            className="text-[#0E3A7A] text-[13px] font-bold "
                           >
                             ✕
                           </button>
                         </div>
 
-                        <div style={styles.taskCardBody}>
+                        {/* Activities List */}
+                        <div className="px-2 min-h-[60px]">
                           {card.activities.length === 0 ? (
-                            <div className="text-center text-[14px] text-[#999] pl-[10px]  font-thin mt-[10px]">
+                            <div className="text-[13px] text-gray-400 font-light mt-1 pl-2">
                               No activities added yet
                             </div>
                           ) : (
-                            card.activities.map((activity, index) => (
-                              <span
-                                key={index}
-                                className="
-    ml-[3px] inline-flex items-center
-    bg-slate-100 text-black
-    px-2  mx-[1px]
-    rounded-full text-[9px] font-normal
-    relative border border-[#e3e3e3]
-  "
-                              >
-                                {activity.name}
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removeActivityFromCard(card.type, activity);
-                                  }}
-                                  style={styles.removeChip}
+                            <div>
+                              {card.activities.map((activity, index) => (
+                                <div
+                                  key={index}
+                                  className="flex justify-between items-center text-[12px] text-black"
                                 >
-                                  ×
-                                </button>
-                              </span>
-                            ))
+                                  <span>{activity.name}</span>
+                                  <div
+                                    className="gap-2
+                                  "
+                                  >
+                                    <span className="text-gray-700 font-medium">
+                                      ₹ {activity.amount?.toLocaleString() || 0}
+                                    </span>
+                                    <span
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        removeActivityFromCard(
+                                          card.type,
+                                          activity
+                                        );
+                                      }}
+                                      className="text-sm font-normal text-black"
+                                    >
+                                      ×
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           )}
                         </div>
+
+                        {/* Total Amount Section */}
+                        <div className="flex justify-between items-center border-t border-gray-200 px-2 py-1 text-[12px] font-normal text-[#0E3A7A]">
+                          <span>Total Amount</span>
+                          <span>₹ {totalAmount}</span>
+                        </div>
                       </div>
-                    ))
-                  )}
+                    );
+                  })}
                 </div>
 
                 <div className="absolute bottom-0 w-full bg-[#f3f3f3] h-[50px] rounded-sm flex justify-end">

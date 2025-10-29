@@ -10,6 +10,7 @@ import POFormFields from "../ComponentPO/PoDetail";
 import { useClient } from "@/hooks/useClient";
 import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
+import { act } from "react-dom/test-utils";
 
 interface POForm {
   client: string;
@@ -206,6 +207,8 @@ export default function POFormPage() {
           activities: Array.isArray(typeObj.activities)
             ? typeObj.activities.map((activity: any) => ({
                 activity_id: Number(activity.id),
+
+                amount: Number(activity.amount),
               }))
             : [],
         })
@@ -222,8 +225,10 @@ export default function POFormPage() {
         valid_from: form.validFrom,
         valid_to: form.validTo,
         location: form.location,
+
         types,
       };
+      console.log("Submitting PO with payload:", payload);
 
       const data = await createPurchaseOrderAsync(payload);
       setSubmitStatus("success");
@@ -249,6 +254,7 @@ export default function POFormPage() {
     } catch (error: any) {
       setSubmitStatus("error");
       setSubmitMessage(error?.message || "Failed to create PO");
+      console.log(error?.message);
     } finally {
       setIsSubmitting(false);
     }

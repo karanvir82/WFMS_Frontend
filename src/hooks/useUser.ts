@@ -4,9 +4,11 @@ import {
   getEmployeesByCircle,
   getUsers,
   updateUserRole,
-  getWorkRecords
+  getWorkRecords,
+  getTeam,
+  getReportedTo,
 } from "@/lib/api/user/userApi";
-import { UserResponse } from "@/types/user";
+import { ReportedToResponse, TeamResponse, UserResponse } from "@/types/user";
 
 export function useUser(
   page: number = 1,
@@ -144,8 +146,6 @@ export function useEmployeesByCircle(
   });
 }
 
-
-
 export function useWorkRecords(
   employeeId: number,
   today: string,
@@ -154,11 +154,56 @@ export function useWorkRecords(
   return useQuery({
     queryKey: ["work-records", employeeId, today],
     queryFn: async () => {
-      if (!employeeId || !today) throw new Error("Employee ID and date are required");
+      if (!employeeId || !today)
+        throw new Error("Employee ID and date are required");
       const data = await getWorkRecords(employeeId, today);
       return data;
     },
     enabled: enabled && !!employeeId && !!today,
     retry: 1,
+  });
+}
+
+export function useTeam(
+  enabled: boolean = true,
+  callbacks: {
+    onError?: (error: Error) => void;
+    onSuccess?: (data: TeamResponse) => void;
+  } = {}
+) {
+  return useQuery<TeamResponse, Error>({
+    queryKey: ["team"],
+    queryFn: async () => {
+      try {
+        return await getTeam();
+      } catch (error: any) {
+        console.error("Error fetching team:", error.message || error);
+        throw error;
+      }
+    },
+    enabled,
+    meta: callbacks,
+  });
+}
+
+export function useReportedTo(
+  enabled: boolean = true,
+  callbacks: {
+    onError?: (error: Error) => void;
+    onSuccess?: (data: ReportedToResponse) => void;
+  } = {}
+) {
+  return useQuery<ReportedToResponse, Error>({
+    queryKey: ["reported-to"],
+    queryFn: async () => {
+      try {
+        return await getReportedTo();
+      } catch (error: any) {
+        console.error("Error fetching team:", error.message || error);
+        throw error;
+      }
+    },
+    enabled,
+    meta: callbacks,
   });
 }

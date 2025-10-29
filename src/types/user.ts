@@ -108,3 +108,37 @@ export interface EmployeeRoleUpdateResponse {
   data: EmployeeRoleUpdateData;
   success: boolean;
 }
+
+// models/TeamResponse.ts
+
+export interface TeamMember {
+  id: number;
+  code: string;
+  name: string;
+  email: string;
+}
+
+export interface TeamResponse {
+  code: number;
+  message: string;
+  data: TeamMember[];
+  success: boolean;
+}
+
+// reported to in input employee file
+// Single reported-to employee record
+export interface ReportedToEmployee {
+  id: number;
+  code: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+// Full API response structure
+export interface ReportedToResponse {
+  code: number;
+  message: string;
+  data: ReportedToEmployee[];
+  success: boolean;
+}

@@ -33,7 +33,7 @@ export interface FormattedAttendance {
   clock_out: string;
   working_hours: string;
   apply_waiver: string;
-  status: "approved" | "rejected" | "pending";
+  status: number;
   can_hr_mark_attendance: boolean;
 }
 

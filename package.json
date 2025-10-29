@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-  "dev": "next dev",
-  "build": "next build",
-  "start": "next start -p 3000",
-  "lint": "next lint"
- },
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "next lint"
+  },
   "dependencies": {
-    "@react-google-maps/api": "^2.19.3",
+    "@react-google-maps/api": "^2.20.7",
     "@reduxjs/toolkit": "^2.7.0",
     "@tanstack/react-query": "^5.90.2",
     "@types/axios": "^0.9.36",

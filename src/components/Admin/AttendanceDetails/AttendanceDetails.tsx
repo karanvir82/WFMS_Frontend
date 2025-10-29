@@ -5,7 +5,12 @@ import { useRouter, useParams } from "next/navigation";
 import Lottie from "react-lottie-player";
 import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
 import { useWorkRecords } from "@/hooks/useUser";
+import {
+  useGeoTrackingByEmployeeAndDate,
+  useWorkSitesByEmployeeAndDate,
+} from "@/hooks/useAttendanceDetail";
 import { useSearchParams } from "next/navigation";
+import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 
 // Interfaces based on API response and existing structure
 interface MaterialItem {
@@ -127,152 +132,129 @@ const AttendanceDetail: React.FC = () => {
     avatar_initials: "UK",
     circle: "Circle-HP",
   });
-  const [isLoading, setIsLoading] = useState(true);
-  const [remark, setRemark] = useState<string>(""); // Added state for remark input
-  const [activeTab, setActiveTab] = useState<"material" | "type">("material");
 
-  const fetchWorkRecords = async () => {
-    if (
-      sessionStatus === "loading" ||
-      !session ||
-      !employeeId ||
-      isNaN(employeeId)
-    )
-      return;
-    // const today = new Date().toISOString().split("T")[0];
-    console.log("selected datw", selectedDate);
-
-    try {
-      // Use the custom hook to fetch work records
-      const queryResult = await useWorkRecords(employeeId, selectedDate);
-      const apiData = queryResult?.data;
-
-      if (apiData && apiData.success && apiData.code === 200) {
-        setUser({
-          name: apiData.data.employee_name || "admin",
-          phone: apiData.data.phone || "+91 67686-52551",
-          designation: apiData.data.designation || "Technical",
-          reported_to: {
-            name: apiData.data.reported_to
-              ? apiData.data.reported_to.name
-              : "Raghav Menon",
-            avatar: "/api/placeholder/22/21",
-          },
-          avatar_initials: apiData.data.employee_name
-            ? `${apiData.data.employee_name.split(" ")[0][0]}${apiData.data.employee_name.split(" ").slice(-1)[0][0]}`.toUpperCase()
-            : "UK",
-          circle: apiData.data.circle || "Circle-HP",
-        });
-
-        const visits = apiData.data.site.map((record: WorkRecord) => ({
-          id: record.work_site_id,
-          circle: apiData.data.circle || "Circle-HP",
-          totalSpendHours: `${record.total_working_hours.toFixed(2)} Hours`,
-          project: record.project_name,
-          siteId: record.site_id,
-          activity: record.activity,
-          startTime: new Date(record.started_at).toLocaleTimeString("en-US", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-          }),
-          endTime: new Date(record.ended_at).toLocaleTimeString("en-US", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-          }),
-          status: record.status,
-        }));
-
-        setSiteVisits(visits);
-
-        if (visits.length > 0) {
-          const firstRecord = apiData.data.site[0];
-          setTimeSummary({
-            distance: firstRecord.distance || "",
-            signInTime: new Date(firstRecord.started_at).toLocaleTimeString(
-              "en-US",
-              {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-              }
-            ),
-            signOutTime: new Date(firstRecord.ended_at).toLocaleTimeString(
-              "en-US",
-              {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-              }
-            ),
-            totalWorkingHours: `${firstRecord.total_working_hours.toFixed(2)} Hours`,
-            project: firstRecord.project_name,
-            siteId: firstRecord.site_id,
-            type: firstRecord.type,
-            activity: firstRecord.activity,
-            visitNumber: visits.length,
-            note: firstRecord.remarks,
-            workSiteId: firstRecord.work_site_id,
-          });
-        } else {
-          setTimeSummary(null);
-        }
-      } else {
-        setSiteVisits([]);
-        setTimeSummary(null);
-      }
-    } catch (error) {
-      console.error("Error fetching work records:", error);
-      setSiteVisits([]);
-      setTimeSummary(null);
+  // Convert date to YYYY-MM-DD format
+  //  Convert any valid date input into YYYY-MM-DD
+  // Convert any valid date input into YYYY-MM-DD
+  const formatDateForAPI = (dateString: string | null) => {
+    if (!dateString) {
+      // If no date provided, use today's date
+      return new Date().toISOString().split("T")[0];
     }
+
+    // Try to parse the date string
+    let date: Date;
+
+    // First, try parsing as ISO format (YYYY-MM-DD)
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+      date = new Date(dateString);
+    }
+    // Try parsing as DD/MM/YYYY or DD-MM-YYYY
+    else if (dateString.includes("/") || dateString.includes("-")) {
+      const parts = dateString.split(/[\/\-]/);
+      if (parts.length === 3) {
+        const day = parts[0].padStart(2, "0");
+        const month = parts[1].padStart(2, "0");
+        const year = parts[2];
+
+        // If year is 2 digits, assume 20XX
+        const fullYear = year.length === 2 ? `20${year}` : year;
+
+        date = new Date(`${fullYear}-${month}-${day}`);
+      } else {
+        // Fallback to current date if parsing fails
+        return new Date().toISOString().split("T")[0];
+      }
+    } else {
+      // Fallback to current date if format is unrecognized
+      return new Date().toISOString().split("T")[0];
+    }
+
+    // Check if date is valid
+    if (isNaN(date.getTime())) {
+      console.warn("Invalid date provided, using current date");
+      return new Date().toISOString().split("T")[0];
+    }
+
+    return date.toISOString().split("T")[0];
   };
 
-  // const handleApproveReject = async (status: number) => {
-  //   if (!session || !timeSummary || !employeeId) {
-  //     alert("Cannot process request: Missing session or data");
-  //     return;
-  //   }
+  const [isLoading, setIsLoading] = useState(true);
+  const [remark, setRemark] = useState<string>(""); // Added state for remark input
+  const [activeTab, setActiveTab] = useState<"material" | "type">("type");
+  const formattedDate = formatDateForAPI(selectedDate);
+  console.log("employee id:", employeeId);
+  console.log("Original date:", selectedDate);
+  console.log("Formatted date for API:", formattedDate);
 
-  //   const token = session.accessToken;
-  //   const requestBody: ApproveRequest = {
-  //     work_site_id: timeSummary.workSiteId,
-  //     employee_id: employeeId,
-  //     status: status,
-  //     remarks: remark || "No remarks provided", // Use user-entered remark
-  //   };
+  const {
+    data: apiData,
+    isError,
+    error,
+  } = useWorkSitesByEmployeeAndDate(employeeId, formattedDate);
+  const { data: geoData } = useGeoTrackingByEmployeeAndDate(
+    employeeId,
+    formattedDate
+  );
 
-  //   try {
-  //     const response = await fetch(`${BASE_URL}work/approve`, {
-  //       method: "POST",
-  //       headers: {
-  //         "Content-Type": "application/json",
-  //         Authorization: `Bearer ${token}`,
-  //       },
-  //       body: JSON.stringify(requestBody),
-  //     });
-  //     const data = await response.json();
+  const geoTrackingCoords =
+    geoData?.data?.map((item) => ({
+      lat: item.latitude,
+      lng: item.longitude,
+    })) ?? [];
 
-  //     if (data.success && data.code === 200) {
-  //       alert(status === 1 ? "Attendance Approved!" : "Attendance Rejected!");
-  //       setRemark(""); // Clear remark input after submission
-  //       await fetchWorkRecords();
-  //     } else {
-  //       alert(
-  //         `Failed to ${status === 1 ? "approve" : "reject"} attendance: ${data.message}`
-  //       );
-  //     }
-  //   } catch (error) {
-  //     console.error(
-  //       `Error ${status === 1 ? "approving" : "rejecting"} attendance:`,
-  //       error
-  //     );
-  //     alert(
-  //       `Error ${status === 1 ? "approving" : "rejecting"} attendance. Please try again.`
-  //     );
-  //   }
-  // };
+  // Derived data
+  const users = apiData?.data?.employee;
+  const workSites = apiData?.data?.work_sites ?? [];
+
+  console.log("Work Sites Data:", workSites);
+  console.log("Employee Data:", users);
+
+  const calculateHours = (start: string | null, end: string | null) => {
+    if (!start || !end) return "-";
+
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) return "-";
+
+    const diffMs = endDate.getTime() - startDate.getTime();
+    if (diffMs < 0) return "-";
+
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffMinutes = Math.floor((diffMs / (1000 * 60)) % 60);
+
+    return `${String(diffHours).padStart(2, "0")}:${String(diffMinutes).padStart(2, "0")} Hours`;
+  };
+
+  function getInitials(name?: string): string {
+    if (!name) return "";
+
+    // Remove extra spaces and split by space
+    const parts = name.trim().split(/\s+/);
+
+    if (parts.length === 1) {
+      return parts[0].charAt(0).toUpperCase();
+    }
+
+    // Take first letter of first & last word
+    return (
+      parts[0].charAt(0).toUpperCase() +
+      parts[parts.length - 1].charAt(0).toUpperCase()
+    );
+  }
+
+  const formatTimeOnly = (dateString: string | null) => {
+    if (!dateString) return "-";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "-";
+
+    return date.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
 
   const fetchMaterialData = () => {
     const mockMaterials: MaterialItem[] = [
@@ -375,7 +357,7 @@ const AttendanceDetail: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
-      await fetchWorkRecords();
+      // await fetchWorkRecords();
       fetchMaterialData();
       fetchTypeActivityData();
       setIsLoading(false);
@@ -455,14 +437,14 @@ const AttendanceDetail: React.FC = () => {
           <div className="flex flex-col py-2">
             <div className="flex items-start gap-3">
               <div className="w-13 h-13 bg-[rgba(100,121,171,0.19)] rounded-full flex items-center justify-center text-xl font-semibold text-[rgba(7, 28, 80, 0.44)] ">
-                {user.avatar_initials}
+                {getInitials(users?.name)}
               </div>
               <div>
                 <h4 className="text-md font-semibold text-[#071C50] mb-2 mt-1">
-                  {user.name}
+                  {users?.name}
                 </h4>
                 <p className="text-[rgba(7, 28, 80, 0.5)] text-xs mt-1 ">
-                  {user.phone}
+                  {users?.phone}
                 </p>
               </div>
             </div>
@@ -474,7 +456,7 @@ const AttendanceDetail: React.FC = () => {
                 Edit
               </a>
               <a href="#" className="text-[#7d9be7] font-semibold text-sm">
-                {user.circle}
+                {users?.circle?.name}
               </a>
             </div>
           </div>
@@ -486,7 +468,9 @@ const AttendanceDetail: React.FC = () => {
                 <span className="text-sm font-normal opacity-50">
                   Designation
                 </span>
-                <span className="text-xs font-medium">{user.designation}</span>
+                <span className="text-xs font-medium">
+                  {users?.designation}
+                </span>
               </div>
               <div className="grid grid-cols-[120px_1fr] items-center">
                 <span className="text-sm font-normal opacity-50">
@@ -501,7 +485,7 @@ const AttendanceDetail: React.FC = () => {
                     />
                   </div>
                   <span className="text-xs font-medium">
-                    {user.reported_to.name}
+                    {users?.reporting_manager?.name}
                   </span>
                 </div>
               </div>
@@ -528,70 +512,8 @@ const AttendanceDetail: React.FC = () => {
                   Sites Visit Today
                 </h4>
               </div>
-              {/* {siteVisits.map((visit, index) => (
-                <div key={visit.id} className="mb-4 p-4 bg-gray-50 rounded-lg">
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className="bg-gray-800 text-white px-2 py-1 rounded-full text-sm font-medium w-6 h-6 flex items-center justify-center">
-                      {index + 1}
-                    </span>
-                    <span className="text-orange-500 font-medium text-sm">
-                      {visit.circle}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-7 gap-4 text-sm">
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">
-                        Total Spend Hours
-                      </div>
-                      <div className="font-medium text-gray-900">
-                        {visit.totalSpendHours}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">Project</div>
-                      <div className="font-medium text-gray-900">
-                        {visit.project}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">Site ID</div>
-                      <div className="font-medium text-gray-900">
-                        {visit.siteId}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">Activity</div>
-                      <div className="font-medium text-gray-900">
-                        {visit.activity}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">
-                        Start Time
-                      </div>
-                      <div className="font-medium text-gray-900">
-                        {visit.startTime}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">End Time</div>
-                      <div className="font-medium text-gray-900">
-                        {visit.endTime}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-gray-600 mb-1 text-xs">Status</div>
-                      <div
-                        className={`font-medium ${visit.status === "COMPLETED" ? "text-green-600" : "text-yellow-600"}`}
-                      >
-                        {visit.status}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))} */}
 
-              {siteVisitsMock.map((visit) => (
+              {workSites.map((visit, index) => (
                 <div
                   key={visit.id}
                   onClick={() => setSelectedId(visit.id)}
@@ -604,10 +526,10 @@ const AttendanceDetail: React.FC = () => {
                 >
                   <div className="flex items-center gap-3 mb-1">
                     <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
-                      {visit.id}
+                      {index + 1}
                     </span>
                     <span className="text-[#E97D29] font-medium text-xs">
-                      {visit.site}
+                      {visit?.site?.site_id}
                     </span>
                   </div>
                   <div className="flex justify-between text-xs text-black">
@@ -616,27 +538,33 @@ const AttendanceDetail: React.FC = () => {
                         Total Spend Hours
                       </div>
                       <div className="font-light text-xs whitespace-nowrap">
-                        {visit.totalHours}
+                        {calculateHours(visit?.start_time, visit?.end_time)}
                       </div>
                     </div>
                     <div>
                       <div className="mb-1 text-xs font-normal">Project</div>
-                      <div className="font-light text-xs">{visit.project}</div>
+                      <div className="font-light text-xs">
+                        {visit?.project?.name}
+                      </div>
                     </div>
                     <div>
                       <div className="mb-1 text-xs font-normal">Circle</div>
-                      <div className="font-light text-xs">{visit.circle}</div>
+                      <div className="font-light text-xs">
+                        {visit?.circle?.name}
+                      </div>
                     </div>
 
                     <div>
                       <div className="mb-1 text-xs font-normal">Start Time</div>
                       <div className="font-light text-xs">
-                        {visit.startTime}
+                        {formatTimeOnly(visit?.start_time)}
                       </div>
                     </div>
                     <div>
                       <div className="mb-1 text-xs font-normal">End Time</div>
-                      <div className="font-light text-xs">{visit.endTime}</div>
+                      <div className="font-light text-xs">
+                        {formatTimeOnly(visit?.end_time)}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -647,17 +575,6 @@ const AttendanceDetail: React.FC = () => {
               {/* Tabs */}
               <div className="flex space-x-6">
                 <button
-                  onClick={() => setActiveTab("material")}
-                  className={`relative pb-1 text-sm font-semibold transition-colors ${
-                    activeTab === "material"
-                      ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
-                      : "text-gray-500 hover:text-black"
-                  }`}
-                >
-                  Material List
-                </button>
-
-                <button
                   onClick={() => setActiveTab("type")}
                   className={`relative pb-1 text-sm font-semibold transition-colors ${
                     activeTab === "type"
@@ -666,6 +583,16 @@ const AttendanceDetail: React.FC = () => {
                   }`}
                 >
                   Type/Activity
+                </button>
+                <button
+                  onClick={() => setActiveTab("material")}
+                  className={`relative pb-1 text-sm font-semibold transition-colors ${
+                    activeTab === "material"
+                      ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
+                      : "text-gray-500 hover:text-black"
+                  }`}
+                >
+                  Material List
                 </button>
               </div>
 
@@ -725,13 +652,13 @@ const AttendanceDetail: React.FC = () => {
                   <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1">
                     <thead className="bg-[#F4F8FB]">
                       <tr>
-                        <th className="px-12 text-left text-xs font-medium text-gray-500">
+                        <th className="px-4 text-left text-xs font-medium text-gray-500">
                           Sr.No.
                         </th>
-                        <th className="px-12 text-left text-xs font-medium text-gray-500">
+                        <th className="px-4 text-left text-xs font-medium text-gray-500">
                           Type
                         </th>
-                        <th className="px-12 text-left text-xs font-medium text-gray-500">
+                        <th className="px-4 text-left text-xs font-medium text-gray-500">
                           Activity
                         </th>
                       </tr>
@@ -742,9 +669,9 @@ const AttendanceDetail: React.FC = () => {
                           key={item.id}
                           className="bg-white border-b border-[#e3e3e3] hover:bg-gray-50 text-xs transition-colors duration-200"
                         >
-                          <td className="px-12 text-gray-600">{index + 1}</td>
-                          <td className="px-12 text-gray-600">{item.type}</td>
-                          <td className="px-12 text-gray-600">
+                          <td className="px-4 text-gray-600">{index + 1}</td>
+                          <td className="px-4 text-gray-600">{item.type}</td>
+                          <td className="px-4 text-gray-600">
                             {item.activity}
                           </td>
                         </tr>
@@ -758,17 +685,19 @@ const AttendanceDetail: React.FC = () => {
 
           <div className="w-96">
             <div className="mb-2">
-              <div className="w-full h-40 bg-green-100 border border-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
-                <img
-                  src="/api/placeholder/400/256"
-                  alt="Map"
-                  className="w-full h-full object-cover"
-                />
+              <div className="mb-2">
+                <div className="mb-2">
+                  <GoogleMapComponent
+                    coords={geoTrackingCoords}
+                    zoom={14}
+                    className="h-60 border border-[#e3e3e3]"
+                  />
+                </div>
               </div>
             </div>
 
             {timeSummaryMock ? (
-              <div className="bg-white border border-gray-200 rounded-md py-2">
+              <div className="bg-white border border-[#e3e3e3]  py-2">
                 <div className="flex justify-between items-center mx-2">
                   <h4 className=" font-normal text-black text-xs">
                     Time Summary

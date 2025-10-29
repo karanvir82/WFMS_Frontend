@@ -21,7 +21,7 @@ interface AttendanceRecord {
   clock_out: string;
   working_hours: string;
   apply_waiver: string;
-  status: "approved" | "rejected" | "pending";
+  status: number;
   can_hr_mark_attendance: boolean;
 }
 
@@ -142,27 +142,109 @@ const AttendanceStatus: React.FC = () => {
   // Update your mapping functions to handle the API response properly
   // Replace your hardcoded mapping functions with these dynamic ones
 
-  const mapComponentStatusToApi = (componentStatus: string): number => {
-    if (approvalStatuses.length === 0) {
-      // Fallback to hardcoded mapping if statuses not loaded yet
-      const fallbackMap: { [key: string]: number } = {
-        pending: 1, // Map to "P" code
-        approved: 2, // Map to "A" code
-        rejected: 3, // Map to "L" code
-      };
-      return fallbackMap[componentStatus] || 1;
+  // Add these new mapping functions:
+
+  // Map API status codes to display names
+  // Map API status codes to display names
+  const getStatusDisplay = (statusCode: number): string => {
+    const statusMap: { [key: number]: string } = {
+      0: "No Action",
+      1: "Present", // Changed from "Pending" to "Present"
+      2: "Absent", // Changed from "Present" to "Absent"
+      3: "Leave", // Changed from "Leave" to "Leave"
+      4: "Idle", // Changed from "Idle" to "Idle"
+      5: "Holiday", // Changed from "Holiday" to "Holiday"
+      6: "Work From Home", // Changed from "Work From Home" to "Work From Home"
+    };
+    return statusMap[statusCode] || "No Action";
+  };
+
+  // Map API status codes to CSS classes
+  const getStatusClasses = (statusCode: number): string => {
+    const classMap: { [key: number]: string } = {
+      0: "text-gray-600 border border-gray-300", // No Action
+      1: "text-green-700 border border-green-300", // Present - changed to green
+      2: "text-red-700 border border-red-300", // Absent - changed to red
+      3: "text-purple-700 border border-purple-300", // Leave - changed to purple
+      4: "text-blue-700 border border-blue-300", // Idle - changed to blue
+      5: "text-orange-700 border border-orange-300", // Holiday - changed to orange
+      6: "text-teal-700 border border-teal-300", // Work From Home - teal
+    };
+    return classMap[statusCode] || "text-gray-600 border border-gray-300";
+  };
+
+  // Update the shouldShowDropdown function
+  const shouldShowDropdown = (
+    statusCode: number,
+    record: AttendanceRecord
+  ): boolean => {
+    // Enable dropdown only for "No Action" status (code 0)
+    // OR if the status hasn't been changed yet (still matches original status)
+    const originalStatus = (record as any).status;
+    const currentSelectedStatus = selectedStatuses[record.id];
+
+    // If no change has been made yet, or it's still "No Action", show dropdown
+    if (currentSelectedStatus === undefined) {
+      return originalStatus === 0; // Only show dropdown if original status is "No Action"
     }
 
-    // Find the appropriate API status code based on component status
-    switch (componentStatus) {
-      case "approved":
-        return approvalStatuses.find((s) => s.name === "A")?.code || 2;
-      case "rejected":
-        return approvalStatuses.find((s) => s.name === "L")?.code || 3;
-      case "pending":
-      default:
-        return approvalStatuses.find((s) => s.name === "P")?.code || 1;
+    // If a change has been made, only show dropdown if current status is "No Action"
+    return currentSelectedStatus === 0;
+  };
+
+  // Update the isStatusDisabled function to be more specific
+  const isStatusDisabled = (
+    currentStatusCode: number,
+    optionStatusCode: number,
+    record: AttendanceRecord
+  ): boolean => {
+    const originalStatus = (record as any).status;
+
+    // If status has been changed from original, disable all options except current selected one
+    if (
+      selectedStatuses[record.id] !== undefined &&
+      selectedStatuses[record.id] !== originalStatus
+    ) {
+      return optionStatusCode !== selectedStatuses[record.id];
     }
+
+    // Otherwise, only disable the current status
+    return currentStatusCode === optionStatusCode;
+  };
+
+  // Get all available status options
+  // Get all available status options with proper display names
+  const getStatusOptions = () => {
+    if (approvalStatuses.length === 0) {
+      // Fallback to all possible statuses if API not loaded, with correct display names
+      return [
+        { code: 0, name: "No Action" },
+        { code: 1, name: "Present" },
+        { code: 2, name: "Absent" },
+        { code: 3, name: "Leave" },
+        { code: 4, name: "Idle" },
+        { code: 5, name: "Holiday" },
+        { code: 6, name: "Work From Home" },
+      ];
+    }
+
+    // Map API status names to display names
+    return approvalStatuses.map((status) => {
+      const displayNameMap: { [key: string]: string } = {
+        NO_ACTION: "No Action",
+        P: "Present",
+        A: "Absent",
+        L: "Leave",
+        IDLE: "Idle",
+        H: "Holiday",
+        WO: "Work From Home",
+      };
+
+      return {
+        ...status,
+        name: displayNameMap[status.name] || status.name,
+      };
+    });
   };
 
   // Then in your useEffect that populates selectedStatuses:
@@ -220,18 +302,12 @@ const AttendanceStatus: React.FC = () => {
     const selectedStatus = selectedStatuses[attendanceId];
     const remark = remarks[attendanceId] || "";
 
-    // Determine if remarks are required for rejection
-    const isRejectedStatus = () => {
-      if (approvalStatuses.length > 0) {
-        const status = approvalStatuses.find((s) => s.code === selectedStatus);
-        return status?.name === "L";
-      }
-      return selectedStatus === 3; // Fallback
-    };
+    // Determine if remarks are required for rejection (status code 3 = Leave/Rejected)
+    const isRejectedStatus = selectedStatus === 3;
 
-    // For rejected status, require remarks
-    if (isRejectedStatus() && !remark.trim()) {
-      setModalMessage("Remarks are required when rejecting attendance.");
+    // For rejected/leave status, require remarks
+    if (isRejectedStatus && !remark.trim()) {
+      setModalMessage("Remarks are required when marking as Leave.");
       setShowModal(true);
       return;
     }
@@ -590,94 +666,20 @@ const AttendanceStatus: React.FC = () => {
           const currentStatus =
             selectedStatuses[record.id] !== undefined
               ? selectedStatuses[record.id]
-              : mapComponentStatusToApi(record.status);
+              : (record as any).status;
 
-          const getStatusDisplay = (statusCode: number): string => {
-            if (approvalStatuses.length === 0) {
-              const fallbackMap: { [key: number]: string } = {
-                1: "Pending",
-                2: "Approved",
-                3: "Rejected",
-              };
-              return fallbackMap[statusCode] || "Pending";
-            }
-
-            const status = approvalStatuses.find((s) => s.code === statusCode);
-            const statusDisplayMap: { [key: string]: string } = {
-              A: "Approved",
-              L: "Rejected",
-              P: "Pending",
-              NO_ACTION: "Pending",
-            };
-            return statusDisplayMap[status?.name || "P"] || "Pending";
-          };
-
-          const getStatusClasses = (statusCode: number): string => {
-            if (approvalStatuses.length === 0) {
-              const fallbackMap: { [key: number]: string } = {
-                1: "text-yellow-700 border border-yellow-300",
-                2: "text-[#48952A] border border-[#48952A]",
-                3: "text-red-700 border border-red-300",
-              };
-              return fallbackMap[statusCode] || "text-yellow-700";
-            }
-
-            const status = approvalStatuses.find((s) => s.code === statusCode);
-            switch (status?.name) {
-              case "A":
-                return " text-green-700 border border-green-300";
-              case "L":
-                return " text-red-700 border border-red-300";
-              default:
-                return " text-yellow-700 border border-yellow-300";
-            }
-          };
-
-          const shouldShowDropdown = (): boolean => {
-            if (approvalStatuses.length === 0) {
-              return true;
-            }
-            const status = approvalStatuses.find(
-              (s) => s.code === currentStatus
-            );
-            return ["A", "L", "P", "NO_ACTION"].includes(status?.name || "");
-          };
-
-          const getStatusOptions = () => {
-            if (approvalStatuses.length === 0) {
-              return [
-                { code: 1, name: "Pending" },
-                { code: 2, name: "Approved" },
-                { code: 3, name: "Rejected" },
-              ];
-            }
-            return approvalStatuses.filter(
-              (status) =>
-                status.name === "P" ||
-                status.name === "A" ||
-                status.name === "L"
-            );
-          };
-
-          // Determine if dropdown should be disabled (Approved or Rejected)
-          const isDisabled = (() => {
-            if (approvalStatuses.length === 0) {
-              return currentStatus === 2 || currentStatus === 3; // Approved or Rejected
-            }
-            const status = approvalStatuses.find(
-              (s) => s.code === currentStatus
-            );
-            return status?.name === "A" || status?.name === "L"; // Approved or Rejected
-          })();
+          const originalStatus = (record as any).status;
+          const isStatusChanged =
+            selectedStatuses[record.id] !== undefined &&
+            selectedStatuses[record.id] !== originalStatus;
 
           return (
             <div className="relative" onClick={(e) => e.stopPropagation()}>
-              {shouldShowDropdown() ? (
+              {shouldShowDropdown(currentStatus, record) ? (
                 <div className="relative">
                   <select
                     value={currentStatus}
                     onChange={(e) => {
-                      if (isDisabled) return; // prevent change when disabled
                       const newStatus = parseInt(e.target.value);
                       handleStatusChange(record.id, newStatus);
                       if (newStatus !== currentStatus) {
@@ -688,19 +690,19 @@ const AttendanceStatus: React.FC = () => {
                       }
                     }}
                     onClick={(e) => e.stopPropagation()}
-                    disabled={isDisabled}
-                    className={`px-3 py-1 text-xs font-medium rounded-full w-full cursor-pointer focus:outline-none transition-colors appearance-none pr-3
-                ${
-                  isDisabled
-                    ? "border border-gray-300 text-gray-400 cursor-not-allowed bg-gray-100"
-                    : "border border-[#48952A] text-[#48952A] bg-white hover:bg-green-50 cursor-pointer"
-                }`}
+                    className={`px-2 py-1 text-xs font-medium rounded-full w-full cursor-pointer focus:outline-none transition-colors appearance-none pr-3
+                ${getStatusClasses(currentStatus)} bg-white hover:bg-gray-50`}
                   >
                     {getStatusOptions().map((status) => (
                       <option
                         key={status.code}
                         value={status.code}
-                        disabled={isDisabled && status.code !== currentStatus}
+                        disabled={isStatusDisabled(
+                          currentStatus,
+                          status.code,
+                          record
+                        )}
+                        className={getStatusClasses(status.code)}
                       >
                         {getStatusDisplay(status.code)}
                       </option>
@@ -708,12 +710,10 @@ const AttendanceStatus: React.FC = () => {
                   </select>
                   {/* Dropdown Icon */}
                   <div
-                    className={`absolute right-2 top-1/2 transform -translate-y-1/2 pointer-events-none ${
-                      isDisabled ? "text-gray-400 px-2" : "text-[#48952A] px-2"
-                    }`}
+                    className={`absolute right-2 top-1/2 transform -translate-y-1/2 pointer-events-none ${getStatusClasses(currentStatus).split(" ")[0]}`}
                   >
                     <svg
-                      className={`w-3 h-3 ${isDisabled ? "text-gray-400" : "text-[#48952A]"} `}
+                      className="w-3 h-3"
                       viewBox="0 0 10 6"
                       fill="currentColor"
                     >
@@ -723,11 +723,13 @@ const AttendanceStatus: React.FC = () => {
                 </div>
               ) : (
                 <span
-                  className={`px-3 py-1 text-xs font-medium rounded-full inline-block text-center ${getStatusClasses(
-                    currentStatus
-                  )}`}
+                  className={`px-3 py-1 text-xs font-medium rounded-full inline-block text-center ${getStatusClasses(currentStatus)} ${
+                    isStatusChanged ? "cursor-not-allowed opacity-80" : ""
+                  }`}
+                  title={isStatusChanged ? "Status already updated" : ""}
                 >
                   {getStatusDisplay(currentStatus)}
+                  {isStatusChanged && <span className="ml-1 text-xs">✓</span>}
                 </span>
               )}
             </div>
@@ -741,16 +743,28 @@ const AttendanceStatus: React.FC = () => {
   const handleModalSubmit = async () => {
     if (!selectedRecord || !selectedStatus) return;
     try {
-      // Use the fetched statuses to determine the status code
+      // Find the status code based on the selected status name
       let statusCode: number;
+
       if (approvalStatuses.length > 0) {
-        statusCode =
-          selectedStatus === "Approved"
-            ? approvalStatuses.find((s) => s.name === "A")?.code || 2
-            : approvalStatuses.find((s) => s.name === "L")?.code || 3;
+        // Find the status code from API data
+        const status = approvalStatuses.find(
+          (s) => getStatusDisplay(s.code) === selectedStatus
+        );
+        statusCode = status?.code || selectedRecord.status;
       } else {
-        // Fallback to hardcoded values
-        statusCode = selectedStatus === "Approved" ? 2 : 3;
+        // Fallback mapping
+        // Replace the fallbackMap in your handleModalSubmit function with:
+        const fallbackMap: { [key: string]: number } = {
+          "No Action": 0,
+          Present: 1,
+          Absent: 2,
+          Leave: 3,
+          Idle: 4,
+          Holiday: 5,
+          "Work From Home": 6,
+        };
+        statusCode = fallbackMap[selectedStatus] || selectedRecord.status;
       }
 
       // Call the approval API
@@ -1315,9 +1329,7 @@ const AttendanceStatus: React.FC = () => {
           <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
             <div className="bg-white p-6 rounded-lg w-96 shadow-lg">
               <h2 className="text-lg font-semibold mb-3">
-                {selectedStatus === "Approved"
-                  ? "Approve Attendance"
-                  : "Reject Attendance"}
+                Update Attendance Status
               </h2>
 
               <div className="mb-4">
@@ -1328,14 +1340,15 @@ const AttendanceStatus: React.FC = () => {
                   <strong>Date:</strong> {selectedRecord.date}
                 </p>
                 <p className="text-sm text-gray-600">
-                  <strong>Status:</strong> {selectedStatus}
+                  <strong>New Status:</strong> {selectedStatus}
                 </p>
               </div>
 
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Remarks{" "}
-                  {selectedStatus === "Rejected" && (
+                  Remarks
+                  {(selectedStatus === "Leave" ||
+                    selectedStatus === "Rejected") && (
                     <span className="text-red-500">*</span>
                   )}
                 </label>
@@ -1348,10 +1361,11 @@ const AttendanceStatus: React.FC = () => {
                     handleRemarkChange(selectedRecord.id, e.target.value)
                   }
                 />
-                {selectedStatus === "Rejected" &&
+                {(selectedStatus === "Leave" ||
+                  selectedStatus === "Rejected") &&
                   !remarks[selectedRecord.id] && (
                     <p className="text-red-500 text-xs mt-1">
-                      Remarks are required for rejection
+                      Remarks are required for this status
                     </p>
                   )}
               </div>
@@ -1363,9 +1377,12 @@ const AttendanceStatus: React.FC = () => {
                     setIsModalOpen(false);
                     setSelectedRecord(null);
                     setSelectedStatus("");
-                    // Reset status back to pending if modal is cancelled
+                    // Reset status back to original if modal is cancelled
                     if (selectedRecord) {
-                      handleStatusChange(selectedRecord.id, 0);
+                      handleStatusChange(
+                        selectedRecord.id,
+                        selectedRecord.status
+                      );
                     }
                   }}
                 >
@@ -1373,16 +1390,26 @@ const AttendanceStatus: React.FC = () => {
                 </button>
                 <button
                   className={`px-4 py-2 text-sm font-medium text-white rounded transition-colors ${
-                    selectedStatus === "Approved"
+                    getStatusClasses(
+                      selectedStatuses[selectedRecord.id] ||
+                        selectedRecord.status
+                    ).includes("green")
                       ? "bg-green-600 hover:bg-green-700"
-                      : "bg-red-600 hover:bg-red-700"
+                      : getStatusClasses(
+                            selectedStatuses[selectedRecord.id] ||
+                              selectedRecord.status
+                          ).includes("red")
+                        ? "bg-red-600 hover:bg-red-700"
+                        : "bg-blue-600 hover:bg-blue-700"
                   } disabled:opacity-50 disabled:cursor-not-allowed`}
                   onClick={handleModalSubmit}
                   disabled={
-                    selectedStatus === "Rejected" && !remarks[selectedRecord.id]
+                    (selectedStatus === "Leave" ||
+                      selectedStatus === "Rejected") &&
+                    !remarks[selectedRecord.id]
                   }
                 >
-                  Submit
+                  Update Status
                 </button>
               </div>
             </div>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Loader from "@/components/Loader/loader";
 
 const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://69.62.85.16:8000";
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://31.97.62.78:8000/";
 
 interface AttendanceRecord {
   id: number;
