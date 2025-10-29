@@ -91,3 +91,20 @@ export interface WorkSiteActivity {
   activity_id: number;
   activity_name: string;
 }
+
+// aprove
+// models/WorkApproveResponse.ts
+
+export interface WorkApproveData {
+  work_site_id: number;
+  employee_id: number;
+  status: number;
+  remarks: string;
+}
+
+export interface WorkApproveResponse {
+  code: number;
+  success: boolean;
+  message: string;
+  data: WorkApproveData | null;
+}

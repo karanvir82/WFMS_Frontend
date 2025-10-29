@@ -1,15 +1,18 @@
 // hooks/useWorkSites.ts
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   WorkSiteResponse,
   GeoTrackingResponse,
   WorkSiteActivitiesResponse,
+  WorkApproveResponse,
+  WorkApproveData,
 } from "@/types/attendanceDetail";
 import {
   getGeoTrackingByEmployeeAndDate,
   getWorkSiteProgressByEmployeeAndDate,
   getWorkSitesByEmployeeAndDate,
+  postWorkApprove,
 } from "@/lib/api/attendanceDetail/attendanceDetailApi";
 
 export function useWorkSitesByEmployeeAndDate(
@@ -59,5 +62,26 @@ export function useWorkSiteProgressByEmployeeAndDate(
       return getWorkSiteProgressByEmployeeAndDate(workSiteId, employeeId, date);
     },
     enabled: !!workSiteId && !!employeeId && !!date, // Run only when all params are present
+  });
+}
+
+export function useWorkApprove(
+  callbacks: {
+    onSuccess?: (data: WorkApproveResponse) => void;
+    onError?: (error: Error) => void;
+  } = {}
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation<WorkApproveResponse, Error, WorkApproveData>({
+    mutationFn: postWorkApprove,
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["workSiteProgress"] });
+      callbacks.onSuccess?.(data);
+    },
+    onError: (error) => {
+      console.error("❌ Work approval failed:", error);
+      callbacks.onError?.(error);
+    },
   });
 }

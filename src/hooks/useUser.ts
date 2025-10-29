@@ -7,8 +7,15 @@ import {
   getWorkRecords,
   getTeam,
   getReportedTo,
+  postEmployeeManual,
 } from "@/lib/api/user/userApi";
-import { ReportedToResponse, TeamResponse, UserResponse } from "@/types/user";
+import {
+  EmployeeManualRequest,
+  EmployeeManualResponse,
+  ReportedToResponse,
+  TeamResponse,
+  UserResponse,
+} from "@/types/user";
 
 export function useUser(
   page: number = 1,
@@ -205,5 +212,18 @@ export function useReportedTo(
     },
     enabled,
     meta: callbacks,
+  });
+}
+
+// src/hooks/useEmployeeManual.ts
+
+export function useEmployeeManual(callbacks?: {
+  onSuccess?: (data: EmployeeManualResponse) => void;
+  onError?: (error: Error) => void;
+}) {
+  return useMutation<EmployeeManualResponse, Error, EmployeeManualRequest>({
+    mutationFn: postEmployeeManual,
+    onSuccess: callbacks?.onSuccess,
+    onError: callbacks?.onError,
   });
 }

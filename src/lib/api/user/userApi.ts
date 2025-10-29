@@ -1,5 +1,7 @@
 import httpClient from "../httpClient";
 import {
+  EmployeeManualRequest,
+  EmployeeManualResponse,
   EmployeeRoleUpdateResponse,
   ReportedToResponse,
   TeamResponse,
@@ -77,6 +79,16 @@ export async function getTeam(): Promise<TeamResponse> {
 export async function getReportedTo(): Promise<ReportedToResponse> {
   const response = await httpClient.get<ReportedToResponse>(
     "employee/management/emp" // replace with your actual endpoint
+  );
+  return response.data;
+}
+
+export async function postEmployeeManual(
+  body: EmployeeManualRequest
+): Promise<EmployeeManualResponse> {
+  const response = await httpClient.post<EmployeeManualResponse>(
+    "/employee/manual",
+    body
   );
   return response.data;
 }
