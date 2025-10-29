@@ -4,9 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import {
   WorkSiteResponse,
   GeoTrackingResponse,
+  WorkSiteActivitiesResponse,
 } from "@/types/attendanceDetail";
 import {
   getGeoTrackingByEmployeeAndDate,
+  getWorkSiteProgressByEmployeeAndDate,
   getWorkSitesByEmployeeAndDate,
 } from "@/lib/api/attendanceDetail/attendanceDetailApi";
 
@@ -39,5 +41,23 @@ export function useGeoTrackingByEmployeeAndDate(
       return getGeoTrackingByEmployeeAndDate(employeeId, date);
     },
     enabled: !!employeeId && !!date,
+  });
+}
+
+export function useWorkSiteProgressByEmployeeAndDate(
+  workSiteId: number | undefined,
+  employeeId: number | undefined,
+  date: string | undefined
+) {
+  return useQuery<WorkSiteActivitiesResponse, Error>({
+    queryKey: ["workSiteProgress", workSiteId, employeeId, date],
+    queryFn: () => {
+      if (!workSiteId || !employeeId || !date) {
+        throw new Error("Work Site ID, Employee ID, and Date are required");
+      }
+
+      return getWorkSiteProgressByEmployeeAndDate(workSiteId, employeeId, date);
+    },
+    enabled: !!workSiteId && !!employeeId && !!date, // Run only when all params are present
   });
 }

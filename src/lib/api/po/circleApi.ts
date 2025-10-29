@@ -2,17 +2,23 @@ import httpClient from "../httpClient";
 import { CircleResponse } from "@/types/circle";
 import { Circle } from "@/types/circle";
 
-export async function getCircle(
-  page: number = 0,
-  limit: number = 10
-): Promise<CircleResponse> {
-  const params = new URLSearchParams({
-    page: page.toString(),
-    limit: limit.toString(),
-  });
-  const response = await httpClient.get<CircleResponse>(
-    `/circle/all?${params.toString()}`
-  );
+// ✅ 1️⃣ Update API to support optional pagination
+export async function getCircle(params?: {
+  page?: number;
+  limit?: number;
+  fetchAll?: boolean;
+}): Promise<CircleResponse> {
+  const searchParams = new URLSearchParams();
+
+  if (!params?.fetchAll) {
+    if (params?.page !== undefined)
+      searchParams.append("page", params.page.toString());
+    if (params?.limit !== undefined)
+      searchParams.append("limit", params.limit.toString());
+  }
+
+  const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
+  const response = await httpClient.get<CircleResponse>(`/circle/all${query}`);
   return response.data;
 }
 
