@@ -498,7 +498,7 @@ const SiteList: React.FC = () => {
     isLoading: isLoadingCircless,
     isError: isErrorCircles,
     error: circleError,
-  } = useCircle(sessionStatus === "authenticated");
+  } = useCircle({ fetchAll: true });
 
   const projects =
     projectsData?.data?.projects?.map((p) => ({
