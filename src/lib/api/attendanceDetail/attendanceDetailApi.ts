@@ -3,6 +3,7 @@ import httpClient from "../httpClient";
 import {
   WorkSiteResponse,
   GeoTrackingResponse,
+  WorkSiteActivitiesResponse,
 } from "@/types/attendanceDetail";
 
 export async function getWorkSitesByEmployeeAndDate(
@@ -20,6 +21,17 @@ export async function getGeoTrackingByEmployeeAndDate(
 ): Promise<GeoTrackingResponse> {
   const response = await httpClient.get<GeoTrackingResponse>(
     `/geo-tracking/locations?employee_id=${employeeId}&date=${date}`
+  );
+  return response.data;
+}
+
+export async function getWorkSiteProgressByEmployeeAndDate(
+  workSiteId: number,
+  employeeId: number,
+  date: string
+): Promise<WorkSiteActivitiesResponse> {
+  const response = await httpClient.get<WorkSiteActivitiesResponse>(
+    `/work/site/progress/${workSiteId}?employee_id=${employeeId}&date=${date}`
   );
   return response.data;
 }

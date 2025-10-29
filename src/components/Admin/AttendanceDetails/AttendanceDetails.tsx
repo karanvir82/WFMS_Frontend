@@ -4,7 +4,7 @@ import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
 import Lottie from "react-lottie-player";
 import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
-import { useWorkRecords } from "@/hooks/useUser";
+import { useWorkSiteProgressByEmployeeAndDate } from "@/hooks/useAttendanceDetail";
 import {
   useGeoTrackingByEmployeeAndDate,
   useWorkSitesByEmployeeAndDate,
@@ -63,51 +63,6 @@ interface TimeSummary {
   workSiteId: number;
 }
 
-interface WorkRecord {
-  work_site_id: number;
-  started_at: string;
-  ended_at: string;
-  status: string;
-  remarks: string;
-  total_working_hours: number;
-  site_id: string;
-  site_name: string;
-  project_name: string;
-  type: string;
-  activity: string;
-}
-
-interface ApiResponse {
-  code: number;
-  message: string;
-  data: {
-    employee_id: number;
-    employee_name: string;
-    phone: string | null;
-    circle: string;
-    designation: string;
-    reported_to: { id: number; name: string };
-    site: WorkRecord[];
-  };
-  success: boolean;
-}
-
-interface ApproveRequest {
-  work_site_id: number;
-  employee_id: number;
-  status: number;
-  remarks: string;
-}
-interface SiteVisitMock {
-  id: number;
-  circle: string;
-  project: string;
-  site: string;
-
-  startTime: string;
-  endTime: string;
-  totalHours: string;
-}
 const AttendanceDetail: React.FC = () => {
   const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
@@ -255,6 +210,18 @@ const AttendanceDetail: React.FC = () => {
       hour12: true,
     });
   };
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  useEffect(() => {
+    if (workSites && workSites.length > 0 && !selectedId) {
+      setSelectedId(workSites[0].id);
+    }
+  }, [workSites, selectedId]);
+
+  const { data: workSiteProgressData } = useWorkSiteProgressByEmployeeAndDate(
+    selectedId ?? workSites[0]?.id,
+    employeeId,
+    formattedDate
+  );
 
   const fetchMaterialData = () => {
     const mockMaterials: MaterialItem[] = [
@@ -317,28 +284,6 @@ const AttendanceDetail: React.FC = () => {
     setTypeActivityList(mockTypeActivity);
   };
 
-  const siteVisitsMock: SiteVisitMock[] = [
-    {
-      id: 1,
-      circle: "HP",
-      project: "ESM - Tower",
-      site: "I-HP-KLLU-ENB-0119",
-      startTime: "10:10 PM",
-      endTime: "12:10 PM",
-      totalHours: "04:00 Hours",
-    },
-    {
-      id: 2,
-      circle: "HP",
-      project: "ESM - Tower",
-      site: "I-HP-KLLU-ENB-0119",
-
-      startTime: "10:10 PM",
-      endTime: "12:10 PM",
-      totalHours: "04:00 Hours",
-    },
-  ];
-
   const timeSummaryMock = {
     site: "I-HP-KLLU-ENB-0119",
     distance: "105 Km",
@@ -352,7 +297,6 @@ const AttendanceDetail: React.FC = () => {
     status: "Completed",
     note: "Description or remarks by Project Manager",
   };
-  const [selectedId, setSelectedId] = useState<number>(siteVisitsMock[0].id);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -375,6 +319,9 @@ const AttendanceDetail: React.FC = () => {
   const handleReject = () => {
     //handleApproveReject(2);
   };
+
+  const selectedSite = workSites.find((site) => site.id === selectedId);
+
   const Loader = () => (
     <div className="absolute inset-0 bg-white flex items-center justify-center z-50">
       <Lottie
@@ -664,18 +611,35 @@ const AttendanceDetail: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {typeActivityList.map((item, index) => (
-                        <tr
-                          key={item.id}
-                          className="bg-white border-b border-[#e3e3e3] hover:bg-gray-50 text-xs transition-colors duration-200"
-                        >
-                          <td className="px-4 text-gray-600">{index + 1}</td>
-                          <td className="px-4 text-gray-600">{item.type}</td>
-                          <td className="px-4 text-gray-600">
-                            {item.activity}
+                      {workSiteProgressData?.data?.activities?.length ? (
+                        workSiteProgressData.data.activities.map(
+                          (act, index) => (
+                            <tr
+                              key={act.id}
+                              className="bg-white border-b border-[#e3e3e3] hover:bg-gray-50 text-xs transition-colors duration-200"
+                            >
+                              <td className="px-4 text-gray-600">
+                                {index + 1}
+                              </td>
+                              <td className="px-4 text-gray-600">
+                                {act.type_name}
+                              </td>
+                              <td className="px-4 text-gray-600">
+                                {act.activity_name}
+                              </td>
+                            </tr>
+                          )
+                        )
+                      ) : (
+                        <tr>
+                          <td
+                            colSpan={3}
+                            className="text-center text-gray-400 text-xs py-3"
+                          >
+                            No activities available
                           </td>
                         </tr>
-                      ))}
+                      )}
                     </tbody>
                   </table>
                 </div>

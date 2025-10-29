@@ -9,22 +9,24 @@ import {
   updateCircle,
 } from "@/lib/api/po/circleApi";
 
+// Hook — useCircle (pagination optional, fetchAll supported)
 export function useCircle(
-  enabled = true,
-  page: number = 0,
-  limit: number = 10
+  options?: {
+    page?: number;
+    limit?: number;
+    fetchAll?: boolean; // If true, ignore pagination
+  },
+  callbacks: {
+    onError?: (error: Error) => void;
+    onSuccess?: (data: CircleResponse) => void;
+  } = {}
 ) {
+  const { page, limit, fetchAll = false } = options || {};
+
   return useQuery<CircleResponse, Error>({
-    queryKey: ["circles", page, limit],
-    queryFn: async () => {
-      try {
-        return await getCircle(page, limit);
-      } catch (error: any) {
-        console.error("Error fetching circles:", error.message || error);
-        throw error;
-      }
-    },
-    enabled,
+    queryKey: ["circles", page, limit, fetchAll],
+    queryFn: () => getCircle({ page, limit, fetchAll }),
+    meta: callbacks,
   });
 }
 
