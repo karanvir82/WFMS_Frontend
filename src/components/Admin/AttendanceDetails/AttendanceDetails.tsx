@@ -75,7 +75,7 @@ const AttendanceDetail: React.FC = () => {
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
   const [typeActivityList, setTypeActivityList] = useState<TypeActivity[]>([]);
   const [siteVisits, setSiteVisits] = useState<SiteVisit[]>([]);
-  const [timeSummary, setTimeSummary] = useState<TimeSummary | null>(null);
+
   const [user, setUser] = useState<User>({
     name: "Admin",
     phone: "+91 67686-52551",
@@ -321,6 +321,23 @@ const AttendanceDetail: React.FC = () => {
   };
 
   const selectedSite = workSites.find((site) => site.id === selectedId);
+
+  const timeSummary = selectedSite
+    ? {
+        site: selectedSite?.site?.site_id || "-",
+        distance: 105,
+        signInTime: formatTimeOnly(selectedSite?.start_time),
+        signOutTime: formatTimeOnly(selectedSite?.end_time),
+        totalWorkingHours: calculateHours(
+          selectedSite?.start_time,
+          selectedSite?.end_time
+        ),
+        project: selectedSite?.project?.name || "-",
+        circle: selectedSite?.circle?.name || "-",
+        visitNumber: workSites.findIndex((w) => w.id === selectedId) + 1,
+        status: "completed",
+      }
+    : null;
 
   const Loader = () => (
     <div className="absolute inset-0 bg-white flex items-center justify-center z-50">
@@ -660,20 +677,20 @@ const AttendanceDetail: React.FC = () => {
               </div>
             </div>
 
-            {timeSummaryMock ? (
+            {timeSummary ? (
               <div className="bg-white border border-[#e3e3e3]  py-2">
                 <div className="flex justify-between items-center mx-2">
                   <h4 className=" font-normal text-black text-xs">
                     Time Summary
                   </h4>
                   <span className="text-[#E97D29] font-normal  text-xs ">
-                    {timeSummaryMock.site}
+                    {timeSummary.site}
                   </span>
                 </div>
 
                 <div className="mb-2 mx-2">
                   <span className="text-[14px] font-medium text-black">
-                    {timeSummaryMock.distance}
+                    {timeSummary.distance}
                   </span>
                   <span className="text-[#777777] ml-2 text-xs">- today</span>
                 </div>
@@ -695,7 +712,7 @@ const AttendanceDetail: React.FC = () => {
                       Sign In Time
                     </span>
                     <span className="text-xs text-black font-normal">
-                      {timeSummaryMock.signInTime}
+                      {timeSummary.signInTime}
                     </span>
                   </div>
                   <div className="flex justify-between items-center px-2 py-1 border-b border-[#E5EDF9]">
@@ -714,7 +731,7 @@ const AttendanceDetail: React.FC = () => {
                       Sign Out Time
                     </span>
                     <span className="text-xs text-black font-normal">
-                      {timeSummaryMock.signOutTime}
+                      {timeSummary.signOutTime}
                     </span>
                   </div>
                 </div>
@@ -727,33 +744,27 @@ const AttendanceDetail: React.FC = () => {
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Total Working Hours</span>
                       <span className="text-black">
-                        {timeSummaryMock.totalWorkingHours}
+                        {timeSummary.totalWorkingHours}
                       </span>
                     </div>
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Project</span>
-                      <span className="text-black">
-                        {timeSummaryMock.project}
-                      </span>
+                      <span className="text-black">{timeSummary.project}</span>
                     </div>
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Site ID</span>
-                      <span className="text-black">
-                        {timeSummaryMock.circle}
-                      </span>
+                      <span className="text-black">{timeSummary.circle}</span>
                     </div>
 
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Visit Number</span>
                       <span className="text-black">
-                        {timeSummaryMock.visitNumber}
+                        {timeSummary.visitNumber}
                       </span>
                     </div>
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Status</span>
-                      <span className="text-black">
-                        {timeSummaryMock.status}
-                      </span>
+                      <span className="text-black">{timeSummary.status}</span>
                     </div>
                   </div>
                 </div>
