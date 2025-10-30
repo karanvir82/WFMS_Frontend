@@ -18,17 +18,11 @@ export default function HomePage() {
     // Redirect authenticated users based on role
     useEffect(() => {
         if (status === 'authenticated' && session?.user) {
-            // const role = session.user.role;
             const role = (session.user as { role?: string })?.role;
-
-            if (role === 'admin') {
-                router.push('/admin/dashboard');
-            } else if (role === 'pm') {
-                router.push('/pm/dashboard');
-            } else if (role === 'employee') {
+            if (role === 'employee') {
                 router.push('/employee/dashboard');
             } else {
-                setError('Unknown role. Please contact support.');
+                router.push('/admin/dashboard');
             }
         }
     }, [status, session, router]);
@@ -49,7 +43,7 @@ export default function HomePage() {
                 setError(result.error || 'Login failed. Please try again.');
             } else {
                 // NextAuth will handle session; middleware will redirect
-                router.push('/dashboard');
+                // No manual redirect here; useEffect will handle based on role
             }
         } catch (error) {
             setError('An error occurred. Please try again later.');
