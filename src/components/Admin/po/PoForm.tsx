@@ -322,6 +322,7 @@ export default function POFormPage() {
         handleCircleChange={handleCircleChange}
         handleAddTypeActivity={handleAddTypeActivity}
         handleSubmit={handleSubmit}
+        showTypeActivity={showTypeActivity}
       />
 
       {showTypeActivity && (

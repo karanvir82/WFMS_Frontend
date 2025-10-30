@@ -54,6 +54,11 @@ export interface User {
   short_name: string;
   date_of_birth: string;
   gender: string;
+  // Add official_location for latitude and longitude
+  official_location?: {
+    latitude: string;
+    longitude: string;
+  };
   employeeAddresses: {
     address_type: string;
     res_no: string;
@@ -72,6 +77,8 @@ export interface User {
     division: string;
     date_of_joining: string;
     date_of_leaving: string;
+    // Add reported_to field
+    reported_to?: string | number;
   };
 }
 
@@ -171,6 +178,7 @@ export interface EmployeeManualRequest {
     division: string;
     date_of_joining: string;
     date_of_leaving?: string;
+
     reporting_manager: number;
   };
   emp_details: {
@@ -212,4 +220,46 @@ export interface EmployeeManualResponse {
     role_name: string | null;
     official_location: OfficialLocation;
   } | null;
+}
+
+// employee me login
+export interface AccessLevel {
+  access_id: number;
+  access: string;
+}
+
+export interface Permission {
+  feature_id: number;
+  feature_name: string;
+  access_levels: AccessLevel[];
+}
+
+export interface TeamMember {
+  id: number;
+  name: string;
+}
+
+export interface EmployeeData {
+  employee_id: number;
+  employee_code: string;
+  name: string;
+  short_name: string;
+  dob: string | null;
+  gender: string | null;
+  email: string;
+  role: string;
+  permissions: Permission[];
+  team: TeamMember[];
+  circle: string | null;
+  designation: string | null;
+  reporting_manager: string | null;
+  date_of_joining: string | null;
+  official_location: string | null;
+}
+
+export interface EmployeeResponse {
+  code: number;
+  message: string;
+  data: EmployeeData;
+  success: boolean;
 }

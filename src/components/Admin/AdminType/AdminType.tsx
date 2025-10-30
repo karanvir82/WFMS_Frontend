@@ -5,7 +5,7 @@ import { useClient } from "@/hooks/useClient";
 import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
 import { useSitesByProject } from "@/hooks/useSite";
-import { useTypesByPO } from "@/hooks/useType";
+import { useCreateWorkAssignment, useTypesByPO } from "@/hooks/useType";
 import { useActivitiesByPoType } from "@/hooks/useActivity";
 import { usePurchaseOrdersByProjectId } from "@/hooks/usePO";
 import { useEmployeesByCircle } from "@/hooks/useUser";
@@ -105,9 +105,6 @@ interface PurchaseOrder {
   updated_at?: string;
 }
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://31.97.62.78:8000/";
-
 const TypeActivityCreation: React.FC = () => {
   const { data: session, status: sessionStatus } = useSession();
 
@@ -175,39 +172,6 @@ const TypeActivityCreation: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const [apiError, setApiError] = useState<string | null>(null);
-
-  // API Helper Functions
-  const getAuthHeaders = () => {
-    const token = session?.accessToken;
-    return {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    };
-  };
-
-  const apiCall = async (endpoint: string, options: RequestInit = {}) => {
-    try {
-      const token = session?.accessToken;
-      if (!token) throw new Error("No access token available");
-
-      const headers = { ...getAuthHeaders(), ...options.headers };
-      const response = await fetch(`${BASE_URL}${endpoint}`, {
-        ...options,
-        headers,
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "API request failed");
-      }
-
-      return data;
-    } catch (error) {
-      console.error("API Error:", error);
-      throw error;
-    }
-  };
 
   // Fetch functions
 
@@ -345,8 +309,6 @@ const TypeActivityCreation: React.FC = () => {
     }
   }, [selectedPOId, types]); // Trigger when PO is selected and types are loaded
 
-  // Auto-select all activities when they are loaded for any selected type
-  // Auto-expand first type to trigger activity loading
   useEffect(() => {
     if (selectedTypes.length > 0 && !expandedTypeId) {
       const firstTypeId = selectedTypes[0];
@@ -420,73 +382,6 @@ const TypeActivityCreation: React.FC = () => {
     });
   };
 
-  // const addTypeWithActivities = () => {
-  //   if (!expandedTypeId || !selectedActivities[expandedTypeId]?.length) {
-  //     alert("Please select a type and at least one activity");
-  //     return;
-  //   }
-
-  //   const type = types.find((t) => t.id === expandedTypeId);
-  //   const selectedActivityIds = selectedActivities[expandedTypeId];
-
-  //   // Store activity IDs instead of names
-  //   const selectedActivityObjects = activities
-  //     .filter((a) => selectedActivityIds.includes(a.id))
-  //     .map((a) => ({ id: a.id, name: a.name }));
-
-  //   if (type) {
-  //     const newCard: TaskCard = {
-  //       id: `card-${type.id}-${Date.now()}`,
-  //       type: type.name,
-  //       typeId: type.id, // Store type ID as well
-  //       activities: selectedActivityObjects, // Store objects with id and name
-  //       sites: [],
-  //       employees: [],
-  //       isSelected: true,
-  //     };
-
-  //     setTaskCards((prev) =>
-  //       prev.map((card) => ({ ...card, isSelected: false }))
-  //     );
-  //     setTaskCards((prev) => [...prev, newCard]);
-  //     setSelectedType(type.name);
-  //     setTypeActivityDropdownOpen(false);
-  //     setExpandedTypeId(null);
-
-  //     setSelectedActivities((prev) => ({
-  //       ...prev,
-  //       [expandedTypeId]: [],
-  //     }));
-  //   }
-  // };
-
-  // Employee/Vendor functions
-  // const addEmployeeToCard = (employeeName: string) => {
-  //   if (!selectedType) {
-  //     alert("⚠ Please select a task card first.");
-  //     return;
-  //   }
-
-  //   const selectedCard = taskCards.find((card) => card.isSelected);
-  //   if (!selectedCard) return;
-
-  //   if (selectedCard.employees.includes(employeeName)) {
-  //     alert(`⚠ Employee "${employeeName}" is already added to this card.`);
-  //     return;
-  //   }
-
-  //   setTaskCards((prev) =>
-  //     prev.map((card) =>
-  //       card.id === selectedCard.id
-  //         ? { ...card, employees: [...card.employees, employeeName] }
-  //         : card
-  //     )
-  //   );
-
-  //   setActivityDropdownOpen(false);
-  // };
-
-  // STEP 3: Add site to selected task card
   const addSiteToSelectedCard = (siteName: string) => {
     const selectedCard = taskCards.find((card) => card.isSelected);
     if (!selectedCard) {
@@ -650,20 +545,7 @@ const TypeActivityCreation: React.FC = () => {
     );
   };
 
-  // const removeEmployeeFromCard = (cardId: string, employeeToRemove: string) => {
-  //   setTaskCards((prev) =>
-  //     prev.map((card) =>
-  //       card.id === cardId
-  //         ? {
-  //             ...card,
-  //             employees: card.employees.filter(
-  //               (emp) => emp !== employeeToRemove
-  //             ),
-  //           }
-  //         : card
-  //     )
-  //   );
-  // };
+  const { mutate: createWorkAssign, isPending } = useCreateWorkAssignment();
 
   const handleSubmit = async () => {
     try {
@@ -701,20 +583,17 @@ const TypeActivityCreation: React.FC = () => {
           const siteObj = sites.find(
             (s) => `${s.site_id} - ${s.name}` === siteName
           );
-          if (!siteObj) {
-            throw new Error(`Site ${siteName} not found`);
-          }
+          if (!siteObj) throw new Error(`Site ${siteName} not found`);
           return { id: siteObj.id };
         });
 
-        // Create type payload from the new structure
         const typePayload = card.types.map((type) => ({
           id: type.typeId,
           activity: type.activities.map((activity) => ({ id: activity.id })),
         }));
 
         return {
-          id: card.employeeId, // Use the stored employeeId
+          id: card.employeeId,
           site: siteIds,
           type: typePayload,
         };
@@ -730,28 +609,19 @@ const TypeActivityCreation: React.FC = () => {
 
       console.log("Submitting payload:", payload);
 
-      const response = await apiCall("/work/assign", {
-        method: "POST",
-        body: JSON.stringify(payload),
+      createWorkAssign(payload, {
+        onSuccess: () => {
+          setSelectedClient("");
+          setSelectedProject("");
+          setSelectedPO("");
+          setSelectedCircle("");
+          setSelectedTypeActivity("");
+          setTaskCards([]);
+          setSiteActivityMap({});
+          setSelectedActivities({});
+          router.push("/admin/assigntask");
+        },
       });
-
-      if (response.success) {
-        setTimeout(() => {
-          alert(response.message || "Work assignment created successfully!");
-        }, 2000);
-
-        setSelectedClient("");
-        setSelectedProject("");
-        setSelectedPO("");
-        setSelectedCircle("");
-        setSelectedTypeActivity("");
-        setTaskCards([]);
-        setSiteActivityMap({});
-        setSelectedActivities({});
-        router.push("/admin/assigntask");
-      } else {
-        throw new Error(response.message || "Failed to create work assignment");
-      }
     } catch (error) {
       setApiError(
         "Error creating work assignment: " +
@@ -920,7 +790,7 @@ const TypeActivityCreation: React.FC = () => {
         setLoadedTypes(newLoadedTypes);
 
         console.log(
-          `✅ Type ${expandedTypeId} loaded. Progress: ${newLoadedTypes.length}/${selectedTypes.length}`
+          `Type ${expandedTypeId} loaded. Progress: ${newLoadedTypes.length}/${selectedTypes.length}`
         );
 
         // Find next unloaded type
@@ -945,7 +815,6 @@ const TypeActivityCreation: React.FC = () => {
     }
   }, [activities, expandedTypeId, selectedTypes, loadedTypes]);
 
-  // Function to trigger activity loading for all types
   // Function to trigger activity loading for all types
   const loadActivitiesForAllTypes = () => {
     if (selectedTypes.length === 0) return;
@@ -991,16 +860,7 @@ const TypeActivityCreation: React.FC = () => {
       </div>
     );
   }
-  // Track selected types
 
-  // const handleTypeSelection = (typeId: number) => {
-  //   setSelectedTypes(
-  //     (prev) =>
-  //       prev.includes(typeId)
-  //         ? prev.filter((id) => id !== typeId) // uncheck
-  //         : [...prev, typeId] // check
-  //   );
-  // };
   const handleTypeSelection = (
     typeId: number,
     e?: React.ChangeEvent<HTMLInputElement>
@@ -1607,38 +1467,6 @@ const TypeActivityCreation: React.FC = () => {
               <div className="w-full mt-2.5 border-b border-[#E7E7E7]"></div>
 
               <div style={{ display: "flex", flexDirection: "column" }}>
-                {/* <div
-                  onClick={() => {
-                    if (!selectedCircle) {
-                      alert("⚠ Please select a Circle first.");
-                      return;
-                    }
-                    toggleDropdown("activity");
-                  }}
-                  className="w-90% mx-3 mt-2 font-normal bg-white text-sm text-[#B1B1B1] border border-[#E3E3E3] flex items-center px-3 py-2 cursor-pointer"
-                >
-                  <input
-                    type="text"
-                    placeholder={
-                      !selectedCircle
-                        ? "Select Circle First"
-                        : selectedCriteria === "Vendor"
-                          ? "Select Vendor"
-                          : "Select Employee"
-                    }
-                    readOnly
-                    className="border-0 outline-none bg-transparent flex-1 text-[14px] cursor-pointer font-normal text-[#B1B1B1]"
-                  />
-                  <svg
-                    className="w-3 h-3 text-[#B1B1B1] pointer-events-none"
-                    viewBox="0 0 10 6"
-                    fill="currentColor"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <polygon points="0,0 10,0 5,6" />
-                  </svg>
-                </div> */}
-
                 {selectedCircle && (
                   <div className="flex flex-col bg-transparent m-0">
                     <div className="flex items-center w-90% mx-3 my-1 px-3 py-2 gap-2 bg-transparent border border-[#E3E3E3]">
@@ -1800,27 +1628,6 @@ const TypeActivityCreation: React.FC = () => {
               <div className="w-full mt-2.5 border-b border-[#E7E7E7]"></div>
               {/* Dropdown */}
               <div style={{ display: "flex", flexDirection: "column" }}>
-                {/* <div
-                  onClick={() => toggleDropdown("site")}
-                  className="
-    w-90%  mx-3 mt-2   font-normal bg-white text-sm text-[#B1B1B1] border border-[#E3E3E3]  flex  items-center  px-3 py-2 cursor-pointer
-  "
-                >
-                  <input
-                    type="text"
-                    placeholder="Select Sites"
-                    readOnly
-                    className="border-0 outline-none bg-transparent flex-1 text-[14px] cursor-pointer  font-normal text-[#B1B1B1]"
-                  />
-                  <svg
-                    className="w-3 h-3 text-[#B1B1B1] pointer-events-none"
-                    viewBox="0 0 10 6"
-                    fill="currentColor"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <polygon points="0,0 10,0 5,6" />
-                  </svg>
-                </div> */}
                 {selectedProject && (
                   <div className="flex flex-col bg-transparent m-0">
                     <div className="flex items-center w-90% mx-3 my-1 px-3 py-2 gap-2 bg-transparent border border-[#E3E3E3]">

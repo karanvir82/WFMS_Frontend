@@ -5,6 +5,7 @@ import Image from "next/image";
 import ClickOutside from "@/components/ClickOutside";
 import { useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
+import { useEmployeeDetails } from "@/hooks/useUser";
 
 interface EmployeeData {
   employee_id: number;
@@ -28,51 +29,54 @@ interface EmployeeData {
 
 const DropdownUser = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [userData, setUserData] = useState<EmployeeData | null>(null);
+  // const [userData, setUserData] = useState<EmployeeData | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // const [error, setError] = useState<string | null>(null);
   const { data: session, status } = useSession();
   const router = useRouter();
-
+  const { data, isLoading, isError, error } = useEmployeeDetails(
+    status === "authenticated" && !!session
+  );
+  const userData = data?.data;
   // Fetch user data from /employee/me when authenticated
-  useEffect(() => {
-    const fetchUserData = async () => {
-      if (status !== "authenticated" || !session) return;
+  // useEffect(() => {
+  //   const fetchUserData = async () => {
+  //     if (status !== "authenticated" || !session) return;
 
-      setLoading(true);
-      setError(null);
+  //     setLoading(true);
+  //     setError(null);
 
-      try {
-        const baseUrl =
-          process.env.NEXT_PUBLIC_BASE_URL || "http://31.97.62.78:8000";
-        const response = await fetch(`${baseUrl}/employee/me`, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-            "Content-Type": "application/json",
-          },
-        });
+  //     try {
+  //       const baseUrl =
+  //         process.env.NEXT_PUBLIC_BASE_URL || "http://31.97.62.78:8000";
+  //       const response = await fetch(`${baseUrl}/employee/me`, {
+  //         method: "GET",
+  //         headers: {
+  //           Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+  //           "Content-Type": "application/json",
+  //         },
+  //       });
 
-        if (!response.ok) {
-          throw new Error("Failed to fetch employee data");
-        }
+  //       if (!response.ok) {
+  //         throw new Error("Failed to fetch employee data");
+  //       }
 
-        const result = await response.json();
-        if (result.success && result.data) {
-          setUserData(result.data);
-        } else {
-          throw new Error(result.message || "Invalid response format");
-        }
-      } catch (err: any) {
-        console.error("Error fetching employee data:", err);
-        setError(err.message || "Failed to load user data");
-      } finally {
-        setLoading(false);
-      }
-    };
+  //       const result = await response.json();
+  //       if (result.success && result.data) {
+  //         setUserData(result.data);
+  //       } else {
+  //         throw new Error(result.message || "Invalid response format");
+  //       }
+  //     } catch (err: any) {
+  //       console.error("Error fetching employee data:", err);
+  //       setError(err.message || "Failed to load user data");
+  //     } finally {
+  //       setLoading(false);
+  //     }
+  //   };
 
-    fetchUserData();
-  }, [status, session]);
+  //   fetchUserData();
+  // }, [status, session]);
 
   // Redirect to login if unauthenticated
   useEffect(() => {

@@ -25,6 +25,16 @@ const TypeActivity: React.FC<TypeActivityProps> = ({
     <div className="w-full py-2 border-t font-normal text-black border-[#e3e3e3] dark:border-[#e5e5e5] dark:bg-gray-700 dark:text-gray-100 text-xs">
       <div className="flex justify-between items-center mb-2">
         <h3 className="font-medium text-sm">Type/Activity</h3>
+        <button
+          type="button"
+          onClick={handleAddTypeActivity}
+          className="px-2 py-0.5 gap-1 bg-[#1763D0]  border border-[#1763D0] text-white font-medium rounded-[3px] flex items-center text-xs"
+        >
+          <span>New</span>
+          <span className="bg-[#1763D0] text-[12px] text-white w-2.5 h-2.5 flex items-center justify-center rounded">
+            +
+          </span>
+        </button>
       </div>
 
       {/* Selected Type/Activity List */}

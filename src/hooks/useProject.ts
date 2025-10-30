@@ -75,21 +75,33 @@ export function useCreateProject(
     mutationFn: createProject,
 
     onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["projects"] });
+      //  Handle logical backend error even if HTTP status = 200
+      if (data?.code === 400 || data?.success === false) {
+        setAlertModal({
+          isOpen: true,
+          message:
+            data?.message ||
+            "Failed to create project. Please check input fields.",
+          isError: true,
+        });
+        return; //  Don’t close form or refresh table
+      }
 
+      // Normal success flow
+      await queryClient.invalidateQueries({ queryKey: ["projects"] });
       closeSideForm();
       setAlertModal({
         isOpen: true,
-        message: data.message || "Project created successfully",
+        message: data?.message || "Project created successfully",
         isError: false,
       });
     },
 
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Create project error:", error);
       setAlertModal({
         isOpen: true,
-        message: "Failed to create project",
+        message: error?.message || "Failed to create project",
         isError: true,
       });
     },

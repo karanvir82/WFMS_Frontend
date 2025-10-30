@@ -53,6 +53,7 @@ interface Props {
   handleAddTypeActivity: () => void;
   handleSubmit: (e: React.FormEvent) => void;
   isSubmitting?: boolean;
+  showTypeActivity?: boolean;
 }
 
 const POFormFields: React.FC<Props> = ({
@@ -73,6 +74,7 @@ const POFormFields: React.FC<Props> = ({
   handleAddTypeActivity,
   handleSubmit,
   isSubmitting = false,
+  showTypeActivity = false,
 }) => {
   // required fields: client, project, poDate, poNumber, poQuantity
   const isValid = Boolean(
@@ -322,16 +324,18 @@ const POFormFields: React.FC<Props> = ({
           </select>
         </div>
 
-        <div className="flex mt-7.5 gap-2 mb-1">
-          <button
-            className="px-15 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            type="button"
-            onClick={handleAddTypeActivity}
-            disabled={!isValid || isSubmitting}
-          >
-            Add Type/Activity
-          </button>
-        </div>
+        {!showTypeActivity && (
+          <div className="flex mt-7.5 gap-2 mb-1">
+            <button
+              className="px-15 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              type="button"
+              onClick={handleAddTypeActivity}
+              disabled={!isValid || isSubmitting}
+            >
+              Add Type/Activity
+            </button>
+          </div>
+        )}
       </form>
 
       <div className="fixed bottom-0 right-0 left-[180px] bg-[#f3f3f3] flex justify-end gap-3 border-t border-gray-200 dark:border-gray-600 dark:bg-gray-800 px-4 py-2">
