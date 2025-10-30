@@ -74,7 +74,7 @@ const DropdownUser = () => {
     fetchUserData();
   }, [status, session]);
 
-  // Redirect to login if unauthenticated
+  // Redirect to login
   useEffect(() => {
     if (status === "unauthenticated") {
       const baseUrl =
