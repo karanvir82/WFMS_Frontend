@@ -47,31 +47,20 @@ export default function DefaultLayout({
     router.push("/");
   };
 
-  // Render the appropriate sidebar based on user role
+  // Render EmployeeSidebar if employee, else Sidebar
   const renderSidebar = () => {
     if (!session || isLoading) return null;
-    switch (session.user.role) {
-      case "admin":
-        return (
-          <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
-        );
-      case "pm":
-        return (
-          <PMSidebar
-            sidebarOpen={sidebarOpen}
-            setSidebarOpen={setSidebarOpen}
-          />
-        );
-      case "employee":
-        return (
-          <EmployeeSidebar
-            sidebarOpen={sidebarOpen}
-            setSidebarOpen={setSidebarOpen}
-          />
-        );
-      default:
-        return null;
+    if (session.user.role === "employee") {
+      return (
+        <EmployeeSidebar
+          sidebarOpen={sidebarOpen}
+          setSidebarOpen={setSidebarOpen}
+        />
+      );
     }
+    return (
+      <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+    );
   };
 
   // Render loading state if session is loading
