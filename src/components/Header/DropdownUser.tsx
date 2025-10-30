@@ -43,8 +43,7 @@ const DropdownUser = () => {
       setError(null);
 
       try {
-        const baseUrl =
-          process.env.NEXT_PUBLIC_BASE_URL || "http://31.97.62.78:8000";
+        const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
         const response = await fetch(`${baseUrl}/employee/me`, {
           method: "GET",
           headers: {
@@ -78,22 +77,25 @@ const DropdownUser = () => {
   useEffect(() => {
     if (status === "unauthenticated") {
       const baseUrl =
-        process.env.NEXT_PUBLIC_BASE_URL || "http://31.97.62.78:8000";
+        process.env.NEXT_PUBLIC_API_BASE_URL;
       router.push(`${baseUrl}/auth/signin`);
     }
   }, [status, router]);
 
   const handleLogout = async () => {
-    // Clear localStorage
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("user_role");
-    localStorage.removeItem("saved_email");
-    localStorage.removeItem("saved_password");
-
-    // Sign out and redirect
-    const baseUrl =
-      process.env.NEXT_PUBLIC_BASE_URL || "http://31.97.62.78:8000";
-    await signOut({ callbackUrl: `${baseUrl}/` });
+    // Clear all localStorage
+    localStorage.clear();
+    // Clear all sessionStorage
+    sessionStorage.clear();
+    // Clear all cookies
+    document.cookie.split(';').forEach((c) => {
+      document.cookie = c
+        .replace(/^ +/, '')
+        .replace(/=.*/, '=;expires=' + new Date().toUTCString() + ';path=/');
+    });
+    // Sign out and redirect to login page
+    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
+    await signOut({ callbackUrl: `${baseUrl}/auth/signin` });
   };
 
   // Handle loading and unauthenticated states
