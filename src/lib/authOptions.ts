@@ -41,34 +41,26 @@ export const authOptions: NextAuthOptions = {
         password: { label: 'Password', type: 'password' },
       },
       async authorize(credentials) {
-        if (!credentials || typeof credentials.email !== 'string' || typeof credentials.password !== 'string') {
-          console.error('Invalid credentials object:', credentials);
-          return null;
-        }
         try {
           const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/login`, {
             method: 'POST',
-            body: JSON.stringify({
-              email: credentials.email,
-              password: credentials.password,
-            }),
+            body: JSON.stringify(credentials),
             headers: { 'Content-Type': 'application/json' },
           });
+
           const data = await res.json();
-          if (res.ok && data.success && data.data?.user && data.data?.access_token) {
+
+          if (res.ok && data.success) {
             return {
               id: data.data.user.id,
-              name: data.data.user.name ?? null,
-              email: data.data.user.email ?? null,
-              role: data.data.user.role?.toLowerCase() ?? 'employee',
+              name: data.data.user.name,
+              email: data.data.user.email,
+              role: data.data.user.role.toLowerCase(), // 'admin', 'pm', or 'employee'
               accessToken: data.data.access_token,
             };
-          } else {
-            console.error('Login failed:', data);
           }
           return null;
         } catch (error) {
-          console.error('Authorize error:', error);
           return null;
         }
       },
@@ -92,6 +84,7 @@ export const authOptions: NextAuthOptions = {
     signIn: '/', // Your login page is at the root
   },
   session: {
-  strategy: 'jwt',
+    strategy: 'jwt',
+    // maxAge: rememberMe ? 30 * 24 * 60 * 60 : 24 * 60 * 60,
   },
 };
