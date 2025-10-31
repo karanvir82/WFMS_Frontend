@@ -1,13 +1,23 @@
 "use client";
 import React, { useState } from "react";
-
+interface TypeActivityData {
+  typeId: number;
+  typeName: string;
+  activities: {
+    id: number;
+    name: string;
+    amount: number;
+  }[];
+  totalAmount: number;
+}
 type TypeActivityProps = {
-  selectedTypeActivities: Record<string, string[]>;
+  selectedTypeActivities: Record<string, TypeActivityData>;
   selectedProject?: any;
   handleAddTypeActivity: () => void;
   router: any;
-  onDeleteType: (type: string) => void; // 👈 callback to delete whole type
-  onRemoveActivity: (type: string, activity: string) => void; // 👈 callback to remove single activity
+  onDeleteType: (type: string) => void;
+  onRemoveActivity: (type: string, activity: string) => void;
+  isEditMode?: boolean; // Add this
 };
 
 const TypeActivity: React.FC<TypeActivityProps> = ({
@@ -17,6 +27,7 @@ const TypeActivity: React.FC<TypeActivityProps> = ({
   router,
   onDeleteType,
   onRemoveActivity,
+  isEditMode = false, // Add this with default
 }) => {
   // Track which type is in "edit mode"
   const [editModeType, setEditModeType] = useState<string | null>(null);

@@ -54,6 +54,7 @@ interface Props {
   handleSubmit: (e: React.FormEvent) => void;
   isSubmitting?: boolean;
   showTypeActivity?: boolean;
+  isEditMode?: boolean; // Add this
 }
 
 const POFormFields: React.FC<Props> = ({
@@ -75,6 +76,7 @@ const POFormFields: React.FC<Props> = ({
   handleSubmit,
   isSubmitting = false,
   showTypeActivity = false,
+  isEditMode = false,
 }) => {
   // required fields: client, project, poDate, poNumber, poQuantity
   const isValid = Boolean(
@@ -345,7 +347,13 @@ const POFormFields: React.FC<Props> = ({
           disabled={!isValid || isSubmitting}
           className={`px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${!isValid || isSubmitting ? "cursor-not-allowed" : ""}`}
         >
-          {isSubmitting ? "Creating..." : "Submit"}
+          {isSubmitting
+            ? isEditMode
+              ? "Updating..."
+              : "Creating..."
+            : isEditMode
+              ? "Update PO"
+              : "Submit"}
         </button>
         <button
           type="button"

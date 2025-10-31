@@ -4,6 +4,7 @@ import {
   createPurchaseOrder,
   getPurchaseOrders,
   getPurchaseOrdersByProjectId,
+  updatePurchaseOrder,
 } from "@/lib/api/poApi";
 
 export function usePurchaseOrders() {
@@ -26,4 +27,18 @@ export function usePurchaseOrdersByProjectId(projectId?: number) {
     queryFn: () => getPurchaseOrdersByProjectId(projectId!),
     enabled: !!projectId, // only run if projectId is defined
   });
+}
+
+export function useUpdatePurchaseOrder(callbacks?: {
+  onSuccess?: (data: PurchaseOrderResponse) => void;
+  onError?: (error: Error) => void;
+}) {
+  return useMutation<PurchaseOrderResponse, Error, { poId: number; body: any }>(
+    {
+      mutationKey: ["updatePurchaseOrder"],
+      mutationFn: ({ poId, body }) => updatePurchaseOrder(poId, body),
+      onSuccess: callbacks?.onSuccess,
+      onError: callbacks?.onError,
+    }
+  );
 }
