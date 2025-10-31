@@ -24,3 +24,14 @@ export async function getPurchaseOrdersByProjectId(
   );
   return response.data;
 }
+
+export async function updatePurchaseOrder(
+  poId: number,
+  poData: any
+): Promise<PurchaseOrderResponse> {
+  const response = await httpClient.put<PurchaseOrderResponse>(
+    `/po/${poId}`,
+    poData
+  );
+  return response.data;
+}

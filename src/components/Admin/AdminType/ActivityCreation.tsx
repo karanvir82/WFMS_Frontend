@@ -127,6 +127,24 @@ const TypeActivityCreation: React.FC = () => {
     router.push("/admin/po/PoForm");
   };
 
+  // Add this useEffect after your existing useEffects
+  useEffect(() => {
+    const handleEscapeKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShowNewInput({
+          type: false,
+          activity: false,
+        });
+      }
+    };
+
+    document.addEventListener("keydown", handleEscapeKey);
+
+    return () => {
+      document.removeEventListener("keydown", handleEscapeKey);
+    };
+  }, []);
+
   const handleCancel = () => {
     sessionStorage.removeItem("selectedTypeActivities");
     sessionStorage.removeItem("preserveTypeActivities");
@@ -223,7 +241,7 @@ const TypeActivityCreation: React.FC = () => {
         return;
       }
 
-      // ✅ Call API to create type — no auto-add to task cart
+      //  Call API to create type — no auto-add to task cart
       createTypeMutation(value, {
         onSuccess: () => {
           setNewItemValues((prev) => ({ ...prev, type: "" }));
@@ -248,7 +266,7 @@ const TypeActivityCreation: React.FC = () => {
         return;
       }
 
-      // ✅ Call API to create activity — no auto-add to task cart
+      // Call API to create activity — no auto-add to task cart
       createActivityMutation(value, {
         onSuccess: () => {
           setNewItemValues((prev) => ({ ...prev, activity: "" }));
@@ -795,10 +813,10 @@ const TypeActivityCreation: React.FC = () => {
                                     alert(
                                       `⚠ Activity "${item.name}" is already added to "${selectedType}".`
                                     );
-                                    return; // ❌ Prevent opening modal
+                                    return; // Prevent opening modal
                                   }
 
-                                  // ✅ If not added, open modal to enter price
+                                  //  If not added, open modal to enter price
                                   setSelectedActivityForModal(item);
                                   setActivityAmount("");
                                   setShowActivityModal(true);
@@ -876,7 +894,8 @@ const TypeActivityCreation: React.FC = () => {
                 </div>
                 <div className="w-full mt-2.5 border-b border-[#E7E7E7]"></div>
 
-                <div className="p-0 overflow-y-auto max-h-[650px]  w-90% mx-3 my-1">
+                <div className=" overflow-y-auto max-h-[650px] w-full px-3 my-1">
+                  {" "}
                   {taskCards.map((card) => {
                     const totalAmount = card.activities.reduce(
                       (sum, a) => sum + (a.amount || 0),
@@ -887,7 +906,7 @@ const TypeActivityCreation: React.FC = () => {
                       <div
                         key={card.id}
                         onClick={() => toggleCardSelection(card.type)}
-                        className={`w-[95%] mb-2 cursor-pointer rounded-xl border transition-all duration-200 
+                        className={`w-full mb-2 cursor-pointer rounded-md border transition-all duration-200 
         ${
           selectedType === card.type
             ? "border-blue-600 shadow-md shadow-blue-200"

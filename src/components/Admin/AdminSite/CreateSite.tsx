@@ -826,8 +826,8 @@ const SiteList: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
-        <div className="overflow-x-auto overflow-visible">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow ">
+        <div className="">
           <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>

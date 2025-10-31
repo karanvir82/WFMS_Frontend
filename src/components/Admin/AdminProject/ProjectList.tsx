@@ -61,6 +61,7 @@ interface Client {
 interface Circle {
   id: number;
   name: string;
+  code: string;
 }
 
 interface TypeActivity {
@@ -160,6 +161,8 @@ const ProjectList: React.FC = () => {
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [projectName, setProjectName] = useState<string>(""); // Changed to manual input
   const [selectedCircleId, setSelectedCircleId] = useState<number | null>(null); // Single selection
+  const clientRef = useRef<HTMLDivElement | null>(null);
+  const circleRef = useRef<HTMLDivElement | null>(null);
 
   const [formData, setFormData] = useState({
     client_name: "",
@@ -268,12 +271,23 @@ const ProjectList: React.FC = () => {
   };
 
   const closeSideForm = () => {
+    // 🔒 Hide side form first (for smooth transition)
     setIsSideFormOpen(false);
+
+    // 🧹 Clear form-related states
     setSelectedProject(null);
     setFormMode("create");
-    setSelectedTypeActivities({});
-    setProjectName("");
+    setFormData({ client_name: "", project_name: "", circle: "" }); // clear all dynamic input data
+
+    setSelectedClientId(null);
     setSelectedCircleId(null);
+    setIsClientDropdownOpen(false);
+    setIsCircleDropdownOpen(false);
+
+    setSelectedTypeActivities({});
+    setTypeActivities({});
+
+    setProjectName("");
   };
 
   const toggleMenu = () => {
@@ -564,9 +578,9 @@ const ProjectList: React.FC = () => {
 
         case "circle":
         case "circles":
-          return (p.circle?.map((c) => c.name ?? "").join(", ") ?? "")
-            .toString()
-            .toLowerCase();
+          return (
+            p.circle?.map((c) => c.code ?? "").join(", ") ?? ""
+          ).toString();
 
         case "type":
           return (p.type?.map((t) => t.name ?? "").join(", ") ?? "")
@@ -642,6 +656,18 @@ const ProjectList: React.FC = () => {
 
       if (dropdownRef.current && !dropdownRef.current.contains(target)) {
         setIsEntriesDropdownOpen(false);
+      }
+      if (
+        clientRef.current &&
+        !clientRef.current.contains(event.target as Node)
+      ) {
+        setIsClientDropdownOpen(false);
+      }
+      if (
+        circleRef.current &&
+        !circleRef.current.contains(event.target as Node)
+      ) {
+        setIsCircleDropdownOpen(false);
       }
 
       if (searchRef.current && !searchRef.current.contains(target)) {
@@ -794,7 +820,7 @@ const ProjectList: React.FC = () => {
       key: "circle",
       label: "Circle",
       render: (p) =>
-        highlightMatch(p.circle?.map((c) => c.name).join(", ") || "-"),
+        highlightMatch(p.circle?.map((c) => c.code).join(", ") || "-"),
     },
   ];
   const [showColumnModal, setShowColumnModal] = useState(false);
@@ -962,8 +988,8 @@ const ProjectList: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
-        <div className="overflow-x-auto overflow-visible">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow ">
+        <div className="">
           <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>
@@ -1362,7 +1388,7 @@ const ProjectList: React.FC = () => {
                       Circle
                     </label>
                     <div className="w-full px-2 py-2 border font-normal text-black border-[#e3e3e3] dark:border-[#e5e5e5]  dark:bg-gray-700 dark:text-gray-100 text-xs">
-                      {selectedProject?.circle?.map((c) => c.name).join(", ") ||
+                      {selectedProject?.circle?.map((c) => c.code).join(", ") ||
                         "-"}
                     </div>
                   </div>
@@ -1388,7 +1414,10 @@ const ProjectList: React.FC = () => {
               ) : (
                 <div className="space-y-3 flex-1">
                   {/* Client Name Custom Dropdown */}
-                  <div className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative">
+                  <div
+                    ref={clientRef}
+                    className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative"
+                  >
                     <label>Client Name</label>
                     <div className="relative">
                       <button
@@ -1473,7 +1502,10 @@ const ProjectList: React.FC = () => {
                     />
                   </div>
 
-                  <div className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative">
+                  <div
+                    ref={circleRef}
+                    className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative"
+                  >
                     <label className="block mb-0.5 text-sm font-normal text-black dark:text-gray-400">
                       Circle
                     </label>
@@ -1496,7 +1528,7 @@ const ProjectList: React.FC = () => {
                             ? "No Circles Available"
                             : selectedCircleId
                               ? circles.find((c) => c.id === selectedCircleId)
-                                  ?.name
+                                  ?.code
                               : "Select Circle"}
                         </span>
                         <svg
@@ -1530,7 +1562,7 @@ const ProjectList: React.FC = () => {
                                     : "text-gray-700 dark:text-gray-200"
                                 }`}
                               >
-                                {circle.name}
+                                {circle.code}
                               </button>
                             ))}
                           </div>
@@ -1546,76 +1578,6 @@ const ProjectList: React.FC = () => {
                     )}
                   </div>
 
-                  {/* <div className="space-y-3"> */}
-                  {/* Display selected type/activities
-                      {Object.keys(selectedTypeActivities).length > 0 && (
-                        <div className="border border-gray-200 dark:border-gray-600 rounded-md p-4">
-                          <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-3">
-                            Selected Types & Activities:
-                          </h4>
-                          <div className="space-y-3">
-                            {Object.entries(selectedTypeActivities).map(
-                              ([type, activities]) => (
-                                <div
-                                  key={type}
-                                  className="bg-gray-50 dark:bg-gray-700 p-3 rounded-md"
-                                >
-                                  <div className="font-medium text-sm text-[#1763D0] dark:text-blue-400 mb-2">
-                                    {type}
-                                  </div>
-                                  <div className="flex flex-wrap gap-1">
-                                    {activities.map((activity, index) => (
-                                      <span
-                                        key={index}
-                                        className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
-                                      >
-                                        {activity}
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            const newActivities = {
-                                              ...selectedTypeActivities,
-                                            };
-                                            newActivities[type] = newActivities[
-                                              type
-                                            ].filter((_, i) => i !== index);
-                                            if (
-                                              newActivities[type].length === 0
-                                            ) {
-                                              delete newActivities[type];
-                                            }
-                                            setSelectedTypeActivities(
-                                              newActivities
-                                            );
-                                          }}
-                                          className="ml-1 text-black"
-                                        >
-                                          ×
-                                        </button>
-                                      </span>
-                                    ))}
-                                  </div>
-                                </div>
-                              )
-                            )}
-                          </div>
-                        </div>
-                      )} */}
-
-                  {/* <button
-                        type="button"
-                        onClick={handleAddTypeActivity}
-                        disabled={!projectName.trim() || !selectedCircleId}
-                        className="w-2/3 py-2 px-1 mx-auto border mt-4 border-[#1763D0] rounded-md bg-[#1763D0] text-white text-sm flex items-center justify-center gap-2 hover:bg-[#145BCC] focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <span>Add Type/Activity</span>
-                        {Object.keys(selectedTypeActivities).length > 0 && (
-                          <span className="bg-white text-[#1763D0] text-xs px-2 py-1 rounded-full">
-                            {Object.keys(selectedTypeActivities).length}
-                          </span>
-                        )}
-                      </button> */}
-                  {/* </div> */}
                   <div>
                     <div>
                       <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
