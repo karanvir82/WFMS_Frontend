@@ -148,13 +148,13 @@ export default function Table() {
                   </td>
                 ))}
                 <td
-                  className="pl-2 text-blue-600 hover:text-blue-800 font-medium"
+                  className="pl-2 flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
                   onClick={(e) => {
                     e.stopPropagation(); // Prevent row click when clicking update
                     handleEditClick(row);
                   }}
                 >
-                  update
+                  Edit
                 </td>
               </tr>
             ))
