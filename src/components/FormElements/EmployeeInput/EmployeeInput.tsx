@@ -847,6 +847,7 @@ const EmployeeInput: React.FC = () => {
         division: formData.division || "",
         date_of_joining: formData.date_of_joining || "",
         date_of_leaving: formData.date_of_leaving || "",
+
         reporting_manager: parseInt(formData.reported_to) || 0,
       },
       emp_details: {

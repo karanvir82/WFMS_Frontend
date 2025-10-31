@@ -3,7 +3,7 @@ import React from "react";
 import { useState } from "react";
 import Pagination from "./Pagination";
 import { usePurchaseOrders } from "@/hooks/usePO";
-
+import { useRouter } from "next/navigation";
 
 interface TableRow {
   date: string;
@@ -17,6 +17,7 @@ interface TableRow {
 }
 
 export default function Table() {
+  const router = useRouter();
   const tableHeaders = [
     { key: "date", label: "Date" },
     { key: "poNumber", label: "PO Number" },
@@ -45,6 +46,8 @@ export default function Table() {
         poDate: item.po_date || "",
         quantity: item.quantity || 0,
         amount: item.po_value || "-",
+        // Include the original item for edit functionality
+        originalData: item,
       }))
     : [];
 
@@ -55,11 +58,20 @@ export default function Table() {
   const endIndex = Math.min(startIndex + itemsPerPage, totalEntries);
   const currentData = tableData.slice(startIndex, endIndex);
 
-  // ...existing code...
-  // If itemsPerPage or totalPages changes, ensure currentPage is within range
-  // ...existing code...
-  // (Keep pagination logic as is)
-  // ...existing code...
+  // Handle edit/update click
+  const handleEditClick = (row: any) => {
+    // Store the PO data to be edited in sessionStorage
+    sessionStorage.setItem("editPOData", JSON.stringify(row.originalData));
+    sessionStorage.setItem("isEditMode", "true");
+
+    // Navigate to the PO form page
+    router.push("/admin/po/PoForm");
+  };
+
+  // Handle row click (optional - if you want entire row to be clickable)
+  const handleRowClick = (row: any) => {
+    handleEditClick(row);
+  };
 
   return (
     <div className="border border-[#e3e3e3]">
@@ -89,6 +101,9 @@ export default function Table() {
                 </div>
               </th>
             ))}
+            <th className="pl-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300">
+              Action
+            </th>
             <th className="px-2 w-20 text-left text-xs font-medium text-gray-500 dark:text-gray-300 relative">
               <div className="flex items-center gap-1">
                 <svg
@@ -121,13 +136,26 @@ export default function Table() {
             </tr>
           ) : (
             currentData.map((row, index) => (
-              <tr key={index} className="border-t border-gray-200">
+              <tr
+                key={index}
+                className="border-t border-gray-200 hover:bg-gray-50 cursor-pointer"
+                onClick={() => handleRowClick(row)}
+              >
                 <td className="pl-2"></td>
                 {tableHeaders.map((col) => (
                   <td key={col.key} className="px-2 text-xs text-gray-700">
                     {row[col.key as keyof TableRow]}
                   </td>
                 ))}
+                <td
+                  className="pl-2 flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
+                  onClick={(e) => {
+                    e.stopPropagation(); // Prevent row click when clicking update
+                    handleEditClick(row);
+                  }}
+                >
+                  Edit
+                </td>
               </tr>
             ))
           )}

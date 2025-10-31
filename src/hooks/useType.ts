@@ -1,10 +1,15 @@
 import {
   createType,
+  createWorkAssignment,
   getType,
   getTypesByPO,
   getTypesByProject,
 } from "@/lib/api/typeApi";
-import { CreateTypeResponse } from "@/types/type";
+import {
+  CreateTypeResponse,
+  WorkAssignRequest,
+  WorkAssignResponse,
+} from "@/types/type";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useType(enabled: boolean = true) {
@@ -76,5 +81,21 @@ export function useTypesByPO(poId?: number, enabled: boolean = true) {
       return normalized;
     },
     enabled: enabled && !!poId,
+  });
+}
+export function useCreateWorkAssignment() {
+  const queryClient = useQueryClient();
+
+  return useMutation<WorkAssignResponse, Error, WorkAssignRequest>({
+    mutationKey: ["createWorkAssignment"],
+    mutationFn: createWorkAssignment,
+
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries({ queryKey: ["workAssignments"] });
+    },
+
+    onError: (error) => {
+      console.error("Create work assignment error:", error);
+    },
   });
 }

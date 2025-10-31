@@ -2,6 +2,7 @@ import httpClient from "../httpClient";
 import {
   EmployeeManualRequest,
   EmployeeManualResponse,
+  EmployeeResponse,
   EmployeeRoleUpdateResponse,
   ReportedToResponse,
   TeamResponse,
@@ -88,6 +89,22 @@ export async function postEmployeeManual(
 ): Promise<EmployeeManualResponse> {
   const response = await httpClient.post<EmployeeManualResponse>(
     "/employee/manual",
+    body
+  );
+  return response.data;
+}
+
+export async function fetchEmployeeDetails(): Promise<EmployeeResponse> {
+  const response = await httpClient.get<EmployeeResponse>("/employee/details");
+  return response.data;
+}
+
+export async function updateEmployeeManual(
+  employeeId: number,
+  body: any
+): Promise<EmployeeManualResponse> {
+  const response = await httpClient.put<EmployeeManualResponse>(
+    `/employee/${employeeId}`,
     body
   );
   return response.data;

@@ -52,13 +52,16 @@ type User = {
   short_name: string;
   date_of_birth: string;
   gender: string;
+  // Add this line to include official_location
+  official_location?: {
+    latitude: string;
+    longitude: string;
+  };
   employeeAddresses: EmployeeAddress[];
   employeeJobDetail: EmployeeJobDetail;
 };
 const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 // Base URL
-
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 const Users = () => {
   const { data: session, status: sessionStatus } = useSession();
@@ -267,30 +270,6 @@ const Users = () => {
   };
 
   // Fetch with NextAuth token
-  const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-    if (sessionStatus === "loading" || !session) {
-      throw new Error("Authentication required");
-    }
-
-    const token = session.accessToken;
-    const headers = {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      ...options.headers,
-    };
-
-    const response = await fetch(url, { ...options, headers });
-
-    if (response.status === 401) {
-      setModalMessage("Session expired. Please log in again.");
-      setIsSuccess(false);
-      setShowModal(true);
-      setTimeout(() => router.push("/"), 2000);
-      throw new Error("Unauthorized");
-    }
-
-    return response;
-  };
 
   const {
     data: rolesData,
@@ -359,6 +338,7 @@ const Users = () => {
         image: `https://i.pravatar.cc/40?img=${emp.employee_id % 10 || 1}`,
         circle: emp.job_details ? emp.job_details.circle : "",
         designation: emp.job_details ? emp.job_details.designation : "",
+        is_active: emp.is_active || 1,
         roles: emp.role || "Employee",
         branches: [
           {
@@ -372,6 +352,18 @@ const Users = () => {
         short_name: emp.short_name,
         date_of_birth: emp.date_of_birth || "Unknown",
         gender: emp.gender,
+        // Fix: Make sure this matches your API structure
+        official_location: emp.official_location
+          ? {
+              latitude: emp.official_location.latitude?.toString() || "",
+              longitude: emp.official_location.longitude?.toString() || "",
+            }
+          : emp.latitude && emp.longitude
+            ? {
+                latitude: emp.latitude.toString(),
+                longitude: emp.longitude.toString(),
+              }
+            : undefined,
         employeeAddresses:
           emp.addresses?.map((addr: any) => ({
             address_type: addr.type,
@@ -395,6 +387,8 @@ const Users = () => {
           date_of_leaving: emp.job_details
             ? emp.job_details.date_of_leaving || ""
             : "",
+          reported_to:
+            emp.job_details?.reporting_manager || emp.reporting_manager || "",
         },
       }));
 
@@ -409,6 +403,8 @@ const Users = () => {
       setShowModal(true);
     }
   }, [data, error, pageSize]);
+
+  // Add this useEffect to debug the API response
 
   // Fetch users
   // const fetchUsers = async (isInitialLoad = false) => {
@@ -836,7 +832,7 @@ const Users = () => {
       !filters.roles || filters.roles === "All" || user.roles === filters.roles;
     return matchesCircle && matchesDesignation && matchesRoles;
   });
-
+  // console.log("selectedUser:", selectedUser);
   const sortedUsers = [...filteredUsers].sort((a, b) => {
     if (sortAsc) return a.name.localeCompare(b.name);
     return b.name.localeCompare(a.name);

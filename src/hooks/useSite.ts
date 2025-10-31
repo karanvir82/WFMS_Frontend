@@ -72,22 +72,32 @@ export function useCreateSite(
     mutationFn: createSite,
 
     onSuccess: async (data) => {
-      // Refresh site list
-      await queryClient.invalidateQueries({ queryKey: ["sites"] });
+      // Handle logical error from backend even if response is "successful"
+      if (data?.code === 400 || data?.success === false) {
+        setAlertModal({
+          isOpen: true,
+          message:
+            data?.message || "Failed to create site. Please check the input.",
+          isError: true,
+        });
+        return;
+      }
 
+      // Normal success flow
+      await queryClient.invalidateQueries({ queryKey: ["sites"] });
       closeSideForm();
       setAlertModal({
         isOpen: true,
-        message: data.message || "Site created successfully",
+        message: data?.message || "Site created successfully",
         isError: false,
       });
     },
 
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Create site error:", error);
       setAlertModal({
         isOpen: true,
-        message: "Failed to create site",
+        message: error?.message || "Failed to create site",
         isError: true,
       });
     },

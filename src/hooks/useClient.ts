@@ -38,20 +38,33 @@ export function useCreateClient(
     mutationFn: createClient,
 
     onSuccess: async (data) => {
+      //  Handle logical error from backend even when HTTP status = 200
+      if (data?.code === 400 || data?.success === false) {
+        setAlertModal({
+          isOpen: true,
+          message:
+            data?.message ||
+            "Failed to create client. Please check input fields.",
+          isError: true,
+        });
+        return; //  Don’t close form or refresh table
+      }
+
+      //  Normal success flow
       await queryClient.invalidateQueries({ queryKey: ["clients"] });
       closeSideForm();
       setAlertModal({
         isOpen: true,
-        message: data.message || "Client created successfully",
+        message: data?.message || "Client created successfully",
         isError: false,
       });
     },
 
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Create client error:", error);
       setAlertModal({
         isOpen: true,
-        message: "Failed to create client",
+        message: error?.message || "Failed to create client",
         isError: true,
       });
     },

@@ -74,20 +74,33 @@ export function useCreateCircle(
     mutationFn: createCircle,
 
     onSuccess: async (data) => {
+      // If backend returns code 400 or success false → show error, don't close form
+      if (data?.code === 400 || data?.success === false) {
+        setAlertModal({
+          isOpen: true,
+          message:
+            data?.message ||
+            "Failed to create circle. Please check input fields.",
+          isError: true,
+        });
+        return; // Stop execution here
+      }
+
+      // Normal success flow
       await queryClient.invalidateQueries({ queryKey: ["circles"] });
       closeSideForm();
       setAlertModal({
         isOpen: true,
-        message: data.message || "Circle created successfully",
+        message: data?.message || "Circle created successfully",
         isError: false,
       });
     },
 
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Create circle error:", error);
       setAlertModal({
         isOpen: true,
-        message: "Failed to create circle",
+        message: error?.message || "Failed to create circle",
         isError: true,
       });
     },
