@@ -63,6 +63,83 @@ interface TimeSummary {
   note: string;
   workSiteId: number;
 }
+const StatusModal = ({
+  isOpen,
+  onClose,
+  status,
+  message,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  status: "success" | "error";
+  message: string;
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 w-80">
+        <div className="text-center">
+          <div
+            className={`mx-auto flex items-center justify-center h-12 w-12 rounded-full ${
+              status === "success" ? "bg-green-100" : "bg-red-100"
+            }`}
+          >
+            {status === "success" ? (
+              <svg
+                className="h-6 w-6 text-green-600"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+            ) : (
+              <svg
+                className="h-6 w-6 text-red-600"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            )}
+          </div>
+          <h3 className="text-lg font-medium text-gray-900 mt-3">
+            {status === "success" ? "Success!" : "Error!"}
+          </h3>
+          <p className="text-sm text-gray-500 mt-2">{message}</p>
+          <div className="mt-4">
+            <button
+              onClick={onClose}
+              className={`px-4 py-2 text-sm font-medium text-white rounded-md ${
+                status === "success"
+                  ? "bg-green-600 hover:bg-green-700"
+                  : "bg-red-600 hover:bg-red-700"
+              } focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                status === "success"
+                  ? "focus:ring-green-500"
+                  : "focus:ring-red-500"
+              }`}
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const AttendanceDetail: React.FC = () => {
   const { data: session, status: sessionStatus } = useSession();
@@ -76,6 +153,15 @@ const AttendanceDetail: React.FC = () => {
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
   const [typeActivityList, setTypeActivityList] = useState<TypeActivity[]>([]);
   const [siteVisits, setSiteVisits] = useState<SiteVisit[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalStatus, setModalStatus] = useState<"success" | "error">(
+    "success"
+  );
+  const [modalMessage, setModalMessage] = useState("");
+  const [actionType, setActionType] = useState<"approve" | "reject" | null>(
+    null
+  );
+  const [isActionLoading, setIsActionLoading] = useState(false);
 
   const [user, setUser] = useState<User>({
     name: "Admin",
@@ -336,19 +422,37 @@ const AttendanceDetail: React.FC = () => {
 
   const { mutate: approveWork, isPending } = useWorkApprove({
     onSuccess: (res) => {
-      setStatusText(res?.data?.status === 1 ? "Approved " : "Rejected ");
+      setIsActionLoading(false);
+      const isApproved = res?.data?.status === 1;
+      setModalStatus("success");
+      setModalMessage(
+        isApproved
+          ? "Work has been approved successfully!"
+          : "Work has been rejected successfully!"
+      );
+      setIsModalOpen(true);
+      setStatusText(isApproved ? "Approved" : "Rejected");
       console.log("API Response:", res);
     },
     onError: (err) => {
-      setStatusText("Failed: " + err.message);
+      setIsActionLoading(false);
+      setModalStatus("error");
+      setModalMessage(`Failed: ${err.message}`);
+      setIsModalOpen(true);
+      setStatusText("Failed");
     },
   });
 
   const handleApprove = () => {
     if (!selectedId || !employeeId) {
-      setStatusText("⚠️ Missing work site or employee ID.");
+      setModalStatus("error");
+      setModalMessage(" Missing work site or employee ID.");
+      setIsModalOpen(true);
       return;
     }
+
+    setIsActionLoading(true);
+    setActionType("approve");
 
     approveWork({
       work_site_id: selectedId,
@@ -360,9 +464,14 @@ const AttendanceDetail: React.FC = () => {
 
   const handleReject = () => {
     if (!selectedId || !employeeId) {
-      setStatusText("⚠️ Missing work site or employee ID.");
+      setModalStatus("error");
+      setModalMessage("⚠️ Missing work site or employee ID.");
+      setIsModalOpen(true);
       return;
     }
+
+    setIsActionLoading(true);
+    setActionType("reject");
 
     approveWork({
       work_site_id: selectedId,
@@ -370,6 +479,11 @@ const AttendanceDetail: React.FC = () => {
       status: 0, // Rejected
       remarks: remark || "Rejected by DH",
     });
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setActionType(null);
   };
 
   const Loader = () => (
@@ -428,7 +542,6 @@ const AttendanceDetail: React.FC = () => {
           </button>
         </div>
       </div>
-
       <div className="border border-[#e3e3e3]  mb-1 ">
         <div className="flex justify-between px-2">
           <div className="flex flex-col py-2">
@@ -496,7 +609,6 @@ const AttendanceDetail: React.FC = () => {
           </div>
         </div>
       </div>
-
       <div className=" px-2 py-1 border border-[#e3e3e3]  bg-white  ">
         <h3 className="text-md font-semibold text-[#071C50] mb-1">
           Shift Details
@@ -835,15 +947,67 @@ const AttendanceDetail: React.FC = () => {
                 <div className="flex gap-3 mx-2">
                   <button
                     onClick={handleApprove}
-                    className="px-3 py-1 text-xs font-medium text-white bg-[#57A566] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    disabled={isActionLoading}
+                    className="px-3 py-1 text-xs font-medium text-white bg-[#57A566] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center min-w-[80px]"
                   >
-                    Approve
+                    {isActionLoading && actionType === "approve" ? (
+                      <>
+                        <svg
+                          className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                          ></circle>
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                          ></path>
+                        </svg>
+                        Approving...
+                      </>
+                    ) : (
+                      "Approve"
+                    )}
                   </button>
                   <button
                     onClick={handleReject}
-                    className="px-4.5 py-1 text-xs font-medium text-white bg-[#E74242] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    disabled={isActionLoading}
+                    className="px-4.5 py-1 text-xs font-medium text-white bg-[#E74242] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center min-w-[80px]"
                   >
-                    Reject
+                    {isActionLoading && actionType === "reject" ? (
+                      <>
+                        <svg
+                          className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                          ></circle>
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                          ></path>
+                        </svg>
+                        Rejecting...
+                      </>
+                    ) : (
+                      "Reject"
+                    )}
                   </button>
                 </div>
               </div>
@@ -859,6 +1023,18 @@ const AttendanceDetail: React.FC = () => {
             )}
           </div>
         </div>
+      </div>
+      return (
+      <div className="container mx-auto bg-white dark:bg-gray-900 ">
+        {/* ... all your existing JSX ... */}
+
+        {/* Add Modal at the end */}
+        <StatusModal
+          isOpen={isModalOpen}
+          onClose={closeModal}
+          status={modalStatus}
+          message={modalMessage}
+        />
       </div>
     </div>
   );
