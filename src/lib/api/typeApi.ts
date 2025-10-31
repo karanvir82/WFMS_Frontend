@@ -1,4 +1,8 @@
-import { CreateTypeResponse } from "@/types/type";
+import {
+  CreateTypeResponse,
+  WorkAssignRequest,
+  WorkAssignResponse,
+} from "@/types/type";
 import httpClient from "./httpClient";
 
 export async function getType(): Promise<CreateTypeResponse> {
@@ -23,5 +27,15 @@ export async function getTypesByProject(
 
 export async function getTypesByPO(poId: number): Promise<CreateTypeResponse> {
   const response = await httpClient.get<CreateTypeResponse>(`/type/po/${poId}`);
+  return response.data;
+}
+
+export async function createWorkAssignment(
+  payload: WorkAssignRequest
+): Promise<WorkAssignResponse> {
+  const response = await httpClient.post<WorkAssignResponse>(
+    "/work/assign",
+    payload
+  );
   return response.data;
 }

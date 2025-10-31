@@ -8,10 +8,13 @@ import {
   getTeam,
   getReportedTo,
   postEmployeeManual,
+  fetchEmployeeDetails,
+  updateEmployeeManual,
 } from "@/lib/api/user/userApi";
 import {
   EmployeeManualRequest,
   EmployeeManualResponse,
+  EmployeeResponse,
   ReportedToResponse,
   TeamResponse,
   UserResponse,
@@ -225,5 +228,30 @@ export function useEmployeeManual(callbacks?: {
     mutationFn: postEmployeeManual,
     onSuccess: callbacks?.onSuccess,
     onError: callbacks?.onError,
+  });
+}
+
+export function useUpdateEmployeeManual(callbacks?: {
+  onSuccess?: (data: EmployeeManualResponse) => void;
+  onError?: (error: Error) => void;
+}) {
+  return useMutation<
+    EmployeeManualResponse,
+    Error,
+    { employeeId: number; body: any }
+  >({
+    mutationFn: ({ employeeId, body }) =>
+      updateEmployeeManual(employeeId, body),
+    onSuccess: callbacks?.onSuccess,
+    onError: callbacks?.onError,
+  });
+}
+
+export function useEmployeeDetails(enabled: boolean) {
+  return useQuery<EmployeeResponse, Error>({
+    queryKey: ["employeeDetails"],
+    queryFn: fetchEmployeeDetails,
+    enabled,
+    retry: false,
   });
 }

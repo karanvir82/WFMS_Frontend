@@ -637,8 +637,8 @@ const CircleList: React.FC = () => {
           </div>
         </div>
       </div>
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
-        <div className="overflow-x-auto overflow-visible">
+      <div className="bg-white dark:bg-gray-800 rounded-lg relative shadow ">
+        <div className="">
           <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>
@@ -758,8 +758,19 @@ const CircleList: React.FC = () => {
 
                         {actionMenuOpen === circle.id && (
                           <div
+                            ref={(el) => {
+                              if (el) {
+                                const rect = el.getBoundingClientRect();
+                                const viewportHeight = window.innerHeight;
+                                const spaceBelow = viewportHeight - rect.top;
+                                const shouldOpenUp = spaceBelow < 150; // menu height threshold
+                                el.style.top = shouldOpenUp ? "auto" : "100%";
+                                el.style.bottom = shouldOpenUp
+                                  ? "100%"
+                                  : "auto";
+                              }
+                            }}
                             className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
-                            style={{ top: "100%" }}
                           >
                             <div className="py-1 flex flex-col">
                               <button
@@ -767,10 +778,10 @@ const CircleList: React.FC = () => {
                                   handleCircleAction("View", circle.id)
                                 }
                                 className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                disabled={isProcessing}
                               >
                                 View
                               </button>
+
                               {circle.is_active === 1 && (
                                 <>
                                   <button
@@ -778,7 +789,6 @@ const CircleList: React.FC = () => {
                                       handleCircleAction("Edit", circle.id)
                                     }
                                     className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                    disabled={isProcessing}
                                   >
                                     Edit
                                   </button>
@@ -787,7 +797,6 @@ const CircleList: React.FC = () => {
                                       handleCircleAction("Delete", circle.id)
                                     }
                                     className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                    disabled={isProcessing}
                                   >
                                     Delete
                                   </button>

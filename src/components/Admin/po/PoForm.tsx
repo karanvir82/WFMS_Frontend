@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { useCreatePurchaseOrder } from "@/hooks/usePO";
+import { useCreatePurchaseOrder, useUpdatePurchaseOrder } from "@/hooks/usePO";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -10,7 +10,6 @@ import POFormFields from "../ComponentPO/PoDetail";
 import { useClient } from "@/hooks/useClient";
 import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
-import { act } from "react-dom/test-utils";
 
 interface POForm {
   client: string;
@@ -44,6 +43,17 @@ interface Circle {
   name: string;
 }
 
+interface TypeActivityData {
+  typeId: number;
+  typeName: string;
+  activities: {
+    id: number;
+    name: string;
+    amount: number;
+  }[];
+  totalAmount: number;
+}
+
 export default function POFormPage() {
   const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
@@ -66,7 +76,7 @@ export default function POFormPage() {
   });
 
   const [selectedTypeActivities, setSelectedTypeActivities] = useState<
-    Record<string, string[]>
+    Record<string, TypeActivityData>
   >({});
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [submitMessage, setSubmitMessage] = useState("");
@@ -76,6 +86,10 @@ export default function POFormPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showTypeActivity, setShowTypeActivity] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+
+  // Edit mode state
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editingPoId, setEditingPoId] = useState<number | null>(null);
 
   // ------------------- CLIENTS -------------------
   const {
@@ -108,8 +122,95 @@ export default function POFormPage() {
   const circles: Circle[] = circleData?.data?.circles || [];
   const selectedCircleObj = circles.find((c) => c.code === form.circle);
 
-  // ------------------- MUTATION -------------------
+  // ------------------- MUTATIONS -------------------
   const { mutateAsync: createPurchaseOrderAsync } = useCreatePurchaseOrder();
+  const { mutateAsync: updatePurchaseOrderAsync } = useUpdatePurchaseOrder();
+
+  // ------------------- INITIALIZE EDIT MODE -------------------
+  useEffect(() => {
+    const editData = sessionStorage.getItem("editPOData");
+    const editMode = sessionStorage.getItem("isEditMode");
+
+    console.log("Edit Mode Initialization:", {
+      editMode,
+      hasEditData: !!editData,
+    });
+
+    if (editMode === "true" && editData) {
+      try {
+        const poData = JSON.parse(editData);
+        console.log("Parsed PO Data for editing:", poData);
+
+        setIsEditMode(true);
+        setEditingPoId(poData.id);
+        setShowTypeActivity(true);
+
+        // Pre-fill form with existing PO data
+        setForm({
+          client: poData.client?.company_name || poData.client?.name || "",
+          circle: poData.circle?.code || poData.circle?.name || "",
+          project: poData.project?.name || "",
+          poDate: poData.po_date || "",
+          poNumber: poData.po_number || "",
+          poQuantity: poData.quantity?.toString() || "",
+          poValue: poData.po_value || "",
+          location: poData.location || "",
+          validFrom: poData.valid_from || "",
+          validTo: poData.valid_to || "",
+          siteId: poData.site_id || "",
+          status: poData.status || "",
+        });
+
+        // Pre-fill type activities with proper structure
+        if (poData.types && Array.isArray(poData.types)) {
+          console.log("Processing types for edit:", poData.types);
+          const typesData: Record<string, TypeActivityData> = {};
+
+          poData.types.forEach((type: any, index: number) => {
+            console.log(`Type ${index}:`, type);
+
+            const typeId = type.id || type.type_id || index;
+            const typeName = type.name || type.type_name || `Type-${typeId}`;
+
+            let activities = [];
+            if (Array.isArray(type.activities)) {
+              activities = type.activities.map(
+                (act: any, actIndex: number) => ({
+                  id: act.id || act.activity_id || actIndex,
+                  name: act.name || act.activity_name || `Activity-${actIndex}`,
+                  amount: act.amount || act.value || 0,
+                })
+              );
+            }
+
+            typesData[typeName] = {
+              typeId: typeId,
+              typeName: typeName,
+              activities: activities,
+              totalAmount: activities.reduce(
+                (sum: number, act: any) => sum + (act.amount || 0),
+                0
+              ),
+            };
+
+            console.log(
+              `Added type "${typeName}" with ${activities.length} activities`
+            );
+          });
+
+          console.log("Final typesData for edit:", typesData);
+          setSelectedTypeActivities(typesData);
+        }
+
+        // Clean up session storage
+        sessionStorage.removeItem("editPOData");
+        sessionStorage.removeItem("isEditMode");
+      } catch (error) {
+        console.error("Error parsing edit PO data:", error);
+        setApiError("Failed to load PO data for editing");
+      }
+    }
+  }, []);
 
   // ------------------- FORM HANDLERS -------------------
   const handleChange = (
@@ -127,15 +228,15 @@ export default function POFormPage() {
       client: clientName,
       project: "",
       circle: "",
-      poDate: "",
-      poNumber: "",
-      poQuantity: "",
-      poValue: "",
-      location: "",
-      validFrom: "",
-      validTo: "",
-      siteId: "",
-      status: "",
+      poDate: form.poDate,
+      poNumber: form.poNumber,
+      poQuantity: form.poQuantity,
+      poValue: form.poValue,
+      location: form.location,
+      validFrom: form.validFrom,
+      validTo: form.validTo,
+      siteId: form.siteId,
+      status: form.status,
     });
     setSelectedProject(null);
   };
@@ -156,6 +257,12 @@ export default function POFormPage() {
         JSON.stringify(selectedTypeActivities || {})
       );
       sessionStorage.setItem("returnToPOForm", "true");
+
+      // Preserve edit mode when navigating to type/activity page
+      if (isEditMode && editingPoId) {
+        sessionStorage.setItem("isEditMode", "true");
+        sessionStorage.setItem("editPOId", editingPoId.toString());
+      }
     } catch (err) {
       console.error("Failed to preserve PO form data:", err);
     }
@@ -170,6 +277,8 @@ export default function POFormPage() {
     if (returnToPO) {
       const savedForm = sessionStorage.getItem("poFormData");
       const savedTypes = sessionStorage.getItem("selectedTypeActivities");
+      const editMode = sessionStorage.getItem("isEditMode");
+      const editPoId = sessionStorage.getItem("editPOId");
 
       if (savedForm) {
         try {
@@ -188,8 +297,17 @@ export default function POFormPage() {
         }
       }
 
+      if (editMode === "true") {
+        setIsEditMode(true);
+        if (editPoId) {
+          setEditingPoId(parseInt(editPoId));
+        }
+      }
+
       setShowTypeActivity(true);
       sessionStorage.removeItem("returnToPOForm");
+      sessionStorage.removeItem("poFormData");
+      sessionStorage.removeItem("editPOId");
     }
   }, []);
 
@@ -202,12 +320,11 @@ export default function POFormPage() {
 
     try {
       const types = Object.values(selectedTypeActivities).map(
-        (typeObj: any) => ({
+        (typeObj: TypeActivityData) => ({
           type_id: Number(typeObj.typeId),
           activities: Array.isArray(typeObj.activities)
             ? typeObj.activities.map((activity: any) => ({
                 activity_id: Number(activity.id),
-
                 amount: Number(activity.amount),
               }))
             : [],
@@ -219,41 +336,65 @@ export default function POFormPage() {
         po_date: form.poDate,
         client_id: selectedClientObj?.id,
         project_id: selectedProjectObj?.id,
-
         circle_id: selectedCircleObj?.id,
         quantity: parseInt(form.poQuantity) || 0,
         valid_from: form.validFrom,
         valid_to: form.validTo,
         location: form.location,
-
         types,
       };
-      console.log("Submitting PO with payload:", payload);
 
-      const data = await createPurchaseOrderAsync(payload);
-      setSubmitStatus("success");
-      setSubmitMessage(data.message || "PO created successfully!");
+      console.log(
+        isEditMode ? "Updating PO with payload:" : "Creating PO with payload:",
+        payload
+      );
 
-      setForm({
-        client: "",
-        circle: "",
-        project: "",
-        poDate: "",
-        poNumber: "",
-        poQuantity: "",
-        poValue: "",
-        location: "",
-        validFrom: "",
-        validTo: "",
-        siteId: "",
-        status: "",
-      });
+      let data;
+      if (isEditMode && editingPoId) {
+        // Update existing PO
+        data = await updatePurchaseOrderAsync({
+          poId: editingPoId,
+          body: payload,
+        });
+        setSubmitStatus("success");
+        setSubmitMessage(data.message || "PO updated successfully!");
+      } else {
+        // Create new PO
+        data = await createPurchaseOrderAsync(payload);
+        setSubmitStatus("success");
+        setSubmitMessage(data.message || "PO created successfully!");
+
+        // Reset form only for create mode
+        setForm({
+          client: "",
+          circle: "",
+          project: "",
+          poDate: "",
+          poNumber: "",
+          poQuantity: "",
+          poValue: "",
+          location: "",
+          validFrom: "",
+          validTo: "",
+          siteId: "",
+          status: "",
+        });
+        setSelectedTypeActivities({});
+        setShowTypeActivity(false);
+      }
 
       await queryClient.invalidateQueries({ queryKey: ["purchaseOrders"] });
-      router.push("/admin/po/PoTable");
+
+      // Redirect after a short delay to show success message
+      setTimeout(() => {
+        router.push("/admin/po/PoTable");
+      }, 1500);
     } catch (error: any) {
       setSubmitStatus("error");
-      setSubmitMessage(error?.message || "Failed to create PO");
+      setSubmitMessage(
+        error?.message ||
+          (isEditMode ? "Failed to update PO" : "Failed to create PO")
+      );
       console.log(error?.message);
     } finally {
       setIsSubmitting(false);
@@ -269,11 +410,29 @@ export default function POFormPage() {
     });
   };
 
-  const onRemoveActivity = (type: string, act: string) => {
-    setSelectedTypeActivities((prev) => ({
-      ...prev,
-      [type]: prev[type].filter((a) => a !== act),
-    }));
+  const onRemoveActivity = (type: string, activityName: string) => {
+    setSelectedTypeActivities((prev) => {
+      const typeData = prev[type];
+      if (!typeData) return prev;
+
+      const updatedActivities = typeData.activities.filter(
+        (act: any) => act.name !== activityName
+      );
+
+      const updatedTotalAmount = updatedActivities.reduce(
+        (sum: number, act: any) => sum + (act.amount || 0),
+        0
+      );
+
+      return {
+        ...prev,
+        [type]: {
+          ...typeData,
+          activities: updatedActivities,
+          totalAmount: updatedTotalAmount,
+        },
+      };
+    });
   };
 
   // ------------------- AUTH STATES -------------------
@@ -296,7 +455,10 @@ export default function POFormPage() {
   // ------------------- UI -------------------
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900">
-      <Header title="PO Form" buttonLabel="Work Done Submission" />
+      <Header
+        title={isEditMode ? "Edit PO" : "PO Form"}
+        buttonLabel="Work Done Submission"
+      />
 
       {apiError && (
         <div className="mb-4 p-3 rounded-sm text-sm bg-red-100 text-red-700 border border-red-300">
@@ -322,16 +484,19 @@ export default function POFormPage() {
         handleCircleChange={handleCircleChange}
         handleAddTypeActivity={handleAddTypeActivity}
         handleSubmit={handleSubmit}
+        showTypeActivity={showTypeActivity}
+        isEditMode={isEditMode}
       />
 
-      {showTypeActivity && (
+      {(showTypeActivity || Object.keys(selectedTypeActivities).length > 0) && (
         <TypeActivity
           selectedTypeActivities={selectedTypeActivities}
-          selectedProject={selectedProject}
+          selectedProject={selectedProjectObj}
           handleAddTypeActivity={handleAddTypeActivity}
           router={router}
           onDeleteType={onDeleteType}
           onRemoveActivity={onRemoveActivity}
+          isEditMode={isEditMode}
         />
       )}
     </div>

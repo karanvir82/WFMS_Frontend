@@ -1,6 +1,10 @@
 "use client";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { useReportedTo, useUpdateEmployeeManual } from "@/hooks/useUser";
+import { useCircle } from "@/hooks/useCircle";
+import { useSession } from "next-auth/react";
+import { useRole } from "@/hooks/useRole";
 
 interface User {
   id: number;
@@ -32,6 +36,11 @@ interface User {
     division: string;
     date_of_joining: string;
     date_of_leaving?: string;
+    reported_to?: string;
+  };
+  official_location?: {
+    latitude: string;
+    longitude: string;
   };
 }
 
@@ -118,7 +127,14 @@ const SelectField: React.FC<SelectFieldProps> = ({
 };
 
 const mandatoryFields: Record<number, string[]> = {
-  1: ["employee_code", "email_id", "first_name", "last_name", "phone"],
+  1: [
+    "role_id",
+    "employee_code",
+    "first_name",
+    "last_name",
+    "email_id",
+    "phone",
+  ],
   2: [],
   3: [
     "designation",
@@ -127,6 +143,8 @@ const mandatoryFields: Record<number, string[]> = {
     "department",
     "division",
     "date_of_joining",
+    "office_address_lat",
+    "office_address_long",
   ],
   4: [],
 };
@@ -147,7 +165,7 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-
+  const { data: session, status: sessionStatus } = useSession();
   // Initialize formData with user data
   useEffect(() => {
     const permanentAddress = user.employeeAddresses.find(
@@ -181,8 +199,11 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
       alternate_phone: "",
       pan_no: "",
       adhar_no: "",
+      office_address_lat: user.official_location?.latitude || "",
+      office_address_long: user.official_location?.longitude || "",
       designation: user.employeeJobDetail.designation || "",
       department: user.employeeJobDetail.department || "",
+      reporting_manager: user.employeeJobDetail?.reported_to?.toString() || "",
       branch: user.employeeJobDetail.branch || "",
       division: user.employeeJobDetail.division || "",
       date_of_joining: user.employeeJobDetail.date_of_joining || "",
@@ -197,6 +218,79 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
       pincode: permanentAddress.pincode || "",
     });
   }, [user]);
+
+  const {
+    data: circleData,
+    isLoading: isLoadingCircle,
+    error: circleError,
+  } = useCircle(
+    {
+      fetchAll: true,
+    },
+    {
+      onError: (err) => {
+        console.error("Error fetching circles:", err);
+        setError(err.message);
+      },
+      onSuccess: (res) => {
+        console.log("Fetched circles:", res);
+      },
+    }
+  );
+
+  const {
+    data,
+    isLoading: isLoadingRole,
+    error: queryError,
+  } = useRole(
+    {
+      fetchAll: true,
+      isActive: 1,
+    },
+    {
+      onError: (err) => {
+        console.error("Error fetching roles:", err);
+        setError(err.message);
+      },
+    }
+  );
+
+  //  Compute activeRoles memoized — re-calculates only when `data` changes
+  const roles = useMemo(() => {
+    if (!data?.data?.roles) return [];
+
+    return data.data.roles
+      .filter((role: any) => role.is_active === 1)
+      .map((role: any) => ({
+        value: role.id.toString(),
+        label: role.role_name,
+      }));
+  }, [data]);
+
+  const circleOptions = useMemo(() => {
+    if (!circleData?.data?.circles) return [];
+
+    return circleData.data.circles.map((circle: any) => ({
+      value: circle.code,
+      label: `${circle.code} (${circle.name})`,
+    }));
+  }, [circleData]);
+  const {
+    data: reportedData,
+    isLoading: reportedToLoading,
+    error: reportingError,
+  } = useReportedTo(sessionStatus === "authenticated", {
+    onError: (err) => setError(err.message),
+  });
+
+  // 🟦 Memoized reported-to options
+  const reportedToOptions = useMemo(() => {
+    if (!reportedData?.data) return [];
+    return reportedData.data.map((employee: any) => ({
+      value: employee.id.toString(),
+      label: `${employee.name} (${employee.code})`,
+    }));
+  }, [reportedData]);
 
   const refreshAccessToken = async () => {
     try {
@@ -221,24 +315,6 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
     }
   };
 
-  const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-    let token = localStorage.getItem("access_token");
-    const headers = {
-      ...options.headers,
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    };
-    let response = await fetch(url, { ...options, headers });
-    if (response.status === 401) {
-      token = await refreshAccessToken();
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-        response = await fetch(url, { ...options, headers });
-      }
-    }
-    return response;
-  };
-
   const validateForm = useCallback(() => {
     let missingFields: string[] = [];
 
@@ -257,107 +333,114 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       e.stopPropagation();
       e.preventDefault();
-      setFormData((prev) => ({ ...prev, [e.target.id]: e.target.value }));
+      const { id, value, type } = e.target;
+      // Convert number fields to number type
+      const numberFields = [
+        "role_id",
+        "reported_to",
+        "office_address_lat",
+        "office_address_long",
+        "pincode",
+        "reporting_manager",
+        "latitude",
+        "longitude",
+      ];
+      setFormData((prev) => ({
+        ...prev,
+        [id]: numberFields.includes(id)
+          ? value === ""
+            ? ""
+            : String(Number(value))
+          : value,
+      }));
     },
     []
   );
+
+  const { mutateAsync: updateEmployee } = useUpdateEmployeeManual({
+    onSuccess: (data) => {
+      setSuccess(data.message || "Employee updated successfully!");
+      onUserUpdated();
+    },
+    onError: () => {
+      setError("Failed to update employee.");
+    },
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSuccess(null);
-    setIsLoading(true);
-
     const missingFields = validateForm();
     if (missingFields.length > 0) {
       setError(
         `Please fill in all mandatory fields: ${missingFields.join(", ")}`
       );
-      setIsLoading(false);
+
       return;
     }
 
     const requestBody = {
       core: {
-        employee_code: formData.employee_code || null,
-        email: formData.email_id || null,
-        first_name: formData.first_name || null,
-        middle_name: formData.middle_name || null,
-        last_name: formData.last_name || null,
-        short_name: formData.short_name || null,
-        phone: formData.phone || null,
-        dob: formData.date_of_birth || null,
-        gender: formData.gender || null,
+        employee_code: formData.employee_code || "",
+        email: formData.email_id || "",
+        first_name: formData.first_name || "",
+        middle_name: formData.middle_name || "",
+        last_name: formData.last_name || "",
+        short_name: formData.short_name || "",
+        phone: formData.phone || "",
+        date_of_birth: formData.date_of_birth || "",
+        gender: formData.gender || "",
       },
       emp_details: {
-        fathers_name: formData.fathers_name || null,
-        mothers_name: formData.mothers_name || null,
+        fathers_name: formData.fathers_name || "",
+        mothers_name: formData.mothers_name || "",
         marital_status: formData.marital_status || "Single",
-        spouse_name: formData.spouse_name || null,
-        alternate_phone: formData.alternate_phone || null,
-        pan_no: formData.pan_no || null,
-        adhar_no: formData.adhar_no || null,
+        spouse_name: formData.spouse_name || "",
+        alternate_phone: formData.alternate_phone || "",
+        pan_no: formData.pan_no || "",
+        adhar_no: formData.adhar_no || "",
       },
       addresses: [
         {
-          type: null,
-          res_no: formData.res_no || null,
-          res_name: formData.res_name || null,
-          road_street: formData.road_street || null,
-          locality_area: formData.locality_area || null,
-          city: formData.city || null,
-          state: formData.state || null,
-          pincode: parseInt(formData.pincode) || 0,
+          type: "permanent",
+          res_no: formData.res_no || "",
+          res_name: formData.res_name || "",
+          road_street: formData.road_street || "",
+          locality_area: formData.locality_area || "",
+          city: formData.city || "",
+          state: formData.state || "",
+          pincode: Number(formData.pincode) || 0,
         },
       ],
       job_details: {
-        designation: formData.designation || null,
-        circle: formData.circle || null,
-        branch: formData.branch || null,
-        department: formData.department || null,
-        division: formData.division || null,
+        designation: formData.designation || "",
+        circle: formData.circle || "",
+        branch: formData.branch || "",
+        department: formData.department || "",
+        division: formData.division || "",
         date_of_joining: formData.date_of_joining || "-",
-        date_of_leaving: formData.date_of_leaving || null,
+        date_of_leaving: formData.date_of_leaving || "",
+        reporting_manager: Number(formData.reporting_manager) || 0,
+        // Remove these as they're in official_location
+        // office_address_lat: formData.office_address_lat || 0,
+        // office_address_long: formData.office_address_long || 0,
+      },
+      role_id: Number(formData.role_id) || 0,
+      official_location: {
+        latitude: Number(formData.office_address_lat) || 0,
+        longitude: Number(formData.office_address_long) || 0,
       },
     };
 
+    // Use React Query mutation instead of fetch
     try {
-      const response = await fetchWithAuth(
-        `http://31.97.62.78:8000//employee/${user.id}`,
-        {
-          method: "PUT",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(requestBody),
-        }
-      );
-
-      if (response.ok) {
-        const result = await response.json();
-        if (result.code === 200) {
-          setSuccess(result.message || "Employee updated successfully!");
-          onUserUpdated();
-        } else {
-          setError(result.message || "Failed to update employee.");
-        }
-      } else {
-        const result = await response.json();
-        if (response.status === 422) {
-          const errors = result.detail
-            .map((err: any) => `${err.loc.join(" -> ")}: ${err.msg}`)
-            .join(", ");
-          setError(`Validation error: ${errors}`);
-        } else if (response.status === 401) {
-          setError("Unauthorized: Invalid or missing token.");
-        } else {
-          setError(result.message || "Failed to update employee.");
-        }
-      }
+      await updateEmployee({
+        employeeId: user.id,
+        body: requestBody,
+      });
     } catch (err) {
-      setError("An error occurred while updating the employee.");
-    } finally {
+      console.error("Update error in handleSubmit:", err);
       setIsLoading(false);
     }
   };
@@ -433,6 +516,13 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
                 mandatory={mandatoryFields[1].includes("last_name")}
               />
               <InputField
+                id="role_id"
+                label="Role"
+                value={formData.role_id || ""}
+                onChange={handleChange}
+                mandatory={mandatoryFields[1].includes("role_id")}
+              />
+              <InputField
                 id="email_id"
                 label="E-Mail ID"
                 type="email"
@@ -446,6 +536,14 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
                 value={formData.phone || ""}
                 onChange={handleChange}
                 mandatory={mandatoryFields[1].includes("phone")}
+              />
+              <SelectField
+                id="reporting_manager"
+                label="Reported To"
+                options={reportedToOptions}
+                value={formData.reporting_manager || ""}
+                onChange={handleChange}
+                mandatory={true}
               />
               <InputField
                 id="date_of_birth"
@@ -556,6 +654,7 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
                 onChange={handleChange}
                 mandatory={mandatoryFields[3].includes("designation")}
               />
+
               <InputField
                 id="department"
                 label="Department"
@@ -584,6 +683,20 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
                 value={formData.date_of_joining || ""}
                 onChange={handleChange}
                 mandatory={mandatoryFields[3].includes("date_of_joining")}
+              />
+              <InputField
+                id="office_address_lat"
+                label="Office Address Lat"
+                value={formData.office_address_lat || ""}
+                onChange={handleChange}
+                mandatory={mandatoryFields[3].includes("office_address_lat")}
+              />
+              <InputField
+                id="office_address_long"
+                label="Office Address Long"
+                value={formData.office_address_long || ""}
+                onChange={handleChange}
+                mandatory={mandatoryFields[3].includes("office_address_long")}
               />
               <InputField
                 id="date_of_leaving"
