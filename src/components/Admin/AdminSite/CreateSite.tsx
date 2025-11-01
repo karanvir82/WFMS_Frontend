@@ -1529,7 +1529,14 @@ const SiteList: React.FC = () => {
                     formMode === "create" ? handleCreateSite : handleUpdateSite
                   }
                   className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  disabled={isProcessing}
+                  disabled={
+                    isProcessing ||
+                    !formProject ||
+                    !formCircle ||
+                    !formSiteId ||
+                    !formName ||
+                    !formAddress
+                  }
                 >
                   {isProcessing
                     ? formMode === "create"

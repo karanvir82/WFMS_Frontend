@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import Loader from "@/components/Loader/loader";
+
 import {
   useApprovalStatuses,
   useApproveAttendance,
@@ -114,12 +114,7 @@ const AttendanceStatus: React.FC = () => {
   };
 
   // Preload Lottie JSON
-  useEffect(() => {
-    const preload = new Image();
-    preload.src = "/animations/loading-spinner.json";
-    preload.onload = () => setIsAnimationReady(true);
-    preload.onerror = () => setIsAnimationReady(true);
-  }, []);
+
   // Update your approvalStatuses state to use the data from the hook
 
   // Fetch approval statuses
@@ -534,16 +529,7 @@ const AttendanceStatus: React.FC = () => {
   );
 
   if (sessionStatus === "loading") {
-    return (
-      <div className="relative w-full h-full bg-white">
-        {/* Loader overlay for progress, not blocking main content */}
-        {isLoading && (
-          <div className="fixed inset-0 bg-white bg-opacity-60 flex items-center justify-center z-50">
-            <Loader isLoading={true} />
-          </div>
-        )}
-      </div>
-    );
+    return <div className="relative w-full h-full bg-white">Loading...</div>;
   }
 
   if (sessionStatus === "unauthenticated") {
@@ -597,7 +583,32 @@ const AttendanceStatus: React.FC = () => {
     ),
     [handleSort]
   );
-
+  const ShimmerRow = () => (
+    <tr>
+      <td className="pl-2"></td>
+      <td className="px-2 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-full"></div>
+      </td>
+      <td className="px-2 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4"></div>
+      </td>
+      <td className="px-2 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/2"></div>
+      </td>
+      <td className="px-2 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/2"></div>
+      </td>
+      <td className="px-2 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4"></div>
+      </td>
+      <td className="px-6 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/4"></div>
+      </td>
+      <td className="px-6 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-2/4"></div>
+      </td>
+    </tr>
+  );
   const toggleAttendanceDropdown = () => {
     setIsAttendanceDropdownOpen(!isAttendanceDropdownOpen);
   };
@@ -801,8 +812,6 @@ const AttendanceStatus: React.FC = () => {
         as="fetch"
         crossOrigin="anonymous"
       />
-
-      <Loader isLoading={isLoading} />
 
       {/* Modal */}
       {showModal && (
@@ -1010,10 +1019,10 @@ const AttendanceStatus: React.FC = () => {
       </div>
 
       {/* Profile Section */}
-      <div className="border border-[#e3e3e3]  mb-1 ">
+      {/* <div className="border border-[#e3e3e3]  mb-1 ">
         <div className="flex justify-between px-2">
           {/* Left Profile Section */}
-          <div className="flex flex-col py-2">
+      {/* <div className="flex flex-col py-2">
             <div className="flex items-start gap-3">
               <div className="w-13 h-13 bg-[rgba(100,121,171,0.19)] rounded-full flex items-center justify-center text-xl font-semibold text-[rgba(7, 28, 80, 0.44)] ">
                 {user.avatar_initials}
@@ -1038,13 +1047,13 @@ const AttendanceStatus: React.FC = () => {
                 {user.circle}
               </a>
             </div>
-          </div>
+          </div> */}
 
-          {/* Divider */}
-          {/* <div className="w-px bg-[#e5edf9]"></div> */}
+      {/* Divider */}
+      {/* <div className="w-px bg-[#e5edf9]"></div> */}
 
-          {/* Right Profile Section */}
-          <div className="flex flex-col text-[#071c50] py-0.5 pl-8 border-l border-[#e5edf9]">
+      {/* Right Profile Section */}
+      {/* <div className="flex flex-col text-[#071c50] py-0.5 pl-8 border-l border-[#e5edf9]">
             <h4 className="text-md font-medium mb-0.5">Current Status</h4>
             <div className="space-y-1">
               <div className="grid grid-cols-[120px_1fr] items-center">
@@ -1082,109 +1091,108 @@ const AttendanceStatus: React.FC = () => {
                 </span>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
+          </div> */}
+      {/* </div> */}
+      {/* </div> */}
 
       {/* Table Container */}
       <div className="border border-[#e3e3e3] ">
-        {isAttendanceloading ? (
-          <div className="flex justify-center items-center h-40">
-            <Loader isLoading={true} />
-          </div>
-        ) : (
-          <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 ">
-            <thead className="bg-[#F4F8FB]">
-              <tr>
-                {/* First column: Customize button */}
-                <th className="px-2 text-left text-xs font-medium text-gray-500 w-[40px]">
-                  <button onClick={() => setShowColumnModal(true)}>
-                    <img
-                      src="/images/icon/customize-icon.svg"
-                      alt="customize-icon"
-                      className="w-3 h-3 mx-auto"
+        <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 ">
+          <thead className="bg-[#F4F8FB]">
+            <tr>
+              {/* First column: Customize button */}
+              <th className="px-2 text-left text-xs font-medium text-gray-500 w-[40px]">
+                <button onClick={() => setShowColumnModal(true)}>
+                  <img
+                    src="/images/icon/customize-icon.svg"
+                    alt="customize-icon"
+                    className="w-3 h-3 mx-auto"
+                  />
+                </button>
+              </th>
+
+              {/* Dynamic column headers */}
+              {selectedColumns.map((colKey) => {
+                const col = allColumns.find((c) => c.key === colKey);
+                return (
+                  <SortableHeader key={colKey} field={colKey}>
+                    {col?.label}
+                  </SortableHeader>
+                );
+              })}
+
+              <th className="px-2 w-20 text-left text-xs font-medium text-gray-500 dark:text-gray-300 relative">
+                <div className="flex items-center gap-1">
+                  <svg
+                    onClick={() => setIsSearchOpen(!isSearchOpen)}
+                    className="w-3 h-3 text-gray-600 cursor-pointer hover:text-gray-800"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                      clipRule="evenodd"
                     />
-                  </button>
-                </th>
+                  </svg>
 
-                {/* Dynamic column headers */}
-                {selectedColumns.map((colKey) => {
-                  const col = allColumns.find((c) => c.key === colKey);
-                  return (
-                    <SortableHeader key={colKey} field={colKey}>
-                      {col?.label}
-                    </SortableHeader>
-                  );
-                })}
-
-                <th className="px-2 w-20 text-left text-xs font-medium text-gray-500 dark:text-gray-300 relative">
-                  <div className="flex items-center gap-1">
-                    <svg
-                      onClick={() => setIsSearchOpen(!isSearchOpen)}
-                      className="w-3 h-3 text-gray-600 cursor-pointer hover:text-gray-800"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                        clipRule="evenodd"
+                  {isSearchOpen && (
+                    <>
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search..."
+                        className="ml-1 px-2 py-0.5 text-xs border border-[#e3e3e3] rounded focus:outline-none"
                       />
-                    </svg>
+                    </>
+                  )}
+                </div>
+              </th>
+            </tr>
+          </thead>
 
-                    {isSearchOpen && (
-                      <>
-                        <input
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Search..."
-                          className="ml-1 px-2 py-0.5 text-xs border border-[#e3e3e3] rounded focus:outline-none"
-                        />
-                      </>
-                    )}
-                  </div>
-                </th>
-              </tr>
-            </thead>
+          <tbody>
+            {isAttendanceloading
+              ? Array.from({ length: 15 }).map((_, index) => (
+                  <ShimmerRow key={index} />
+                ))
+              : currentRecords.map((record) => (
+                  <tr
+                    key={record.id}
+                    className={
+                      "border-b border-gray-200 hover:bg-gray-50 cursor-pointer"
+                    }
+                    onClick={() =>
+                      handleRowClick(record.employee_id, record.date)
+                    }
+                  >
+                    <td className="pl-2"></td>
+                    {selectedColumns.map((colKey) => {
+                      const col = allColumns.find((c) => c.key === colKey);
+                      return (
+                        <td
+                          key={colKey}
+                          className="px-2 text-xs text-gray-600"
+                          // Add stopPropagation for status column to prevent row click when interacting with dropdown
+                          onClick={
+                            colKey === "status"
+                              ? (e) => e.stopPropagation()
+                              : undefined
+                          }
+                        >
+                          {col?.render
+                            ? col.render(record)
+                            : (record as any)[colKey]}
+                        </td>
+                      );
+                    })}
+                    <td className="px-2"></td>
+                  </tr>
+                ))}
+          </tbody>
+        </table>
 
-            <tbody>
-              {currentRecords.map((record) => (
-                <tr
-                  key={record.id}
-                  className={
-                    "border-b border-gray-200 hover:bg-gray-50 cursor-pointer"
-                  }
-                  onClick={() =>
-                    handleRowClick(record.employee_id, record.date)
-                  }
-                >
-                  <td className="pl-2"></td>
-                  {selectedColumns.map((colKey) => {
-                    const col = allColumns.find((c) => c.key === colKey);
-                    return (
-                      <td
-                        key={colKey}
-                        className="px-2 text-xs text-gray-600"
-                        // Add stopPropagation for status column to prevent row click when interacting with dropdown
-                        onClick={
-                          colKey === "status"
-                            ? (e) => e.stopPropagation()
-                            : undefined
-                        }
-                      >
-                        {col?.render
-                          ? col.render(record)
-                          : (record as any)[colKey]}
-                      </td>
-                    );
-                  })}
-                  <td className="px-2"></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
         {showColumnModal && (
           <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
             <div className="bg-white rounded-lg shadow-lg w-[550px] h-[80vh] pt-4  flex flex-col">
