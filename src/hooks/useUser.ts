@@ -10,6 +10,7 @@ import {
   postEmployeeManual,
   fetchEmployeeDetails,
   updateEmployeeManual,
+  getEmployeeById,
 } from "@/lib/api/user/userApi";
 import {
   EmployeeManualRequest,
@@ -253,5 +254,13 @@ export function useEmployeeDetails(enabled: boolean) {
     queryFn: fetchEmployeeDetails,
     enabled,
     retry: false,
+  });
+}
+
+export function useEmployeeById(employeeId: number, enabled: boolean = true) {
+  return useQuery({
+    queryKey: ["employee", employeeId],
+    queryFn: () => getEmployeeById(employeeId),
+    enabled: enabled && !!employeeId,
   });
 }

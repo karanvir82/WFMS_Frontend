@@ -113,6 +113,64 @@ const AttendanceStatus: React.FC = () => {
     circle: "Circle-HP",
   };
 
+  // Add these state variables at the top of your component
+  // Add these state variables at the top of your component
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
+  // Temporary state for selections before applying
+  const [tempSelectedYear, setTempSelectedYear] = useState(
+    new Date().getFullYear()
+  );
+  const [tempSelectedMonth, setTempSelectedMonth] = useState(
+    new Date().getMonth()
+  );
+
+  // Current date for restrictions
+  const currentYear = new Date().getFullYear();
+  const currentMonth = new Date().getMonth();
+
+  // Months array
+  const months = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
+
+  // Handle Apply button click
+  const handleApplyDateSelection = () => {
+    setSelectedYear(tempSelectedYear);
+    setSelectedMonth(tempSelectedMonth);
+    setIsCalendarOpen(false);
+
+    // Manually refetch attendance data with new parameters
+    refetch();
+  };
+
+  // Handle Cancel button click
+  const handleCancelDateSelection = () => {
+    // Reset temp values to current selected values
+    setTempSelectedYear(selectedYear);
+    setTempSelectedMonth(selectedMonth);
+    setIsCalendarOpen(false);
+  };
+
+  // Initialize temp values when calendar opens
+  useEffect(() => {
+    if (isCalendarOpen) {
+      setTempSelectedYear(selectedYear);
+      setTempSelectedMonth(selectedMonth);
+    }
+  }, [isCalendarOpen, selectedYear, selectedMonth]);
   // Preload Lottie JSON
 
   // Update your approvalStatuses state to use the data from the hook
@@ -258,11 +316,30 @@ const AttendanceStatus: React.FC = () => {
     attendanceStatus?.data?.checked_in === true &&
     attendanceStatus?.data?.checked_out === true;
 
+  // const {
+  //   data: attendanceRecords = [],
+  //   refetch,
+  //   isLoading: isAttendanceloading,
+  // } = useAttendance();
+  // In your component, use the hook with selected year and month
   const {
     data: attendanceRecords = [],
     refetch,
     isLoading: isAttendanceloading,
-  } = useAttendance();
+  } = useAttendance(selectedYear, selectedMonth + 1); // +1 because months are 1-indexed in API
+
+  // Add click outside handler to close calendar
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (isCalendarOpen && !target.closest(".relative")) {
+        setIsCalendarOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isCalendarOpen]);
 
   // Fetch attendance details
 
@@ -631,6 +708,9 @@ const AttendanceStatus: React.FC = () => {
       )
     );
   };
+
+  // Handle month/year change
+
   const [selectedRecord, setSelectedRecord] = useState<AttendanceRecord | null>(
     null
   );
@@ -945,6 +1025,110 @@ const AttendanceStatus: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-1">
+          {/* Calendar Picker - Add before the main button */}
+          <div className="relative">
+            <button
+              onClick={() => setIsCalendarOpen(!isCalendarOpen)}
+              className="px-2 py-0.5 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-[#e3e3e3] border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200"
+              title="Select Month and Year"
+            >
+              <svg
+                className="w-4 h-4 mr-1"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+              <span className="text-xs">
+                {months[selectedMonth]} {selectedYear}
+              </span>
+            </button>
+
+            {/* Calendar Dropdown */}
+            {isCalendarOpen && (
+              <div className="absolute left-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-md shadow-lg z-50 w-48 p-3">
+                <div className="space-y-3">
+                  {/* Year Selection */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Year
+                    </label>
+                    <select
+                      value={tempSelectedYear}
+                      onChange={(e) =>
+                        setTempSelectedYear(parseInt(e.target.value))
+                      }
+                      className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                    >
+                      {Array.from({ length: 30 }, (_, i) => {
+                        const year = currentYear - i;
+                        return (
+                          <option key={year} value={year}>
+                            {year}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  {/* Month Selection */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Month
+                    </label>
+                    <select
+                      value={tempSelectedMonth}
+                      onChange={(e) =>
+                        setTempSelectedMonth(parseInt(e.target.value))
+                      }
+                      className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                    >
+                      {months.map((month, index) => {
+                        // Disable future months for current year
+                        const isFutureMonth =
+                          tempSelectedYear === currentYear &&
+                          index > currentMonth;
+
+                        return (
+                          <option
+                            key={index}
+                            value={index}
+                            disabled={isFutureMonth}
+                            className={isFutureMonth ? "text-gray-400" : ""}
+                          >
+                            {month}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex space-x-2 pt-2">
+                    <button
+                      onClick={handleApplyDateSelection}
+                      className="flex-1 px-2 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 transition-colors"
+                    >
+                      Apply
+                    </button>
+                    <button
+                      onClick={handleCancelDateSelection}
+                      className="flex-1 px-2 py-1 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 text-xs rounded hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
           <button
             onClick={handleAttendanceClick}
             disabled={isLoading || dayCompleted}

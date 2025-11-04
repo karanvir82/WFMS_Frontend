@@ -6,13 +6,16 @@ import {
 } from "@/types/attendance";
 import httpClient from "../httpClient";
 
-export async function getAttendanceDetails(): Promise<AttendanceResponse> {
+export async function getAttendanceDetails(
+  year?: number,
+  month?: number
+): Promise<AttendanceResponse> {
   const currentDate = new Date();
-  const year = currentDate.getFullYear();
-  const month = currentDate.getMonth() + 1;
+  const selectedYear = year || currentDate.getFullYear();
+  const selectedMonth = month || currentDate.getMonth() + 1;
 
   const response = await httpClient.get<AttendanceResponse>(
-    `/attendance/details?year=${year}&month=${month}`
+    `/attendance/details?year=${selectedYear}&month=${selectedMonth}`
   );
   return response.data;
 }
