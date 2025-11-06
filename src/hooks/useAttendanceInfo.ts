@@ -12,11 +12,11 @@ import {
 } from "@/types/attendance";
 import { getAttendanceStatus } from "@/lib/api/attendance/attendanceApi";
 
-export function useAttendance(enabled = true) {
+export function useAttendance(year?: number, month?: number, enabled = true) {
   return useQuery<FormattedAttendance[], Error>({
-    queryKey: ["attendance"],
+    queryKey: ["attendance", year, month], // Include year/month in query key for caching
     queryFn: async () => {
-      const data = await getAttendanceDetails();
+      const data = await getAttendanceDetails(year, month);
 
       if (data.success && data.code === 200) {
         return data.data.records.map((record) => {

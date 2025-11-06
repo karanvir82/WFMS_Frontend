@@ -33,8 +33,6 @@ export interface WorkRecordsResponse {
   data: WorkRecordsData;
   success: boolean;
 }
-
-// First, update your User interface to match the API response structure
 export interface User {
   id: number;
   name: string;
@@ -60,7 +58,7 @@ export interface User {
     longitude: string;
   };
   employeeAddresses: {
-    address_type: string;
+    type: string;
     res_no: string;
     res_name: string;
     road_street: string;
@@ -81,7 +79,6 @@ export interface User {
     reported_to?: string | number;
   };
 }
-
 export interface UserResponse {
   code: number;
   message: string;
@@ -90,6 +87,80 @@ export interface UserResponse {
     total_records: number;
     total_pages?: number;
   };
+  success: boolean;
+}
+
+// First, update your User interface to match the API response structure
+export interface Employee {
+  // Core fields from API response
+  core: {
+    employee_id: number;
+    employee_code: string;
+    email: string;
+    first_name: string;
+    middle_name: string | null;
+    last_name: string;
+    short_name: string;
+    phone: string;
+    dob: string;
+    gender: string;
+    is_active: number;
+    created_at: string;
+    role: {
+      role_id: number;
+      role_name: string;
+    };
+  };
+
+  emp_details: {
+    fathers_name: string | null;
+    mothers_name: string | null;
+    marital_status: string | null;
+    spouse_name: string | null;
+    alternate_phone: string | null;
+    pan_no: string | null;
+    adhar_no: string | null;
+  };
+
+  addresses: Array<{
+    type: string;
+    res_no: string;
+    res_name: string;
+    road_street: string;
+    locality_area: string;
+    city: string;
+    state: string;
+    pincode: string;
+  }>;
+
+  job_details: {
+    designation: string;
+    circle: string;
+    branch: string;
+    department: string;
+    division: string;
+    date_of_joining: string;
+    date_of_leaving: string;
+    reporting_manager?: string; // If this exists in some responses
+  };
+
+  official_location: {
+    latitude: number;
+    longitude: number;
+  };
+
+  reported_to: {
+    id: number;
+    name: string;
+    code: string;
+    email: string;
+  };
+}
+
+export interface UserResponseSingleEmployee {
+  code: number;
+  message: string;
+  data: Employee;
   success: boolean;
 }
 

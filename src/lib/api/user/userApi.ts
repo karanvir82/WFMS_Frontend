@@ -7,6 +7,7 @@ import {
   ReportedToResponse,
   TeamResponse,
   UserResponse,
+  UserResponseSingleEmployee,
 } from "@/types/user";
 
 export async function getUsers(
@@ -45,7 +46,14 @@ export async function getEmployeesByCircle(
   );
   return response.data;
 }
-
+export async function getEmployeeById(
+  employeeId: number
+): Promise<UserResponseSingleEmployee> {
+  const response = await httpClient.get<UserResponseSingleEmployee>(
+    `/employee/${employeeId}`
+  );
+  return response.data;
+}
 export async function getWorkRecords(
   employeeId: number,
   today: string
@@ -95,7 +103,7 @@ export async function postEmployeeManual(
 }
 
 export async function fetchEmployeeDetails(): Promise<EmployeeResponse> {
-  const response = await httpClient.get<EmployeeResponse>("/employee/details");
+  const response = await httpClient.get<EmployeeResponse>("/employee/me");
   return response.data;
 }
 
