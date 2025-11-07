@@ -104,7 +104,14 @@ const SelectField: React.FC<SelectFieldProps> = ({
 
 // Updated mandatory fields
 const mandatoryFields: Record<number, string[]> = {
-  1: ["role_id", "employee_code", "first_name", "last_name", "email", "phone"],
+  1: [
+    "role_id",
+    "employee_code",
+    "first_name",
+    "reported_to",
+    "email",
+    "phone",
+  ],
   3: [
     "designation",
     "circle",
@@ -240,7 +247,6 @@ const Page1 = memo(
             label="Last Name"
             value={formData.last_name || ""}
             onChange={handleChange}
-            mandatory={mandatoryFields[1].includes("last_name")}
           />
           <InputField
             id="short_name"
@@ -303,7 +309,7 @@ const Page1 = memo(
             options={reportedToOptions}
             value={formData.reported_to || ""}
             onChange={handleChange}
-            mandatory={false}
+            mandatory={mandatoryFields[1].includes("reported_to")}
           />
         </div>
         <div className="form-actions  flex justify-end space-x-1 px-3 py-3  dark:border-[#e5ee55]  dark:bg-gray-800">
@@ -835,7 +841,7 @@ const EmployeeInput: React.FC = () => {
         middle_name: formData.middle_name || "",
         last_name: formData.last_name || "",
         short_name: formData.short_name || "",
-        phone: "+91" + formData.phone || "",
+        phone: formData.phone || "",
         date_of_birth: formData.date_of_birth || "",
         gender: formData.gender || "",
       },

@@ -81,6 +81,8 @@ export interface WorkSiteData {
   project: Project;
   circle: Circle;
   activities: WorkSiteActivity[];
+  approved_by_pm: boolean;
+  approved_by_ops: boolean;
 }
 
 export interface WorkSiteActivity {
