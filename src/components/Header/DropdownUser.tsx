@@ -78,11 +78,10 @@ const DropdownUser = () => {
   //   fetchUserData();
   // }, [status, session]);
 
-  // Redirect to login
+  // Redirect to login if unauthenticated
   useEffect(() => {
     if (status === "unauthenticated") {
-      const baseUrl =
-        process.env.NEXT_PUBLIC_BASE_URL || "http://31.97.62.78:8000";
+      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
       router.push(`${baseUrl}/auth/signin`);
     }
   }, [status, router]);
@@ -95,8 +94,7 @@ const DropdownUser = () => {
     localStorage.removeItem("saved_password");
 
     // Sign out and redirect
-    const baseUrl =
-      process.env.NEXT_PUBLIC_BASE_URL || "http://31.97.62.78:8000";
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
     await signOut({ callbackUrl: `${baseUrl}/` });
   };
 

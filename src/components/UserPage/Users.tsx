@@ -1467,7 +1467,7 @@ const Users = () => {
                           <div className="items-start justify-items-start">
                             <div className="flex  items-center gap-1">
                               <h3 className="text-md font-medium text-black dark:text-white">
-                                {`${selectedUser?.core?.first_name} ${selectedUser?.core?.middle_name || ""} ${selectedUser?.core?.last_name}`.trim()}
+                                {`${selectedUser?.core?.first_name} ${selectedUser?.core?.middle_name || ""} ${selectedUser?.core?.last_name || ""}`.trim()}
                               </h3>
                               <p className="text-xs mt-0.5">|</p>
                               <p className="text-xs mt-0.5">
@@ -1573,7 +1573,7 @@ const Users = () => {
                               <span className="font-normal text-sm">Name:</span>{" "}
                               <span className="font-normal text-sm text-black">
                                 {" "}
-                                {`${selectedUser?.core?.first_name} ${selectedUser?.core?.middle_name || ""} ${selectedUser?.core?.last_name}`.trim()}
+                                {`${selectedUser?.core?.first_name} ${selectedUser?.core?.middle_name || ""} ${selectedUser?.core?.last_name || ""}`.trim()}
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
