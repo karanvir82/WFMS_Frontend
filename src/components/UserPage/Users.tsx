@@ -1,11 +1,17 @@
 "use client";
 import Link from "next/link";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import EditEmployeeModal from "./EditEmployeeModal";
 import Loader from "@/components/Loader/loader";
-import { useBulkUpload, useUpdateUserRole, useUser } from "@/hooks/useUser";
+import { Employee } from "@/types/user";
+import {
+  useBulkUpload,
+  useEmployeeById,
+  useUpdateUserRole,
+  useUser,
+} from "@/hooks/useUser";
 import { useRole } from "@/hooks/useRole";
 import { useDeleteUser } from "@/hooks/useUser";
 
@@ -18,7 +24,7 @@ type Branch = {
 type AddressType = "Present" | "Permanent";
 
 type EmployeeAddress = {
-  address_type: AddressType;
+  type: AddressType;
   res_no: string;
   res_name: string;
   road_street: string;
@@ -52,6 +58,7 @@ type User = {
   short_name: string;
   date_of_birth: string;
   gender: string;
+  reported_to: string;
   // Add this line to include official_location
   official_location?: {
     latitude: string;
@@ -67,13 +74,17 @@ const Users = () => {
   const { data: session, status: sessionStatus } = useSession();
   const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
   const [sortAsc, setSortAsc] = useState(true);
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  // Change selectedUser state to use Employee type
+  const [selectedUser, setSelectedUser] = useState<Employee | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [users, setUsers] = useState<User[]>([]);
+  // const [users, setUsers] = useState<User[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   // Remove totalPages state, use derived value below
-  const [totalCount, setTotalCount] = useState(0);
+  // const [totalCount, setTotalCount] = useState(0);
   const [pageSize, setPageSize] = useState(10);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(
+    null
+  );
   const [Loading, setLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -96,7 +107,7 @@ const Users = () => {
   const [availableRoles, setAvailableRoles] = useState<
     { id: number; name: string }[]
   >([]);
-  const [rolesLoadingState, setRolesLoadingState] = useState(false);
+
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirmAction, setConfirmAction] = useState<() => void>(
     () => () => {}
@@ -308,7 +319,7 @@ const Users = () => {
     1
   );
 
-  useEffect(() => {
+  const { users, totalCount } = useMemo(() => {
     if (data?.success && data.data) {
       const payload = data.data;
 
@@ -352,7 +363,7 @@ const Users = () => {
         short_name: emp.short_name,
         date_of_birth: emp.date_of_birth || "Unknown",
         gender: emp.gender,
-        // Fix: Make sure this matches your API structure
+        reported_to: emp.reported_to,
         official_location: emp.official_location
           ? {
               latitude: emp.official_location.latitude?.toString() || "",
@@ -366,7 +377,7 @@ const Users = () => {
             : undefined,
         employeeAddresses:
           emp.addresses?.map((addr: any) => ({
-            address_type: addr.type,
+            type: addr.type,
             res_no: addr.res_no,
             res_name: addr.res_name,
             road_street: addr.road_street,
@@ -392,17 +403,23 @@ const Users = () => {
         },
       }));
 
-      setUsers(mappedUsers);
-      setTotalCount(total);
+      return { users: mappedUsers, totalCount: total };
     } else if (error) {
       console.error("Error fetching users:", error);
-      setUsers([]);
-      setTotalCount(0);
+      return { users: [], totalCount: 0 };
+    }
+
+    return { users: [], totalCount: 0 };
+  }, [data, error]); // Remove pageSize from dependencies since it's handled by the hook
+
+  // Then use useEffect only for side effects (modals, etc.)
+  useEffect(() => {
+    if (error) {
       setModalMessage(error.message || "Failed to fetch users");
       setIsSuccess(false);
       setShowModal(true);
     }
-  }, [data, error, pageSize]);
+  }, [error]);
 
   // Add this useEffect to debug the API response
 
@@ -529,8 +546,14 @@ const Users = () => {
     }
   }, [isLoading, isFetching]);
 
+  const {
+    data: employeeDetail,
+    isLoading: isLoadingEmployee,
+    error: EmployeeError,
+  } = useEmployeeById(selectedEmployeeId ?? 0, !!selectedEmployeeId);
   // Handle bulk upload
   // Use the useBulkUpload hook from useUser
+
   const { mutate: bulkUpload, isPending: isBulkUploading } = useBulkUpload();
 
   const handleBulkUpload = async (file: File, roleId?: string) => {
@@ -593,7 +616,7 @@ const Users = () => {
       setSelectedFile(null);
     }
   };
-
+  console.log(selectedUser);
   // Handle bulk upload submission
   const handleBulkUploadSubmit = () => {
     if (!selectedFile) {
@@ -689,20 +712,8 @@ const Users = () => {
           setIsSuccess(true);
           setShowModal(true);
           setOpenRoleDropdownId(null);
-
-          // Update only the affected user's role locally
-          setUsers((prevUsers) =>
-            prevUsers.map((user) =>
-              user.id === employeeId
-                ? {
-                    ...user,
-                    roles:
-                      availableRoles.find((r) => r.id === roleId)?.name ||
-                      user.roles,
-                  }
-                : user
-            )
-          );
+          // Remove the setUsers call since we're using useMemo
+          // The data will be refreshed when refetch() is called
         },
         onError: (error: any) => {
           console.error("Error updating role:", error);
@@ -726,34 +737,52 @@ const Users = () => {
     setConfirmAction(() => () => handleUpdateRole(employeeId, roleId));
     setShowConfirmModal(true);
   };
-
   const openUserModal = (user: User) => {
-    setSelectedUser(user);
-    setIsUserModalAnimating(false); // Start with false for slide-in effect
-  };
+    // Reset both states to ensure fresh data fetch
+    setSelectedUser(null);
+    setSelectedEmployeeId(null);
 
+    // Small delay to ensure state is reset before opening new modal
+    setTimeout(() => {
+      setSelectedEmployeeId(user.id);
+    }, 10);
+  };
+  // Use useEffect to set selectedUser when employeeDetail data is available
+  // Use useEffect to set selectedUser when employeeDetail data is available
+  useEffect(() => {
+    if (employeeDetail && employeeDetail.success && selectedEmployeeId) {
+      setSelectedUser(employeeDetail.data);
+      setIsUserModalAnimating(true);
+    }
+  }, [employeeDetail, selectedEmployeeId]);
   const closeUserModal = () => {
     setIsUserModalAnimating(false);
     // Delay removing the user to allow animation to complete
     setTimeout(() => {
       setSelectedUser(null);
+      setSelectedEmployeeId(null);
     }, 300);
   };
 
   const handleEditClick = (event?: React.MouseEvent) => {
-    if (event) {
-      event.stopPropagation(); // Prevent event bubbling
-    }
+    if (event) event.stopPropagation();
     setIsEditModalOpen(true);
+    setIsUserModalAnimating(false); // <-- Add this line to close the detail modal
   };
 
   const closeEditModal = () => {
     setIsEditModalOpen(false);
+    setIsUserModalAnimating(false);
   };
 
   const handleUserUpdated = () => {
     setCurrentPage(1);
-    //setIsEditModalOpen(false);
+    // Reset all modal states
+    setIsEditModalOpen(false);
+    setSelectedUser(null);
+    setSelectedEmployeeId(null);
+    setIsEditModalOpen(false);
+
     refetch(); // Refresh users after update
   };
 
@@ -937,7 +966,7 @@ const Users = () => {
   }
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
+    <div className="container mx-auto bg-white dark:bg-gray-900 ">
       <div className="w-full ">
         {/* Success/Error Modal */}
         {showModal && (
@@ -1399,7 +1428,6 @@ const Users = () => {
               </tbody>
             </table>
           </div>
-
           {/* User Detail Modal */}
           {selectedUser && (
             <>
@@ -1428,24 +1456,27 @@ const Users = () => {
                             className="w-8 h-8 rounded-full flex items-center justify-center text-white text-lg font-medium"
                             style={{
                               backgroundColor: pastelColorFromName(
-                                selectedUser.name
+                                selectedUser?.core?.first_name
                               ),
                             }}
                           >
-                            {selectedUser.name.charAt(0).toUpperCase()}
+                            {selectedUser?.core?.first_name
+                              .charAt(0)
+                              .toUpperCase()}
                           </div>
                           <div className="items-start justify-items-start">
                             <div className="flex  items-center gap-1">
                               <h3 className="text-md font-medium text-black dark:text-white">
-                                {selectedUser.name}
+                                {`${selectedUser?.core?.first_name} ${selectedUser?.core?.middle_name || ""} ${selectedUser?.core?.last_name}`.trim()}
                               </h3>
                               <p className="text-xs mt-0.5">|</p>
                               <p className="text-xs mt-0.5">
-                                <strong>Role:</strong> {selectedUser.roles}
+                                <strong>Role:</strong>{" "}
+                                {selectedUser?.core?.role?.role_name}
                               </p>
                             </div>
                             <p className="text-xs  text-black opacity-50">
-                              {selectedUser.email}
+                              {selectedUser?.core?.email}
                             </p>
                           </div>
                         </div>
@@ -1471,16 +1502,20 @@ const Users = () => {
                             <span className="ml-1">Edit</span>
                           </button>
                           <button
-                            onClick={() => toggleDropdown(selectedUser.id)}
+                            onClick={() =>
+                              toggleDropdown(selectedUser?.core?.employee_id)
+                            }
                             className="px-3 py-1 bg-[#fafafa] border-[#e3e3e3] text-black rounded dark:bg-gray-800 text-xs  dark:text-white font-extrabold"
                           >
                             ⋮
                           </button>
-                          {openDropdownId === selectedUser.id && (
+                          {openDropdownId ===
+                            selectedUser?.core?.employee_id && (
                             <div
                               ref={(el) =>
-                                (actionDropdownRefs.current[selectedUser.id] =
-                                  el)
+                                (actionDropdownRefs.current[
+                                  selectedUser?.core?.employee_id
+                                ] = el)
                               }
                               className="absolute right-11 top-17 z-10 bg-white border border-[#e3e3e3] dark:bg-gray-800 dark:border-[#e5e5e5] rounded shadow-md text-sm"
                             >
@@ -1489,7 +1524,9 @@ const Users = () => {
                               </button>
                               <button
                                 onClick={() =>
-                                  confirmDeleteUser(selectedUser.id)
+                                  confirmDeleteUser(
+                                    selectedUser?.core?.employee_id
+                                  )
                                 }
                                 className="block w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700"
                               >
@@ -1529,7 +1566,14 @@ const Users = () => {
                               </span>{" "}
                               <span className="font-normal text-sm text-black">
                                 {" "}
-                                {selectedUser.employee_code}
+                                {selectedUser?.core?.employee_code}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">Name:</span>{" "}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {`${selectedUser?.core?.first_name} ${selectedUser?.core?.middle_name || ""} ${selectedUser?.core?.last_name}`.trim()}
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1538,25 +1582,18 @@ const Users = () => {
                               </span>{" "}
                               <span className="font-normal text-sm text-black">
                                 {" "}
-                                {selectedUser.email}
+                                {selectedUser?.core?.email}
                               </span>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-normal text-sm">Name:</span>{" "}
-                              <span className="font-normal text-sm text-black">
-                                {" "}
-                                {selectedUser.name}
-                              </span>
-                            </div>
+
                             <div className="flex items-center gap-2">
                               <span className="font-normal text-sm">
                                 Phone:
                               </span>{" "}
                               <span className="font-normal text-sm text-black">
                                 {" "}
-                                {selectedUser.phone}
+                                {selectedUser?.core?.phone}
                               </span>
-                              {selectedUser.phone}
                             </div>
                             <div className="flex items-center gap-2">
                               <span className="font-normal text-sm">
@@ -1564,7 +1601,16 @@ const Users = () => {
                               </span>{" "}
                               <span className="font-normal text-sm text-black">
                                 {" "}
-                                {selectedUser.short_name || "-"}
+                                {selectedUser?.core?.short_name}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
+                                Reported To:
+                              </span>{" "}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser?.reported_to?.name || "N/A"}
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1573,7 +1619,7 @@ const Users = () => {
                               </span>{" "}
                               <span className="font-normal text-sm text-black">
                                 {" "}
-                                {selectedUser.date_of_birth}
+                                {selectedUser?.core?.dob}
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1582,7 +1628,7 @@ const Users = () => {
                               </span>{" "}
                               <span className="font-normal text-sm text-black">
                                 {" "}
-                                {selectedUser.gender}
+                                {selectedUser?.core?.gender}
                               </span>
                             </div>
                           </div>
@@ -1598,25 +1644,17 @@ const Users = () => {
                               </span>{" "}
                               <span className="font-normal text-sm text-black">
                                 {" "}
-                                {selectedUser.employeeJobDetail.designation}
+                                {selectedUser?.job_details?.designation}
                               </span>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-normal text-sm">
-                                Circle:
-                              </span>{" "}
-                              <span className="font-normal text-sm text-black">
-                                {" "}
-                                {selectedUser.employeeJobDetail.circle}
-                              </span>
-                            </div>
+
                             <div className="flex items-center gap-2">
                               <span className="font-normal text-sm">
                                 Branch:
                               </span>{" "}
                               <span className="font-normal text-sm text-black capitalize">
                                 {" "}
-                                {selectedUser.employeeJobDetail.branch}
+                                {selectedUser?.job_details?.branch}
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1625,7 +1663,7 @@ const Users = () => {
                               </span>{" "}
                               <span className="font-normal text-sm text-black ">
                                 {" "}
-                                {selectedUser.employeeJobDetail.department}
+                                {selectedUser?.job_details?.department}
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1634,7 +1672,7 @@ const Users = () => {
                               </span>{" "}
                               <span className="font-normal text-sm text-black capitalize">
                                 {" "}
-                                {selectedUser.employeeJobDetail.division}
+                                {selectedUser?.job_details?.division}
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1643,7 +1681,7 @@ const Users = () => {
                               </span>{" "}
                               <span className="font-normal text-sm text-black">
                                 {" "}
-                                {selectedUser.employeeJobDetail.date_of_joining}
+                                {selectedUser?.job_details?.date_of_joining}
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1652,8 +1690,36 @@ const Users = () => {
                               </span>{" "}
                               <span className="font-normal text-sm text-black">
                                 {" "}
-                                {selectedUser.employeeJobDetail
-                                  .date_of_leaving || ""}
+                                {selectedUser?.job_details?.date_of_leaving}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
+                                Office Latitude Address:
+                              </span>{" "}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser?.official_location?.latitude ||
+                                  "N/A"}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
+                                Office Longitude Address:
+                              </span>{" "}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser?.official_location?.longitude ||
+                                  "N/A"}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-normal text-sm">
+                                Circle:
+                              </span>{" "}
+                              <span className="font-normal text-sm text-black">
+                                {" "}
+                                {selectedUser?.job_details?.circle}
                               </span>
                             </div>
                           </div>
@@ -1672,6 +1738,7 @@ const Users = () => {
               user={selectedUser}
               onClose={closeEditModal}
               onUserUpdated={handleUserUpdated}
+              onCloseUserModal={closeUserModal}
             />
           )}
 
