@@ -50,19 +50,6 @@ interface User {
   circle: string;
 }
 
-interface TimeSummary {
-  distance: string;
-  signInTime: string;
-  signOutTime: string;
-  totalWorkingHours: string;
-  project: string;
-  siteId: string;
-  type: string;
-  activity: string;
-  visitNumber: number;
-  note: string;
-  workSiteId: number;
-}
 const StatusModal = ({
   isOpen,
   onClose,
@@ -146,9 +133,11 @@ const AttendanceDetail: React.FC = () => {
   const router = useRouter();
   const params = useParams();
   const employeeId = Number(params?.id);
-
+  const userRole = session?.user?.role;
   const searchParams = useSearchParams();
   const selectedDate = searchParams.get("date") as string;
+  const [isApprovedByOps, setIsApprovedByOps] = useState(false);
+  const [isApprovedByPM, setIsApprovedByPM] = useState(false);
 
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
   const [typeActivityList, setTypeActivityList] = useState<TypeActivity[]>([]);
@@ -496,6 +485,45 @@ const AttendanceDetail: React.FC = () => {
       />
     </div>
   );
+
+  useEffect(() => {
+    if (workSiteProgressData?.data) {
+      setIsApprovedByPM(workSiteProgressData.data.approved_by_pm || false);
+      setIsApprovedByOps(workSiteProgressData.data.approved_by_ops || false);
+    }
+  }, [workSiteProgressData]);
+
+  // Determine if buttons should be disabled based on role and approval status
+  const shouldDisableButtons = () => {
+    // If user is PM and already approved by PM, disable buttons
+    if (userRole === "pm" && isApprovedByPM) {
+      return true;
+    }
+
+    // If user is Ops and already approved by Ops, disable buttons
+    if (userRole === "ops" && isApprovedByOps) {
+      return true;
+    }
+
+    // Add other role checks as needed
+
+    return false;
+  };
+
+  // Get current status text for display
+  const getStatusText = () => {
+    if (isApprovedByPM && userRole === "pm") {
+      return "Approved by PM";
+    }
+    if (isApprovedByOps && userRole === "ops") {
+      return "Approved by Ops";
+    }
+    if (statusText) {
+      return statusText;
+    }
+    return "-";
+  };
+
   if (sessionStatus === "loading" || isLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -923,10 +951,9 @@ const AttendanceDetail: React.FC = () => {
                 <div className="mb-2 border-b border-[#E5EDF9] ">
                   <div className="flex justify-between items-center text-xs mx-2 mb-1">
                     <span className="text-black">Status</span>
-
-                    {statusText && (
-                      <span className="text-xs  text-black">{statusText}</span>
-                    )}
+                    <span className="text-xs text-black">
+                      {getStatusText()}
+                    </span>
                   </div>
                   <div className="px-2">
                     <div className="mt-2">
@@ -947,8 +974,12 @@ const AttendanceDetail: React.FC = () => {
                 <div className="flex gap-3 mx-2">
                   <button
                     onClick={handleApprove}
-                    disabled={isActionLoading}
-                    className="px-3 py-1 text-xs font-medium text-white bg-[#57A566] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center min-w-[80px]"
+                    disabled={isActionLoading || shouldDisableButtons()}
+                    className={`px-3 py-1 text-xs font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
+                      isActionLoading || shouldDisableButtons()
+                        ? "bg-gray-400 cursor-not-allowed opacity-50"
+                        : "bg-[#57A566] hover:bg-[#1763D0]"
+                    }`}
                   >
                     {isActionLoading && actionType === "approve" ? (
                       <>
@@ -979,8 +1010,12 @@ const AttendanceDetail: React.FC = () => {
                   </button>
                   <button
                     onClick={handleReject}
-                    disabled={isActionLoading}
-                    className="px-4.5 py-1 text-xs font-medium text-white bg-[#E74242] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center min-w-[80px]"
+                    disabled={isActionLoading || shouldDisableButtons()}
+                    className={`px-4.5 py-1 text-xs font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
+                      isActionLoading || shouldDisableButtons()
+                        ? "bg-gray-400 cursor-not-allowed opacity-50"
+                        : "bg-[#E74242] hover:bg-[#1763D0]"
+                    }`}
                   >
                     {isActionLoading && actionType === "reject" ? (
                       <>
@@ -1024,7 +1059,7 @@ const AttendanceDetail: React.FC = () => {
           </div>
         </div>
       </div>
-      return (
+
       <div className="container mx-auto bg-white dark:bg-gray-900 ">
         {/* ... all your existing JSX ... */}
 

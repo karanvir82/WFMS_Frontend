@@ -172,7 +172,7 @@ const SelectField: React.FC<SelectFieldProps> = ({
 };
 
 const mandatoryFields: Record<number, string[]> = {
-  1: ["employee_code", "first_name", "last_name", "email_id", "phone"],
+  1: ["employee_code", "first_name", "email_id", "phone"],
   2: [],
   3: [
     "designation",
@@ -660,7 +660,6 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
                   label="Last Name"
                   value={formData.last_name || ""}
                   onChange={handleChange}
-                  mandatory={mandatoryFields[1].includes("last_name")}
                 />
 
                 <InputField
