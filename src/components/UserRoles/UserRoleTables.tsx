@@ -3,8 +3,13 @@ import React, { useState, useEffect, useRef } from "react";
 import PermissionSection from "./UserRoles";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useAccessFeatures, useCreateRole, useUpdateRole } from "@/hooks/useAccessFeatures";
+import {
+  useAccessFeatures,
+  useCreateRole,
+  useUpdateRole,
+} from "@/hooks/useAccessFeatures";
 import { setAccessToken } from "@/lib/api/httpClient";
+import { toast } from "sonner";
 
 interface RoleSection {
   title: string;
@@ -24,7 +29,6 @@ const EditRole: React.FC = () => {
   const [roleSections, setRoleSections] = useState<RoleSection[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
-  const [isSuccess, setIsSuccess] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -109,7 +113,11 @@ const EditRole: React.FC = () => {
     }
   }, [session]);
 
-  const { data, isLoading: accessLoading, error: accessError } = useAccessFeatures();
+  const {
+    data,
+    isLoading: accessLoading,
+    error: accessError,
+  } = useAccessFeatures();
   const createRoleMutation = useCreateRole();
   const updateRoleMutation = useUpdateRole(roleId ?? 0);
   const fetchedFeatures = data?.data?.features;
@@ -121,10 +129,8 @@ const EditRole: React.FC = () => {
     setLoading(true);
 
     if (accessError) {
-      setModalMessage("Failed to load role data.");
-      setIsSuccess(false);
-      setShowModal(true);
       setLoading(false);
+      toast.error("Failed to load role data. Please try again.");
       return;
     }
 
@@ -173,7 +179,15 @@ const EditRole: React.FC = () => {
       setRoleSections(initializedSections);
       setLoading(false);
     }
-  }, [sessionStatus, session, searchParams, fetchedFeatures, fetchedAccessLevels, accessLoading, accessError]);
+  }, [
+    sessionStatus,
+    session,
+    searchParams,
+    fetchedFeatures,
+    fetchedAccessLevels,
+    accessLoading,
+    accessError,
+  ]);
 
   const handlePermissionChange = (
     index: number,
@@ -193,23 +207,29 @@ const EditRole: React.FC = () => {
     e.preventDefault();
 
     if (sessionStatus === "loading" || !session) {
-      setModalMessage("Please wait for authentication.");
-      setIsSuccess(false);
-      setShowModal(true);
+      toast.error("Please wait for authentication.");
       return;
     }
 
     setIsSubmitting(true);
 
-    const featureIdMap = Object.fromEntries(features.map((f) => [f.feature_name, f.id]));
-    const accessLevelMap = Object.fromEntries(access_levels.map((al) => [al.access_name, al.id]));
+    const featureIdMap = Object.fromEntries(
+      features.map((f) => [f.feature_name, f.id])
+    );
+    const accessLevelMap = Object.fromEntries(
+      access_levels.map((al) => [al.access_name, al.id])
+    );
 
     const featuresPayload = roleSections.map((section) => {
-      const access = Object.entries(section.permissions).map(([perm, value]) => ({
-        id: accessLevelMap[perm],
-        have_access: value,
-      }));
-      const accessLevelIds = access.filter((a) => a.have_access).map((a) => a.id);
+      const access = Object.entries(section.permissions).map(
+        ([perm, value]) => ({
+          id: accessLevelMap[perm],
+          have_access: value,
+        })
+      );
+      const accessLevelIds = access
+        .filter((a) => a.have_access)
+        .map((a) => a.id);
       const isActive = access.some((a) => a.have_access) ? 1 : 0;
       return {
         feature_id: featureIdMap[section.title],
@@ -220,19 +240,15 @@ const EditRole: React.FC = () => {
     });
 
     if (!roleName.trim()) {
-      setModalMessage("Role name is required.");
-      setIsSuccess(false);
-      setShowModal(true);
-      setIsSubmitting(false);
+      toast.error("Role name is required.");
       return;
     }
 
-    const hasAnyAccess = featuresPayload.some((feature) => feature.is_active === 1);
+    const hasAnyAccess = featuresPayload.some(
+      (feature) => feature.is_active === 1
+    );
     if (!hasAnyAccess) {
-      setModalMessage("At least one permission must be selected.");
-      setIsSuccess(false);
-      setShowModal(true);
-      setIsSubmitting(false);
+      toast.error("At least one permission must be selected.");
       return;
     }
 
@@ -245,18 +261,19 @@ const EditRole: React.FC = () => {
     const mutation = isEditing ? updateRoleMutation : createRoleMutation;
     mutation.mutate(payload, {
       onSuccess: (data: any) => {
-        setModalMessage(data?.message || `Role ${isEditing ? "updated" : "created"} successfully!`);
-        setIsSuccess(true);
-        setShowModal(true);
+        toast.success(
+          data?.message ||
+            `Role ${isEditing ? "updated" : "created"} successfully!`
+        );
         setTimeout(() => {
           setShowModal(false);
           router.push("/admin/userroles");
         }, 2000);
       },
       onError: (error: any) => {
-        setModalMessage(error?.message || `Failed to ${isEditing ? "update" : "create"} role.`);
-        setIsSuccess(false);
-        setShowModal(true);
+        toast.error(
+          error?.message || `Failed to ${isEditing ? "update" : "create"} role.`
+        );
       },
       onSettled: () => {
         setIsSubmitting(false);
@@ -334,33 +351,6 @@ const EditRole: React.FC = () => {
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
-      {/* Success/Error Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div
-            ref={modalRef}
-            className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full transform transition-all duration-300"
-          >
-            <h3
-              className={`text-lg font-semibold ${isSuccess ? "text-green-600" : "text-red-600"} dark:${isSuccess ? "text-green-400" : "text-red-400"}`}
-            >
-              {isSuccess ? "Success" : "Error"}
-            </h3>
-            <p className="mt-2 text-gray-700 dark:text-gray-300">
-              {modalMessage || "An error occurred."}
-            </p>
-            <div className="mt-4 flex justify-end">
-              <button
-                onClick={closeModal}
-                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       <h2 className="relative inline-block text-xl  text-[#000] font-medium mt-[-6px] dark:text-gray-100 mb-2 ">
         {isEditing ? "Edit Role" : "Create Role"}
       </h2>

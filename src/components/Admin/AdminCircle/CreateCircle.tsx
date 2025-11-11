@@ -77,56 +77,9 @@ const CircleList: React.FC = () => {
   const [sortField, setSortField] = useState<SortField>("id");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
-  const [alertModal, setAlertModal] = useState<{
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }>({ isOpen: false, message: "", isError: false });
   // Form states
   const [formName, setFormName] = useState("");
   const [formCode, setFormCode] = useState("");
-  const [modalColumns, setModalColumns] = useState<SortField[] | null>(null);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  const userEmail = session?.user?.email || "-";
-  const userRole = session?.user?.role || "-";
-
-  const AlertModal: React.FC<{
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-    onClose: () => void;
-  }> = ({ isOpen, message, isError, onClose }) => {
-    useEffect(() => {
-      if (isOpen) {
-        const timer = setTimeout(() => {
-          onClose();
-        }, 3000); // Auto-close after 3 seconds
-        return () => clearTimeout(timer);
-      }
-    }, [isOpen, onClose]);
-
-    if (!isOpen) return null;
-    return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div
-          className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md border border-[#e3e3e3]`}
-        >
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-            {isError ? "Error" : "Success"}
-          </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">{message}</p>
-          <div className="flex justify-end">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  };
 
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<string[]>([]);
@@ -200,10 +153,8 @@ const CircleList: React.FC = () => {
     setIsMenuOpen(false);
   };
 
-  const { mutateAsync: createCircleAsync, isPending } = useCreateCircle(
-    closeSideForm,
-    setAlertModal
-  );
+  const { mutateAsync: createCircleAsync, isPending } =
+    useCreateCircle(closeSideForm);
 
   const handleCreateCircle = async () => {
     if (sessionStatus !== "authenticated") {
@@ -241,14 +192,12 @@ const CircleList: React.FC = () => {
   };
 
   const viewCircle = useViewCircle({
-    setAlertModal,
     setIsSideFormLoading,
     setIsProcessing,
     openSideForm,
   });
 
   const editCircle = useEditCircle({
-    setAlertModal,
     setIsSideFormLoading,
     setIsProcessing,
     openSideForm,
@@ -259,14 +208,12 @@ const CircleList: React.FC = () => {
 
   const { mutate: deleteCircleMutation, isPending: isDeleting } =
     useDeleteCircle({
-      setAlertModal,
       setDeleteConfirmOpen,
       setSelectedCircle,
     });
 
   const updateCircleMutation = useUpdateCircle({
     closeSideForm,
-    setAlertModal,
   });
 
   const handleDeleteCircle = (circleId: number) => {
@@ -414,7 +361,7 @@ const CircleList: React.FC = () => {
       className="px-6 text-left text-xs font-medium text-gray-500 dark:text-gray-300  cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 select-none"
       onClick={() => handleSort(field)}
     >
-      <div className="flex items-center space-x-1">
+      <div className="flex cursor-pointer items-center space-x-1">
         <span>{children}</span>
         <div className="flex flex-col">
           <span className="font-normal text-[10px] ml-[1px] ">&#8597;</span>
@@ -642,7 +589,7 @@ const CircleList: React.FC = () => {
           <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>
-                <th className="pl-2   text-right text-xs font-medium text-gray-500 dark:text-gray-300 ">
+                <th className="pl-2 cursor-pointer text-right text-xs font-medium text-gray-500 dark:text-gray-300 ">
                   <img
                     src="/images/icon/customize-icon.svg"
                     alt="customize-icon"
@@ -1138,7 +1085,9 @@ const CircleList: React.FC = () => {
                       : handleUpdateCircle
                   }
                   className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  disabled={isProcessing}
+                  disabled={
+                    isProcessing || !formName.trim() || !formCode.trim()
+                  }
                 >
                   {isProcessing
                     ? formMode === "create"
@@ -1234,14 +1183,6 @@ const CircleList: React.FC = () => {
           </div>
         </div>
       )}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        message={alertModal.message}
-        isError={alertModal.isError}
-        onClose={() =>
-          setAlertModal({ isOpen: false, message: "", isError: false })
-        }
-      />
     </div>
   );
 };

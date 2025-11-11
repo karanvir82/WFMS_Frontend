@@ -10,6 +10,7 @@ import { useActivitiesByPoType } from "@/hooks/useActivity";
 import { usePurchaseOrdersByProjectId } from "@/hooks/usePO";
 import { useEmployeesByCircle } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 interface ActivityObject {
   id: number;
@@ -385,12 +386,12 @@ const TypeActivityCreation: React.FC = () => {
   const addSiteToSelectedCard = (siteName: string) => {
     const selectedCard = taskCards.find((card) => card.isSelected);
     if (!selectedCard) {
-      alert("⚠ Please select a task card first.");
+      toast.info("Please select a task card first.");
       return;
     }
 
     if (selectedCard.sites.includes(siteName)) {
-      alert(`⚠ Site "${siteName}" is already added to this card.`);
+      toast.info(`Site "${siteName}" is already added to this card.`);
       return;
     }
 
@@ -553,12 +554,12 @@ const TypeActivityCreation: React.FC = () => {
       setApiError(null);
 
       if (!selectedClient || !selectedProject || !selectedCircle) {
-        setApiError("Please select Client, Project, and Circle");
+        toast.error("Please select Client, Project, and Circle");
         return;
       }
 
       if (taskCards.length === 0) {
-        setApiError("Please create at least one task card");
+        toast.error("Please create at least one task card");
         return;
       }
 
@@ -574,7 +575,7 @@ const TypeActivityCreation: React.FC = () => {
       );
 
       if (!selectedClientObj || !selectedProjectObj || !selectedCircleObj) {
-        setApiError("Invalid Client, Project, or Circle selection");
+        toast.error("Invalid Client, Project, or Circle selection");
         return;
       }
 
@@ -619,14 +620,13 @@ const TypeActivityCreation: React.FC = () => {
           setTaskCards([]);
           setSiteActivityMap({});
           setSelectedActivities({});
+          toast.success("Work assignment created successfully");
           router.push("/admin/assigntask");
         },
       });
     } catch (error) {
-      setApiError(
-        "Error creating work assignment: " +
-          (error instanceof Error ? error.message : "Unknown error")
-      );
+      toast.error("Failed to create work assignment");
+
       console.error("Submit error:", error);
     } finally {
       setIsSubmitting(false);
@@ -637,7 +637,7 @@ const TypeActivityCreation: React.FC = () => {
   // STEP 2: Create task card when employee is selected
   const createTaskCardForEmployee = (employee: Employee) => {
     if (selectedTypes.length === 0) {
-      alert("⚠ Please select at least one type first.");
+      toast.info("Please select at least one type first.");
       return;
     }
 
@@ -646,7 +646,7 @@ const TypeActivityCreation: React.FC = () => {
       (card) => card.employeeId === employee.id
     );
     if (existingCard) {
-      alert(`⚠ Task card for employee "${employee.name}" already exists.`);
+      toast.info(`Task card for employee "${employee.name}" already exists.`);
       return;
     }
 

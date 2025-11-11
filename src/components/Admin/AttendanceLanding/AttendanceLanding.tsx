@@ -11,6 +11,7 @@ import {
   useCheckIn,
   useCheckOut,
 } from "@/hooks/useAttendanceInfo";
+import { toast } from "sonner";
 
 interface AttendanceRecord {
   id: number;
@@ -60,9 +61,6 @@ const AttendanceStatus: React.FC = () => {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [isLoading, setIsLoading] = useState(false);
   const [hasCompletedDay, setHasCompletedDay] = useState(false);
-
-  const [showModal, setShowModal] = useState(false);
-  const [modalMessage, setModalMessage] = useState("");
   const [approvalStatuses, setApprovalStatuses] = useState<ApprovalStatus[]>(
     []
   );
@@ -73,7 +71,6 @@ const AttendanceStatus: React.FC = () => {
   const [isAnimationReady, setIsAnimationReady] = useState(false);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
 
-  const [modalColumns, setModalColumns] = useState<SortField[] | null>(null);
   const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -316,12 +313,6 @@ const AttendanceStatus: React.FC = () => {
     attendanceStatus?.data?.checked_in === true &&
     attendanceStatus?.data?.checked_out === true;
 
-  // const {
-  //   data: attendanceRecords = [],
-  //   refetch,
-  //   isLoading: isAttendanceloading,
-  // } = useAttendance();
-  // In your component, use the hook with selected year and month
   const {
     data: attendanceRecords = [],
     refetch,
@@ -347,27 +338,22 @@ const AttendanceStatus: React.FC = () => {
   const { mutate: approveAttendanceMutation } = useApproveAttendance({
     onSuccess: async (data) => {
       if (data.success && data.code === 200) {
-        setModalMessage("Attendance approved successfully");
-        setShowModal(true);
-        setTimeout(() => setShowModal(false), 3000);
+        toast.success("Attendance approved successfully");
 
         // ✅ Re-fetch to update table
         await refetch();
       } else {
-        setModalMessage(data.message || "Failed to approve attendance");
-        setShowModal(true);
+        toast.error(data.message || "Failed to approve attendance");
       }
     },
     onError: (error) => {
-      setModalMessage(error.message);
-      setShowModal(true);
+      toast.error(error.message || "Error approving attendance");
     },
   });
 
   const handleApproveAttendance = (attendanceId: number) => {
     if (sessionStatus === "loading" || !session) {
-      setModalMessage("Please wait or log in.");
-      setShowModal(true);
+      toast.error("Please wait or log in.");
       return;
     }
 
@@ -379,8 +365,7 @@ const AttendanceStatus: React.FC = () => {
 
     // For rejected/leave status, require remarks
     if (isRejectedStatus && !remark.trim()) {
-      setModalMessage("Remarks are required when marking as Leave.");
-      setShowModal(true);
+      toast.error("Remarks are required when marking as Leave.");
       return;
     }
 
@@ -439,10 +424,7 @@ const AttendanceStatus: React.FC = () => {
   const { mutateAsync: checkIn, isPending } = useCheckIn({
     onSuccess: async (res) => {
       if (res.success && res.code === 200) {
-        setModalType("success");
-        setModalMessage("Attendance marked successfully");
-        setShowModal(true);
-        setTimeout(() => setShowModal(false), 3000);
+        toast.success("Check-in marked successfully");
         await refetch();
         await refetchAttendanceStatus();
       } else {
@@ -450,17 +432,12 @@ const AttendanceStatus: React.FC = () => {
       }
     },
     onError: (err) => {
-      setModalType("error");
-      setModalMessage(err.message || "Failed to check in");
-      setShowModal(true);
-      setTimeout(() => setShowModal(false), 3000);
+      toast.error(err.message || "Failed to check in");
     },
   });
   const handleCheckIn = async () => {
     if (sessionStatus === "loading" || !session) {
-      setModalMessage("Please wait or log in.");
-      setShowModal(true);
-      setTimeout(() => setShowModal(false), 3000);
+      toast.error("Please wait or log in.");
       return;
     }
 
@@ -481,26 +458,19 @@ const AttendanceStatus: React.FC = () => {
   const { mutateAsync: checkOut } = useCheckOut({
     onSuccess: async (data) => {
       if (data.success && data.code === 200) {
-        setModalMessage("Check-out marked successfully");
-        setShowModal(true);
-        setTimeout(() => setShowModal(false), 3000);
+        toast.success("Check-out marked successfully");
         await refetch();
         await refetchAttendanceStatus();
       }
     },
     onError: (error) => {
-      setModalMessage(error.message || "Error marking check-out");
-      setShowModal(true);
-      setTimeout(() => setShowModal(false), 3000);
+      toast.error(error.message || "Error marking check-out");
     },
   });
 
   const handleCheckOut = async () => {
     if (sessionStatus === "loading" || !session) {
-      setModalType("success");
-      setModalMessage("Please wait or log in.");
-      setShowModal(true);
-      setTimeout(() => setShowModal(false), 3000);
+      toast.error("Please wait or log in.");
       return;
     }
 
@@ -639,6 +609,8 @@ const AttendanceStatus: React.FC = () => {
       return 0;
     });
   }, [attendanceRecords, sortField, sortDirection]);
+  const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
+  const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);
 
   const totalPages = Math.ceil(sortedRecords.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -647,12 +619,12 @@ const AttendanceStatus: React.FC = () => {
   const SortableHeader = useCallback(
     ({ field, children }: { field: SortField; children: React.ReactNode }) => (
       <th
-        className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] "
+        className="px-2 text-left text-xs font-medium  text-gray-500 dark:text-[#e3e3e3] "
         onClick={() => handleSort(field)}
       >
-        <div className="flex items-center space-x-1">
-          <span>{children}</span>
-          <div className="text-gray-400 text-sm mt-[-2px] hover:text-black">
+        <div className="flex items-center  space-x-1">
+          <span className="cursor-pointer">{children}</span>
+          <div className="text-gray-400 cursor-pointer text-sm mt-[-2px] hover:text-black">
             <span className="font-medium text-[10px] ml-[1px] ">&#8597;</span>{" "}
           </div>
         </div>
@@ -782,7 +754,7 @@ const AttendanceStatus: React.FC = () => {
                     }}
                     onClick={(e) => e.stopPropagation()}
                     className={`px-2 py-1 text-xs font-medium rounded-full w-full cursor-pointer focus:outline-none transition-colors appearance-none pr-3
-                ${getStatusClasses(currentStatus)} bg-white hover:bg-gray-50`}
+        ${getStatusClasses(currentStatus)} bg-white hover:bg-gray-50`} // Ensure pointer cursor
                   >
                     {getStatusOptions().map((status) => (
                       <option
@@ -793,7 +765,8 @@ const AttendanceStatus: React.FC = () => {
                           status.code,
                           record
                         )}
-                        className={getStatusClasses(status.code)}
+                        style={{ cursor: "pointer" }}
+                        className={`${getStatusClasses(status.code)}`}
                       >
                         {getStatusDisplay(status.code)}
                       </option>
@@ -815,7 +788,9 @@ const AttendanceStatus: React.FC = () => {
               ) : (
                 <span
                   className={`px-3 py-1 text-xs font-medium rounded-full inline-block text-center ${getStatusClasses(currentStatus)} ${
-                    isStatusChanged ? "cursor-not-allowed opacity-80" : ""
+                    isStatusChanged
+                      ? "cursor-not-allowed opacity-80"
+                      : "cursor-pointer"
                   }`}
                   title={isStatusChanged ? "Status already updated" : ""}
                 >
@@ -894,80 +869,6 @@ const AttendanceStatus: React.FC = () => {
       />
 
       {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-          <div className="bg-white shadow-lg p-8 w-full max-w-sm text-center relative rounded-lg">
-            {/* Close Button */}
-            <button
-              onClick={() => setShowModal(false)}
-              className="absolute top-3 right-3 text-gray-400 hover:text-gray-600"
-            >
-              ✕
-            </button>
-
-            {/* Icon */}
-            <div
-              className={`flex items-center justify-center w-16 h-16 mx-auto rounded-full mb-4 border-[5px] ${
-                modalType === "success" ? "border-green-500" : "border-red-500"
-              }`}
-            >
-              {modalType === "success" ? (
-                <svg
-                  className="w-8 h-8 text-green-500"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="3"
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-              ) : (
-                <svg
-                  className="w-8 h-8 text-red-500"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="3"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              )}
-            </div>
-
-            {/* Title */}
-            <h2
-              className={`text-2xl font-bold ${
-                modalType === "success" ? "text-green-600" : "text-red-600"
-              } mb-2`}
-            >
-              {modalType === "success" ? "Success!" : "Error!"}
-            </h2>
-
-            {/* Description */}
-            <p className="text-sm text-gray-600 mb-6">{modalMessage}</p>
-
-            {/* Button */}
-            <button
-              onClick={() => setShowModal(false)}
-              className={`px-6 py-2 font-medium text-white transition rounded ${
-                modalType === "success"
-                  ? "bg-[#1763D0] hover:bg-blue-700"
-                  : "bg-red-500 hover:bg-red-600"
-              }`}
-            >
-              Okay
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Header */}
       <div className="flex justify-between items-center mb-1 mt-[-6px]">
@@ -1052,75 +953,136 @@ const AttendanceStatus: React.FC = () => {
             </button>
 
             {/* Calendar Dropdown */}
+            {/* Calendar Dropdown */}
             {isCalendarOpen && (
               <div className="absolute left-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-md shadow-lg z-50 w-48 p-3">
                 <div className="space-y-3">
-                  {/* Year Selection */}
-                  <div>
+                  {/* Year Selection (Custom Dropdown) */}
+                  <div className="relative">
                     <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Year
                     </label>
-                    <select
-                      value={tempSelectedYear}
-                      onChange={(e) =>
-                        setTempSelectedYear(parseInt(e.target.value))
-                      }
-                      className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                    <button
+                      onClick={() => setIsYearDropdownOpen(!isYearDropdownOpen)}
+                      className="flex items-center justify-between w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded cursor-pointer dark:bg-gray-700 dark:text-white"
                     >
-                      {Array.from({ length: 30 }, (_, i) => {
-                        const year = currentYear - i;
-                        return (
-                          <option key={year} value={year}>
-                            {year}
-                          </option>
-                        );
-                      })}
-                    </select>
+                      <span>{tempSelectedYear}</span>
+                      <svg
+                        className={`w-3 h-3 text-gray-600 transform transition-transform ${
+                          isYearDropdownOpen ? "rotate-180" : ""
+                        }`}
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M19 9l-7 7-7-7"
+                        />
+                      </svg>
+                    </button>
+
+                    {isYearDropdownOpen && (
+                      <div className="absolute mt-1 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded shadow-lg max-h-40 overflow-y-auto z-50">
+                        {Array.from({ length: 30 }, (_, i) => {
+                          const year = currentYear - i;
+                          return (
+                            <button
+                              key={year}
+                              onClick={() => {
+                                setTempSelectedYear(year);
+                                setIsYearDropdownOpen(false);
+                              }}
+                              className={`block w-full text-left px-2 py-1 text-xs cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                                tempSelectedYear === year
+                                  ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
+                                  : "text-gray-700 dark:text-gray-300"
+                              }`}
+                            >
+                              {year}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
-                  {/* Month Selection */}
-                  <div>
+                  {/* Month Selection (Custom Dropdown) */}
+                  <div className="relative">
                     <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Month
                     </label>
-                    <select
-                      value={tempSelectedMonth}
-                      onChange={(e) =>
-                        setTempSelectedMonth(parseInt(e.target.value))
+                    <button
+                      onClick={() =>
+                        setIsMonthDropdownOpen(!isMonthDropdownOpen)
                       }
-                      className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                      className="flex items-center justify-between w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded cursor-pointer dark:bg-gray-700 dark:text-white"
                     >
-                      {months.map((month, index) => {
-                        // Disable future months for current year
-                        const isFutureMonth =
-                          tempSelectedYear === currentYear &&
-                          index > currentMonth;
+                      <span>{months[tempSelectedMonth]}</span>
+                      <svg
+                        className={`w-3 h-3 text-gray-600 transform transition-transform ${
+                          isMonthDropdownOpen ? "rotate-180" : ""
+                        }`}
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M19 9l-7 7-7-7"
+                        />
+                      </svg>
+                    </button>
 
-                        return (
-                          <option
-                            key={index}
-                            value={index}
-                            disabled={isFutureMonth}
-                            className={isFutureMonth ? "text-gray-400" : ""}
-                          >
-                            {month}
-                          </option>
-                        );
-                      })}
-                    </select>
+                    {isMonthDropdownOpen && (
+                      <div className="absolute mt-1 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded shadow-lg max-h-40 overflow-y-auto z-50">
+                        {months.map((month, index) => {
+                          const isFutureMonth =
+                            tempSelectedYear === currentYear &&
+                            index > currentMonth;
+                          return (
+                            <button
+                              key={month}
+                              onClick={() => {
+                                if (!isFutureMonth) {
+                                  setTempSelectedMonth(index);
+                                  setIsMonthDropdownOpen(false);
+                                }
+                              }}
+                              disabled={isFutureMonth}
+                              className={`block w-full text-left px-2 py-1 text-xs cursor-pointer ${
+                                isFutureMonth
+                                  ? "text-gray-400 cursor-not-allowed"
+                                  : "hover:bg-gray-100 dark:hover:bg-gray-700"
+                              } ${
+                                tempSelectedMonth === index
+                                  ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
+                                  : "text-gray-700 dark:text-gray-300"
+                              }`}
+                            >
+                              {month}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   {/* Action Buttons */}
                   <div className="flex space-x-2 pt-2">
                     <button
                       onClick={handleApplyDateSelection}
-                      className="flex-1 px-2 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 transition-colors"
+                      className="flex-1 cursor-pointer px-2 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 transition-colors"
                     >
                       Apply
                     </button>
                     <button
                       onClick={handleCancelDateSelection}
-                      className="flex-1 px-2 py-1 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 text-xs rounded hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors"
+                      className="flex-1 px-2 py-1 cursor-pointer bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 text-xs rounded hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors"
                     >
                       Cancel
                     </button>
@@ -1673,7 +1635,7 @@ const AttendanceStatus: React.FC = () => {
               <button
                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-1 border border-[#e3e3e3] rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                className="px-3 py-1 border cursor-pointer border-[#e3e3e3] rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
               >
                 Previous
               </button>
@@ -1685,7 +1647,7 @@ const AttendanceStatus: React.FC = () => {
                   setCurrentPage(Math.min(totalPages, currentPage + 1))
                 }
                 disabled={currentPage === totalPages}
-                className="px-3 py-1 border border-[#e3e3e3] rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                className="px-3 py-1 border cursor-pointer border-[#e3e3e3] rounded hover:bg-gray-100 dark:hover:bg-gray-700 dark:border-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
               >
                 Next
               </button>

@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/Site/siteApi";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createSite } from "@/lib/api/Site/siteApi";
+import { toast } from "sonner";
 
 export function useSite(
   enabled: boolean,
@@ -61,10 +62,7 @@ export function useSitesByProject(projectId?: number, enabled: boolean = true) {
   });
 }
 
-export function useCreateSite(
-  closeSideForm: () => void,
-  setAlertModal: (val: any) => void
-) {
+export function useCreateSite(closeSideForm: () => void) {
   const queryClient = useQueryClient();
 
   return useMutation<SiteResponse, Error, any>({
@@ -74,46 +72,31 @@ export function useCreateSite(
     onSuccess: async (data) => {
       // Handle logical error from backend even if response is "successful"
       if (data?.code === 400 || data?.success === false) {
-        setAlertModal({
-          isOpen: true,
-          message:
-            data?.message || "Failed to create site. Please check the input.",
-          isError: true,
-        });
+        toast.error(
+          data?.message || "Failed to create site. Please check the input."
+        );
         return;
       }
 
       // Normal success flow
       await queryClient.invalidateQueries({ queryKey: ["sites"] });
       closeSideForm();
-      setAlertModal({
-        isOpen: true,
-        message: data?.message || "Site created successfully",
-        isError: false,
-      });
+
+      toast.success(data?.message || "Site created successfully");
     },
 
     onError: (error: any) => {
       console.error("Create site error:", error);
-      setAlertModal({
-        isOpen: true,
-        message: error?.message || "Failed to create site",
-        isError: true,
-      });
+
+      toast.error(error?.message || "Failed to create site. Please try again.");
     },
   });
 }
 
 export function useDeleteSite({
-  setAlertModal,
   setDeleteConfirmOpen,
   setSelectedSite,
 }: {
-  setAlertModal: (alert: {
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }) => void;
   setDeleteConfirmOpen: (open: boolean) => void;
   setSelectedSite: (site: any) => void;
 }) {
@@ -127,37 +110,23 @@ export function useDeleteSite({
 
       setDeleteConfirmOpen(false);
       setSelectedSite(null);
-      setAlertModal({
-        isOpen: true,
-        message: "Site deleted successfully",
-        isError: false,
-      });
+
+      toast.success("Site deleted successfully");
     },
 
     onError: (error: any) => {
       console.error("Delete site error:", error);
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to delete site",
-        isError: true,
-      });
+
+      toast.error(error?.message || "Failed to delete site. Please try again.");
     },
   });
 }
 
 interface UseUpdateSiteProps {
   closeSideForm: () => void;
-  setAlertModal: (val: {
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }) => void;
 }
 
-export function useUpdateSite({
-  closeSideForm,
-  setAlertModal,
-}: UseUpdateSiteProps) {
+export function useUpdateSite({ closeSideForm }: UseUpdateSiteProps) {
   const queryClient = useQueryClient();
 
   return useMutation<SiteResponse, Error, { siteId: number; payload: any }>({
@@ -168,35 +137,33 @@ export function useUpdateSite({
       await queryClient.invalidateQueries({ queryKey: ["sites"] });
 
       closeSideForm();
-      setAlertModal({
-        isOpen: true,
-        message: data.message || "Site updated successfully",
-        isError: false,
-      });
+
+      // Check for no changes detected based on your API response
+      if (
+        data?.code === 400 &&
+        data?.message?.includes("No changes detected")
+      ) {
+        toast.info(data.message || "No changes detected");
+      } else if (data?.success) {
+        toast.success(data?.message || "Site updated successfully");
+      } else {
+        toast.error(data?.message || "Failed to update Site.");
+      }
     },
 
     onError: (error) => {
       console.error("Update site error:", error);
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to update site",
-        isError: true,
-      });
+
+      toast.error(error?.message || "Failed to update site. Please try again.");
     },
   });
 }
 
 export function useViewSite({
-  setAlertModal,
   setIsSideFormLoading,
   setIsProcessing,
   openSideForm,
 }: {
-  setAlertModal: (val: {
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }) => void;
   setIsSideFormLoading: (val: boolean) => void;
   setIsProcessing: (val: boolean) => void;
   openSideForm: (mode: "view" | "edit", data: any) => void;
@@ -219,12 +186,10 @@ export function useViewSite({
 
     onError: (error: any) => {
       console.error("View site error:", error);
-      setAlertModal({
-        isOpen: true,
-        message:
-          "No Site found. Please check your connection or try again later.",
-        isError: true,
-      });
+
+      toast.error(
+        error?.message || "Failed to load site details. Please try again."
+      );
     },
 
     onSettled: () => {
@@ -235,16 +200,10 @@ export function useViewSite({
 }
 
 export function useEditSite({
-  setAlertModal,
   setIsSideFormLoading,
   setIsProcessing,
   openSideForm,
 }: {
-  setAlertModal: (val: {
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }) => void;
   setIsSideFormLoading: (val: boolean) => void;
   setIsProcessing: (val: boolean) => void;
   openSideForm: (mode: "view" | "edit", data: any) => void;
@@ -267,11 +226,10 @@ export function useEditSite({
 
     onError: (error: any) => {
       console.error("Edit site error:", error);
-      setAlertModal({
-        isOpen: true,
-        message: "Unable to load Site details. Please try again later.",
-        isError: true,
-      });
+
+      toast.error(
+        error?.message || "Failed to load site details. Please try again."
+      );
     },
 
     onSettled: () => {

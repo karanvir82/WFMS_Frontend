@@ -7,6 +7,7 @@ import {
   deleteClient,
 } from "@/lib/api/client/clientApi";
 import { ClientResponse } from "@/types/client";
+import { toast } from "sonner";
 
 export function useClient(
   enabled = true,
@@ -27,10 +28,7 @@ export function useClient(
   });
 }
 
-export function useCreateClient(
-  closeSideForm: () => void,
-  setAlertModal: (val: any) => void
-) {
+export function useCreateClient(closeSideForm: () => void) {
   const queryClient = useQueryClient();
 
   return useMutation<ClientResponse, Error, any>({
@@ -40,47 +38,31 @@ export function useCreateClient(
     onSuccess: async (data) => {
       //  Handle logical error from backend even when HTTP status = 200
       if (data?.code === 400 || data?.success === false) {
-        setAlertModal({
-          isOpen: true,
-          message:
-            data?.message ||
-            "Failed to create client. Please check input fields.",
-          isError: true,
-        });
+        toast.error(
+          data?.message || "Failed to create client. Please check input fields."
+        );
         return; //  Don’t close form or refresh table
       }
 
       //  Normal success flow
       await queryClient.invalidateQueries({ queryKey: ["clients"] });
       closeSideForm();
-      setAlertModal({
-        isOpen: true,
-        message: data?.message || "Client created successfully",
-        isError: false,
-      });
+
+      toast.success(data?.message || "Client created successfully");
     },
 
     onError: (error: any) => {
       console.error("Create client error:", error);
-      setAlertModal({
-        isOpen: true,
-        message: error?.message || "Failed to create client",
-        isError: true,
-      });
+
+      toast.error("Failed to create client. Please try again.");
     },
   });
 }
 
 export function useDeleteClient({
-  setAlertModal,
   setDeleteConfirmOpen,
   setSelectedClient,
 }: {
-  setAlertModal: (alert: {
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }) => void;
   setDeleteConfirmOpen: (open: boolean) => void;
   setSelectedClient: (client: any) => void;
 }) {
@@ -93,37 +75,23 @@ export function useDeleteClient({
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       setDeleteConfirmOpen(false);
       setSelectedClient(null);
-      setAlertModal({
-        isOpen: true,
-        message: "Client deleted successfully",
-        isError: false,
-      });
+
+      toast.success("Client deleted successfully");
     },
 
     onError: (error: any) => {
       console.error("Delete client error:", error);
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to delete client",
-        isError: true,
-      });
+
+      toast.error("Failed to delete client. Please try again.");
     },
   });
 }
 
 interface UseUpdateClientProps {
   closeSideForm: () => void;
-  setAlertModal: (val: {
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }) => void;
 }
 
-export function useUpdateClient({
-  closeSideForm,
-  setAlertModal,
-}: UseUpdateClientProps) {
+export function useUpdateClient({ closeSideForm }: UseUpdateClientProps) {
   const queryClient = useQueryClient();
 
   return useMutation<ClientResponse, Error, { clientId: number; payload: any }>(
@@ -134,36 +102,33 @@ export function useUpdateClient({
       onSuccess: async (data) => {
         await queryClient.invalidateQueries({ queryKey: ["clients"] });
         closeSideForm();
-        setAlertModal({
-          isOpen: true,
-          message: data.message || "Client updated successfully",
-          isError: false,
-        });
+
+        if (
+          data?.code === 400 &&
+          data?.message?.includes("No changes detected")
+        ) {
+          toast.info(data.message || "No changes detected");
+        } else if (data?.success) {
+          toast.success(data?.message || "Client updated successfully");
+        } else {
+          toast.error(data?.message || "Failed to update Client.");
+        }
       },
 
       onError: (error) => {
         console.error("Update client error:", error);
-        setAlertModal({
-          isOpen: true,
-          message: "Failed to update client",
-          isError: true,
-        });
+
+        toast.error("Failed to update client. Please try again.");
       },
     }
   );
 }
 
 export function useViewClient({
-  setAlertModal,
   setIsSideFormLoading,
   setIsProcessing,
   openSideForm,
 }: {
-  setAlertModal: (val: {
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }) => void;
   setIsSideFormLoading: (val: boolean) => void;
   setIsProcessing: (val: boolean) => void;
   openSideForm: (mode: "view" | "edit", data: any) => void;
@@ -186,11 +151,8 @@ export function useViewClient({
 
     onError: (error: any) => {
       console.error("View client error:", error);
-      setAlertModal({
-        isOpen: true,
-        message: "No Client found. Please try again later.",
-        isError: true,
-      });
+
+      toast.error("Unable to load Client details. Please try again later.");
     },
 
     onSettled: () => {
@@ -201,16 +163,10 @@ export function useViewClient({
 }
 
 export function useEditClient({
-  setAlertModal,
   setIsSideFormLoading,
   setIsProcessing,
   openSideForm,
 }: {
-  setAlertModal: (val: {
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }) => void;
   setIsSideFormLoading: (val: boolean) => void;
   setIsProcessing: (val: boolean) => void;
   openSideForm: (mode: "view" | "edit", data: any) => void;
@@ -233,11 +189,10 @@ export function useEditClient({
 
     onError: (error: any) => {
       console.error("Edit client error:", error);
-      setAlertModal({
-        isOpen: true,
-        message: "Unable to load Client details. Please try again later.",
-        isError: true,
-      });
+
+      toast.error(
+        error?.message || "Failed to load client details. Please try again."
+      );
     },
 
     onSettled: () => {
