@@ -239,6 +239,7 @@ const SiteList: React.FC = () => {
   };
 
   const handleImport = () => {
+    router.push("/admin/site/SiteUploadWizard");
     console.log("Import clicked");
     setIsMenuOpen(false);
   };
