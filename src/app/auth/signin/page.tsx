@@ -4,7 +4,7 @@ import Image from "next/image";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
-import Signin from "@/components/Auth/Signin";
+import Signin from "@/components/Auth/Signin"; 
 
 export const metadata: Metadata = {
   title:
@@ -16,7 +16,6 @@ export const metadata: Metadata = {
 const SignIn: React.FC = () => {
   return (
     <DefaultLayout>
-      {/* <Breadcrumb pageName="Sign In" userRole="admin" /> */}
 
       <div className="rounded-[10px] bg-white shadow-1 dark:bg-gray-dark dark:shadow-card">
         <div className="flex flex-wrap items-center">

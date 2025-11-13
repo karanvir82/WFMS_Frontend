@@ -2,7 +2,6 @@
 import { useState, useEffect } from "react";
 import { useCreatePurchaseOrder, useUpdatePurchaseOrder } from "@/hooks/usePO";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import TypeActivity from "../ComponentPO/TypeActivitySectionon";
 import Header from "../ComponentPO/Header";
@@ -10,6 +9,7 @@ import POFormFields from "../ComponentPO/PoDetail";
 import { useClient } from "@/hooks/useClient";
 import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 interface POForm {
   client: string;
@@ -55,11 +55,11 @@ interface TypeActivityData {
 }
 
 export default function POFormPage() {
-  const { data: session, status: sessionStatus } = useSession();
+
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  // ------------------- FORM STATE -------------------
   const [form, setForm] = useState<POForm>({
     client: "",
     circle: "",

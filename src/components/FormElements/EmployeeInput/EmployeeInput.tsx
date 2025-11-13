@@ -8,10 +8,10 @@ import React, {
   useMemo,
 } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 import { useRole } from "@/hooks/useRole";
 import { useEmployeeManual, useReportedTo, useTeam } from "@/hooks/useUser";
 import { useCircle } from "@/hooks/useCircle";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 // Define interfaces for component props
 interface InputFieldProps {
@@ -595,7 +595,7 @@ const EmployeeInput: React.FC = () => {
   renderCount.current += 1;
   console.log(`Rendering EmployeeInput, count: ${renderCount.current}`);
 
-  const { data: session, status: sessionStatus } = useSession();
+   const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState<Record<string, string>>({});
@@ -900,7 +900,7 @@ const EmployeeInput: React.FC = () => {
         },
         router,
         setError,
-        session
+        token
       );
 
       const result = await response.json();

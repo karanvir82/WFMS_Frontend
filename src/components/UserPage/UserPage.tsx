@@ -2,11 +2,14 @@
 import React, { useState, useEffect } from 'react';
 import { GoogleMap, LoadScript, Marker } from '@react-google-maps/api';
 import { useRouter } from 'next/navigation';
-import { useSession, signOut } from 'next-auth/react';
 import { useUser } from '@/hooks/useUser';
+import httpClient from '@/lib/api/httpClient';
+import { getToken } from '@/lib/utils/cookies';
+import { useAuthSession } from '@/hooks/useAuthSession';
 
 const UserPage: React.FC = () => {
-    const { data: session, status: sessionStatus } = useSession();
+      const { token, userInfo, status: sessionStatus } = useAuthSession();
+    
     const [circle, setCircle] = useState('');
     const [project, setProject] = useState('');
     const [siteId, setSiteId] = useState('');
@@ -37,49 +40,25 @@ const UserPage: React.FC = () => {
         lng: 77.2090,
     };
 
-    // Fetch with NextAuth token
-    const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-        if (sessionStatus === "loading" || !session) {
-            throw new Error("Authentication required");
-        }
-
-        const token = session.accessToken;
-        const headers = {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-            ...options.headers
-        };
-
-        const response = await fetch(url, { ...options, headers });
-
-        if (response.status === 401) {
-            setModalMessage("Session expired. Please log in again.");
+    useEffect(() => {
+        const token = getToken();
+        if (!token) {
+            setModalMessage('Authentication required. Redirecting to login...');
             setIsSuccess(false);
             setShowModal(true);
-            setTimeout(() => router.push("/"), 2000);
-            throw new Error("Unauthorized");
+            setTimeout(() => router.push('/'), 1500);
+            return;
         }
-
-        return response;
-    };
-
-    // Fetch dropdown options
-    useEffect(() => {
-        if (sessionStatus !== "authenticated" || !session) return;
-
-        const currentPage = 1;
-        const pageSize = 10;
 
         const fetchDropdownOptions = async () => {
             try {
                 setIsLoading(true);
-                // Use useUser hook to fetch employee data
-                const { data, error } = await useUser(currentPage, pageSize, 1);
+                const { data, error } = await useUser(1, 10, 1);
                 if (error) {
                     setModalMessage('Failed to fetch dropdown options.');
                     setIsSuccess(false);
                     setShowModal(true);
-                } else if (data?.data.employees) {
+                } else if (data?.data?.employees) {
                     const employees = data.data.employees;
                     const circles = Array.from(new Set(employees.map((emp: any) => emp.job_details?.circle).filter(Boolean))) as string[];
                     const branches = Array.from(new Set(employees.map((emp: any) => emp.job_details?.branch).filter(Boolean))) as string[];
@@ -102,9 +81,9 @@ const UserPage: React.FC = () => {
         };
 
         fetchDropdownOptions();
-    }, [sessionStatus, session]);
+    }, [router]);
 
-    // Check if all fields are filled
+
     useEffect(() => {
         if (circle && project && siteId && activity) {
             setAllFieldsFilled(true);
@@ -113,18 +92,23 @@ const UserPage: React.FC = () => {
         }
     }, [circle, project, siteId, activity]);
 
+
+    useEffect(() => {
+        setAllFieldsFilled(!!(circle && project && siteId && activity));
+    }, [circle, project, siteId, activity]);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        const token = getToken();
 
-        if (sessionStatus === "loading" || !session) {
-            setModalMessage("Please wait for authentication.");
+        if (!token) {
+            setModalMessage('Authentication required.');
             setIsSuccess(false);
             setShowModal(true);
             return;
         }
 
         try {
-            // Here you can add API call to submit the form data
             const formData = {
                 circle,
                 project,
@@ -134,13 +118,8 @@ const UserPage: React.FC = () => {
                 timestamp: new Date().toISOString()
             };
 
-            // Example API call to submit activity
-            const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_BASE_URL}/activity/submit`, {
-                method: 'POST',
-                body: JSON.stringify(formData),
-            });
-
-            if (response.ok) {
+            const response = await httpClient.post('/activity/submit', formData);
+            if (response.status === 200 || response.status === 201) {
                 setSubmitted(true);
                 setEndActivity(true);
                 setShowNextActivityButton(false);
@@ -159,6 +138,7 @@ const UserPage: React.FC = () => {
         }
     };
 
+
     const handleNextActivity = () => {
         setSubmitted(false);
         setEndActivity(false);
@@ -176,54 +156,11 @@ const UserPage: React.FC = () => {
         setShowLogoutButton(true);
     };
 
-    const handleLogout = async () => {
-        try {
-            // Call NextAuth signOut
-            await signOut({
-                callbackUrl: '/',
-                redirect: true
-            });
-        } catch (error) {
-            console.error('Error during logout:', error);
-            setModalMessage('Error during logout. Please try again.');
-            setIsSuccess(false);
-            setShowModal(true);
-        }
-    };
-
     const closeModal = () => {
         setShowModal(false);
     };
 
-    // Loading state for session
-    if (sessionStatus === "loading") {
-        return (
-            <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-                    <p className="mt-4 text-gray-600 dark:text-gray-400">Loading session...</p>
-                </div>
-            </div>
-        );
-    }
 
-    // Unauthenticated state
-    if (sessionStatus === "unauthenticated") {
-        return (
-            <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-                <div className="text-center">
-                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Authentication Required</h2>
-                    <p className="text-gray-600 dark:text-gray-400 mb-4">Please log in to access this page.</p>
-                    <button
-                        onClick={() => router.push("/")}
-                        className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors duration-200"
-                    >
-                        Go to Login
-                    </button>
-                </div>
-            </div>
-        );
-    }
 
     if (isLoading) {
         return (
@@ -247,7 +184,6 @@ const UserPage: React.FC = () => {
 
     return (
         <div className="rounded-[10px] border border-stroke bg-white dark:border-dark-3 dark:bg-gray-dark dark:shadow-card shadow-1">
-            {/* Modal for Errors/Success */}
             {showModal && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
@@ -402,10 +338,10 @@ const UserPage: React.FC = () => {
                 )}
 
                 {/* User Info */}
-                {session?.user && (
+                {userInfo?.user && (
                     <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900 rounded-md">
                         <p className="text-sm text-blue-800 dark:text-blue-200">
-                            <span className="font-medium">Logged in as:</span> {session.user.name || session.user.email}
+                            <span className="font-medium">Logged in as:</span> {userInfo.user.name || userInfo?.email}
                         </p>
                     </div>
                 )}

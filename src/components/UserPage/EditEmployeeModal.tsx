@@ -3,8 +3,8 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useReportedTo, useUpdateEmployeeManual } from "@/hooks/useUser";
 import { useCircle } from "@/hooks/useCircle";
-import { useSession } from "next-auth/react";
 import { useRole } from "@/hooks/useRole";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 interface User {
   id: number;
@@ -161,11 +161,13 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   onUserUpdated,
 }) => {
   const router = useRouter();
+    const { token, userInfo, status: sessionStatus } = useAuthSession();
+
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const { data: session, status: sessionStatus } = useSession();
+
   // Initialize formData with user data
   useEffect(() => {
     const permanentAddress = user.employeeAddresses.find(

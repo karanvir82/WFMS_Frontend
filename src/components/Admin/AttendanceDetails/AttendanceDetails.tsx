@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
 import Lottie from "react-lottie-player";
 import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
@@ -12,6 +11,7 @@ import {
 } from "@/hooks/useAttendanceDetail";
 import { useSearchParams } from "next/navigation";
 import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 // Interfaces based on API response and existing structure
 interface MaterialItem {
@@ -142,8 +142,9 @@ const StatusModal = ({
 };
 
 const AttendanceDetail: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
-  const router = useRouter();
+
+  const { token, userInfo, status: sessionStatus } = useAuthSession()
+   const router = useRouter();
   const params = useParams();
   const employeeId = Number(params?.id);
 
@@ -385,18 +386,17 @@ const AttendanceDetail: React.FC = () => {
   };
 
   useEffect(() => {
-    const fetchData = async () => {
-      setIsLoading(true);
-      // await fetchWorkRecords();
-      fetchMaterialData();
-      fetchTypeActivityData();
-      setIsLoading(false);
-    };
+  const fetchData = async () => {
+    setIsLoading(true);
+    fetchMaterialData();
+    fetchTypeActivityData();
+    setIsLoading(false);
+  };
 
-    if (sessionStatus !== "loading" && session && employeeId) {
-      fetchData();
-    }
-  }, [session, sessionStatus, employeeId]);
+  if (sessionStatus === "authenticated" && employeeId) {
+    fetchData();
+  }
+}, [sessionStatus, employeeId]);
 
   const selectedSite = workSites.find((site) => site.id === selectedId);
 
@@ -504,7 +504,7 @@ const AttendanceDetail: React.FC = () => {
     );
   }
 
-  if (sessionStatus === "unauthenticated") {
+ if (sessionStatus !== "authenticated") {
     return (
       <div className="flex items-center justify-center h-screen">
         Please log in.
@@ -1024,7 +1024,7 @@ const AttendanceDetail: React.FC = () => {
           </div>
         </div>
       </div>
-      return (
+ 
       <div className="container mx-auto bg-white dark:bg-gray-900 ">
         {/* ... all your existing JSX ... */}
 

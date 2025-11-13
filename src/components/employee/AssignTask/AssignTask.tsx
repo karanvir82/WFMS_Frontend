@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
 import { Grid, List, MoreVertical, ChevronDown, X } from "lucide-react";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 // Types
 interface Task {
@@ -187,7 +187,8 @@ const EndWorkModal: React.FC<{
 const TaskDashboard: React.FC = () => {
   const [assignedTasks, setAssignedTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const { data: session } = useSession();
+const { token } = useAuthSession();
+
   const BASE_URL =
     process.env.NEXT_PUBLIC_API_BASE_URL || "http://31.97.62.78:8000/";
 
@@ -252,53 +253,10 @@ const TaskDashboard: React.FC = () => {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [openTaskTab, setOpenTaskTab] = useState("open");
 
-  const openTasks: OpenTask[] = [
-    {
-      id: "1",
-      startDate: "02-07-2025",
-      project: "NOKIA-MH-RJIO-GPON",
-      siteId: "I-MUM-MUMB-FSA-0958",
-      type: "BEVERLY ROYAL",
-      status: "WIP",
-    },
-    {
-      id: "2",
-      startDate: "03-07-2025",
-      project: "ERIC-HP-AIR-5G",
-      siteId: "I-HP-NCHR-ENB-9016",
-      type: "Babha Nagar Kinnour",
-      status: "WIP",
-    },
-    {
-      id: "3",
-      startDate: "14-06-2025",
-      project: "NOKIA-MH-RJIO-GPON",
-      siteId: "I-MU-MUMB-FSA-0404",
-      type: "Kalpataru Residency B",
-      status: "WIP",
-    },
-    {
-      id: "4",
-      startDate: "03-07-2025",
-      project: "NOKIA-MH-RJIO-GPON",
-      siteId: "I-MU-MUMB-ENB-2938",
-      type: "Mahalaxmi Ind Estate",
-      status: "WIP",
-    },
-    {
-      id: "5",
-      startDate: "03-07-2025",
-      project: "NOKIA-MH-RJIO-GPON",
-      siteId: "I-MU-MUMB-ENB-2938",
-      type: "Mahalaxmi Ind Estate",
-      status: "WIP",
-    },
-  ];
+  
 
-  // API helper function
   const apiCall = async (endpoint: string, options: RequestInit = {}) => {
     try {
-      const token = session?.accessToken;
       if (!token) throw new Error("No access token available");
 
       const headers = {
@@ -324,7 +282,6 @@ const TaskDashboard: React.FC = () => {
     }
   };
 
-  // Fetch functions for Self Assign form
   const fetchPOs = async (projectId: number) => {
     setApiLoading((prev) => ({ ...prev, pos: true }));
     try {
@@ -419,13 +376,12 @@ const TaskDashboard: React.FC = () => {
     }
   };
 
-  // Load initial data
   useEffect(() => {
-    if (session?.accessToken) {
+    if (token) {
       fetchAssignedTasks();
       fetchClients();
     }
-  }, [session?.accessToken]);
+  }, [token]);
 
   const updateTaskStatus = (taskId: number, newStatus: string) => {
     setAssignedTasks((prevTasks) =>
@@ -435,41 +391,14 @@ const TaskDashboard: React.FC = () => {
     );
   };
 
-  const handleTaskAction = async (taskId: number, nextStatus: number) => {
-    const url =
-      nextStatus === 1
-        ? "/work/accept"
-        : nextStatus === 2
-          ? "/work/start"
-          : "/work/end";
-
-    const res = await fetch(`${BASE_URL}${url}`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${session?.accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ work_id: taskId }),
-    });
-
-    if (res.ok) {
-      setAssignedTasks((prev) =>
-        prev.map((task) =>
-          task.id === taskId ? { ...task, status: nextStatus } : task
-        )
-      );
-    }
-  };
-
-  // Fetch Assigned Work from API
   const fetchAssignedTasks = async () => {
-    if (!session?.accessToken) return;
+    if (!token) return;
 
     setLoading(true);
     try {
       const res = await fetch(`${BASE_URL}/work/all`, {
         headers: {
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
       });
@@ -482,15 +411,14 @@ const TaskDashboard: React.FC = () => {
     }
   };
 
-  // Action Handlers
   const handleAcceptTask = async (taskId: number) => {
-    if (!session?.accessToken) return;
+    if (!token) return;
 
     try {
       const res = await fetch(`${BASE_URL}/work/accept/${taskId}`, {
         method: "PUT",
         headers: {
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${token}`,
         },
       });
 
@@ -525,7 +453,7 @@ const TaskDashboard: React.FC = () => {
   };
 
   const handleStartTask = async (taskId: number) => {
-    if (!session?.accessToken) return;
+    if (!token) return;
 
     try {
       const { latitude, longitude } = await getCurrentLocation();
@@ -543,7 +471,7 @@ const TaskDashboard: React.FC = () => {
       const res = await fetch(`${BASE_URL}/work/start`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${token}`,
         },
         body: formData,
       });
@@ -556,13 +484,12 @@ const TaskDashboard: React.FC = () => {
     }
   };
 
-  // Updated handleEndWork function
   const handleEndWork = async (
     taskId: number,
     statusCode: number,
     remarks: string
   ) => {
-    if (!session?.accessToken) return;
+    if (!token) return;
 
     try {
       const { latitude, longitude } = await getCurrentLocation();
@@ -578,14 +505,13 @@ const TaskDashboard: React.FC = () => {
       const res = await fetch(`${BASE_URL}/work/end`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify(payload),
       });
 
       if (res.ok) {
-        // Map status code to status name for UI
         const statusMapping: { [key: number]: string } = {
           3: "WIP",
           4: "ACCESS ISSUE",
@@ -821,7 +747,6 @@ const TaskDashboard: React.FC = () => {
     }
   };
 
-  // Memoized TaskCardComponent to prevent unnecessary re-renders
   const TaskCardComponent: React.FC<Props> = React.memo(
     ({ task, handleAcceptTask, handleStartTask, handleEndWork }) => {
       return (

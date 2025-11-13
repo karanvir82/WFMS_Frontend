@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
 import { useClient } from "@/hooks/useClient";
 import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
@@ -10,6 +9,7 @@ import { useActivitiesByPoType } from "@/hooks/useActivity";
 import { usePurchaseOrdersByProjectId } from "@/hooks/usePO";
 import { useEmployeesByCircle } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 interface ActivityObject {
   id: number;
@@ -106,9 +106,8 @@ interface PurchaseOrder {
 }
 
 const TypeActivityCreation: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
-
-  // Original states
+     const { token, userInfo, status: sessionStatus } = useAuthSession();
+ 
   const [activityItems, setActivityItems] = useState<string[]>([]);
   const [activityItemsTwo] = useState<string[]>([
     "Vend 1",
@@ -173,12 +172,11 @@ const TypeActivityCreation: React.FC = () => {
 
   const [apiError, setApiError] = useState<string | null>(null);
 
-  // Fetch functions
-
+ 
   const { data: clientData, isLoading: isLoadingClients } = useClient(
-    sessionStatus === "authenticated"
+    !!token
   );
-  const clients: Client[] = clientData?.data?.clients || [];
+  const clients: Client[] = clientData?.data?.clients ?? [];
 
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
@@ -537,9 +535,9 @@ const TypeActivityCreation: React.FC = () => {
       prev.map((card) =>
         card.id === cardId
           ? {
-              ...card,
-              sites: card.sites.filter((site) => site !== siteToRemove),
-            }
+            ...card,
+            sites: card.sites.filter((site) => site !== siteToRemove),
+          }
           : card
       )
     );
@@ -625,7 +623,7 @@ const TypeActivityCreation: React.FC = () => {
     } catch (error) {
       setApiError(
         "Error creating work assignment: " +
-          (error instanceof Error ? error.message : "Unknown error")
+        (error instanceof Error ? error.message : "Unknown error")
       );
       console.error("Submit error:", error);
     } finally {
@@ -751,10 +749,10 @@ const TypeActivityCreation: React.FC = () => {
     const filtered =
       section === "activity"
         ? currentActivityList.filter(
-            (item) =>
-              !activitySearch ||
-              item.toLowerCase().includes(activitySearch.toLowerCase())
-          )
+          (item) =>
+            !activitySearch ||
+            item.toLowerCase().includes(activitySearch.toLowerCase())
+        )
         : getFilteredSites().map((s) => `${s.site_id} - ${s.name}`);
     console.log(`Filtered ${section}:`, filtered);
     return filtered;
@@ -845,22 +843,16 @@ const TypeActivityCreation: React.FC = () => {
     return filtered;
   };
 
-  if (sessionStatus === "loading") {
+  if (typeof window !== "undefined" && token === undefined) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-      </div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>      </div>);
+  } if (!token) {
+    return (<div className="flex justify-center items-center h-screen bg-gray-50">
+      <p className="text-gray-600">Please log in to access this page.</p>
+    </div>
     );
   }
-
-  if (sessionStatus === "unauthenticated") {
-    return (
-      <div className="flex justify-center items-center h-screen bg-gray-50">
-        <p className="text-gray-600">Please log in to access this page.</p>
-      </div>
-    );
-  }
-
   const handleTypeSelection = (
     typeId: number,
     e?: React.ChangeEvent<HTMLInputElement>
@@ -917,9 +909,8 @@ const TypeActivityCreation: React.FC = () => {
               >
                 <span>{selectedTask}</span>
                 <svg
-                  className={`w-4 h-4 text-gray-600 transform transition-transform ${
-                    isTaskDropdownOpen ? "rotate-180" : ""
-                  }`}
+                  className={`w-4 h-4 text-gray-600 transform transition-transform ${isTaskDropdownOpen ? "rotate-180" : ""
+                    }`}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -943,11 +934,10 @@ const TypeActivityCreation: React.FC = () => {
                           setSelectedTask(option);
                           setIsTaskDropdownOpen(false);
                         }}
-                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                          selectedTask === option
-                            ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
-                            : "text-gray-700 dark:text-gray-300"
-                        }`}
+                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${selectedTask === option
+                          ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
+                          : "text-gray-700 dark:text-gray-300"
+                          }`}
                       >
                         {option}
                       </button>
@@ -1018,9 +1008,8 @@ const TypeActivityCreation: React.FC = () => {
                       : selectedClient || "Select Client"}
                   </span>
                   <svg
-                    className={`w-3 h-3 text-[#B1B1B1] transform transition-transform ${
-                      isClientDropdownOpen ? "rotate-180" : ""
-                    }`}
+                    className={`w-3 h-3 text-[#B1B1B1] transform transition-transform ${isClientDropdownOpen ? "rotate-180" : ""
+                      }`}
                     viewBox="0 0 10 6"
                     fill="currentColor"
                   >
@@ -1038,11 +1027,10 @@ const TypeActivityCreation: React.FC = () => {
                             handleClientChange(client.company_name);
                             setIsClientDropdownOpen(false);
                           }}
-                          className={`w-full text-left px-4 py-1 text-sm hover:bg-gray-100 ${
-                            selectedClient === client.company_name
-                              ? "bg-blue-50 text-blue-700"
-                              : "text-gray-700"
-                          }`}
+                          className={`w-full text-left px-4 py-1 text-sm hover:bg-gray-100 ${selectedClient === client.company_name
+                            ? "bg-blue-50 text-blue-700"
+                            : "text-gray-700"
+                            }`}
                         >
                           {client.company_name}
                         </button>
@@ -1101,11 +1089,10 @@ const TypeActivityCreation: React.FC = () => {
                                 handleProjectChange(project.name);
                                 setIsProjectDropdownOpen(false);
                               }}
-                              className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 ${
-                                selectedProject === project.name
-                                  ? "bg-blue-50 text-blue-700"
-                                  : "text-gray-700"
-                              }`}
+                              className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 ${selectedProject === project.name
+                                ? "bg-blue-50 text-blue-700"
+                                : "text-gray-700"
+                                }`}
                             >
                               {project.name}
                             </button>
@@ -1161,11 +1148,10 @@ const TypeActivityCreation: React.FC = () => {
                               handlePOChange(po.po_number, po.id); // Pass both PO number and ID
                               setIsPODropdownOpen(false);
                             }}
-                            className={`w-full text-left px-4 py-1 text-sm hover:bg-gray-100 ${
-                              selectedPO === po.po_number
-                                ? "bg-blue-50 text-blue-700"
-                                : "text-gray-700"
-                            }`}
+                            className={`w-full text-left px-4 py-1 text-sm hover:bg-gray-100 ${selectedPO === po.po_number
+                              ? "bg-blue-50 text-blue-700"
+                              : "text-gray-700"
+                              }`}
                           >
                             {po.po_number}
                           </button>
@@ -1214,11 +1200,10 @@ const TypeActivityCreation: React.FC = () => {
                             handleCircleChange(circle.code);
                             setIsCircleDropdownOpen(false);
                           }}
-                          className={`w-full text-left px-4 py-1 text-sm hover:bg-gray-100 ${
-                            selectedCircle === circle.code
-                              ? "bg-blue-50 text-blue-700"
-                              : "text-gray-700"
-                          }`}
+                          className={`w-full text-left px-4 py-1 text-sm hover:bg-gray-100 ${selectedCircle === circle.code
+                            ? "bg-blue-50 text-blue-700"
+                            : "text-gray-700"
+                            }`}
                         >
                           {circle.code} - {circle.name}
                         </button>
@@ -1510,73 +1495,24 @@ const TypeActivityCreation: React.FC = () => {
                       <ul className="list-none p-1 m-0 max-h-[300px] overflow-y-auto border border-[#e7e7e7]">
                         {selectedCriteria === "Employee"
                           ? // Show actual employees from API
-                            employees
-                              .filter(
-                                (employee) =>
-                                  !activitySearch ||
-                                  employee.name
-                                    .toLowerCase()
-                                    .includes(activitySearch.toLowerCase()) ||
-                                  employee.code
-                                    .toLowerCase()
-                                    .includes(activitySearch.toLowerCase())
-                              )
-                              .map((employee) => (
-                                <li
-                                  key={employee.id}
-                                  className="w-full px-3 py-2 text-black text-[12px] flex items-center font-light gap-2 cursor-pointer hover:bg-gray-50 transition-colors duration-200"
-                                  onClick={() =>
-                                    createTaskCardForEmployee(employee)
-                                  }
-                                >
-                                  <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    className="w-3 h-3 text-black"
-                                  >
-                                    <path d="M5 5l5 7-5 7" />
-                                    <path d="M14 5l5 7-5 7" />
-                                  </svg>
-                                  <div className="flex-1">
-                                    <div className="font-medium text-[#1d4ed8]">
-                                      {employee.name}
-                                    </div>
-                                    <div className="text-[10px] text-gray-600">
-                                      Code: {employee.code}
-                                    </div>
-                                    <div className="text-[10px] text-gray-500">
-                                      {employee.email}
-                                    </div>
-                                  </div>
-                                  <button
-                                    className="text-[#1763D0] font-bold text-lg hover:text-[#1458B8]"
-                                    // onClick={(e) => {
-                                    //   e.stopPropagation();
-                                    //   addEmployeeToCard(
-                                    //     `${employee.name} (${employee.code})`
-                                    //   );
-                                    // }}
-                                    // To:
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      createTaskCardForEmployee(employee);
-                                    }}
-                                  >
-                                    +
-                                  </button>
-                                </li>
-                              ))
-                          : // Show vendors (your existing hardcoded list)
-                            getFilteredItems("activity").map((item, index) => (
+                          employees
+                            .filter(
+                              (employee) =>
+                                !activitySearch ||
+                                employee.name
+                                  .toLowerCase()
+                                  .includes(activitySearch.toLowerCase()) ||
+                                employee.code
+                                  .toLowerCase()
+                                  .includes(activitySearch.toLowerCase())
+                            )
+                            .map((employee) => (
                               <li
-                                key={index}
-                                className="w-full px-3 py-1 text-black text-[12px] flex items-center font-light gap-2 cursor-pointer hover:bg-gray-50 transition-colors duration-200"
-                                // onClick={() =>   createTaskCardForEmployee(item)}
+                                key={employee.id}
+                                className="w-full px-3 py-2 text-black text-[12px] flex items-center font-light gap-2 cursor-pointer hover:bg-gray-50 transition-colors duration-200"
+                                onClick={() =>
+                                  createTaskCardForEmployee(employee)
+                                }
                               >
                                 <svg
                                   xmlns="http://www.w3.org/2000/svg"
@@ -1591,20 +1527,69 @@ const TypeActivityCreation: React.FC = () => {
                                   <path d="M5 5l5 7-5 7" />
                                   <path d="M14 5l5 7-5 7" />
                                 </svg>
-                                <span className="flex-1 text-[12px] font-light text-black">
-                                  {item}
-                                </span>
+                                <div className="flex-1">
+                                  <div className="font-medium text-[#1d4ed8]">
+                                    {employee.name}
+                                  </div>
+                                  <div className="text-[10px] text-gray-600">
+                                    Code: {employee.code}
+                                  </div>
+                                  <div className="text-[10px] text-gray-500">
+                                    {employee.email}
+                                  </div>
+                                </div>
                                 <button
                                   className="text-[#1763D0] font-bold text-lg hover:text-[#1458B8]"
+                                  // onClick={(e) => {
+                                  //   e.stopPropagation();
+                                  //   addEmployeeToCard(
+                                  //     `${employee.name} (${employee.code})`
+                                  //   );
+                                  // }}
+                                  // To:
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    // addEmployeeToCard(item);
+                                    createTaskCardForEmployee(employee);
                                   }}
                                 >
                                   +
                                 </button>
                               </li>
-                            ))}
+                            ))
+                          : // Show vendors (your existing hardcoded list)
+                          getFilteredItems("activity").map((item, index) => (
+                            <li
+                              key={index}
+                              className="w-full px-3 py-1 text-black text-[12px] flex items-center font-light gap-2 cursor-pointer hover:bg-gray-50 transition-colors duration-200"
+                            // onClick={() =>   createTaskCardForEmployee(item)}
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                className="w-3 h-3 text-black"
+                              >
+                                <path d="M5 5l5 7-5 7" />
+                                <path d="M14 5l5 7-5 7" />
+                              </svg>
+                              <span className="flex-1 text-[12px] font-light text-black">
+                                {item}
+                              </span>
+                              <button
+                                className="text-[#1763D0] font-bold text-lg hover:text-[#1458B8]"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  // addEmployeeToCard(item);
+                                }}
+                              >
+                                +
+                              </button>
+                            </li>
+                          ))}
                       </ul>
 
                       {selectedCriteria === "Employee" &&
@@ -1801,12 +1786,12 @@ const TypeActivityCreation: React.FC = () => {
                         <span className="font-normal text-xs text-[#848484] mt-[-4px] gap-1">
                           {card.sites.length > 0
                             ? card.sites.map((site, index) => (
-                                <span key={index}>
-                                  {site}
+                              <span key={index}>
+                                {site}
 
-                                  {index < card.sites.length - 1 && ", "}
-                                </span>
-                              ))
+                                {index < card.sites.length - 1 && ", "}
+                              </span>
+                            ))
                             : "None"}
                         </span>
                       </div>
