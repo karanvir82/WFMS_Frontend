@@ -82,44 +82,6 @@ type FormMode = "create" | "view" | "edit";
 
 const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
-const AlertModal: React.FC<{
-  isOpen: boolean;
-  message: string;
-  isError: boolean;
-  onClose: () => void;
-}> = ({ isOpen, message, isError, onClose }) => {
-  useEffect(() => {
-    if (isOpen) {
-      const timer = setTimeout(() => {
-        onClose();
-      }, 3000); // Auto-close after 3 seconds
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div
-        className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md border border-[#e3e3e3]`}
-      >
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-          {isError ? "Error" : "Success"}
-        </h2>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">{message}</p>
-        <div className="flex justify-end">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 const ProjectList: React.FC = () => {
   const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
@@ -141,16 +103,7 @@ const ProjectList: React.FC = () => {
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
   const [isSideFormLoading, setIsSideFormLoading] = useState(false);
-  const [alertModal, setAlertModal] = useState<{
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }>({ isOpen: false, message: "", isError: false });
-  const userEmail = session?.user?.email || "-";
-  const userRole = session?.user?.role || "-";
-  // Form data
 
-  // const [circles, setCircles] = useState<Circle[]>([]);
   const [typeActivities, setTypeActivities] = useState<{
     [key: string]: TypeActivity[];
   }>({});
@@ -389,10 +342,7 @@ const ProjectList: React.FC = () => {
       [typeKey]: prev[typeKey].filter((_, index) => index !== activityIndex),
     }));
   };
-  const { mutateAsync: createProjectAsync } = useCreateProject(
-    closeSideForm,
-    setAlertModal
-  );
+  const { mutateAsync: createProjectAsync } = useCreateProject(closeSideForm);
 
   const handleCreateProject = async () => {
     if (sessionStatus !== "authenticated") {
@@ -448,14 +398,12 @@ const ProjectList: React.FC = () => {
   };
 
   const viewProject = useViewProject({
-    setAlertModal,
     setIsSideFormLoading,
     setIsProcessing,
     openSideForm,
   });
 
   const editProject = useEditProject({
-    setAlertModal,
     setIsSideFormLoading,
     setIsProcessing,
     openSideForm,
@@ -467,14 +415,12 @@ const ProjectList: React.FC = () => {
     editProject.mutate(projectId);
 
   const { mutate: deleteProject, isPending: isDeleting } = useDeleteProject({
-    setAlertModal,
     setDeleteConfirmOpen,
     setSelectedProject,
   });
 
   const updateProjectMutation = useUpdateProject({
     closeSideForm,
-    setAlertModal,
   });
 
   const handleDeleteProject = (projectId: number) => {
@@ -715,10 +661,10 @@ const ProjectList: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] "
+      className="px-2  text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] "
       onClick={() => handleSort(field)}
     >
-      <div className="flex items-center space-x-1">
+      <div className="flex items-center cursor-pointer space-x-1">
         <span>{children}</span>
         <div className="text-gray-400 text-sm mt-[-2px] hover:text-black">
           <span className="font-medium text-[10px] ml-[1px] ">&#8597;</span>{" "}
@@ -993,7 +939,7 @@ const ProjectList: React.FC = () => {
           <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>
-                <th className="pl-2 w-10 text-right text-xs font-medium text-gray-500 dark:text-gray-300">
+                <th className="pl-2 w-10  text-right text-xs font-medium text-gray-500 dark:text-gray-300">
                   <img
                     src="/images/icon/customize-icon.svg"
                     alt="customize-icon"
@@ -1707,14 +1653,6 @@ const ProjectList: React.FC = () => {
           </div>
         </div>
       )}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        message={alertModal.message}
-        isError={alertModal.isError}
-        onClose={() =>
-          setAlertModal({ isOpen: false, message: "", isError: false })
-        }
-      />
     </div>
   );
 };

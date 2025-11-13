@@ -472,7 +472,7 @@ const ReimbursementList: React.FC = () => {
                     {option}
                   </button>
                 ))}
-                <div className="flex items-center gap-2 w-full px-3.5 py-1 text-sm text-gray-700 hover:bg-gray-100  border-t border-[#e3e3e3] whitespace-nowrap">
+                <div className="flex items-center cursor-pointer gap-2 w-full px-3.5 py-1 text-sm text-gray-700 hover:bg-gray-100  border-t border-[#e3e3e3] whitespace-nowrap">
                   Custom Date
                 </div>
               </div>
@@ -923,7 +923,7 @@ const ReimbursementList: React.FC = () => {
             <button
               onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
-              className="px-3 py-1 text-xs text-[#5C5C5C] dark:text-[#5C5C5C] flex justify-center items-center text-center bg-white dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1 text-xs cursor-pointer text-[#5C5C5C] dark:text-[#5C5C5C] flex justify-center items-center text-center bg-white dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Previous
             </button>
@@ -933,7 +933,7 @@ const ReimbursementList: React.FC = () => {
                 setCurrentPage(Math.min(totalPages, currentPage + 1))
               }
               disabled={currentPage === totalPages}
-              className="px-3 py-1 text-xs text-[#5C5C5C] dark:text-[#5C5C5C] flex justify-center items-center text-center bg-white dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1 text-xs text-[#5C5C5C] dark:text-[#5C5C5C] flex justify-center cursor-pointer items-center text-center bg-white dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Next
             </button>

@@ -10,8 +10,9 @@ import React, {
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useRole } from "@/hooks/useRole";
-import { useEmployeeManual, useReportedTo, useTeam } from "@/hooks/useUser";
+import { useEmployeeManual, useReportedTo } from "@/hooks/useUser";
 import { useCircle } from "@/hooks/useCircle";
+import { toast } from "sonner";
 
 // Define interfaces for component props
 interface InputFieldProps {
@@ -138,7 +139,7 @@ const addressFields = [
 // Authentication utilities
 const refreshAccessToken = async (
   router: ReturnType<typeof useRouter>,
-  setError: (msg: string | null) => void,
+
   session: any
 ) => {
   try {
@@ -156,7 +157,7 @@ const refreshAccessToken = async (
     return data.access_token;
   } catch (error) {
     console.error("Error refreshing token:", error);
-    setError("Session expired. Please log in again.");
+    toast.error("Session expired. Redirecting to login page...");
     setTimeout(() => router.push("/"), 2000);
     return null;
   }
@@ -166,7 +167,7 @@ const fetchWithAuth = async (
   url: string,
   options: RequestInit,
   router: ReturnType<typeof useRouter>,
-  setError: (msg: string | null) => void,
+
   session: any
 ) => {
   const token = session?.accessToken;
@@ -176,7 +177,7 @@ const fetchWithAuth = async (
   let response = await fetch(url, { ...options, headers });
 
   if (response.status === 401) {
-    const newToken = await refreshAccessToken(router, setError, session);
+    const newToken = await refreshAccessToken(router, session);
     if (newToken) {
       headers.Authorization = `Bearer ${newToken}`;
       response = await fetch(url, { ...options, headers });
@@ -196,7 +197,7 @@ interface PageProps {
   handleNext: () => void;
   handlePrev: () => void;
   isLoading: boolean;
-  setError: (msg: string | null) => void;
+
   roles: { value: string; label: string }[];
   rolesLoading: boolean;
 }
@@ -207,7 +208,7 @@ const Page1 = memo(
     mandatoryFields,
     handleNext,
     isLoading,
-    setError,
+
     roles,
     rolesLoading,
     reportedToOptions,
@@ -605,7 +606,6 @@ const EmployeeInput: React.FC = () => {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState<Record<string, string>>({});
-  const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -623,7 +623,8 @@ const EmployeeInput: React.FC = () => {
     {
       onError: (err) => {
         console.error("Error fetching roles:", err);
-        setError(err.message);
+
+        toast.error(err.message);
       },
     }
   );
@@ -645,7 +646,7 @@ const EmployeeInput: React.FC = () => {
     isLoading: reportedToLoading,
     error: reportingError,
   } = useReportedTo(sessionStatus === "authenticated", {
-    onError: (err) => setError(err.message),
+    onError: (err) => toast.error(err.message),
   });
 
   // 🟦 Memoized reported-to options
@@ -670,7 +671,8 @@ const EmployeeInput: React.FC = () => {
     {
       onError: (err) => {
         console.error("Error fetching circles:", err);
-        setError(err.message);
+
+        toast.error(err.message || "Failed to load circles.");
       },
       onSuccess: (res) => {
         console.log("Fetched circles:", res);
@@ -731,24 +733,24 @@ const EmployeeInput: React.FC = () => {
   const handleNext = useCallback(() => {
     const missingFields = validatePage(step);
     if (missingFields.length > 0) {
-      setError(
+      toast.error(
         `Please fill in all mandatory fields: ${missingFields.join(", ")}`
       );
       return;
     }
-    setError(null);
+
     setStep((prev) => prev + 1);
   }, [step, validatePage]);
 
   const handlePrev = useCallback(() => {
     const missingFields = validatePage(step);
     if (missingFields.length > 0) {
-      setError(
+      toast.error(
         `Please fill in all mandatory fields: ${missingFields.join(", ")}`
       );
       return;
     }
-    setError(null);
+
     setStep((prev) => prev - 1);
   }, [step, validatePage]);
 
@@ -756,12 +758,12 @@ const EmployeeInput: React.FC = () => {
     (page: number) => {
       const missingFields = validatePage(step);
       if (missingFields.length > 0) {
-        setError(
+        toast.error(
           `Please fill in all mandatory fields: ${missingFields.join(", ")}`
         );
         return;
       }
-      setError(null);
+
       setStep(page);
     },
     [step, validatePage]
@@ -786,27 +788,27 @@ const EmployeeInput: React.FC = () => {
   const { mutate: createEmployee, isPending } = useEmployeeManual({
     onSuccess: (res) => {
       if (res.code === 200) {
-        setSuccess(res.message || "Employee created successfully!");
+        toast.success(res.message || "Employee created successfully!");
         setFormData({});
         setStep(1);
         router.push("/admin/users");
       } else {
-        setError(res.message || "Failed to create employee.");
+        toast.error(res.message || "Failed to create employee.");
       }
     },
     onError: (err) => {
-      setError(err.message || "Server error. Please try again later.");
+      toast.error(err.message || "Server error. Please try again later.");
     },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+
     setSuccess(null);
 
     const missingFields = validateAllPages();
     if (missingFields.length > 0) {
-      setError(
+      toast.error(
         `Please fill in all mandatory fields: ${missingFields.join(", ")}`
       );
       return;
@@ -879,17 +881,16 @@ const EmployeeInput: React.FC = () => {
 
   const handleBulkUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (sessionStatus !== "authenticated") {
-      setError("Please log in to upload a file.");
+      toast.error("Please log in to upload a file.");
       return;
     }
 
     const file = e.target.files?.[0];
     if (!file) {
-      setError("Please select a file to upload.");
+      toast.error("Please select a file to upload.");
       return;
     }
 
-    setError(null);
     setSuccess(null);
     setIsLoading(true);
 
@@ -905,7 +906,7 @@ const EmployeeInput: React.FC = () => {
           body: formData,
         },
         router,
-        setError,
+
         session
       );
 
@@ -915,13 +916,13 @@ const EmployeeInput: React.FC = () => {
         setSuccess(result.message || "Bulk upload successful!");
         e.target.value = "";
       } else {
-        setError(
+        toast.error(
           result.message ||
             "Failed to upload file. Please check the file format."
         );
       }
     } catch (err) {
-      setError("An error occurred while uploading the file.");
+      toast.error("An error occurred while uploading the file.");
     } finally {
       setIsLoading(false);
     }
@@ -967,22 +968,7 @@ const EmployeeInput: React.FC = () => {
             </label>
           )}
         </div>
-        {error && (
-          <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-md flex justify-between">
-            {error}
-            <button
-              onClick={() => setError(null)}
-              className="text-blue-600 hover:underline"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-        {success && (
-          <div className="mb-4 p-3 bg-green-100 text-green-700 rounded-md">
-            {success}
-          </div>
-        )}
+
         <form
           className="form-content space-y-6"
           onSubmit={handleSubmit}
@@ -996,7 +982,6 @@ const EmployeeInput: React.FC = () => {
               handleNext={handleNext}
               handlePrev={() => {}}
               isLoading={isLoading}
-              setError={setError}
               roles={roles}
               rolesLoading={isLoadingRole}
               reportedToOptions={reportedToOptions}
@@ -1010,7 +995,6 @@ const EmployeeInput: React.FC = () => {
               handleNext={handleNext}
               handlePrev={handlePrev}
               isLoading={isLoading}
-              setError={setError}
               roles={roles}
               rolesLoading={isLoadingRole}
             />
@@ -1023,7 +1007,6 @@ const EmployeeInput: React.FC = () => {
               handleNext={handleNext}
               handlePrev={handlePrev}
               isLoading={isLoading}
-              setError={setError}
               roles={roles}
               rolesLoading={isLoading}
               circleOptions={circleOptions}
@@ -1037,7 +1020,6 @@ const EmployeeInput: React.FC = () => {
               handlePrev={handlePrev}
               handleNext={() => {}}
               isLoading={isLoading}
-              setError={setError}
               roles={roles}
               rolesLoading={isLoadingRole}
             />

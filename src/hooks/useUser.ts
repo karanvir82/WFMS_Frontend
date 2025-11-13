@@ -60,6 +60,7 @@ export function useBulkUpload({
 
 // ...existing code...
 import { deleteUser } from "@/lib/api/user/userApi";
+import { toast } from "sonner";
 
 export function useDeleteUser({
   onSuccess,
@@ -104,15 +105,18 @@ export function useUpdateUserRole({
 
     onSuccess: async (result) => {
       if (result?.success) {
-        onSuccess?.(result.message || "Role updated successfully.");
+        toast.success(result.message || "Role updated successfully.");
+        await queryClient.invalidateQueries({ queryKey: ["users"] });
       } else {
-        throw new Error(result?.message || "Failed to update role");
+        toast.error(result?.message || "Failed to update role.");
       }
     },
 
     onError: (error) => {
       console.error("Error updating role:", error);
-      onError?.(error);
+      toast.error(
+        (error as Error)?.message || "Failed to update role. Please try again."
+      );
     },
   });
 }

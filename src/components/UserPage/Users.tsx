@@ -14,6 +14,7 @@ import {
 } from "@/hooks/useUser";
 import { useRole } from "@/hooks/useRole";
 import { useDeleteUser } from "@/hooks/useUser";
+import { toast } from "sonner";
 
 type Branch = {
   name: string;
@@ -88,8 +89,7 @@ const Users = () => {
   const [Loading, setLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const [modalMessage, setModalMessage] = useState("");
-  const [isSuccess, setIsSuccess] = useState(true);
+
   const router = useRouter();
   const [showFilter, setShowFilter] = useState({
     circle: false,
@@ -235,9 +235,7 @@ const Users = () => {
         if (showBulkUploadModal) {
           closeBulkUploadModal();
         }
-        if (showModal) {
-          closeErrorModal();
-        }
+
         if (showConfirmModal) {
           closeConfirmModal();
         }
@@ -305,9 +303,8 @@ const Users = () => {
       setAvailableRoles(activeRoles);
     } else if (rolesError) {
       console.error("Error fetching roles:", rolesError);
-      setModalMessage("Failed to fetch roles.");
-      setIsSuccess(false);
-      setShowModal(true);
+
+      toast.error("Failed to fetch roles.");
       setAvailableRoles([]);
     }
   }, [rolesData, rolesError]);
@@ -415,9 +412,7 @@ const Users = () => {
   // Then use useEffect only for side effects (modals, etc.)
   useEffect(() => {
     if (error) {
-      setModalMessage(error.message || "Failed to fetch users");
-      setIsSuccess(false);
-      setShowModal(true);
+      toast.error(error.message || "Failed to fetch users");
     }
   }, [error]);
 
@@ -558,9 +553,7 @@ const Users = () => {
 
   const handleBulkUpload = async (file: File, roleId?: string) => {
     if (sessionStatus === "loading" || !session) {
-      setModalMessage("Please wait for authentication.");
-      setIsSuccess(false);
-      setShowModal(true);
+      toast.error("Please wait for authentication.");
       return;
     }
 
@@ -568,18 +561,14 @@ const Users = () => {
       { file, roleId },
       {
         onSuccess: async (result: any) => {
-          setModalMessage(result.message || "Employees uploaded successfully.");
-          setIsSuccess(true);
-          setShowModal(true);
+          toast.success(result.message || "Employees uploaded successfully.");
           setCurrentPage(1);
           await refetch();
           closeBulkUploadModal();
         },
         onError: (error: any) => {
           console.error("Error uploading file:", error);
-          setModalMessage(error?.message || "Failed to upload employees");
-          setIsSuccess(false);
-          setShowModal(true);
+          toast.error(error?.message || "Failed to upload employees");
         },
       }
     );
@@ -610,9 +599,7 @@ const Users = () => {
     ) {
       setSelectedFile(file);
     } else {
-      setModalMessage("Please select a valid XLSX file.");
-      setIsSuccess(false);
-      setShowModal(true);
+      toast.error("Please select a valid XLSX file.");
       setSelectedFile(null);
     }
   };
@@ -620,9 +607,7 @@ const Users = () => {
   // Handle bulk upload submission
   const handleBulkUploadSubmit = () => {
     if (!selectedFile) {
-      setModalMessage("Please select a file to upload.");
-      setIsSuccess(false);
-      setShowModal(true);
+      toast.error("Please select a file to upload.");
       return;
     }
     handleBulkUpload(selectedFile, bulkUploadRoleId || undefined);
@@ -708,18 +693,16 @@ const Users = () => {
       { employeeId, roleId },
       {
         onSuccess: (result: any) => {
-          setModalMessage(result.message || "Role updated successfully.");
-          setIsSuccess(true);
-          setShowModal(true);
+          toast.success(result.message || "Role updated successfully.");
           setOpenRoleDropdownId(null);
+
           // Remove the setUsers call since we're using useMemo
           // The data will be refreshed when refetch() is called
         },
         onError: (error: any) => {
           console.error("Error updating role:", error);
-          setModalMessage(error?.message || "Failed to update role.");
-          setIsSuccess(false);
-          setShowModal(true);
+
+          toast.error(error?.message || "Failed to update role.");
         },
       }
     );
@@ -794,9 +777,7 @@ const Users = () => {
 
     deleteUser(employeeId, {
       onSuccess: (result: any) => {
-        setModalMessage(result.message || "User deleted successfully.");
-        setIsSuccess(true);
-        setShowModal(true);
+        toast.success(result.message || "User deleted successfully.");
         setOpenDropdownId(null);
         setSelectedUser(null);
         setCurrentPage(1);
@@ -804,9 +785,8 @@ const Users = () => {
       },
       onError: (error: any) => {
         console.error("Error deleting user:", error);
-        setModalMessage(error?.message || "Failed to delete user.");
-        setIsSuccess(false);
-        setShowModal(true);
+
+        toast.error(error?.message || "Failed to delete user.");
       },
     });
   };
@@ -969,28 +949,6 @@ const Users = () => {
     <div className="container mx-auto bg-white dark:bg-gray-900 ">
       <div className="w-full ">
         {/* Success/Error Modal */}
-        {showModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full">
-              <h3
-                className={`text-lg font-semibold ${isSuccess ? "text-green-600" : "text-red-600"} dark:${isSuccess ? "text-green-400" : "text-red-400"}`}
-              >
-                {isSuccess ? "Success" : "Error"}
-              </h3>
-              <p className="mt-2 text-gray-700 dark:text-[#e3e3e3]">
-                {modalMessage}
-              </p>
-              <div className="mt-4 flex justify-end">
-                <button
-                  onClick={closeErrorModal}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Confirmation Modal */}
         {showConfirmModal && (

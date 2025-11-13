@@ -6,6 +6,7 @@ import { useCircle } from "@/hooks/useCircle";
 import { useSession } from "next-auth/react";
 import { useRole } from "@/hooks/useRole";
 import { Employee } from "@/types/user";
+import { toast } from "sonner";
 
 interface InputFieldProps {
   id: string;
@@ -54,86 +55,6 @@ const InputField: React.FC<InputFieldProps> = ({
 };
 
 // components/ErrorModal.tsx
-interface ErrorModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  title?: string;
-  message: string;
-  type?: "error" | "warning" | "success";
-}
-
-export const ErrorModal: React.FC<ErrorModalProps> = ({
-  isOpen,
-  onClose,
-  title = "Error",
-  message,
-  type = "error",
-}) => {
-  if (!isOpen) return null;
-
-  const getStyles = () => {
-    switch (type) {
-      case "success":
-        return {
-          textColor: "text-green-800",
-          buttonColor: "bg-green-100 hover:bg-green-200 text-green-800",
-        };
-      case "warning":
-        return {
-          textColor: "text-yellow-800",
-          buttonColor: "bg-yellow-100 hover:bg-yellow-200 text-yellow-800",
-        };
-      default: // error
-        return {
-          textColor: "text-red-800",
-          buttonColor: "bg-red-100 hover:bg-red-200 text-red-800",
-        };
-    }
-  };
-
-  const styles = getStyles();
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50">
-      <div
-        className={`bg-white text-black border rounded-lg shadow-lg w-full max-w-md mx-2`}
-      >
-        <div className="p-3">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className={`text-lg font-semibold `}>{title}</h3>
-            <button
-              onClick={onClose}
-              className={`p-1 rounded-full transition-colors`}
-            >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-          </div>
-          <p className="text-black">{message}</p>
-          <div className="flex justify-end mt-3">
-            <button
-              onClick={onClose}
-              className={`px-4 py-1 rounded-md ${styles.buttonColor} font-medium transition-colors`}
-            >
-              OK
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 const SelectField: React.FC<SelectFieldProps> = ({
   id,
@@ -208,8 +129,6 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { data: session, status: sessionStatus } = useSession();
-  const [showErrorModal, setShowErrorModal] = useState(false);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
   // Add this with your other state declarations
   const [selectedAddressType, setSelectedAddressType] = useState<string>("");
   // Initialize formData with user data
@@ -362,25 +281,21 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   const { mutateAsync: updateEmployee } = useUpdateEmployeeManual({
     onSuccess: (data) => {
       if (data?.code === 200) {
-        setSuccess(data.message || "Employee updated successfully!");
-        setShowSuccessModal(true); // Show success modal
-
+        toast.success(data.message || "Employee updated successfully!");
         setIsLoading(false);
-        // REMOVE THESE LINES - let the auto-close effect handle it
         onClose();
         onCloseUserModal?.();
+        onUserUpdated();
       } else {
-        setError(
+        toast.error(
           data?.message ||
             "Failed to update employee. Please check all required fields."
         );
-        setShowErrorModal(true);
         setIsLoading(false);
       }
     },
     onError: (error: any) => {
-      setError(error?.message || "Failed to update employee.");
-      setShowErrorModal(true);
+      toast.error(error?.message || "Failed to update employee.");
       setIsLoading(false);
     },
   });
@@ -391,10 +306,9 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
     setSuccess(null);
     const missingFields = validateForm();
     if (missingFields.length > 0) {
-      setError(
+      toast.error(
         `Please fill in all mandatory fields: ${missingFields.join(", ")}`
       );
-      setShowErrorModal(true);
       return;
     }
 
@@ -486,15 +400,6 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   //   }, 100);
   // };
 
-  const handleSuccessClose = () => {
-    setShowSuccessModal(false);
-    onClose?.();
-    setTimeout(() => {
-      onCloseUserModal?.();
-      onUserUpdated(); // ✅ move here
-    }, 100);
-  };
-
   // // Add auto-close for success modal
   // useEffect(() => {
   //   if (showSuccessModal) {
@@ -512,21 +417,8 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   //   }
   // }, [showSuccessModal]);
 
-  // Add auto-close for error modal (optional)
-  useEffect(() => {
-    if (showErrorModal) {
-      const timer = setTimeout(() => {
-        handleErrorClose();
-      }, 5000); // Close after 5 seconds
-
-      return () => clearTimeout(timer);
-    }
-  }, [showErrorModal]);
-
   // Handle error modal close
-  const handleErrorClose = () => {
-    setShowErrorModal(false);
-  };
+
   // In your useEffect where you initialize formData
   // In your useEffect where you initialize formData
   // Update useEffect to store all addresses
@@ -588,22 +480,6 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
 
   return (
     <>
-      <ErrorModal
-        isOpen={showErrorModal}
-        onClose={handleErrorClose}
-        title="Error"
-        message={error || "An error occurred"}
-        type="error"
-      />
-
-      {/* Success Modal */}
-      <ErrorModal
-        isOpen={showSuccessModal}
-        onClose={handleSuccessClose}
-        title="Success"
-        message={success || "Employee updated successfully!"}
-        type="success"
-      />
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
         <div className="bg-white dark:bg-gray-800 w-full max-w-2xl  shadow border border-gray-200 relative z-50 overflow-y-auto mt-18 max-h-[90vh]">
           <div className="sticky top-0 z-10 flex justify-between items-center border-b px-3 py-3 bg-white dark:bg-gray-800">

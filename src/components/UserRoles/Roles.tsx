@@ -1,11 +1,12 @@
 "use client";
 import React, { useEffect, useState, useRef, useMemo } from "react";
-import Link from "next/link";
+
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
 import { useDeleteRole, useRole, useRolePermissions } from "@/hooks/useRole";
 import Pagination from "../TableComponent/pagination";
+import { toast } from "sonner";
 
 const RolesTable = () => {
   const { data: session, status: sessionStatus } = useSession();
@@ -13,8 +14,6 @@ const RolesTable = () => {
   const [Loading, setIsLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const [modalMessage, setModalMessage] = useState("");
-  const [isSuccess, setIsSuccess] = useState(true);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [roleToDelete, setRoleToDelete] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -158,9 +157,7 @@ const RolesTable = () => {
     const response = await fetch(url, { ...options, headers });
 
     if (response.status === 401) {
-      setModalMessage("Session expired. Please log in again.");
-      setIsSuccess(false);
-      setShowModal(true);
+      toast.error("Session expired. Please log in again.");
       setTimeout(() => router.push("/"), 2000);
       throw new Error("Unauthorized");
     }
@@ -250,9 +247,8 @@ const RolesTable = () => {
   useEffect(() => {
     if (permissionsError) {
       console.error("Error fetching role permissions:", permissionsError);
-      setModalMessage("Failed to fetch role permissions.");
-      setIsSuccess(false);
-      setShowModal(true);
+
+      toast.error("Failed to fetch role permissions.");
     }
   }, [permissionsError]);
 
@@ -280,17 +276,16 @@ const RolesTable = () => {
     setIsDeleting(true);
     deleteRole([roleToDelete], {
       onSuccess: (responseData: any) => {
-        setModalMessage(responseData.message || "Role deleted successfully!");
-        setIsSuccess(true);
-        setShowModal(true);
+        toast.success(responseData.message || "Role deleted successfully!");
         if (router && typeof router.refresh === "function") {
           router.refresh();
         }
       },
       onError: (error: any) => {
-        setModalMessage("Failed to delete role.");
-        setIsSuccess(false);
-        setShowModal(true);
+        console.error("Delete role error:", error);
+        toast.error(
+          error.message || "Failed to delete role. Please try again."
+        );
       },
       onSettled: () => {
         setIsDeleting(false);
@@ -402,33 +397,6 @@ const RolesTable = () => {
     <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
       <div className="w-full ">
         {/* Success/Error Modal */}
-        {showModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div
-              ref={successModalRef}
-              className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full"
-            >
-              <h3
-                className={`text-lg font-semibold ${
-                  isSuccess ? "text-green-600" : "text-red-600"
-                } dark:${isSuccess ? "text-green-400" : "text-red-400"}`}
-              >
-                {isSuccess ? "Success" : "Error"}
-              </h3>
-              <p className="mt-2 text-gray-700 dark:text-gray-300">
-                {modalMessage}
-              </p>
-              <div className="mt-4 flex justify-end">
-                <button
-                  onClick={closeModal}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Confirmation Modal */}
         {showConfirmModal && (
@@ -669,7 +637,7 @@ const RolesTable = () => {
             <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
               <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                 <tr>
-                  <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300 r">
+                  <th className="px-2 cursor-pointer text-left text-xs font-medium text-gray-500 dark:text-gray-300 r">
                     <div className="flex items-center ">
                       Role Name
                       <button className="text-gray-400 text-xs  hover:text-black">
@@ -679,7 +647,7 @@ const RolesTable = () => {
                       </button>
                     </div>
                   </th>
-                  <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300">
+                  <th className="px-2 cursor-pointer text-left text-xs font-medium text-gray-500 dark:text-gray-300">
                     <div className="flex items-center ">
                       Description
                       <button className="text-gray-400 text-xs hover:text-black">

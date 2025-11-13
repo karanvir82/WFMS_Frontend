@@ -18,8 +18,13 @@ import { OpenTask } from "@/types/assign";
 
 // Types
 
-
-type SortField = "startDate" | "employee" | "project" | "siteId" | "type" | "status";
+type SortField =
+  | "startDate"
+  | "employee"
+  | "project"
+  | "siteId"
+  | "type"
+  | "status";
 type SortDirection = "asc" | "desc";
 
 const TaskDashboard: React.FC = () => {
@@ -666,7 +671,7 @@ const TaskDashboard: React.FC = () => {
                     <button
                       onClick={handleNextPage}
                       disabled={currentPage === totalPages}
-                      className="ml-3 relative inline-flex items-center px-4 py-2 border border-[#e3e3e3] text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="ml-3 cursor-pointer relative inline-flex items-center px-4 py-2 border border-[#e3e3e3] text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Next
                     </button>
@@ -744,7 +749,7 @@ const TaskDashboard: React.FC = () => {
                       <button
                         onClick={handlePreviousPage}
                         disabled={currentPage === 1}
-                        className="px-3 py-1 text-xs  text-[#5C5C5C] dark:text-[#5C5C5C] bg-white flex justify-center items-center text-center dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-1 text-xs cursor-pointer text-[#5C5C5C] dark:text-[#5C5C5C] bg-white flex justify-center items-center text-center dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Previous
                       </button>
@@ -754,7 +759,7 @@ const TaskDashboard: React.FC = () => {
                       <button
                         onClick={handleNextPage}
                         disabled={currentPage === totalPages}
-                        className="px-3 py-1 text-xs text-[#5C5C5C] dark:text-[#5C5C5C] flex justify-center items-center text-center bg-white dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-1 text-xs cursor-pointer text-[#5C5C5C] dark:text-[#5C5C5C] flex justify-center items-center text-center bg-white dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Next
                       </button>

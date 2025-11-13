@@ -13,6 +13,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 import { admin, ops, pm } from "@/utils/constants";
+import { toast } from "sonner";
 
 // Interfaces based on API response and existing structure
 interface MaterialItem {
@@ -143,11 +144,7 @@ const AttendanceDetail: React.FC = () => {
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
   const [typeActivityList, setTypeActivityList] = useState<TypeActivity[]>([]);
   const [siteVisits, setSiteVisits] = useState<SiteVisit[]>([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalStatus, setModalStatus] = useState<"success" | "error">(
-    "success"
-  );
-  const [modalMessage, setModalMessage] = useState("");
+
   const [actionType, setActionType] = useState<"approve" | "reject" | null>(
     null
   );
@@ -214,9 +211,6 @@ const AttendanceDetail: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"material" | "type">("type");
   const formattedDate = formatDateForAPI(selectedDate);
-  console.log("employee id:", employeeId);
-  console.log("Original date:", selectedDate);
-  console.log("Formatted date for API:", formattedDate);
 
   const {
     data: apiData,
@@ -237,9 +231,6 @@ const AttendanceDetail: React.FC = () => {
   // Derived data
   const users = apiData?.data?.employee;
   const workSites = apiData?.data?.work_sites ?? [];
-
-  console.log("Work Sites Data:", workSites);
-  console.log("Employee Data:", users);
 
   const calculateHours = (start: string | null, end: string | null) => {
     if (!start || !end) return "-";
@@ -414,30 +405,26 @@ const AttendanceDetail: React.FC = () => {
     onSuccess: (res) => {
       setIsActionLoading(false);
       const isApproved = res?.data?.status === 1;
-      setModalStatus("success");
-      setModalMessage(
+
+      toast.success(
         isApproved
           ? "Work has been approved successfully!"
           : "Work has been rejected successfully!"
       );
-      setIsModalOpen(true);
       setStatusText(isApproved ? "Approved" : "Rejected");
       console.log("API Response:", res);
     },
     onError: (err) => {
       setIsActionLoading(false);
-      setModalStatus("error");
-      setModalMessage(`Failed: ${err.message}`);
-      setIsModalOpen(true);
+
+      toast.error(err.message || "Failed to process the request.");
       setStatusText("Failed");
     },
   });
 
   const handleApprove = () => {
     if (!selectedId || !employeeId) {
-      setModalStatus("error");
-      setModalMessage(" Missing work site or employee ID.");
-      setIsModalOpen(true);
+      toast.error(" Missing work site or employee ID.");
       return;
     }
 
@@ -454,9 +441,7 @@ const AttendanceDetail: React.FC = () => {
 
   const handleReject = () => {
     if (!selectedId || !employeeId) {
-      setModalStatus("error");
-      setModalMessage("⚠️ Missing work site or employee ID.");
-      setIsModalOpen(true);
+      toast.error(" Missing work site or employee ID.");
       return;
     }
 
@@ -469,11 +454,6 @@ const AttendanceDetail: React.FC = () => {
       status: 0, // Rejected
       remarks: remark || "Rejected by DH",
     });
-  };
-
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setActionType(null);
   };
 
   const Loader = () => (
@@ -1075,12 +1055,6 @@ const AttendanceDetail: React.FC = () => {
         {/* ... all your existing JSX ... */}
 
         {/* Add Modal at the end */}
-        <StatusModal
-          isOpen={isModalOpen}
-          onClose={closeModal}
-          status={modalStatus}
-          message={modalMessage}
-        />
       </div>
     </div>
   );

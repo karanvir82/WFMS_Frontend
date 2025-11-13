@@ -11,6 +11,7 @@ import OfflinePopup from "@/components/Alerts/OfflinePopup";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AuthSessionProvider from "./AuthSessionProvider";
+import { Toaster } from "sonner";
 
 function AccessTokenSyncer() {
   const { data: session } = useSession();
@@ -19,7 +20,11 @@ function AccessTokenSyncer() {
   }, [session]);
   return null;
 }
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const [loading, setLoading] = useState(true);
   const queryClient = useMemo(() => new QueryClient(), []);
 
@@ -43,6 +48,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </QueryClientProvider>
         )}
         <OfflinePopup />
+        <Toaster
+          richColors
+          position="top-center"
+          closeButton={true}
+          duration={3000}
+        />
       </body>
     </html>
   );
