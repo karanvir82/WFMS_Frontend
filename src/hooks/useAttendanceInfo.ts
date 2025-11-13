@@ -9,19 +9,47 @@ import {
   CheckInRequest,
   CheckInResponse,
   FormattedAttendance,
+  PaginatedAttendanceResponse,
 } from "@/types/attendance";
 import { getAttendanceStatus } from "@/lib/api/attendance/attendanceApi";
 
-export function useAttendance(year?: number, month?: number, enabled = true) {
-  return useQuery<FormattedAttendance[], Error>({
-    queryKey: ["attendance", year, month], // Include year/month in query key for caching
+export function useAttendance(
+  year?: number,
+  month?: number,
+  options?: {
+    page?: number;
+    page_size?: number;
+    fetchAll?: boolean;
+    enabled?: boolean;
+  },
+  callbacks: {
+    onError?: (error: Error) => void;
+    onSuccess?: (data: PaginatedAttendanceResponse) => void;
+  } = {}
+) {
+  const {
+    page = 1,
+    page_size = 10,
+    fetchAll = false,
+    enabled = true,
+  } = options || {};
+
+  return useQuery<PaginatedAttendanceResponse, Error>({
+    queryKey: ["attendance", year, month, page, page_size, fetchAll],
     queryFn: async () => {
-      const data = await getAttendanceDetails(year, month);
+      const data = await getAttendanceDetails(year, month, {
+        page,
+        page_size,
+        fetchAll,
+      });
 
       if (data.success && data.code === 200) {
-        return data.data.records.map((record) => {
-          // Use the raw API status as a number
-          const apiStatus = (record as any).status;
+        const records = data.data.records.map((record) => {
+          // Handle null or empty checkout time safely
+          const hasCheckout =
+            record.checkout?.time &&
+            record.checkout.time.trim() !== "" &&
+            record.checkout.time !== null;
 
           return {
             id: record.id,
@@ -40,26 +68,43 @@ export function useAttendance(year?: number, month?: number, enabled = true) {
                 hour12: true,
               }
             ),
-            clock_out: record.checkout?.time
-              ? new Date(record.checkout.time).toLocaleTimeString("en-US", {
+            clock_out: hasCheckout
+              ? new Date(record.checkout.time!).toLocaleTimeString("en-US", {
+                  // Use non-null assertion since we checked
                   hour: "2-digit",
                   minute: "2-digit",
                   hour12: true,
                 })
               : "00:00",
-            working_hours: record.work_hours,
-            apply_waiver: record.checkout?.time
+            working_hours: record.work_hours || "00:00",
+            apply_waiver: hasCheckout
               ? "Apply Waiver"
               : "Forget to mark evening attendance",
-            status: apiStatus, // Use the raw numeric status
+            status: record.status,
             can_hr_mark_attendance: record.can_hr_mark_attendance,
           };
         });
+
+        return {
+          records,
+          totalCount: data.data.total_records,
+          currentPage: data.data.page,
+          totalPages: data.data.total_pages,
+          pageSize: data.data.page_size,
+        };
       }
 
-      return [];
+      // Return empty structure if API call fails
+      return {
+        records: [],
+        totalCount: 0,
+        currentPage: page,
+        totalPages: 0,
+        pageSize: page_size,
+      };
     },
     enabled,
+    meta: callbacks,
   });
 }
 import { useMutation, useQueryClient } from "@tanstack/react-query";
