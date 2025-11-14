@@ -12,6 +12,8 @@ import {
 } from "@/hooks/useAttendanceDetail";
 import { useSearchParams } from "next/navigation";
 import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
+import { admin, ops, pm } from "@/utils/constants";
+import { toast } from "sonner";
 
 // Interfaces based on API response and existing structure
 interface MaterialItem {
@@ -142,11 +144,7 @@ const AttendanceDetail: React.FC = () => {
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
   const [typeActivityList, setTypeActivityList] = useState<TypeActivity[]>([]);
   const [siteVisits, setSiteVisits] = useState<SiteVisit[]>([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalStatus, setModalStatus] = useState<"success" | "error">(
-    "success"
-  );
-  const [modalMessage, setModalMessage] = useState("");
+
   const [actionType, setActionType] = useState<"approve" | "reject" | null>(
     null
   );
@@ -213,9 +211,6 @@ const AttendanceDetail: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"material" | "type">("type");
   const formattedDate = formatDateForAPI(selectedDate);
-  console.log("employee id:", employeeId);
-  console.log("Original date:", selectedDate);
-  console.log("Formatted date for API:", formattedDate);
 
   const {
     data: apiData,
@@ -236,9 +231,6 @@ const AttendanceDetail: React.FC = () => {
   // Derived data
   const users = apiData?.data?.employee;
   const workSites = apiData?.data?.work_sites ?? [];
-
-  console.log("Work Sites Data:", workSites);
-  console.log("Employee Data:", users);
 
   const calculateHours = (start: string | null, end: string | null) => {
     if (!start || !end) return "-";
@@ -413,30 +405,26 @@ const AttendanceDetail: React.FC = () => {
     onSuccess: (res) => {
       setIsActionLoading(false);
       const isApproved = res?.data?.status === 1;
-      setModalStatus("success");
-      setModalMessage(
+
+      toast.success(
         isApproved
           ? "Work has been approved successfully!"
           : "Work has been rejected successfully!"
       );
-      setIsModalOpen(true);
       setStatusText(isApproved ? "Approved" : "Rejected");
       console.log("API Response:", res);
     },
     onError: (err) => {
       setIsActionLoading(false);
-      setModalStatus("error");
-      setModalMessage(`Failed: ${err.message}`);
-      setIsModalOpen(true);
+
+      toast.error(err.message || "Failed to process the request.");
       setStatusText("Failed");
     },
   });
 
   const handleApprove = () => {
     if (!selectedId || !employeeId) {
-      setModalStatus("error");
-      setModalMessage(" Missing work site or employee ID.");
-      setIsModalOpen(true);
+      toast.error(" Missing work site or employee ID.");
       return;
     }
 
@@ -453,9 +441,7 @@ const AttendanceDetail: React.FC = () => {
 
   const handleReject = () => {
     if (!selectedId || !employeeId) {
-      setModalStatus("error");
-      setModalMessage("⚠️ Missing work site or employee ID.");
-      setIsModalOpen(true);
+      toast.error(" Missing work site or employee ID.");
       return;
     }
 
@@ -468,11 +454,6 @@ const AttendanceDetail: React.FC = () => {
       status: 0, // Rejected
       remarks: remark || "Rejected by DH",
     });
-  };
-
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setActionType(null);
   };
 
   const Loader = () => (
@@ -496,12 +477,15 @@ const AttendanceDetail: React.FC = () => {
   // Determine if buttons should be disabled based on role and approval status
   const shouldDisableButtons = () => {
     // If user is PM and already approved by PM, disable buttons
-    if (userRole === "pm" && isApprovedByPM) {
+    if ((userRole === pm || userRole === admin) && isApprovedByPM) {
       return true;
     }
 
     // If user is Ops and already approved by Ops, disable buttons
-    if (userRole === "ops" && isApprovedByOps) {
+    if ((userRole === ops || userRole === admin) && isApprovedByOps) {
+      return true;
+    }
+    if (isApprovedByPM && isApprovedByOps) {
       return true;
     }
 
@@ -512,11 +496,14 @@ const AttendanceDetail: React.FC = () => {
 
   // Get current status text for display
   const getStatusText = () => {
-    if (isApprovedByPM && userRole === "pm") {
+    if (isApprovedByPM && (userRole === pm || userRole === admin)) {
       return "Approved by PM";
     }
-    if (isApprovedByOps && userRole === "ops") {
+    if (isApprovedByOps && (userRole === ops || userRole === admin)) {
       return "Approved by Ops";
+    }
+    if (isApprovedByPM && isApprovedByOps) {
+      return "Approved";
     }
     if (statusText) {
       return statusText;
@@ -607,7 +594,7 @@ const AttendanceDetail: React.FC = () => {
                   Designation
                 </span>
                 <span className="text-xs font-medium">
-                  {users?.designation}
+                  {users?.designation || ""}
                 </span>
               </div>
               <div className="grid grid-cols-[120px_1fr] items-center">
@@ -617,13 +604,13 @@ const AttendanceDetail: React.FC = () => {
                 <div className="flex items-center gap-0.5">
                   <div className="w-5 h-5 bg-gray-300 rounded-full overflow-hidden">
                     <img
-                      src={user.reported_to.avatar}
+                      src={user.reported_to.avatar || ""}
                       alt="Profile"
                       className="w-full h-full object-cover"
                     />
                   </div>
                   <span className="text-xs font-medium">
-                    {users?.reporting_manager?.name}
+                    {users?.reporting_manager?.name || ""}
                   </span>
                 </div>
               </div>
@@ -681,13 +668,13 @@ const AttendanceDetail: React.FC = () => {
                     <div>
                       <div className="mb-1 text-xs font-normal">Project</div>
                       <div className="font-light text-xs">
-                        {visit?.project?.name}
+                        {visit?.project?.name || ""}
                       </div>
                     </div>
                     <div>
                       <div className="mb-1 text-xs font-normal">Circle</div>
                       <div className="font-light text-xs">
-                        {visit?.circle?.name}
+                        {visit?.circle?.name || ""}
                       </div>
                     </div>
 
@@ -770,14 +757,14 @@ const AttendanceDetail: React.FC = () => {
                         >
                           <td className="px-2 text-gray-600">{index + 1}</td>
                           <td className="px-2 text-gray-600">
-                            {item.materialName}
+                            {item.materialName || ""}
                           </td>
                           <td className="px-2 text-gray-600">{item.unit}</td>
                           <td className="px-2 text-gray-600">
-                            {item.materialCode}
+                            {item.materialCode || ""}
                           </td>
                           <td className="px-2 text-gray-600">
-                            {item.consumedQuantity}
+                            {item.consumedQuantity || ""}
                           </td>
                         </tr>
                       ))}
@@ -812,10 +799,10 @@ const AttendanceDetail: React.FC = () => {
                                 {index + 1}
                               </td>
                               <td className="px-4 text-gray-600">
-                                {act.type_name}
+                                {act.type_name || ""}
                               </td>
                               <td className="px-4 text-gray-600">
-                                {act.activity_name}
+                                {act.activity_name || ""}
                               </td>
                             </tr>
                           )
@@ -857,13 +844,13 @@ const AttendanceDetail: React.FC = () => {
                     Time Summary
                   </h4>
                   <span className="text-[#E97D29] font-normal  text-xs ">
-                    {timeSummary.site}
+                    {timeSummary?.site || ""}
                   </span>
                 </div>
 
                 <div className="mb-2 mx-2">
                   <span className="text-[14px] font-medium text-black">
-                    {timeSummary.distance}
+                    {timeSummary?.distance || ""}
                   </span>
                   <span className="text-[#777777] ml-2 text-xs">- today</span>
                 </div>
@@ -885,7 +872,7 @@ const AttendanceDetail: React.FC = () => {
                       Sign In Time
                     </span>
                     <span className="text-xs text-black font-normal">
-                      {timeSummary.signInTime}
+                      {timeSummary?.signInTime || ""}
                     </span>
                   </div>
                   <div className="flex justify-between items-center px-2 py-1 border-b border-[#E5EDF9]">
@@ -904,7 +891,7 @@ const AttendanceDetail: React.FC = () => {
                       Sign Out Time
                     </span>
                     <span className="text-xs text-black font-normal">
-                      {timeSummary.signOutTime}
+                      {timeSummary?.signOutTime || ""}
                     </span>
                   </div>
                 </div>
@@ -917,22 +904,26 @@ const AttendanceDetail: React.FC = () => {
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Total Working Hours</span>
                       <span className="text-black">
-                        {timeSummary.totalWorkingHours}
+                        {timeSummary?.totalWorkingHours || ""}
                       </span>
                     </div>
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Project</span>
-                      <span className="text-black">{timeSummary.project}</span>
+                      <span className="text-black">
+                        {timeSummary?.project || ""}
+                      </span>
                     </div>
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Site ID</span>
-                      <span className="text-black">{timeSummary.circle}</span>
+                      <span className="text-black">
+                        {timeSummary?.circle || ""}
+                      </span>
                     </div>
 
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Visit Number</span>
                       <span className="text-black">
-                        {timeSummary.visitNumber}
+                        {timeSummary?.visitNumber || ""}
                       </span>
                     </div>
                     <div className="flex justify-between text-[11px]">
@@ -944,7 +935,7 @@ const AttendanceDetail: React.FC = () => {
 
                 <div className="mb-1 px-2 border-b border-[#E5EDF9] pb-1 ">
                   <p className="text-xs text-black">
-                    Remarks: {timeSummaryMock.note}
+                    Remarks: {timeSummaryMock?.note || ""}
                   </p>
                 </div>
 
@@ -1064,12 +1055,6 @@ const AttendanceDetail: React.FC = () => {
         {/* ... all your existing JSX ... */}
 
         {/* Add Modal at the end */}
-        <StatusModal
-          isOpen={isModalOpen}
-          onClose={closeModal}
-          status={modalStatus}
-          message={modalMessage}
-        />
       </div>
     </div>
   );

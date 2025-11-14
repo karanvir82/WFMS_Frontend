@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { useType } from "@/hooks/useType";
 import { useCreateType } from "@/hooks/useType";
 import { useActivity, useCreateActivity } from "@/hooks/useActivity";
+import { toast } from "sonner";
 
 // TypeScript interfaces
 interface TaskCard {
@@ -198,7 +199,7 @@ const TypeActivityCreation: React.FC = () => {
   const handleAdd = (section: "type" | "activity", item: any) => {
     if (section === "activity") {
       if (!selectedType) {
-        alert("⚠ Please select a task card first.");
+        toast.info("Please select a task card first.");
         return;
       }
       // item may be Activity object or string
@@ -224,7 +225,7 @@ const TypeActivityCreation: React.FC = () => {
       renderTaskCard(item); // Use the clicked type to create/show its card
     } else {
       if (!selectedType) {
-        alert("Please select a task card first.");
+        toast.info("Please select a task card first.");
         return;
       }
       appendActivityToCard(selectedType, item); // Use clicked activity inside the card
@@ -237,7 +238,7 @@ const TypeActivityCreation: React.FC = () => {
 
     if (section === "type") {
       if (typeItems.some((t) => t.name.toLowerCase() === value.toLowerCase())) {
-        alert("⚠ This type already exists.");
+        toast.info("This type already exists.");
         return;
       }
 
@@ -248,13 +249,13 @@ const TypeActivityCreation: React.FC = () => {
           setShowNewInput((prev) => ({ ...prev, type: false }));
         },
         onError: (err: any) => {
-          alert(err.message || "Failed to create type");
+          toast.error(err.message || "Failed to create type");
         },
       });
     } else {
       if (!selectedType) {
-        alert(
-          "⚠ Please select a task card first before creating an activity."
+        toast.info(
+          "Please select a task card first before creating an activity."
         );
         return;
       }
@@ -262,7 +263,7 @@ const TypeActivityCreation: React.FC = () => {
       if (
         activityItems.some((a) => a.name.toLowerCase() === value.toLowerCase())
       ) {
-        alert("⚠ This activity already exists.");
+        toast.info("This activity already exists.");
         return;
       }
 
@@ -271,9 +272,10 @@ const TypeActivityCreation: React.FC = () => {
         onSuccess: () => {
           setNewItemValues((prev) => ({ ...prev, activity: "" }));
           setShowNewInput((prev) => ({ ...prev, activity: false }));
+          toast.success("Activity created successfully");
         },
         onError: (err: any) => {
-          alert(err.message || "Failed to create activity");
+          toast.error(err.message || "Failed to create activity");
         },
       });
     }
@@ -326,8 +328,8 @@ const TypeActivityCreation: React.FC = () => {
           );
 
           if (isDuplicate) {
-            alert(
-              `⚠ Activity "${activity.name}" is already added to this task card.`
+            toast.info(
+              ` Activity "${activity.name}" is already added to this task card.`
             );
             return card;
           }
@@ -724,7 +726,7 @@ const TypeActivityCreation: React.FC = () => {
                               <button
                                 onClick={() => {
                                   if (!activityAmount) {
-                                    alert("Please enter an amount");
+                                    toast.info("Please enter an amount");
                                     return;
                                   }
 
@@ -790,8 +792,8 @@ const TypeActivityCreation: React.FC = () => {
 
                                   // Ensure a type card is selected
                                   if (!selectedType) {
-                                    alert(
-                                      "⚠ Please select a task card first."
+                                    toast.info(
+                                      "Please select a task card first."
                                     );
                                     return;
                                   }
@@ -810,8 +812,8 @@ const TypeActivityCreation: React.FC = () => {
                                     );
 
                                   if (alreadyExists) {
-                                    alert(
-                                      `⚠ Activity "${item.name}" is already added to "${selectedType}".`
+                                    toast.info(
+                                      `Activity "${item.name}" is already added to "${selectedType}".`
                                     );
                                     return; // Prevent opening modal
                                   }
@@ -831,8 +833,8 @@ const TypeActivityCreation: React.FC = () => {
 
                                   // Ensure a type card is selected
                                   if (!selectedType) {
-                                    alert(
-                                      "⚠ Please select a task card first."
+                                    toast.info(
+                                      "Please select a task card first."
                                     );
                                     return;
                                   }
@@ -851,7 +853,7 @@ const TypeActivityCreation: React.FC = () => {
                                     );
 
                                   if (alreadyExists) {
-                                    alert(
+                                    toast.info(
                                       ` Activity "${item.name}" is already added to "${selectedType}".`
                                     );
                                     return;

@@ -6,7 +6,7 @@ export interface OpenTask {
   project: string;
   siteId: string;
   type: string;
-  status: "WIP" | "COMPLETED" | "OPEN";
+  status: "WIP" | "COMPLETED" | "OPEN" | "ACCEPTED" | "ACCESS ISSUE"; // Added more statuses from your API
 }
 
 export interface ApiResponse {
@@ -20,22 +20,62 @@ export interface ApiResponse {
     total_pages: number;
     records: {
       id: number;
-      employee: { id: number; name: string };
-      project: { id: number; client: number; name: string };
-      site: { id: number; name: string };
+      employee: {
+        id: number | null; // Can be null based on your response
+        name: string;
+      };
+      project: {
+        id: number;
+        client: number;
+        name: string;
+      };
+      site: {
+        id: number;
+        name: string;
+      };
       type: {
         id: number;
         name: string;
-        activity: { id: number; name: string }[];
-      }[];
-      circle: { id: number; name: string };
-      status: "WIP" | "COMPLETED" | "OPEN";
-      assigned_by: { id: number; name: string };
-      started_at: string;
-      completed_at: string;
+        activity: {
+          id: number;
+          name: string;
+        }[];
+      }[]; // This is an array in your response
+      circle: {
+        id: number;
+        name: string;
+      };
+      status: "WIP" | "OPEN" | "ACCEPTED" | "ACCESS ISSUE"; // Your API has these statuses
+      assigned_by: {
+        id: number;
+        name: string;
+      };
+      progress:
+        | {
+            // This is the correct field name from your API
+            id: number;
+            started_at: string | null;
+            ended_at: string | null;
+            start_latitude: number | null;
+            start_longitude: number | null;
+            ended_latitude: number | null;
+            ended_longitude: number | null;
+            status: string;
+            remarks: string | null;
+            photo_path: string | null;
+          }[]
+        | null; // Can be null or array
       created_at: string;
       updated_at: string;
     }[];
   };
   success: boolean;
+}
+
+export interface PaginatedTasksResponse {
+  records: OpenTask[];
+  totalCount: number;
+  currentPage: number;
+  totalPages: number;
+  pageSize: number;
 }

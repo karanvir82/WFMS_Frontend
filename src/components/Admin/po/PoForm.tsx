@@ -10,6 +10,7 @@ import POFormFields from "../ComponentPO/PoDetail";
 import { useClient } from "@/hooks/useClient";
 import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
+import { toast } from "sonner";
 
 interface POForm {
   client: string;
@@ -207,7 +208,8 @@ export default function POFormPage() {
         sessionStorage.removeItem("isEditMode");
       } catch (error) {
         console.error("Error parsing edit PO data:", error);
-        setApiError("Failed to load PO data for editing");
+
+        toast.error(`${error} - Failed to load PO data for editing`);
       }
     }
   }, []);
@@ -356,13 +358,11 @@ export default function POFormPage() {
           poId: editingPoId,
           body: payload,
         });
-        setSubmitStatus("success");
-        setSubmitMessage(data.message || "PO updated successfully!");
+        toast.success(data.message || "PO updated successfully!");
       } else {
         // Create new PO
         data = await createPurchaseOrderAsync(payload);
-        setSubmitStatus("success");
-        setSubmitMessage(data.message || "PO created successfully!");
+        toast.success(data.message || "PO created successfully!");
 
         // Reset form only for create mode
         setForm({
@@ -390,11 +390,11 @@ export default function POFormPage() {
         router.push("/admin/po/PoTable");
       }, 1500);
     } catch (error: any) {
-      setSubmitStatus("error");
-      setSubmitMessage(
+      toast.error(
         error?.message ||
           (isEditMode ? "Failed to update PO" : "Failed to create PO")
       );
+
       console.log(error?.message);
     } finally {
       setIsSubmitting(false);

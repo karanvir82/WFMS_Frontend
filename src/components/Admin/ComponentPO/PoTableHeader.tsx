@@ -161,14 +161,14 @@ export default function Table() {
           )}
         </tbody>
       </table>
-      <Pagination
+      {/* <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
         itemsPerPage={itemsPerPage}
         setCurrentPage={setCurrentPage}
         setItemsPerPage={setItemsPerPage}
         totalEntries={totalEntries}
-      />
+      /> */}
     </div>
   );
 }

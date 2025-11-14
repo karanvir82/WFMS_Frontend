@@ -10,6 +10,7 @@ import {
   GroupedPermissions,
 } from "@/lib/api/role/roleApi";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 //-----------------------------------------------------------------------------
 // New interfaces for role update functionality
@@ -62,10 +63,6 @@ export function useDeleteRole() {
     mutationFn: (roleIds) => deleteRole(roleIds),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["roles"] });
-    },
-
-    onError: (error) => {
-      console.error("❌ Delete failed:", error.message);
     },
   });
 }

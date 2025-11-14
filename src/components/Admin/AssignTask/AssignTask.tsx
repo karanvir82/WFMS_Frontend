@@ -15,29 +15,46 @@ import {
 } from "lucide-react";
 import { useTasks } from "@/hooks/useAssign";
 import { OpenTask } from "@/types/assign";
+import Pagination from "@/components/TableComponent/pagination";
 
 // Types
-
-
-type SortField = "startDate" | "employee" | "project" | "siteId" | "type" | "status";
+type SortField =
+  | "startDate"
+  | "employee"
+  | "project"
+  | "siteId"
+  | "type"
+  | "status";
 type SortDirection = "asc" | "desc";
 
 const TaskDashboard: React.FC = () => {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const [selectedPage, setSelectedPage] = useState("Assign Task");
+  const [selectedTask, setSelectedTask] = useState("Assign Task");
   const [openTaskTab, setOpenTaskTab] = useState("open");
-  // const [tasks, setTasks] = useState<OpenTask[]>([]);
-  // const [loading, setLoading] = useState(true);
-  const [sortedTasks, setSortedTasks] = useState<OpenTask[]>([]);
 
-  // const [error, setError] = useState<string | null>(null);
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  // Sorting state
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
-  const itemsPerPage = 10; // number of rows per page
-  const [currentPage, setCurrentPage] = useState(1);
 
-  const [selectedEntries, setSelectedEntries] = useState(10);
+  // UI state
+  const [isTaskDropdownOpen, setIsTaskDropdownOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
+    "startDate",
+    "employee",
+    "project",
+    "siteId",
+    "type",
+    "status",
+  ]);
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [tempColumns, setTempColumns] = useState<SortField[]>([]);
 
   // Redirect unauthenticated users to login
   useEffect(() => {
@@ -46,11 +63,25 @@ const TaskDashboard: React.FC = () => {
     }
   }, [status, router]);
 
+  // Use the tasks hook with pagination
   const {
-    data: tasks = [],
+    data: tasksData = {
+      records: [],
+      totalCount: 0,
+      currentPage: 1,
+      totalPages: 0,
+      pageSize: 10,
+    },
     isLoading: loading,
     error,
-  } = useTasks(status === "authenticated");
+  } = useTasks({
+    page: currentPage,
+    page_size: pageSize,
+    fetchAll: false,
+    enabled: status === "authenticated",
+  });
+
+  const { records: tasks, totalCount, totalPages } = tasksData;
 
   if (status === "loading") {
     return (
@@ -65,15 +96,16 @@ const TaskDashboard: React.FC = () => {
     return null;
   }
 
-  // Calculate task statistics
-  const totalTasks = tasks.length;
+  // Calculate task statistics from ALL records (not just current page)
+  // Note: You might want to get these stats from a separate endpoint
+  const totalTasks = totalCount; // Using totalCount from paginated response
   const pendingTasks = tasks.filter((task) => task.status === "OPEN").length;
   const wipTasks = tasks.filter((task) => task.status === "WIP").length;
   const completedTasks = tasks.filter(
     (task) => task.status === "COMPLETED"
   ).length;
 
-  // Shimmer row for loading state (reference: CreateSite)
+  // Shimmer row for loading state
   const ShimmerRow = () => (
     <tr>
       <td className="pl-2 w-10 text-right">
@@ -97,7 +129,7 @@ const TaskDashboard: React.FC = () => {
     </tr>
   );
 
-  // Sort logic adapted from ClientList, using AssignTask's fields
+  // Sort logic - now client-side since we have paginated data
   const handleSort = (field: SortField) => {
     const newDirection: SortDirection =
       sortField === field && sortDirection === "asc" ? "desc" : "asc";
@@ -123,7 +155,7 @@ const TaskDashboard: React.FC = () => {
     });
   };
 
-  // SortableHeader component from ClientList, adapted for AssignTask
+  // SortableHeader component
   const SortableHeader: React.FC<{
     field: SortField;
     children: React.ReactNode;
@@ -140,7 +172,8 @@ const TaskDashboard: React.FC = () => {
       </div>
     </th>
   );
-  // Filtered tasks for current tab
+
+  // Filtered tasks for current tab (client-side filtering on current page)
   const filteredTasks = sortTasks(
     tasks.filter((task) =>
       openTaskTab === "all"
@@ -148,27 +181,16 @@ const TaskDashboard: React.FC = () => {
         : task.status === "OPEN" || task.status === "WIP"
     )
   );
-  const totalEntries = filteredTasks.length;
-  const totalPages = Math.ceil(totalEntries / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = Math.min(startIndex + itemsPerPage, totalEntries);
-  const currentClients = filteredTasks.slice(startIndex, endIndex);
 
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
+  // Pagination handlers
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setCurrentPage(1); // Reset to first page when page size changes
   };
-  const [isTaskDropdownOpen, setIsTaskDropdownOpen] = useState(false);
-  const [selectedTask, setSelectedTask] = useState("Assign Task");
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
 
   const highlightMatch = (text: string) => {
     if (!searchQuery) return text;
@@ -183,6 +205,7 @@ const TaskDashboard: React.FC = () => {
       )
     );
   };
+
   const allColumns: {
     key: SortField;
     label: string;
@@ -228,25 +251,11 @@ const TaskDashboard: React.FC = () => {
     },
   ];
 
-  const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
-    "startDate",
-    "employee",
-    "project",
-    "siteId",
-    "type",
-    "status",
-  ]);
-
-  const [showColumnModal, setShowColumnModal] = useState(false);
-  const [tempColumns, setTempColumns] = useState<SortField[]>([]);
-
   useEffect(() => {
     if (showColumnModal) {
       setTempColumns([...selectedColumns]);
     }
   }, [showColumnModal, selectedColumns]);
-
-  const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
   return (
     <>
       <div className="container mx-auto bg-white dark:bg-gray-900 ">
@@ -475,10 +484,10 @@ const TaskDashboard: React.FC = () => {
                   </thead>
                   <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                     {loading
-                      ? Array.from({ length: currentClients.length || 4 }).map(
+                      ? Array.from({ length: filteredTasks.length || 4 }).map(
                           (_, idx) => <ShimmerRow key={idx} />
                         )
-                      : currentClients.map((task) => (
+                      : filteredTasks.map((task) => (
                           <tr
                             key={task.id}
                             className="border-b border-gray-200 hover:bg-gray-50"
@@ -653,114 +662,17 @@ const TaskDashboard: React.FC = () => {
                   </div>
                 )}
               </div>
-              {filteredTasks.length > 0 && (
-                <div className="bg-white dark:bg-gray-800 px-4 py-2 flex items-center justify-between border-t border-[#e3e3e3] dark:border-[#e5e5e5] sm:px-6">
-                  <div className="flex-1 flex justify-between sm:hidden">
-                    <button
-                      onClick={handlePreviousPage}
-                      disabled={currentPage === 1}
-                      className="relative inline-flex items-center px-4 py-2 border border-[#e3e3e3] text-sm font-medium rounded-md text-#5C5C5C bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Previous
-                    </button>
-                    <button
-                      onClick={handleNextPage}
-                      disabled={currentPage === totalPages}
-                      className="ml-3 relative inline-flex items-center px-4 py-2 border border-[#e3e3e3] text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Next
-                    </button>
-                  </div>
-                  <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-                    <div className="flex items-center space-x-2">
-                      <p className="text-sm text-[#5C5C5C] font-light dark:text-[#5C5C5C]">
-                        Showing{" "}
-                        <span className="font-light">
-                          {startIndex + 1} - {endIndex}
-                        </span>{" "}
-                        of <span className="font-light">{totalEntries}</span>{" "}
-                        Entries
-                      </p>
-
-                      <div className="flex items-center space-x-2">
-                        <label
-                          htmlFor="entriesPerPage"
-                          className="text-sm text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
-                        >
-                          Entries per page:
-                        </label>
-
-                        <div className="relative entries-dropdown">
-                          <button
-                            onClick={() =>
-                              setIsEntriesDropdownOpen(!isEntriesDropdownOpen)
-                            }
-                            className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-[#5C5C5C] font-light text-xs hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
-                          >
-                            <span>{itemsPerPage}</span>
-                            <svg
-                              className={`w-3.5 h-3.5 font-thin text-[#5C5C5C] transform transition-transform ${
-                                isEntriesDropdownOpen ? "rotate-180" : ""
-                              }`}
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth="2"
-                                d="M19 9l-7 7-7-7"
-                              />
-                            </svg>
-                          </button>
-
-                          {isEntriesDropdownOpen && (
-                            <div className="absolute left-0 mt-[6px] w-14 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
-                              <div className="py-1">
-                                {[10, 25, 50, 100].map((option) => (
-                                  <button
-                                    key={option}
-                                    onClick={() => {
-                                      setSelectedEntries(option);
-                                      setIsEntriesDropdownOpen(false);
-                                    }}
-                                    className={`w-full text-left px-4 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                                      selectedEntries === option
-                                        ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
-                                        : "text-gray-700 dark:text-gray-300"
-                                    }`}
-                                  >
-                                    {option}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2 ">
-                      <button
-                        onClick={handlePreviousPage}
-                        disabled={currentPage === 1}
-                        className="px-3 py-1 text-xs  text-[#5C5C5C] dark:text-[#5C5C5C] bg-white flex justify-center items-center text-center dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        Previous
-                      </button>
-                      <p className="px-2 text-xs text-[#5C5C5C] dark:text-[#5C5C5C] font-light">
-                        {currentPage} of {totalPages} Pages
-                      </p>{" "}
-                      <button
-                        onClick={handleNextPage}
-                        disabled={currentPage === totalPages}
-                        className="px-3 py-1 text-xs text-[#5C5C5C] dark:text-[#5C5C5C] flex justify-center items-center text-center bg-white dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </div>
-                </div>
+              {!loading && (
+                <Pagination
+                  currentPage={currentPage}
+                  totalCount={totalCount}
+                  pageSize={pageSize}
+                  totalPages={totalPages}
+                  isLoading={loading}
+                  pageSizeOptions={[10, 20, 50, 100]}
+                  onPageChange={handlePageChange}
+                  onPageSizeChange={handlePageSizeChange}
+                />
               )}
             </div>
           </div>
