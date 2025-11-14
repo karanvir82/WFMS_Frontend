@@ -1,10 +1,15 @@
 export interface AttendanceResponse {
   success: boolean;
   code: number;
+  message: string;
   data: {
+    page: number;
+    page_size: number;
+    total_count: number;
+    total_records: number;
+    total_pages: number;
     records: AttendanceDetail[];
   };
-  message: string;
 }
 
 export interface AttendanceEmployee {
@@ -17,8 +22,16 @@ export interface AttendanceDetail {
   id: number;
   created_at: string;
   employee: AttendanceEmployee;
-  checkin: { time: string };
-  checkout: { time: string | null };
+  checkin: {
+    time: string;
+    latitude: number;
+    logitude: number;
+  };
+  checkout: {
+    time: string | null;
+    latitude: number;
+    logitude: number;
+  };
   work_hours: string;
   status: number;
   can_hr_mark_attendance: boolean;
@@ -35,6 +48,14 @@ export interface FormattedAttendance {
   apply_waiver: string;
   status: number;
   can_hr_mark_attendance: boolean;
+}
+
+export interface PaginatedAttendanceResponse {
+  records: FormattedAttendance[];
+  totalCount: number;
+  currentPage: number;
+  totalPages: number;
+  pageSize: number;
 }
 
 export interface AttendanceStatusResponse {

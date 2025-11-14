@@ -6,16 +6,39 @@ import {
 } from "@/types/attendance";
 import httpClient from "../httpClient";
 
+// api/attendance.ts
 export async function getAttendanceDetails(
   year?: number,
-  month?: number
+  month?: number,
+  params?: {
+    page?: number;
+    page_size?: number;
+    fetchAll?: boolean;
+  }
 ): Promise<AttendanceResponse> {
   const currentDate = new Date();
   const selectedYear = year || currentDate.getFullYear();
   const selectedMonth = month || currentDate.getMonth() + 1;
 
+  const searchParams = new URLSearchParams();
+
+  // Add year and month parameters
+  searchParams.append("year", selectedYear.toString());
+  searchParams.append("month", selectedMonth.toString());
+
+  // Add pagination parameters if not fetching all
+  if (!params?.fetchAll) {
+    if (params?.page !== undefined) {
+      searchParams.append("page", params.page.toString());
+    }
+    if (params?.page_size !== undefined) {
+      searchParams.append("page_size", params.page_size.toString()); // ✅ Change "limit" to "page_size"
+    }
+  }
+
+  const query = searchParams.toString();
   const response = await httpClient.get<AttendanceResponse>(
-    `/attendance/details?year=${selectedYear}&month=${selectedMonth}`
+    `/attendance/details?${query}`
   );
   return response.data;
 }
