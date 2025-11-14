@@ -1,10 +1,10 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useWorkRecords } from "@/hooks/useUser";
-import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
 import Lottie from "react-lottie-player";
 import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 // Interfaces based on API response and existing structure
 interface MaterialItem {
@@ -84,7 +84,8 @@ interface ApiResponse {
 }
 
 const EmployeeAttendanceDetail: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
+ const { token, userInfo, status: sessionStatus } = useAuthSession();
+
   const router = useRouter();
   const params = useParams();
   const employeeId = Number(params?.user);
@@ -113,10 +114,7 @@ const EmployeeAttendanceDetail: React.FC = () => {
 
   const fetchWorkRecords = async () => {
     if (
-      sessionStatus === "loading" ||
-      !session ||
-      !employeeId ||
-      isNaN(employeeId) ||
+     sessionStatus === "loading" || !token || !employeeId ||
       !workDate
     ) {
       setError("Missing required parameters for fetching data");
@@ -257,7 +255,7 @@ const EmployeeAttendanceDetail: React.FC = () => {
 
     if (
       sessionStatus !== "loading" &&
-      session &&
+      token &&
       employeeId &&
       !isNaN(employeeId) &&
       workDate
@@ -269,7 +267,7 @@ const EmployeeAttendanceDetail: React.FC = () => {
       );
       setIsLoading(false);
     }
-  }, [session, sessionStatus, employeeId, workDate]);
+  }, [token, sessionStatus, employeeId, workDate]);
 
   const Loader = () => (
     <div className="absolute inset-0 bg-white flex items-center justify-center z-50">

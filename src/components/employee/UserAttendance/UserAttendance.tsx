@@ -1,8 +1,8 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Loader from "@/components/Loader/loader";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://31.97.62.78:8000/";
@@ -62,7 +62,8 @@ interface AttendanceResponse {
 
 const AttendanceRecordPage: React.FC = () => {
   const router = useRouter();
-  const { data: session, status } = useSession();
+const { token,status:sessionStatus } = useAuthSession();
+
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [attendanceData, setAttendanceData] = useState<AttendanceRecord[]>([]);
@@ -115,7 +116,7 @@ const AttendanceRecordPage: React.FC = () => {
     try {
       const response = await fetch(`${BASE_URL}/attendance/checkin/status`, {
         headers: {
-          Authorization: `Bearer ${session?.accessToken}`,
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
       });
@@ -211,7 +212,7 @@ const AttendanceRecordPage: React.FC = () => {
 
   // Handle check-in
   const handleCheckIn = async () => {
-    if (status === "loading" || !session) {
+    if (status === "loading" || !token) {
       setModalMessage("Please wait or log in.");
       setShowModal(true);
       setTimeout(() => setShowModal(false), 3000);
@@ -227,7 +228,7 @@ const AttendanceRecordPage: React.FC = () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           latitude: location.latitude,
@@ -267,7 +268,7 @@ const AttendanceRecordPage: React.FC = () => {
 
   // Handle check-out
   const handleCheckOut = async () => {
-    if (status === "loading" || !session) {
+    if (status === "loading" || !token) {
       setModalMessage("Please wait or log in.");
       setShowModal(true);
       setTimeout(() => setShowModal(false), 3000);
@@ -283,7 +284,7 @@ const AttendanceRecordPage: React.FC = () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           latitude: location.latitude,
@@ -338,7 +339,7 @@ const AttendanceRecordPage: React.FC = () => {
     try {
       const response = await fetch(`${BASE_URL}/employee/me`, {
         headers: {
-          Authorization: `Bearer ${session?.accessToken}`,
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
       });
@@ -371,7 +372,7 @@ const AttendanceRecordPage: React.FC = () => {
         `${BASE_URL}/attendance/details?year=${selectedYear}&month=${selectedMonth}&page=${currentPage}&page_size=${itemsPerPage}`,
         {
           headers: {
-            Authorization: `Bearer ${session?.accessToken}`,
+            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
         }
@@ -415,7 +416,7 @@ const AttendanceRecordPage: React.FC = () => {
 
   // Initial data loading
   useEffect(() => {
-    if (status === "authenticated" && session?.accessToken) {
+    if ( token) {
       setLoading(true);
       setError(null);
       Promise.all([
@@ -432,11 +433,11 @@ const AttendanceRecordPage: React.FC = () => {
           setLoading(false);
           setIsDataLoading(false); // ✅ hide loader after initial load
         });
-    } else if (status === "unauthenticated") {
+    } else if (sessionStatus !== "authenticated") {
       setLoading(false);
       setIsDataLoading(false); // ✅ also stop loader for unauthenticated
     }
-  }, [status, session]);
+  }, [status, token]);
 
   // Check attendance completion when records or employee data changes
   useEffect(() => {
@@ -445,7 +446,7 @@ const AttendanceRecordPage: React.FC = () => {
 
   // Refetch attendance when pagination or filters change
   useEffect(() => {
-    if (status === "authenticated" && session?.accessToken && dataLoaded) {
+    if (status === "authenticated" && token && dataLoaded) {
       fetchAttendanceData();
     }
   }, [currentPage, itemsPerPage, selectedYear, selectedMonth, dataLoaded]);

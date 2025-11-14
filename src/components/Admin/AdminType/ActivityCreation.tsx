@@ -1,11 +1,10 @@
 "use client";
-
 import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 import { useType } from "@/hooks/useType";
 import { useCreateType } from "@/hooks/useType";
 import { useActivity, useCreateActivity } from "@/hooks/useActivity";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
 
 // TypeScript interfaces
@@ -24,7 +23,8 @@ interface Activity {
 
 const TypeActivityCreation: React.FC = () => {
   const router = useRouter();
-  const { data: session, status: sessionStatus } = useSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
+
 
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [taskCards, setTaskCards] = useState<TaskCard[]>([]);
@@ -155,7 +155,6 @@ const TypeActivityCreation: React.FC = () => {
     router.push("/admin/po/PoForm");
   };
 
-  const token = session?.accessToken;
 
   const { data: typedata } = useType(sessionStatus === "authenticated");
 

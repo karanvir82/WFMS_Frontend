@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
   Grid,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import { useTasks } from "@/hooks/useAssign";
 import { OpenTask } from "@/types/assign";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import Pagination from "@/components/TableComponent/pagination";
 
 // Types
@@ -28,7 +28,8 @@ type SortField =
 type SortDirection = "asc" | "desc";
 
 const TaskDashboard: React.FC = () => {
-  const { data: session, status } = useSession();
+      const { token, userInfo, status: sessionStatus } = useAuthSession();
+  
   const router = useRouter();
   const [selectedTask, setSelectedTask] = useState("Assign Task");
   const [openTaskTab, setOpenTaskTab] = useState("open");
@@ -56,12 +57,11 @@ const TaskDashboard: React.FC = () => {
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<SortField[]>([]);
 
-  // Redirect unauthenticated users to login
-  useEffect(() => {
-    if (status === "unauthenticated") {
-      router.push("/login");
+useEffect(() => {
+    if (!token) {
+      router.push("/");
     }
-  }, [status, router]);
+  }, [token, router]);
 
   // Use the tasks hook with pagination
   const {
@@ -74,6 +74,7 @@ const TaskDashboard: React.FC = () => {
     },
     isLoading: loading,
     error,
+  } = useTasks(!!token)
   } = useTasks({
     page: currentPage,
     page_size: pageSize,
@@ -83,18 +84,15 @@ const TaskDashboard: React.FC = () => {
 
   const { records: tasks, totalCount, totalPages } = tasksData;
 
-  if (status === "loading") {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        Loading...
-      </div>
-    );
-  }
+ if (typeof window !== "undefined" && token === undefined) {
+     return (
+       <div className="min-h-screen flex items-center justify-center">
+         Loading...
+       </div>
+     );
+   }
 
-  // Show nothing if unauthenticated (redirect handled by useEffect)
-  if (status === "unauthenticated") {
-    return null;
-  }
+  if (!token) return null;
 
   // Calculate task statistics from ALL records (not just current page)
   // Note: You might want to get these stats from a separate endpoint
@@ -250,6 +248,56 @@ const TaskDashboard: React.FC = () => {
       ),
     },
   ];
+      {
+        key: "startDate",
+        label: "Start Date",
+        render: (t) => highlightMatch(t.startDate),
+      },
+      {
+        key: "employee",
+        label: "Employee",
+        render: (t) => highlightMatch(t.employee),
+      },
+      {
+        key: "project",
+        label: "Project",
+        render: (t) => highlightMatch(t.project),
+      },
+      {
+        key: "siteId",
+        label: "Site ID",
+        render: (t) => highlightMatch(t.siteId),
+      },
+      { key: "type", label: "Type", render: (t) => highlightMatch(t.type) },
+      {
+        key: "status",
+        label: "Status",
+        render: (t) => (
+          <span
+            className={`inline-flex items-center px-3 py-1 text-xs border rounded-lg ${t.status === "WIP"
+                ? "border-orange-400 text-orange-400"
+                : t.status === "OPEN"
+                  ? "border-gray-400 text-gray-400"
+                  : "border-green-400 text-green-400"
+              }`}
+          >
+            {t.status}
+          </span>
+        ),
+      },
+    ];
+
+  const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
+    "startDate",
+    "employee",
+    "project",
+    "siteId",
+    "type",
+    "status",
+  ]);
+
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [tempColumns, setTempColumns] = useState<SortField[]>([]);
 
   useEffect(() => {
     if (showColumnModal) {
@@ -269,9 +317,8 @@ const TaskDashboard: React.FC = () => {
               >
                 <span>{selectedTask}</span>
                 <svg
-                  className={`w-4 h-4 text-gray-600 transform transition-transform ${
-                    isTaskDropdownOpen ? "rotate-180" : ""
-                  }`}
+                  className={`w-4 h-4 text-gray-600 transform transition-transform ${isTaskDropdownOpen ? "rotate-180" : ""
+                    }`}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -295,11 +342,10 @@ const TaskDashboard: React.FC = () => {
                           setSelectedTask(option);
                           setIsTaskDropdownOpen(false);
                         }}
-                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                          selectedTask === option
+                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${selectedTask === option
                             ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
                             : "text-gray-700 dark:text-gray-300"
-                        }`}
+                          }`}
                       >
                         {option}
                       </button>
@@ -410,21 +456,19 @@ const TaskDashboard: React.FC = () => {
               <div className="flex gap-1">
                 <button
                   onClick={() => setOpenTaskTab("open")}
-                  className={`px-4 py-0.5 text-xs rounded-lg border transition-colors ${
-                    openTaskTab === "open"
+                  className={`px-4 py-0.5 text-xs rounded-lg border transition-colors ${openTaskTab === "open"
                       ? "border-blue-600 text-blue-600"
                       : "border-gray-300 text-gray-600 hover:bg-gray-50"
-                  }`}
+                    }`}
                 >
                   Open Task ({wipTasks + pendingTasks})
                 </button>
                 <button
                   onClick={() => setOpenTaskTab("all")}
-                  className={`px-4 py-0.5 text-xs rounded-lg border transition-colors ${
-                    openTaskTab === "all"
+                  className={`px-4 py-0.5 text-xs rounded-lg border transition-colors ${openTaskTab === "all"
                       ? "border-blue-600 text-blue-600"
                       : "border-gray-300 text-gray-600 hover:bg-gray-50"
-                  }`}
+                    }`}
                 >
                   All Task ({totalTasks})
                 </button>

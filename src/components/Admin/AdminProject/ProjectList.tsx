@@ -2,7 +2,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
 import {
   useCreateProject,
@@ -15,6 +14,8 @@ import {
 import { useClient } from "@/hooks/useClient";
 import { useCircle } from "@/hooks/useCircle";
 import Pagination from "../../TableComponent/pagination";
+import { getToken, getUserInfo } from "@/lib/utils/cookies";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 interface Project {
   id: number;
@@ -83,7 +84,8 @@ type FormMode = "create" | "view" | "edit";
 const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
 const ProjectList: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
+const { token, userInfo, status: sessionStatus } = useAuthSession();
+
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
@@ -1349,9 +1351,9 @@ const ProjectList: React.FC = () => {
                           User
                         </div>
                         <div className="text-black flex font-normal text-medium gap-3">
-                          <div>{session?.user?.email || "-"}</div>
+                          <div>{userInfo?.email || "-"}</div>
                           <div>|</div>
-                          <div>{session?.user?.role || "-"}</div>
+                          <div>{userInfo?.role || "-"}</div>
                         </div>
                       </div>
                     </div>
@@ -1534,9 +1536,9 @@ const ProjectList: React.FC = () => {
                           User
                         </div>
                         <div className="text-black flex font-normal text-medium gap-3">
-                          <div>{session?.user?.email || "-"}</div>
+                          <div>{userInfo.email || "-"}</div>
                           <div>|</div>
-                          <div>{session?.user?.role || "-"}</div>
+                          <div>{userInfo?.role || "-"}</div>
                         </div>
                       </div>
                     </div>
