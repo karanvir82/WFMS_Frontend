@@ -4,6 +4,7 @@ import PermissionSection from "./UserRoles";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAccessFeatures, useCreateRole, useUpdateRole } from "@/hooks/useAccessFeatures";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { toast } from "sonner";
 
 interface RoleSection {
   title: string;
@@ -189,13 +190,11 @@ const EditRole: React.FC = () => {
     e.preventDefault();
 
     if (sessionStatus === "loading" || !token) {
-      setModalMessage(
+      toast.error(
         sessionStatus === "loading"
           ? "Please wait for authentication."
           : "Please log in to continue."
       );
-      setIsSuccess(false);
-      setShowModal(true);
       return;
     }
 

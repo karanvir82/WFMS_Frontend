@@ -554,11 +554,10 @@ const Users = () => {
 
   const handleBulkUpload = async (file: File, roleId?: string) => {
     if (sessionStatus === "loading" || !token) {
-      setModalMessage("Please wait for authentication.");
-      setIsSuccess(false);
-      setShowModal(true);
+      toast.error("Please wait for authentication.");
       return;
     }
+   
 
     bulkUpload(
       { file, roleId },

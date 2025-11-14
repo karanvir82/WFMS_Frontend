@@ -74,7 +74,6 @@ useEffect(() => {
     },
     isLoading: loading,
     error,
-  } = useTasks(!!token)
   } = useTasks({
     page: currentPage,
     page_size: pageSize,
@@ -209,45 +208,6 @@ useEffect(() => {
     label: string;
     render?: (task: OpenTask) => React.ReactNode;
   }[] = [
-    {
-      key: "startDate",
-      label: "Start Date",
-      render: (t) => highlightMatch(t.startDate),
-    },
-    {
-      key: "employee",
-      label: "Employee",
-      render: (t) => highlightMatch(t.employee),
-    },
-    {
-      key: "project",
-      label: "Project",
-      render: (t) => highlightMatch(t.project),
-    },
-    {
-      key: "siteId",
-      label: "Site ID",
-      render: (t) => highlightMatch(t.siteId),
-    },
-    { key: "type", label: "Type", render: (t) => highlightMatch(t.type) },
-    {
-      key: "status",
-      label: "Status",
-      render: (t) => (
-        <span
-          className={`inline-flex items-center px-3 py-1 text-xs border rounded-lg ${
-            t.status === "WIP"
-              ? "border-orange-400 text-orange-400"
-              : t.status === "OPEN"
-                ? "border-gray-400 text-gray-400"
-                : "border-green-400 text-green-400"
-          }`}
-        >
-          {t.status}
-        </span>
-      ),
-    },
-  ];
       {
         key: "startDate",
         label: "Start Date",
@@ -286,18 +246,6 @@ useEffect(() => {
         ),
       },
     ];
-
-  const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
-    "startDate",
-    "employee",
-    "project",
-    "siteId",
-    "type",
-    "status",
-  ]);
-
-  const [showColumnModal, setShowColumnModal] = useState(false);
-  const [tempColumns, setTempColumns] = useState<SortField[]>([]);
 
   useEffect(() => {
     if (showColumnModal) {

@@ -136,7 +136,7 @@ const AttendanceDetail: React.FC = () => {
    const router = useRouter();
   const params = useParams();
   const employeeId = Number(params?.id);
-  const userRole = session?.user?.role;
+  const userRole = userInfo?.role;
   const searchParams = useSearchParams();
   const selectedDate = searchParams.get("date") as string;
   const [isApprovedByOps, setIsApprovedByOps] = useState(false);
