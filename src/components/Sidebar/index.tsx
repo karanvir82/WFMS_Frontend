@@ -361,10 +361,14 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   const pathname = usePathname();
   const [pageName, setPageName] = useLocalStorage("selectedMenu", "dashboard");
   const userInfo = React.useMemo(() => getUserInfo(), []);
-  const normalize = React.useCallback((str: string) =>
-    String(str || "").toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "")
-    , []);
-
+  const normalize = React.useCallback(
+    (str: string) =>
+      String(str || "")
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9-]/g, ""),
+    []
+  );
 
   // const mapFeatureToKey = React.useCallback((f: string) => {
   //   if (!f) return "";
@@ -392,21 +396,21 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   // }, [normalize]);
 
   const backendToMenuLabel: Record<string, string> = {
-    "Role": "roles",
-    "Employee Deck": "users",
-    "users": "users",
-    "Circle": "Circle",
-    "Project": "Project",
-    "site": "Site",
-    "Client": "Client",
+    Role: "Roles",
+    "Employee Deck": "Users",
+    users: "Users",
+    Circle: "Circle",
+    Project: "Project",
+    site: "Site",
+    Client: "Client",
     "Purchase Order": "PO Table",
     "Assign Work": "Assign Task",
-    "Attendance": "Attendance",
-    "Reimbursement": "Reimbursement",
-    "Vendor": "Sub-contractor",
-    "Material": "Material",
-    "Billing": "Billing",
-    "Report": "Report",
+    Attendance: "Attendance",
+    Reimbursement: "Reimbursement",
+    Vendor: "Sub-contractor",
+    Material: "Material",
+    Billing: "Billing",
+    Report: "Report",
   };
   const permissionSet = React.useMemo(() => {
     const perms = userInfo?.permissions || [];
@@ -421,11 +425,19 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   const filterMenuItem = React.useCallback(
     (item: any) => {
       if (item.children && Array.isArray(item.children)) {
-        const filteredChildren = item.children.filter((c: any) => permissionSet.has(c.label));
-        return filteredChildren.length ? { ...item, children: filteredChildren } : null;
+        const filteredChildren = item.children.filter((c: any) =>
+          permissionSet.has(c.label)
+        );
+        return filteredChildren.length
+          ? { ...item, children: filteredChildren }
+          : null;
       }
       if (permissionSet.has(item.label)) return item;
-      if (item.route && typeof item.route === "string" && item.route.startsWith("/")) {
+      if (
+        item.route &&
+        typeof item.route === "string" &&
+        item.route.startsWith("/")
+      ) {
         const parts = item.route.split("/").filter(Boolean);
         if (parts.some((p: string) => permissionSet.has(p))) return item;
       }
@@ -438,8 +450,9 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   return (
     <ClickOutside onClick={() => sidebarOpen && setSidebarOpen(false)}>
       <aside
-        className={`fixed left-0 top-0 z-50 flex h-screen w-45 flex-col  border-r border-[#EAEAEA] bg-[#f9f9f9] shadow-lg transition-transform duration-300 ease-in-out dark:border-[#e5e5e5] dark:bg-gray-800 lg:static lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+        className={`fixed left-0 top-0 z-50 flex h-screen w-45 flex-col  border-r border-[#EAEAEA] bg-[#f9f9f9] shadow-lg transition-transform duration-300 ease-in-out dark:border-[#e5e5e5] dark:bg-gray-800 lg:static lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
       >
         <div className="text-[#595858] font-normal text-sm mt-3 ml-4">
           {" "}
