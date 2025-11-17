@@ -78,7 +78,7 @@ useEffect(() => {
     page: currentPage,
     page_size: pageSize,
     fetchAll: false,
-    enabled: status === "authenticated",
+    enabled: sessionStatus === "authenticated",
   });
 
   const { records: tasks, totalCount, totalPages } = tasksData;

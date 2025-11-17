@@ -392,9 +392,9 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   // }, [normalize]);
 
   const backendToMenuLabel: Record<string, string> = {
-    "Role": "roles",
-    "Employee Deck": "users",
-    "users": "users",
+    "Role": "Roles",
+    "Employee Deck": "Users",
+    "users": "Users",
     "Circle": "Circle",
     "Project": "Project",
     "site": "Site",
