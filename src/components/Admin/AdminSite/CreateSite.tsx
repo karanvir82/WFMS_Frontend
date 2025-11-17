@@ -581,32 +581,32 @@ const SiteList: React.FC = () => {
     label: string;
     render?: (site: any, index?: number) => React.ReactNode;
   }[] = [
-      {
-        key: "id",
-        label: "Sr. No.",
-        render: (_, idx) => highlightMatch(String(startIndex + idx! + 1)),
-      },
-      {
-        key: "project",
-        label: "Project",
-        render: (s) => highlightMatch(s.project?.name || "-"),
-      },
-      {
-        key: "circle",
-        label: "Circle",
-        render: (s) => highlightMatch(s.circle?.code || "-"),
-      },
-      {
-        key: "site_id",
-        label: "Site ID",
-        render: (s) => highlightMatch(s.site_id),
-      },
-      {
-        key: "name",
-        label: "Site Name",
-        render: (s) => highlightMatch(s.name),
-      },
-    ];
+    {
+      key: "id",
+      label: "Sr. No.",
+      render: (_, idx) => highlightMatch(String(startIndex + idx! + 1)),
+    },
+    {
+      key: "project",
+      label: "Project",
+      render: (s) => highlightMatch(s.project?.name || "-"),
+    },
+    {
+      key: "circle",
+      label: "Circle",
+      render: (s) => highlightMatch(s.circle?.code || "-"),
+    },
+    {
+      key: "site_id",
+      label: "Site ID",
+      render: (s) => highlightMatch(s.site_id),
+    },
+    {
+      key: "name",
+      label: "Site Name",
+      render: (s) => highlightMatch(s.name),
+    },
+  ];
 
   const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -634,7 +634,6 @@ const SiteList: React.FC = () => {
   const searchRef = useRef<HTMLTableCellElement>(null);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
-
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 ">
@@ -666,28 +665,31 @@ const SiteList: React.FC = () => {
                 <div className="py-1">
                   <button
                     onClick={() => handleStatusFilter("all")}
-                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${filterStatus === "all"
+                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                      filterStatus === "all"
                         ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
                         : "text-gray-700 dark:text-gray-300"
-                      }`}
+                    }`}
                   >
                     All
                   </button>
                   <button
                     onClick={() => handleStatusFilter("active")}
-                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${filterStatus === "active"
+                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                      filterStatus === "active"
                         ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
                         : "text-gray-700 dark:text-gray-300"
-                      }`}
+                    }`}
                   >
                     Active
                   </button>
                   <button
                     onClick={() => handleStatusFilter("inactive")}
-                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${filterStatus === "inactive"
+                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                      filterStatus === "inactive"
                         ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
                         : "text-gray-700 dark:text-gray-300"
-                      }`}
+                    }`}
                   >
                     Inactive
                   </button>
@@ -1109,8 +1111,9 @@ const SiteList: React.FC = () => {
         ></div>
 
         <div
-          className={`fixed right-0 top-14 bottom-0 h-[calc(100vh-3.5rem)]  w-full sm:w-[400px] md:w-[480px] max-w-[90vw]  bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${isSideFormOpen ? "translate-x-0" : "translate-x-full"
-            }`}
+          className={`fixed right-0 top-14 bottom-0 h-[calc(100vh-3.5rem)]  w-full sm:w-[400px] md:w-[480px] max-w-[90vw]  bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${
+            isSideFormOpen ? "translate-x-0" : "translate-x-full"
+          }`}
         >
           <div className="flex flex-col h-full">
             <div className="flex items-center justify-between px-3 py-2.5 border-b border-[#e3e3e3] dark:border-[#e5e5e5] bg-white dark:bg-gray-800">
@@ -1207,10 +1210,11 @@ const SiteList: React.FC = () => {
                     </label>
                     <div className="w-full py-1">
                       <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-thin ${selectedSite?.is_active === 1
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-thin ${
+                          selectedSite?.is_active === 1
                             ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
                             : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
-                          }`}
+                        }`}
                       >
                         {selectedSite?.is_active === 1 ? "Active" : "Inactive"}
                       </span>
@@ -1227,7 +1231,7 @@ const SiteList: React.FC = () => {
                       <div className="text-black flex font-normal text-medium gap-3">
                         <div>{userInfo?.email || "-"}</div>
                         <div>|</div>
-                        <div>{userInfo?.user?.role || "-"}</div>
+                        <div>{userInfo?.role || "-"}</div>
                       </div>
                     </div>
                   </div>
@@ -1432,10 +1436,11 @@ const SiteList: React.FC = () => {
                         </label>
                         <div className="w-full py-1">
                           <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-thin ${selectedSite?.is_active === 1
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-thin ${
+                              selectedSite?.is_active === 1
                                 ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
                                 : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
-                              }`}
+                            }`}
                           >
                             {selectedSite?.is_active === 1
                               ? "Active"
