@@ -28,8 +28,8 @@ type SortField =
 type SortDirection = "asc" | "desc";
 
 const TaskDashboard: React.FC = () => {
-      const { token, userInfo, status: sessionStatus } = useAuthSession();
-  
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
+
   const router = useRouter();
   const [selectedTask, setSelectedTask] = useState("Assign Task");
   const [openTaskTab, setOpenTaskTab] = useState("open");
@@ -57,7 +57,7 @@ const TaskDashboard: React.FC = () => {
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<SortField[]>([]);
 
-useEffect(() => {
+  useEffect(() => {
     if (!token) {
       router.push("/");
     }
@@ -83,13 +83,13 @@ useEffect(() => {
 
   const { records: tasks, totalCount, totalPages } = tasksData;
 
- if (typeof window !== "undefined" && token === undefined) {
-     return (
-       <div className="min-h-screen flex items-center justify-center">
-         Loading...
-       </div>
-     );
-   }
+  if (typeof window !== "undefined" && token === undefined) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        Loading...
+      </div>
+    );
+  }
 
   if (!token) return null;
 
@@ -208,44 +208,45 @@ useEffect(() => {
     label: string;
     render?: (task: OpenTask) => React.ReactNode;
   }[] = [
-      {
-        key: "startDate",
-        label: "Start Date",
-        render: (t) => highlightMatch(t.startDate),
-      },
-      {
-        key: "employee",
-        label: "Employee",
-        render: (t) => highlightMatch(t.employee),
-      },
-      {
-        key: "project",
-        label: "Project",
-        render: (t) => highlightMatch(t.project),
-      },
-      {
-        key: "siteId",
-        label: "Site ID",
-        render: (t) => highlightMatch(t.siteId),
-      },
-      { key: "type", label: "Type", render: (t) => highlightMatch(t.type) },
-      {
-        key: "status",
-        label: "Status",
-        render: (t) => (
-          <span
-            className={`inline-flex items-center px-3 py-1 text-xs border rounded-lg ${t.status === "WIP"
-                ? "border-orange-400 text-orange-400"
-                : t.status === "OPEN"
-                  ? "border-gray-400 text-gray-400"
-                  : "border-green-400 text-green-400"
-              }`}
-          >
-            {t.status}
-          </span>
-        ),
-      },
-    ];
+    {
+      key: "startDate",
+      label: "Start Date",
+      render: (t) => highlightMatch(t.startDate),
+    },
+    {
+      key: "employee",
+      label: "Employee",
+      render: (t) => highlightMatch(t.employee),
+    },
+    {
+      key: "project",
+      label: "Project",
+      render: (t) => highlightMatch(t.project),
+    },
+    {
+      key: "siteId",
+      label: "Site ID",
+      render: (t) => highlightMatch(t.siteId),
+    },
+    { key: "type", label: "Type", render: (t) => highlightMatch(t.type) },
+    {
+      key: "status",
+      label: "Status",
+      render: (t) => (
+        <span
+          className={`inline-flex items-center px-3 py-1 text-xs border rounded-lg ${
+            t.status === "WIP"
+              ? "border-orange-400 text-orange-400"
+              : t.status === "OPEN"
+                ? "border-gray-400 text-gray-400"
+                : "border-green-400 text-green-400"
+          }`}
+        >
+          {t.status}
+        </span>
+      ),
+    },
+  ];
 
   useEffect(() => {
     if (showColumnModal) {
@@ -265,8 +266,9 @@ useEffect(() => {
               >
                 <span>{selectedTask}</span>
                 <svg
-                  className={`w-4 h-4 text-gray-600 transform transition-transform ${isTaskDropdownOpen ? "rotate-180" : ""
-                    }`}
+                  className={`w-4 h-4 text-gray-600 transform transition-transform ${
+                    isTaskDropdownOpen ? "rotate-180" : ""
+                  }`}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -290,10 +292,11 @@ useEffect(() => {
                           setSelectedTask(option);
                           setIsTaskDropdownOpen(false);
                         }}
-                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${selectedTask === option
+                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                          selectedTask === option
                             ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
                             : "text-gray-700 dark:text-gray-300"
-                          }`}
+                        }`}
                       >
                         {option}
                       </button>
@@ -404,19 +407,21 @@ useEffect(() => {
               <div className="flex gap-1">
                 <button
                   onClick={() => setOpenTaskTab("open")}
-                  className={`px-4 py-0.5 text-xs rounded-lg border transition-colors ${openTaskTab === "open"
+                  className={`px-4 py-0.5 text-xs rounded-lg border transition-colors ${
+                    openTaskTab === "open"
                       ? "border-blue-600 text-blue-600"
                       : "border-gray-300 text-gray-600 hover:bg-gray-50"
-                    }`}
+                  }`}
                 >
                   Open Task ({wipTasks + pendingTasks})
                 </button>
                 <button
                   onClick={() => setOpenTaskTab("all")}
-                  className={`px-4 py-0.5 text-xs rounded-lg border transition-colors ${openTaskTab === "all"
+                  className={`px-4 py-0.5 text-xs rounded-lg border transition-colors ${
+                    openTaskTab === "all"
                       ? "border-blue-600 text-blue-600"
                       : "border-gray-300 text-gray-600 hover:bg-gray-50"
-                    }`}
+                  }`}
                 >
                   All Task ({totalTasks})
                 </button>
