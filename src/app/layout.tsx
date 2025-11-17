@@ -6,19 +6,23 @@ import "@/css/style.css";
 
 import React, { useEffect, useState, useMemo } from "react";
 import UnauthorizedModal from "@/components/UnauthorizedModal";
-import { loginUser } from "@/lib/api/auth/authApi";
 import Loader from "@/components/common/Loader";
 import OfflinePopup from "@/components/Alerts/OfflinePopup";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AuthSessionProvider from "./AuthSessionProvider";
 import { Toaster } from "sonner";
-import { getToken } from "@/lib/utils/cookies";
+import { useRouter } from "next/navigation";
+import { getToken, removeToken, clearUserInfo } from "@/lib/utils/cookies";
+import httpClient from "@/lib/api/httpClient";
+import { toast } from "sonner";
+import { unauthorizedModal } from "@/utils/constants";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [unauthorizedOpen, setUnauthorizedOpen] = useState(false);
   const queryClient = useMemo(() => new QueryClient(), []);
+  const router = useRouter();
 
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 1000);
@@ -27,14 +31,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     const handler = () => setUnauthorizedOpen(true);
-    window.addEventListener("unauthorized-modal", handler);
-    return () => window.removeEventListener("unauthorized-modal", handler);
+    window.addEventListener(unauthorizedModal, handler);
+    return () => window.removeEventListener(unauthorizedModal, handler);
   }, []);
 
   const handleLogin = async () => {
-    // You can show a login form/modal here, for now just reload
     setUnauthorizedOpen(false);
-    window.location.href = "/admin/signin";
+    removeToken();
+    clearUserInfo();
+    localStorage.clear();
+    sessionStorage.clear();
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "/";
+    router.push(baseUrl);
   };
 
   return (
