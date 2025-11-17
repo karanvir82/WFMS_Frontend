@@ -17,9 +17,18 @@ httpClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+
 httpClient.interceptors.response.use(
   (response) => response,
-  (error) => Promise.reject(error)
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      // Dispatch custom event for unauthorized modal
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("unauthorized-modal"));
+      }
+    }
+    return Promise.reject(error);
+  }
 );
 
 export default httpClient;
