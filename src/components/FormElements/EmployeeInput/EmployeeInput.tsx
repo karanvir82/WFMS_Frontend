@@ -906,7 +906,6 @@ const EmployeeInput: React.FC = () => {
           body: formData,
         },
         router,
-        setError,
         token
       );
 
