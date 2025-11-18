@@ -15,22 +15,23 @@ export function useCircle(
   options?: {
     page?: number;
     limit?: number;
-    fetchAll?: boolean; // If true, ignore pagination
+    fetchAll?: boolean;
+    enabled?: boolean;
   },
   callbacks: {
     onError?: (error: Error) => void;
     onSuccess?: (data: CircleResponse) => void;
   } = {}
 ) {
-  const { page, limit, fetchAll = false } = options || {};
+  const { page, limit, fetchAll = false, enabled = true } = options || {};
 
   return useQuery<CircleResponse, Error>({
     queryKey: ["circles", page, limit, fetchAll],
     queryFn: () => getCircle({ page, limit, fetchAll }),
+    enabled,
     meta: callbacks,
   });
 }
-
 export function useCirclesByProject(projectId?: number) {
   return useQuery<CircleResponse, Error>({
     queryKey: ["circles", projectId],

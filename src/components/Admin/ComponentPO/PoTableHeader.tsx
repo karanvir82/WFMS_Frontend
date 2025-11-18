@@ -4,6 +4,8 @@ import { useState } from "react";
 import Pagination from "./Pagination";
 import { usePurchaseOrders } from "@/hooks/usePO";
 import { useRouter } from "next/navigation";
+import { usePermissions } from "@/hooks/usePermissions";
+import { PO, edit, full_access, view } from "@/utils/routerConstant ";
 
 interface TableRow {
   date: string;
@@ -14,10 +16,17 @@ interface TableRow {
   poDate: string;
   quantity: number;
   amount: string;
+  originalData?: any;
 }
 
 export default function Table() {
   const router = useRouter();
+  const { hasPermission } = usePermissions();
+
+  const canEdit = hasPermission(PO, edit);
+  const hasFullAccess = hasPermission(PO, full_access);
+  const canView = hasPermission(PO, view);
+
   const tableHeaders = [
     { key: "date", label: "Date" },
     { key: "poNumber", label: "PO Number" },
@@ -46,7 +55,6 @@ export default function Table() {
         poDate: item.po_date || "",
         quantity: item.quantity || 0,
         amount: item.po_value || "-",
-        // Include the original item for edit functionality
         originalData: item,
       }))
     : [];
@@ -60,6 +68,11 @@ export default function Table() {
 
   // Handle edit/update click
   const handleEditClick = (row: any) => {
+    if (!canEdit && !hasFullAccess) {
+      alert("You don't have permission to edit purchase orders");
+      return;
+    }
+
     // Store the PO data to be edited in sessionStorage
     sessionStorage.setItem("editPOData", JSON.stringify(row.originalData));
     sessionStorage.setItem("isEditMode", "true");
@@ -68,9 +81,11 @@ export default function Table() {
     router.push("/admin/po/PoForm");
   };
 
-  // Handle row click (optional - if you want entire row to be clickable)
+  // Handle row click (only if user has edit permission)
   const handleRowClick = (row: any) => {
-    handleEditClick(row);
+    if (canEdit || hasFullAccess) {
+      handleEditClick(row);
+    }
   };
 
   return (
@@ -101,9 +116,11 @@ export default function Table() {
                 </div>
               </th>
             ))}
-            <th className="pl-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300">
-              Action
-            </th>
+            {(canEdit || hasFullAccess) && (
+              <th className="pl-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300">
+                Action
+              </th>
+            )}
             <th className="px-2 w-20 text-left text-xs font-medium text-gray-500 dark:text-gray-300 relative">
               <div className="flex items-center gap-1">
                 <svg
@@ -123,10 +140,41 @@ export default function Table() {
         </thead>
         <tbody>
           <td className="pl-2"></td>
-          {isLoading ? (
+          {!canView && !hasFullAccess ? (
             <tr>
               <td
-                colSpan={tableHeaders.length + 2}
+                colSpan={tableHeaders.length + 3}
+                className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+              >
+                <div className="flex flex-col items-center justify-center">
+                  <svg
+                    className="w-12 h-12 text-gray-400 mb-2"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                    />
+                  </svg>
+                  <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                    You don't have permission to view purchase orders data
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Contact your administrator for access
+                  </p>
+                </div>
+              </td>
+            </tr>
+          ) : isLoading ? (
+            <tr>
+              <td
+                colSpan={
+                  tableHeaders.length + (canEdit || hasFullAccess ? 2 : 1)
+                }
                 className="text-center py-8"
               >
                 <span className="text-sm text-gray-500">
@@ -138,8 +186,10 @@ export default function Table() {
             currentData.map((row, index) => (
               <tr
                 key={index}
-                className="border-t border-gray-200 hover:bg-gray-50 cursor-pointer"
-                onClick={() => handleRowClick(row)}
+                className={`border-t border-gray-200 ${canEdit || hasFullAccess ? "hover:bg-gray-50 cursor-pointer" : ""}`}
+                onClick={() =>
+                  (canEdit || hasFullAccess) && handleRowClick(row)
+                }
               >
                 <td className="pl-2"></td>
                 {tableHeaders.map((col) => (
@@ -147,15 +197,17 @@ export default function Table() {
                     {row[col.key as keyof TableRow]}
                   </td>
                 ))}
-                <td
-                  className="pl-2 flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
-                  onClick={(e) => {
-                    e.stopPropagation(); // Prevent row click when clicking update
-                    handleEditClick(row);
-                  }}
-                >
-                  Edit
-                </td>
+                {(canEdit || hasFullAccess) && (
+                  <td
+                    className="pl-2 flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleEditClick(row);
+                    }}
+                  >
+                    Edit
+                  </td>
+                )}
               </tr>
             ))
           )}
