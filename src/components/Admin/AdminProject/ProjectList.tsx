@@ -1056,51 +1056,71 @@ const ProjectList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {isLoading ? (
+              {!canView ? (
+                <tr>
+                  <td
+                    colSpan={selectedColumns.length + 3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                  >
+                    <div className="flex flex-col items-center justify-center">
+                      <svg
+                        className="w-12 h-12 text-gray-400 mb-2"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                        />
+                      </svg>
+                      <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                        You don't have permission to view projects data
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Contact your administrator for access
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ) : isLoading ? (
                 Array.from({ length: 15 }).map((_, index) => (
                   <ShimmerRow key={index} />
                 ))
               ) : projectError ? (
                 <tr>
                   <td
-                    colSpan={7}
-                    className="px-6 py-4 text-center text-red-500 dark:text-red-400"
+                    colSpan={selectedColumns.length + 3}
+                    className="px-2 py-4 text-center text-red-500 dark:text-red-400"
                   >
                     Error: {projectError}
-                  </td>
-                </tr>
-              ) : !canView ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="px-6 py-4 text-center text-red-500 dark:text-red-400"
-                  >
-                    You don't have permission to view projects.
                   </td>
                 </tr>
               ) : displayedProjects.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
-                    className="px-6 py-4 text-center text-gray-500 dark:text-gray-400"
+                    colSpan={selectedColumns.length + 3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
                   >
-                    No projects available.
+                    No projects found. Please refresh or try again later.
                   </td>
                 </tr>
               ) : (
                 displayedProjects.map((project, index) => (
                   <tr
-                    onClick={() => canView && handleRowClick(project.id)}
                     key={project.id}
-                    className={`border-b border-[#e3e3e3] ${
+                    className={`bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] text-xs transition-colors duration-200 ${
                       project.client.is_active === 0
                         ? "text-gray-400 dark:text-gray-500"
                         : "text-gray-900 dark:text-gray-100"
                     } ${
                       canView
-                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
+                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
                         : "cursor-not-allowed"
                     }`}
+                    onClick={() => canView && handleRowClick(project.id)}
                   >
                     <td className="pl-2"></td>
                     {selectedColumns.map((colKey) => {
@@ -1138,10 +1158,8 @@ const ProjectList: React.FC = () => {
 
                           {actionMenuOpen === project.id && (
                             <div
-                              className="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
-                              style={{
-                                top: "100%",
-                              }}
+                              className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                              style={{ top: "100%" }}
                             >
                               <div className="py-1 flex flex-col">
                                 {/* Conditionally show View action */}
@@ -1188,6 +1206,7 @@ const ProjectList: React.FC = () => {
                         </div>
                       )}
                     </td>
+                    <td className="px-2"></td>
                   </tr>
                 ))
               )}
@@ -1332,7 +1351,7 @@ const ProjectList: React.FC = () => {
             </div>
           </div>
         )}
-        {sortedProjects.length > 0 && (
+        {sortedProjects.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
             totalCount={totalEntries}

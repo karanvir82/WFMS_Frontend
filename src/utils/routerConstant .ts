@@ -16,3 +16,4 @@ export const User = "Employee Deck";
 export const PO = "Purchase Order";
 export const Attendance = "Attendance";
 export const TypeActivity = "Type Activity";
+export const AssignTask = "Assign Work";

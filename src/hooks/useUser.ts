@@ -20,15 +20,18 @@ import {
   TeamResponse,
   UserResponse,
 } from "@/types/user";
+export function useUser(options?: {
+  page?: number;
+  pageSize?: number;
+  isActive?: number;
+  enabled?: boolean;
+}) {
+  const { page, pageSize, isActive = 1, enabled = true } = options || {};
 
-export function useUser(
-  page: number = 1,
-  pageSize: number = 10,
-  isActive: number = 1
-) {
   return useQuery<UserResponse, Error>({
     queryKey: ["users", page, pageSize, isActive],
-    queryFn: () => getUsers(page, pageSize, isActive),
+    queryFn: () => getUsers({ page, limit: pageSize, isActive }),
+    enabled,
   });
 }
 

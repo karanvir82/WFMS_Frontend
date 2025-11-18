@@ -307,7 +307,7 @@ const AttendanceStatus: React.FC = () => {
     data: attendanceStatus,
     refetch: refetchAttendanceStatus,
     isLoading: isAttendanceStatusLoading,
-  } = useAttendanceStatus();
+  } = useAttendanceStatus(canView);
 
   // Determine checked-in and day completed status from API response
   const isCheckedIn =

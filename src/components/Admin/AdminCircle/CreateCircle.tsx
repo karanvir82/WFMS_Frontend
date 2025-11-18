@@ -705,57 +705,77 @@ const CircleList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {isLoading ? (
+              {!canView ? (
+                <tr>
+                  <td
+                    colSpan={selectedColumns.length + 3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                  >
+                    <div className="flex flex-col items-center justify-center">
+                      <svg
+                        className="w-12 h-12 text-gray-400 mb-2"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                        />
+                      </svg>
+                      <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                        You don't have permission to view circles data
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Contact your administrator for access
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ) : isLoading ? (
                 Array.from({ length: 15 }).map((_, index) => (
                   <ShimmerRow key={index} />
                 ))
               ) : circleError ? (
                 <tr>
                   <td
-                    colSpan={4}
-                    className="px-6 py-4 text-center text-red-500 dark:text-red-400"
+                    colSpan={selectedColumns.length + 3}
+                    className="px-2 py-4 text-center text-red-500 dark:text-red-400"
                   >
                     Error: {circleError}
-                  </td>
-                </tr>
-              ) : !canView ? (
-                <tr>
-                  <td
-                    colSpan={4}
-                    className="px-6 py-4 text-center text-red-500 dark:text-red-400"
-                  >
-                    You don't have permission to view circles.
                   </td>
                 </tr>
               ) : displayedCircles.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={4}
-                    className="px-6 py-4 text-center text-gray-500 dark:text-gray-400"
+                    colSpan={selectedColumns.length + 3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
                   >
-                    No circles available.
+                    No circles found. Please refresh or try again later.
                   </td>
                 </tr>
               ) : (
                 displayedCircles.map((circle, index) => (
                   <tr
                     key={circle.id}
-                    onClick={() => canView && handleRowClick(circle.id)}
-                    className={`hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-[#e3e3e3] ${
+                    className={`bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] text-xs transition-colors duration-200 ${
                       circle.is_active === 0
                         ? "text-gray-400 dark:text-gray-500"
                         : "text-gray-900 dark:text-gray-100"
                     } ${
                       canView
-                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
+                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
                         : "cursor-not-allowed"
                     }`}
+                    onClick={() => canView && handleRowClick(circle.id)}
                   >
                     <td className="pl-2"></td>
                     {selectedColumns.map((colKey) => {
                       const col = allColumns.find((c) => c.key === colKey);
                       return (
-                        <td key={colKey} className="px-6 text-xs text-gray-600">
+                        <td key={colKey} className="px-2 text-xs text-gray-600">
                           {col?.render
                             ? col.render(circle, index)
                             : (circle as any)[colKey]}
@@ -771,31 +791,24 @@ const CircleList: React.FC = () => {
                         <div className="relative action-menu">
                           <button
                             onClick={() => toggleActionMenu(circle.id)}
-                            className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                            className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
                             disabled={isProcessing}
                           >
-                            <img
-                              src="/images/icon/action-icon.svg"
-                              alt="More actions"
-                              className="w-4 h-4"
-                            />
+                            {isProcessing && actionMenuOpen === circle.id ? (
+                              <div className="px-2 animate-spin rounded-full border-t-1 border-b-1 border-[#e3e3e3]"></div>
+                            ) : (
+                              <img
+                                src="/images/icon/action-icon.svg"
+                                alt="More actions"
+                                className="w-4 h-4"
+                              />
+                            )}
                           </button>
 
                           {actionMenuOpen === circle.id && (
                             <div
-                              ref={(el) => {
-                                if (el) {
-                                  const rect = el.getBoundingClientRect();
-                                  const viewportHeight = window.innerHeight;
-                                  const spaceBelow = viewportHeight - rect.top;
-                                  const shouldOpenUp = spaceBelow < 150; // menu height threshold
-                                  el.style.top = shouldOpenUp ? "auto" : "100%";
-                                  el.style.bottom = shouldOpenUp
-                                    ? "100%"
-                                    : "auto";
-                                }
-                              }}
                               className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                              style={{ top: "100%" }}
                             >
                               <div className="py-1 flex flex-col">
                                 {/* Conditionally show View action */}
@@ -805,6 +818,7 @@ const CircleList: React.FC = () => {
                                       handleCircleAction("View", circle.id)
                                     }
                                     className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    disabled={isProcessing}
                                   >
                                     View
                                   </button>
@@ -819,6 +833,7 @@ const CircleList: React.FC = () => {
                                           handleCircleAction("Edit", circle.id)
                                         }
                                         className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                        disabled={isProcessing}
                                       >
                                         Edit
                                       </button>
@@ -833,6 +848,7 @@ const CircleList: React.FC = () => {
                                           )
                                         }
                                         className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                        disabled={isProcessing}
                                       >
                                         Delete
                                       </button>
@@ -991,7 +1007,7 @@ const CircleList: React.FC = () => {
           </div>
         )}
 
-        {sortedCircles.length > 0 && (
+        {sortedCircles.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
             totalCount={totalEntries}

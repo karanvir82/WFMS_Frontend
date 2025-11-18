@@ -895,47 +895,71 @@ const SiteList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {isLoading ? (
+              {!canView ? (
+                <tr>
+                  <td
+                    colSpan={selectedColumns.length + 3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                  >
+                    <div className="flex flex-col items-center justify-center">
+                      <svg
+                        className="w-12 h-12 text-gray-400 mb-2"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                        />
+                      </svg>
+                      <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                        You don't have permission to view sites data
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Contact your administrator for access
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ) : isLoading ? (
                 Array.from({ length: 15 }).map((_, index) => (
                   <ShimmerRow key={index} />
                 ))
               ) : siteError ? (
                 <tr>
                   <td
-                    colSpan={6}
-                    className="px-6 py-4 text-center text-red-500 dark:text-red-400"
+                    colSpan={selectedColumns.length + 3}
+                    className="px-2 py-4 text-center text-red-500 dark:text-red-400"
                   >
                     Error: {siteError}
-                  </td>
-                </tr>
-              ) : !canView ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-6 py-4 text-center text-red-500 dark:text-red-400"
-                  >
-                    You don't have permission to view sites.
                   </td>
                 </tr>
               ) : displayedProjects.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
-                    className="px-6 py-4 text-center text-gray-500 dark:text-gray-400"
+                    colSpan={selectedColumns.length + 3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
                   >
-                    No sites available.
+                    No sites found. Please refresh or try again later.
                   </td>
                 </tr>
               ) : (
                 displayedProjects.map((site, index) => (
                   <tr
-                    onClick={() => canView && handleRowClick(site.id)}
                     key={site.id}
-                    className={`${site.is_active === 0 ? "text-gray-400 dark:text-gray-500" : "text-gray-900 dark:text-gray-100"} ${
+                    className={`bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] text-xs transition-colors duration-200 ${
+                      site.is_active === 0
+                        ? "text-gray-400 dark:text-gray-500"
+                        : "text-gray-900 dark:text-gray-100"
+                    } ${
                       canView
-                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
+                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
                         : "cursor-not-allowed"
                     }`}
+                    onClick={() => canView && handleRowClick(site.id)}
                   >
                     <td className="pl-2"></td>
                     {selectedColumns.map((colKey) => {
@@ -957,19 +981,23 @@ const SiteList: React.FC = () => {
                         <div className="relative action-menu">
                           <button
                             onClick={() => toggleActionMenu(site.id)}
-                            className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                            className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
                             disabled={isProcessing}
                           >
-                            <img
-                              src="/images/icon/action-icon.svg"
-                              alt="More actions"
-                              className="w-4 h-4"
-                            />
+                            {isProcessing && actionMenuOpen === site.id ? (
+                              <div className="px-2 animate-spin rounded-full border-t-1 border-b-1 border-[#e3e3e3]"></div>
+                            ) : (
+                              <img
+                                src="/images/icon/action-icon.svg"
+                                alt="More actions"
+                                className="w-4 h-4"
+                              />
+                            )}
                           </button>
 
                           {actionMenuOpen === site.id && (
                             <div
-                              className="absolute mb-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                              className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
                               style={{ top: "100%" }}
                             >
                               <div className="py-1 flex flex-col">
@@ -979,7 +1007,7 @@ const SiteList: React.FC = () => {
                                     onClick={() =>
                                       handleSiteAction("View", site.id)
                                     }
-                                    className="w-full text-left px-4 py-2 text-xs hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                                     disabled={isProcessing}
                                   >
                                     View
@@ -994,7 +1022,7 @@ const SiteList: React.FC = () => {
                                         onClick={() =>
                                           handleSiteAction("Edit", site.id)
                                         }
-                                        className="w-full text-left px-4 py-2 text-xs hover:bg-gray-100 dark:hover:bg-gray-700"
+                                        className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                                         disabled={isProcessing}
                                       >
                                         Edit
@@ -1006,7 +1034,7 @@ const SiteList: React.FC = () => {
                                         onClick={() =>
                                           handleSiteAction("Delete", site.id)
                                         }
-                                        className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                        className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
                                         disabled={isProcessing}
                                       >
                                         Delete
@@ -1020,7 +1048,6 @@ const SiteList: React.FC = () => {
                         </div>
                       )}
                     </td>
-
                     <td className="px-2"></td>
                   </tr>
                 ))
@@ -1167,7 +1194,7 @@ const SiteList: React.FC = () => {
           </div>
         )}
 
-        {sortedSites.length > 0 && (
+        {sortedSites.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
             totalCount={totalEntries}

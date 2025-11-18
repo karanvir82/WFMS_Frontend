@@ -5,7 +5,7 @@ import Pagination from "./Pagination";
 import { usePurchaseOrders } from "@/hooks/usePO";
 import { useRouter } from "next/navigation";
 import { usePermissions } from "@/hooks/usePermissions";
-import { PO, edit, full_access } from "@/utils/routerConstant ";
+import { PO, edit, full_access, view } from "@/utils/routerConstant ";
 
 interface TableRow {
   date: string;
@@ -25,6 +25,7 @@ export default function Table() {
 
   const canEdit = hasPermission(PO, edit);
   const hasFullAccess = hasPermission(PO, full_access);
+  const canView = hasPermission(PO, view);
 
   const tableHeaders = [
     { key: "date", label: "Date" },
@@ -139,7 +140,36 @@ export default function Table() {
         </thead>
         <tbody>
           <td className="pl-2"></td>
-          {isLoading ? (
+          {!canView && !hasFullAccess ? (
+            <tr>
+              <td
+                colSpan={tableHeaders.length + 3}
+                className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+              >
+                <div className="flex flex-col items-center justify-center">
+                  <svg
+                    className="w-12 h-12 text-gray-400 mb-2"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                    />
+                  </svg>
+                  <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                    You don't have permission to view purchase orders data
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Contact your administrator for access
+                  </p>
+                </div>
+              </td>
+            </tr>
+          ) : isLoading ? (
             <tr>
               <td
                 colSpan={

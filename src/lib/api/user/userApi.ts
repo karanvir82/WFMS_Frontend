@@ -10,14 +10,32 @@ import {
   UserResponseSingleEmployee,
 } from "@/types/user";
 
-export async function getUsers(
-  page: number = 1,
-  pageSize: number = 10,
-  isActive: number = 1
-): Promise<UserResponse> {
-  const response = await httpClient.get<UserResponse>(
-    `/employee/all?page=${page}&page_size=${pageSize}&is_active=${isActive}`
-  );
+export async function getUsers(params?: {
+  page?: number;
+  limit?: number;
+  isActive?: number;
+}): Promise<UserResponse> {
+  const { page, limit, isActive = 1 } = params || {};
+
+  // Build query string only for provided parameters
+  const queryParams = new URLSearchParams();
+
+  if (page !== undefined) {
+    queryParams.append("page", page.toString());
+  }
+
+  if (limit !== undefined) {
+    queryParams.append("limit", limit.toString());
+  }
+
+  if (isActive !== undefined) {
+    queryParams.append("is_active", isActive.toString());
+  }
+
+  const queryString = queryParams.toString();
+  const url = `/employee/all${queryString ? `?${queryString}` : ""}`;
+
+  const response = await httpClient.get<UserResponse>(url);
   return response.data;
 }
 
