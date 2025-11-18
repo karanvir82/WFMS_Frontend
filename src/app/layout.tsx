@@ -10,7 +10,6 @@ import Loader from "@/components/common/Loader";
 import OfflinePopup from "@/components/Alerts/OfflinePopup";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import AuthSessionProvider from "./AuthSessionProvider";
 import { Toaster } from "sonner";
 import { useRouter } from "next/navigation";
 import { getToken, removeToken, clearUserInfo } from "@/lib/utils/cookies";
