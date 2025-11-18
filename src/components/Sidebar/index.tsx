@@ -1,13 +1,10 @@
 "use client";
-
 import React from "react";
 import { usePathname } from "next/navigation";
-import Link from "next/link";
-import Image from "next/image";
 import SidebarItem from "@/components/Sidebar/SidebarItem";
 import ClickOutside from "@/components/ClickOutside";
 import useLocalStorage from "@/hooks/useLocalStorage";
-<link href="https://cdn.lineicons.com/5.0/lineicons.css" rel="stylesheet" />;
+import { getUserInfo } from "@/lib/utils/cookies";
 
 interface SidebarProps {
   sidebarOpen: boolean;
@@ -363,6 +360,92 @@ const menuGroups = [
 const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   const pathname = usePathname();
   const [pageName, setPageName] = useLocalStorage("selectedMenu", "dashboard");
+  const userInfo = React.useMemo(() => getUserInfo(), []);
+  const normalize = React.useCallback(
+    (str: string) =>
+      String(str || "")
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9-]/g, ""),
+    []
+  );
+
+  // const mapFeatureToKey = React.useCallback((f: string) => {
+  //   if (!f) return "";
+  //   const key = String(f || "").trim().toLowerCase();
+  //   const map: Record<string, string> = {
+  //     "Role": "roles",
+  //     "Employee Deck": "users",
+  //     "users": "users",
+  //     "Circle": "Circle",
+  //     "Project": "Project",
+  //     "site": "Site",
+  //     "Client": "Client",
+  //     "Purchase Order": "PO Table",
+  //     "Assign Work": "Assign Task",
+  //     "Attendance": "Attendance",
+  //     "Reimbursement": "Reimbursement",
+  //     "Vendor": "Sub-contractor",
+  //     "Material": "Material",
+  //     "Billing": "Billing",
+  //     "Report": "Report",
+  //     "Dashboard": "Dashboard",
+  //   };
+  //   if (map[key]) return map[key];
+  //   return normalize(f);
+  // }, [normalize]);
+
+  const backendToMenuLabel: Record<string, string> = {
+    "Role": "Roles",
+    "Employee Deck": "Users",
+    "users": "Users",
+    "Circle": "Circle",
+    "Project": "Project",
+    "site": "Site",
+    "Client": "Client",
+    "Purchase Order": "PO Table",
+    "Assign Work": "Assign Task",
+    Attendance: "Attendance",
+    Reimbursement: "Reimbursement",
+    Vendor: "Sub-contractor",
+    Material: "Material",
+    Billing: "Billing",
+    Report: "Report",
+  };
+  const permissionSet = React.useMemo(() => {
+    const perms = userInfo?.permissions || [];
+    const labels: string[] = perms.map((p: any) => {
+      const key = p?.f ? String(p.f).trim() : "";
+      return backendToMenuLabel[key] ?? key;
+    });
+    labels.push("Dashboard");
+    return new Set(labels);
+  }, [userInfo]);
+
+  const filterMenuItem = React.useCallback(
+    (item: any) => {
+      if (item.children && Array.isArray(item.children)) {
+        const filteredChildren = item.children.filter((c: any) =>
+          permissionSet.has(c.label)
+        );
+        return filteredChildren.length
+          ? { ...item, children: filteredChildren }
+          : null;
+      }
+      if (permissionSet.has(item.label)) return item;
+      if (
+        item.route &&
+        typeof item.route === "string" &&
+        item.route.startsWith("/")
+      ) {
+        const parts = item.route.split("/").filter(Boolean);
+        if (parts.some((p: string) => permissionSet.has(p))) return item;
+      }
+
+      return null;
+    },
+    [permissionSet]
+  );
 
   return (
     <ClickOutside onClick={() => sidebarOpen && setSidebarOpen(false)}>
@@ -375,23 +458,30 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
           {" "}
           Menu
         </div>
-        {/* Sidebar Menu */}
         <nav className="flex-1 overflow-y-auto min-h-0 py-1 px-2  lg:px-2">
           {" "}
-          {menuGroups.map((group, groupIndex) => (
-            <div key={groupIndex} className="mb-1">
-              <ul className="flex flex-col text-xs ">
-                {group.menuItems.map((menuItem, menuIndex) => (
-                  <SidebarItem
-                    key={menuIndex}
-                    item={menuItem}
-                    pageName={pageName}
-                    setPageName={setPageName}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))}
+          {menuGroups.map((group, groupIndex) => {
+            const filtered = group.menuItems
+              .map((mi: any) => filterMenuItem(mi))
+              .filter(Boolean) as any[];
+
+            if (!filtered.length) return null;
+
+            return (
+              <div key={groupIndex} className="mb-1">
+                <ul className="flex flex-col text-xs ">
+                  {filtered.map((menuItem: any, menuIndex: number) => (
+                    <SidebarItem
+                      key={menuIndex}
+                      item={menuItem}
+                      pageName={pageName}
+                      setPageName={setPageName}
+                    />
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
         </nav>
       </aside>
     </ClickOutside>

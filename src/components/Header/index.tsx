@@ -49,9 +49,7 @@ const Header = (props: {
           </div>
         </div>
 
-        {/* Right - Menu Icons and User */}
         <div className="flex items-center gap-3">
-          {/* Hamburger menu icon */}
           <button
             aria-controls="sidebar"
             onClick={(e) => {
@@ -61,7 +59,6 @@ const Header = (props: {
             className="p-1 hover:bg-white/10 rounded transition-colors"
           ></button>
 
-          {/* 3 dots menu */}
           <button className="p-1 hover:bg-white/10 rounded transition-colors">
             <img
               src="/images/icon/3dots.svg"

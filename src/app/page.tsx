@@ -20,9 +20,3 @@ export default function Home() {
 }
 
 
-//#BCDAFF4D
-// bg color #F5F5F5
-// welcome #1398EA
-// enter your email #7A798E
-// borders #DDDDDD
-// email password #000000

@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -13,6 +12,7 @@ import {
 } from "@/hooks/useAttendanceInfo";
 import { toast } from "sonner";
 import Pagination from "@/components/TableComponent/pagination";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 interface AttendanceRecord {
   id: number;
@@ -55,7 +55,8 @@ type SortField =
 type SortDirection = "asc" | "desc";
 
 const AttendanceStatus: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
+
   const router = useRouter();
 
   const [sortField, setSortField] = useState<SortField>("date");
@@ -336,7 +337,7 @@ const AttendanceStatus: React.FC = () => {
   });
 
   const handleApproveAttendance = (attendanceId: number) => {
-    if (sessionStatus === "loading" || !session) {
+    if (sessionStatus !== "authenticated") {
       toast.error("Please wait or log in.");
       return;
     }
@@ -417,7 +418,7 @@ const AttendanceStatus: React.FC = () => {
   });
 
   const handleCheckIn = async () => {
-    if (sessionStatus === "loading" || !session) {
+    if (sessionStatus !== "authenticated") {
       toast.error("Please wait or log in.");
       return;
     }
@@ -450,7 +451,7 @@ const AttendanceStatus: React.FC = () => {
   });
 
   const handleCheckOut = async () => {
-    if (sessionStatus === "loading" || !session) {
+    if (sessionStatus !== "authenticated") {
       toast.error("Please wait or log in.");
       return;
     }
@@ -566,7 +567,7 @@ const AttendanceStatus: React.FC = () => {
     return <div className="relative w-full h-full bg-white">Loading...</div>;
   }
 
-  if (sessionStatus === "unauthenticated") {
+  if (sessionStatus !== "authenticated") {
     return (
       <div className="flex items-center justify-center h-screen">
         Please log in.
@@ -772,11 +773,10 @@ const AttendanceStatus: React.FC = () => {
                 </div>
               ) : (
                 <span
-                  className={`px-3 py-1 text-xs font-medium rounded-full inline-block text-center ${getStatusClasses(currentStatus)} ${
-                    isStatusChanged
+                  className={`px-3 py-1 text-xs font-medium rounded-full inline-block text-center ${getStatusClasses(currentStatus)} ${isStatusChanged
                       ? "cursor-not-allowed opacity-80"
                       : "cursor-pointer"
-                  }`}
+                    }`}
                   title={isStatusChanged ? "Status already updated" : ""}
                 >
                   {getStatusDisplay(currentStatus)}
@@ -858,9 +858,8 @@ const AttendanceStatus: React.FC = () => {
             >
               <span>{selectedAttendance}</span>
               <svg
-                className={`w-4 h-4 text-gray-600 transform transition-transform ${
-                  isAttendanceDropdownOpen ? "rotate-180" : ""
-                }`}
+                className={`w-4 h-4 text-gray-600 transform transition-transform ${isAttendanceDropdownOpen ? "rotate-180" : ""
+                  }`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -879,21 +878,19 @@ const AttendanceStatus: React.FC = () => {
                 <div className="py-1">
                   <button
                     onClick={() => handleAttendanceSelect("Attendance Record")}
-                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                      selectedAttendance === "Attendance Record"
+                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${selectedAttendance === "Attendance Record"
                         ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
                         : "text-gray-700 dark:text-gray-300"
-                    }`}
+                      }`}
                   >
                     Attendance Record
                   </button>
                   <button
                     onClick={() => handleAttendanceSelect("Attendance Status")}
-                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                      selectedAttendance === "Attendance Status"
+                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${selectedAttendance === "Attendance Status"
                         ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
                         : "text-gray-700 dark:text-gray-300"
-                    }`}
+                      }`}
                   >
                     Attendance Status
                   </button>
@@ -946,9 +943,8 @@ const AttendanceStatus: React.FC = () => {
                     >
                       <span>{tempSelectedYear}</span>
                       <svg
-                        className={`w-3 h-3 text-gray-600 transform transition-transform ${
-                          isYearDropdownOpen ? "rotate-180" : ""
-                        }`}
+                        className={`w-3 h-3 text-gray-600 transform transition-transform ${isYearDropdownOpen ? "rotate-180" : ""
+                          }`}
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -973,11 +969,10 @@ const AttendanceStatus: React.FC = () => {
                                 setTempSelectedYear(year);
                                 setIsYearDropdownOpen(false);
                               }}
-                              className={`block w-full text-left px-2 py-1 text-xs cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                                tempSelectedYear === year
+                              className={`block w-full text-left px-2 py-1 text-xs cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 ${tempSelectedYear === year
                                   ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
                                   : "text-gray-700 dark:text-gray-300"
-                              }`}
+                                }`}
                             >
                               {year}
                             </button>
@@ -1000,9 +995,8 @@ const AttendanceStatus: React.FC = () => {
                     >
                       <span>{months[tempSelectedMonth]}</span>
                       <svg
-                        className={`w-3 h-3 text-gray-600 transform transition-transform ${
-                          isMonthDropdownOpen ? "rotate-180" : ""
-                        }`}
+                        className={`w-3 h-3 text-gray-600 transform transition-transform ${isMonthDropdownOpen ? "rotate-180" : ""
+                          }`}
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -1032,15 +1026,13 @@ const AttendanceStatus: React.FC = () => {
                                 }
                               }}
                               disabled={isFutureMonth}
-                              className={`block w-full text-left px-2 py-1 text-xs cursor-pointer ${
-                                isFutureMonth
+                              className={`block w-full text-left px-2 py-1 text-xs cursor-pointer ${isFutureMonth
                                   ? "text-gray-400 cursor-not-allowed"
                                   : "hover:bg-gray-100 dark:hover:bg-gray-700"
-                              } ${
-                                tempSelectedMonth === index
+                                } ${tempSelectedMonth === index
                                   ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
                                   : "text-gray-700 dark:text-gray-300"
-                              }`}
+                                }`}
                             >
                               {month}
                             </button>
@@ -1072,13 +1064,12 @@ const AttendanceStatus: React.FC = () => {
           <button
             onClick={handleAttendanceClick}
             disabled={isLoading || dayCompleted}
-            className={`px-2 py-0.5 gap-1 ${
-              dayCompleted
+            className={`px-2 py-0.5 gap-1 ${dayCompleted
                 ? "bg-gray-400 cursor-not-allowed"
                 : isCheckedIn
                   ? "bg-red-500 hover:bg-red-600 border border-red-500"
                   : "bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25]"
-            }font-medium rounded-[3px] flex items-center text-xs text-white
+              }font-medium rounded-[3px] flex items-center text-xs text-white
     disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200`}
           >
             {isLoading ? (
@@ -1118,13 +1109,12 @@ const AttendanceStatus: React.FC = () => {
                   className={`bg-white text-[8px] w-2.5 h-2.5 flex items-center justify-center rounded`}
                 >
                   <span
-                    className={`${
-                      dayCompleted
+                    className={`${dayCompleted
                         ? "text-gray-400"
                         : isCheckedIn
                           ? "text-red-500"
                           : "text-[#F7AC25]"
-                    } text-xs font-bold`}
+                      } text-xs font-bold`}
                   >
                     {dayCompleted ? "✓" : isCheckedIn ? "−" : "+"}
                   </span>
@@ -1132,92 +1122,11 @@ const AttendanceStatus: React.FC = () => {
               </>
             )}
           </button>
-          {/* <div className="relative main-menu">
-            <button className="px-1.5 py-1 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-[#e3e3e3] border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
-              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-              </svg>
-            </button>
-          </div> */}
+
         </div>
       </div>
 
-      {/* Profile Section */}
-      {/* <div className="border border-[#e3e3e3]  mb-1 ">
-        <div className="flex justify-between px-2">
-          {/* Left Profile Section */}
-      {/* <div className="flex flex-col py-2">
-            <div className="flex items-start gap-3">
-              <div className="w-13 h-13 bg-[rgba(100,121,171,0.19)] rounded-full flex items-center justify-center text-xl font-semibold text-[rgba(7, 28, 80, 0.44)] ">
-                {user.avatar_initials}
-              </div>
-              <div>
-                <h4 className="text-md font-semibold text-[#071C50] mb-2 mt-1">
-                  {user.name}
-                </h4>
-                <p className="text-[rgba(7, 28, 80, 0.5)] text-xs mt-1 ">
-                  {user.phone}
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-4 mt-2">
-              <a
-                href="#"
-                className="text-[#7d9be7] font-semibold text-sm underline"
-              >
-                Edit
-              </a>
-              <a href="#" className="text-[#7d9be7] font-semibold text-sm">
-                {user.circle}
-              </a>
-            </div>
-          </div> */}
 
-      {/* Divider */}
-      {/* <div className="w-px bg-[#e5edf9]"></div> */}
-
-      {/* Right Profile Section */}
-      {/* <div className="flex flex-col text-[#071c50] py-0.5 pl-8 border-l border-[#e5edf9]">
-            <h4 className="text-md font-medium mb-0.5">Current Status</h4>
-            <div className="space-y-1">
-              <div className="grid grid-cols-[120px_1fr] items-center">
-                <span className="text-sm font-normal opacity-50">
-                  Designation
-                </span>
-                <span className="text-xs font-medium">{user.designation}</span>
-              </div>
-              <div className="grid grid-cols-[120px_1fr] items-center">
-                <span className="text-sm font-normal opacity-50">
-                  Reported to
-                </span>
-                <div className="flex items-center gap-0.5">
-                  <div className="w-5 h-5 bg-gray-300 rounded-full overflow-hidden">
-                    <img
-                      src={user.reported_to.avatar}
-                      alt="Profile"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <span className="text-xs font-medium">
-                    {user.reported_to.name}
-                  </span>
-                </div>
-              </div>
-              <div className="grid grid-cols-[120px_1fr] items-center">
-                <span className="text-sm font-normal opacity-50">Date</span>
-                <span className="text-xs font-medium opacity-50">
-                  📅{" "}
-                  {new Date().toLocaleDateString("en-GB", {
-                    day: "2-digit",
-                    month: "2-digit",
-                    year: "2-digit",
-                  })}
-                </span>
-              </div>
-            </div>
-          </div> */}
-      {/* </div> */}
-      {/* </div> */}
 
       {/* Table Container */}
       <div className="border border-[#e3e3e3] ">
@@ -1279,41 +1188,41 @@ const AttendanceStatus: React.FC = () => {
           <tbody>
             {isAttendanceloading
               ? Array.from({ length: 15 }).map((_, index) => (
-                  <ShimmerRow key={index} />
-                ))
+                <ShimmerRow key={index} />
+              ))
               : currentRecords.map((record) => (
-                  <tr
-                    key={record.id}
-                    className={
-                      "border-b border-gray-200 hover:bg-gray-50 cursor-pointer"
-                    }
-                    onClick={() =>
-                      handleRowClick(record.employee_id, record.date)
-                    }
-                  >
-                    <td className="pl-2"></td>
-                    {selectedColumns.map((colKey) => {
-                      const col = allColumns.find((c) => c.key === colKey);
-                      return (
-                        <td
-                          key={colKey}
-                          className="px-2 text-xs text-gray-600"
-                          // Add stopPropagation for status column to prevent row click when interacting with dropdown
-                          onClick={
-                            colKey === "status"
-                              ? (e) => e.stopPropagation()
-                              : undefined
-                          }
-                        >
-                          {col?.render
-                            ? col.render(record)
-                            : (record as any)[colKey]}
-                        </td>
-                      );
-                    })}
-                    <td className="px-2"></td>
-                  </tr>
-                ))}
+                <tr
+                  key={record.id}
+                  className={
+                    "border-b border-gray-200 hover:bg-gray-50 cursor-pointer"
+                  }
+                  onClick={() =>
+                    handleRowClick(record.employee_id, record.date)
+                  }
+                >
+                  <td className="pl-2"></td>
+                  {selectedColumns.map((colKey) => {
+                    const col = allColumns.find((c) => c.key === colKey);
+                    return (
+                      <td
+                        key={colKey}
+                        className="px-2 text-xs text-gray-600"
+                        // Add stopPropagation for status column to prevent row click when interacting with dropdown
+                        onClick={
+                          colKey === "status"
+                            ? (e) => e.stopPropagation()
+                            : undefined
+                        }
+                      >
+                        {col?.render
+                          ? col.render(record)
+                          : (record as any)[colKey]}
+                      </td>
+                    );
+                  })}
+                  <td className="px-2"></td>
+                </tr>
+              ))}
           </tbody>
         </table>
 
@@ -1481,8 +1390,8 @@ const AttendanceStatus: React.FC = () => {
                   Remarks
                   {(selectedStatus === "Leave" ||
                     selectedStatus === "Rejected") && (
-                    <span className="text-red-500">*</span>
-                  )}
+                      <span className="text-red-500">*</span>
+                    )}
                 </label>
                 <textarea
                   className="w-full border border-gray-300 rounded p-2 text-sm focus:ring-1 focus:ring-blue-400 focus:outline-none"
@@ -1521,19 +1430,18 @@ const AttendanceStatus: React.FC = () => {
                   Cancel
                 </button>
                 <button
-                  className={`px-4 py-2 text-sm font-medium text-white rounded transition-colors ${
-                    getStatusClasses(
-                      selectedStatuses[selectedRecord.id] ||
-                        selectedRecord.status
-                    ).includes("green")
+                  className={`px-4 py-2 text-sm font-medium text-white rounded transition-colors ${getStatusClasses(
+                    selectedStatuses[selectedRecord.id] ||
+                    selectedRecord.status
+                  ).includes("green")
                       ? "bg-green-600 hover:bg-green-700"
                       : getStatusClasses(
-                            selectedStatuses[selectedRecord.id] ||
-                              selectedRecord.status
-                          ).includes("red")
+                        selectedStatuses[selectedRecord.id] ||
+                        selectedRecord.status
+                      ).includes("red")
                         ? "bg-red-600 hover:bg-red-700"
                         : "bg-blue-600 hover:bg-blue-700"
-                  } disabled:opacity-50 disabled:cursor-not-allowed`}
+                    } disabled:opacity-50 disabled:cursor-not-allowed`}
                   onClick={handleModalSubmit}
                   disabled={
                     (selectedStatus === "Leave" ||

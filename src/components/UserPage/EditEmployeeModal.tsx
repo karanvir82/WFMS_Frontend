@@ -3,8 +3,46 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useReportedTo, useUpdateEmployeeManual } from "@/hooks/useUser";
 import { useCircle } from "@/hooks/useCircle";
-import { useSession } from "next-auth/react";
 import { useRole } from "@/hooks/useRole";
+import { useAuthSession } from "@/hooks/useAuthSession";
+
+interface User {
+  id: number;
+  name: string;
+  email: string;
+  circle: string;
+  designation: string;
+  roles: string;
+  employee_code: string;
+  phone: string;
+  short_name: string;
+  date_of_birth: string;
+  gender: string;
+  employeeAddresses: Array<{
+    address_type: string;
+    res_no: string;
+    res_name: string;
+    road_street: string;
+    locality_area: string;
+    city: string;
+    state: string;
+    pincode: string;
+  }>;
+  employeeJobDetail: {
+    designation: string;
+    circle: string;
+    branch: string;
+    department: string;
+    division: string;
+    date_of_joining: string;
+    date_of_leaving?: string;
+    reported_to?: string;
+  };
+  official_location?: {
+    latitude: string;
+    longitude: string;
+  };
+}
 import { Employee } from "@/types/user";
 import { toast } from "sonner";
 
@@ -122,15 +160,13 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   onCloseUserModal,
 }) => {
   const router = useRouter();
-  // Add this with your other state declarations
-  const [allAddresses, setAllAddresses] = useState<Record<string, any>>({});
+    const { token, userInfo, status: sessionStatus } = useAuthSession();
+
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const { data: session, status: sessionStatus } = useSession();
-  // Add this with your other state declarations
-  const [selectedAddressType, setSelectedAddressType] = useState<string>("");
+
   // Initialize formData with user data
   const typeOption = [
     { value: "", label: "Select Type" },

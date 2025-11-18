@@ -2,13 +2,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import PermissionSection from "./UserRoles";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useSession } from "next-auth/react";
-import {
-  useAccessFeatures,
-  useCreateRole,
-  useUpdateRole,
-} from "@/hooks/useAccessFeatures";
-import { setAccessToken } from "@/lib/api/httpClient";
+import { useAccessFeatures, useCreateRole, useUpdateRole } from "@/hooks/useAccessFeatures";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
 
 interface RoleSection {
@@ -17,7 +12,8 @@ interface RoleSection {
 }
 
 const EditRole: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
+
   const [roleName, setRoleName] = useState("");
   const [description, setDescription] = useState("");
   const [features, setFeaturesList] = useState<
@@ -106,12 +102,7 @@ const EditRole: React.FC = () => {
     };
   }, [showModal]);
 
-  // Set access token for httpClient
-  useEffect(() => {
-    if (session?.accessToken) {
-      setAccessToken(session.accessToken);
-    }
-  }, [session]);
+
 
   const {
     data,
@@ -124,7 +115,7 @@ const EditRole: React.FC = () => {
   const fetchedAccessLevels = data?.data?.access_levels;
 
   useEffect(() => {
-    if (sessionStatus === "loading" || !session) return;
+    if (sessionStatus === "loading" || !token) return;
 
     setLoading(true);
 
@@ -179,15 +170,7 @@ const EditRole: React.FC = () => {
       setRoleSections(initializedSections);
       setLoading(false);
     }
-  }, [
-    sessionStatus,
-    session,
-    searchParams,
-    fetchedFeatures,
-    fetchedAccessLevels,
-    accessLoading,
-    accessError,
-  ]);
+  }, [sessionStatus, token, searchParams, fetchedFeatures, fetchedAccessLevels, accessLoading, accessError]);
 
   const handlePermissionChange = (
     index: number,
@@ -206,8 +189,12 @@ const EditRole: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (sessionStatus === "loading" || !session) {
-      toast.error("Please wait for authentication.");
+    if (sessionStatus === "loading" || !token) {
+      toast.error(
+        sessionStatus === "loading"
+          ? "Please wait for authentication."
+          : "Please log in to continue."
+      );
       return;
     }
 
@@ -300,8 +287,7 @@ const EditRole: React.FC = () => {
     );
   }
 
-  // Unauthenticated state
-  if (sessionStatus === "unauthenticated") {
+  if (sessionStatus !== "authenticated") {
     return (
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">

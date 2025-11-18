@@ -2,8 +2,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
-//import { Loader } from "lucide-react";
 import Loader from "@/components/Loader/loader";
 import {
   useClient,
@@ -14,6 +12,7 @@ import {
   useViewClient,
 } from "@/hooks/useClient";
 import Pagination from "../../TableComponent/pagination";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 interface Client {
   id: number;
@@ -69,8 +68,16 @@ const ShimmerTable = () => (
 const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
 const ClientList: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
+    const { token, userInfo, status: sessionStatus } = useAuthSession();
+  
+  const [selectedColumns, setSelectedColumns] = useState<string[]>([
+    "id",
+    "company_name",
+    "display_name",
+    "gst_number",
+    "state",
+  ]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
   const [isSideFormLoading, setIsSideFormLoading] = useState(false);
@@ -84,7 +91,10 @@ const ClientList: React.FC = () => {
   const [pageSize, setPageSize] = useState(10);
 
   const [itemsPerPage, setItemsPerPage] = useState(10);
-
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [tempColumns, setTempColumns] = useState<string[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const [clientError, setClientError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -99,6 +109,16 @@ const ClientList: React.FC = () => {
   const [formState, setFormState] = useState("");
   const [formAddress, setFormAddress] = useState("");
   const [formAlternateAddress, setFormAlternateAddress] = useState("");
+  const [selectedEntries, setSelectedEntries] = useState(10);
+  const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchRef = useRef<HTMLTableCellElement>(null);
+  useEffect(() => {
+    if (showColumnModal) {
+      setTempColumns([...selectedColumns]);
+    }
+  }, [showColumnModal, selectedColumns]);
 
   // API Helper Functions
 
@@ -111,7 +131,7 @@ const ClientList: React.FC = () => {
   };
 
   const openSideForm = (mode: FormMode, client?: Client) => {
-    if (sessionStatus !== "authenticated") {
+  if (sessionStatus !== "authenticated") {
       setClientError("Please log in to perform this action.");
       return;
     }
@@ -187,7 +207,7 @@ const ClientList: React.FC = () => {
     useCreateClient(closeSideForm);
 
   const handleCreateClient = async () => {
-    if (sessionStatus !== "authenticated") {
+  if (sessionStatus !== "authenticated") {
       setClientError("Please log in to create a client.");
       return;
     }
@@ -293,10 +313,12 @@ const ClientList: React.FC = () => {
   };
 
   const { data, isLoading, isFetching, error } = useClient(
-    sessionStatus === "authenticated",
-    currentPage,
-    pageSize
-  );
+  sessionStatus === "authenticated",
+  currentPage,
+  pageSize
+);
+
+
 
   const clients: Client[] = useMemo(() => {
     if (data?.success && data.data) {
@@ -319,17 +341,15 @@ const ClientList: React.FC = () => {
   }, [clients, filterStatus]);
 
   const sortedClients = useMemo(() => {
-    if (!sortField) return filteredClients; // No sorting if no field selected
+    if (!sortField) return filteredClients; 
 
     const sorted = [...filteredClients];
     const dir = sortDirection === "asc" ? 1 : -1;
 
     sorted.sort((a, b) => {
-      // ensure sortField is a key of Client
       const aVal = a[sortField as keyof Client];
       const bVal = b[sortField as keyof Client];
 
-      // handle both string and number cases
       if (typeof aVal === "string" && typeof bVal === "string") {
         return aVal.localeCompare(bVal) * dir;
       }
@@ -406,7 +426,7 @@ const ClientList: React.FC = () => {
     </th>
   );
 
-  if (sessionStatus === "loading") {
+  if (isLoading) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
@@ -414,7 +434,7 @@ const ClientList: React.FC = () => {
     );
   }
 
-  if (sessionStatus === "unauthenticated") {
+  if (!token) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
         <p className="text-gray-600 dark:text-gray-300">
@@ -423,11 +443,7 @@ const ClientList: React.FC = () => {
       </div>
     );
   }
-  const [selectedEntries, setSelectedEntries] = useState(10);
-  const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const searchRef = useRef<HTMLTableCellElement>(null);
+
 
   const highlightMatch = (text: string) => {
     if (!searchQuery) return text;
@@ -448,51 +464,39 @@ const ClientList: React.FC = () => {
     label: string;
     render?: (client: any, index?: number) => React.ReactNode;
   }[] = [
-    {
-      key: "id",
-      label: "Sr. No.",
-      render: (_, idx) => highlightMatch(String(startIndex + idx! + 1)),
-    },
-    {
-      key: "company_name",
-      label: "Company Name",
-      render: (c) => highlightMatch(c.company_name),
-    },
-    {
-      key: "display_name",
-      label: "Display Name",
-      render: (c) => highlightMatch(c.display_name),
-    },
-    {
-      key: "gst_number",
-      label: "GST Number",
-      render: (c) => highlightMatch(c.gst_number),
-    },
-    {
-      key: "state",
-      label: "Place of Supply",
-      render: (c) => highlightMatch(c.state),
-    },
-  ];
+      {
+        key: "id",
+        label: "Sr. No.",
+        render: (_, idx) => highlightMatch(String(startIndex + idx! + 1)),
+      },
+      {
+        key: "company_name",
+        label: "Company Name",
+        render: (c) => highlightMatch(c.company_name),
+      },
+      {
+        key: "display_name",
+        label: "Display Name",
+        render: (c) => highlightMatch(c.display_name),
+      },
+      {
+        key: "gst_number",
+        label: "GST Number",
+        render: (c) => highlightMatch(c.gst_number),
+      },
+      {
+        key: "state",
+        label: "Place of Supply",
+        render: (c) => highlightMatch(c.state),
+      },
+    ];
 
-  const [selectedColumns, setSelectedColumns] = useState<string[]>([
-    "id",
-    "company_name",
-    "display_name",
-    "gst_number",
-    "state",
-  ]);
 
-  const [showColumnModal, setShowColumnModal] = useState(false);
-  const [tempColumns, setTempColumns] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (showColumnModal) {
-      setTempColumns([...selectedColumns]);
-    }
-  }, [showColumnModal, selectedColumns]);
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+
+
+
+
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 ">
@@ -524,31 +528,28 @@ const ClientList: React.FC = () => {
                 <div className="py-1">
                   <button
                     onClick={() => handleStatusFilter("all")}
-                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                      filterStatus === "all"
-                        ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
-                        : "text-gray-700 dark:text-gray-300"
-                    }`}
+                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${filterStatus === "all"
+                      ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
+                      : "text-gray-700 dark:text-gray-300"
+                      }`}
                   >
                     All
                   </button>
                   <button
                     onClick={() => handleStatusFilter("active")}
-                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                      filterStatus === "active"
-                        ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
-                        : "text-gray-700 dark:text-gray-300"
-                    }`}
+                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${filterStatus === "active"
+                      ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
+                      : "text-gray-700 dark:text-gray-300"
+                      }`}
                   >
                     Active
                   </button>
                   <button
                     onClick={() => handleStatusFilter("inactive")}
-                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                      filterStatus === "inactive"
-                        ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
-                        : "text-gray-700 dark:text-gray-300"
-                    }`}
+                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${filterStatus === "inactive"
+                      ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
+                      : "text-gray-700 dark:text-gray-300"
+                      }`}
                   >
                     Inactive
                   </button>
@@ -974,9 +975,8 @@ const ClientList: React.FC = () => {
         ></div>
 
         <div
-          className={`fixed right-0 top-14 bottom-0 h-[calc(100vh-3.5rem)]  w-full sm:w-[400px] md:w-[480px] max-w-[90vw]  bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${
-            isSideFormOpen ? "translate-x-0" : "translate-x-full"
-          }`}
+          className={`fixed right-0 top-14 bottom-0 h-[calc(100vh-3.5rem)]  w-full sm:w-[400px] md:w-[480px] max-w-[90vw]  bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${isSideFormOpen ? "translate-x-0" : "translate-x-full"
+            }`}
         >
           <div className="flex flex-col h-full">
             <div className="flex items-center justify-between px-3 py-2.5 border-b border-[#e3e3e3] dark:border-[#e5e5e5] bg-white dark:bg-gray-800">
@@ -1070,11 +1070,10 @@ const ClientList: React.FC = () => {
                     </label>
                     <div className="w-full py-1">
                       <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-normal ${
-                          selectedClient?.is_active === 1
-                            ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-                            : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
-                        }`}
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-normal ${selectedClient?.is_active === 1
+                          ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                          : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
+                          }`}
                       >
                         {selectedClient?.is_active === 1
                           ? "Active"
@@ -1093,9 +1092,9 @@ const ClientList: React.FC = () => {
                           User
                         </div>
                         <div className="text-black flex font-normal text-medium gap-3">
-                          <div>{session?.user?.email || "-"}</div>
+                          <div>{userInfo?.email || "-"}</div>
                           <div>|</div>
-                          <div>{session?.user?.role || "-"}</div>
+                          <div>{userInfo?.role || "-"}</div>
                         </div>
                       </div>
                     </div>
@@ -1196,11 +1195,10 @@ const ClientList: React.FC = () => {
                         </label>
                         <div className="w-full py-1">
                           <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-normal ${
-                              selectedClient?.is_active === 1
-                                ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-                                : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
-                            }`}
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-normal ${selectedClient?.is_active === 1
+                              ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                              : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
+                              }`}
                           >
                             {selectedClient?.is_active === 1
                               ? "Active"
@@ -1219,9 +1217,9 @@ const ClientList: React.FC = () => {
                             User
                           </div>
                           <div className="text-black flex font-normal text-medium gap-3">
-                            <div>{session?.user?.email || "-"}</div>
+                            <div>{userInfo?.email || "-"}</div>
                             <div>|</div>
-                            <div>{session?.user?.role || "-"}</div>
+                            <div>{userInfo?.role || "-"}</div>
                           </div>
                         </div>
                       </div>

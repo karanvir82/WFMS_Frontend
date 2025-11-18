@@ -2,7 +2,6 @@
 import Link from "next/link";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 import EditEmployeeModal from "./EditEmployeeModal";
 import Loader from "@/components/Loader/loader";
 import { Employee } from "@/types/user";
@@ -14,6 +13,7 @@ import {
 } from "@/hooks/useUser";
 import { useRole } from "@/hooks/useRole";
 import { useDeleteUser } from "@/hooks/useUser";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
 
 type Branch = {
@@ -72,7 +72,8 @@ const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 // Base URL
 
 const Users = () => {
-  const { data: session, status: sessionStatus } = useSession();
+   const { token, userInfo, status: sessionStatus } = useAuthSession();
+  
   const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
   const [sortAsc, setSortAsc] = useState(true);
   // Change selectedUser state to use Employee type
@@ -520,10 +521,10 @@ const Users = () => {
   // Fetch users and roles on mount and page change
   // Fetch roles on auth; user data is handled by react-query via `useUser`
   useEffect(() => {
-    if (sessionStatus === "authenticated" && session) {
+    if (sessionStatus === "authenticated" && token) {
       refetchRoles();
     }
-  }, [sessionStatus, session]);
+  }, [sessionStatus, token]);
 
   // Sync local loading states with react-query
   useEffect(() => {
@@ -552,10 +553,11 @@ const Users = () => {
   const { mutate: bulkUpload, isPending: isBulkUploading } = useBulkUpload();
 
   const handleBulkUpload = async (file: File, roleId?: string) => {
-    if (sessionStatus === "loading" || !session) {
+    if (sessionStatus === "loading" || !token) {
       toast.error("Please wait for authentication.");
       return;
     }
+   
 
     bulkUpload(
       { file, roleId },
@@ -687,7 +689,7 @@ const Users = () => {
     useUpdateUserRole();
 
   const handleUpdateRole = async (employeeId: number, roleId: number) => {
-    if (sessionStatus === "loading" || !session) return;
+    if (sessionStatus === "loading" || !token) return;
 
     updateUserRole(
       { employeeId, roleId },
@@ -773,7 +775,7 @@ const Users = () => {
   const { mutate: deleteUser, isPending: isDeletingUser } = useDeleteUser();
 
   const handleDeleteUser = async (employeeId: number) => {
-    if (sessionStatus === "loading" || !session) return;
+    if (sessionStatus === "loading" || !token) return;
 
     deleteUser(employeeId, {
       onSuccess: (result: any) => {
@@ -781,7 +783,7 @@ const Users = () => {
         setOpenDropdownId(null);
         setSelectedUser(null);
         setCurrentPage(1);
-        refetch(); // Refresh users
+        refetch(); 
       },
       onError: (error: any) => {
         console.error("Error deleting user:", error);

@@ -2,7 +2,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 import {
   useCircle,
   useCreateCircle,
@@ -12,15 +11,9 @@ import {
   useViewCircle,
 } from "@/hooks/useCircle";
 import Pagination from "../../TableComponent/pagination";
-
-// import { Session } from 'next-auth';
 import Loader from "@/components/Loader/loader";
-declare module "next-auth" {
-  interface Session {
-    accessToken: string;
-    refreshToken?: string;
-  }
-}
+import { useAuthSession } from "@/hooks/useAuthSession";
+
 interface Circle {
   id: number;
   name: string;
@@ -57,7 +50,7 @@ type FilterStatus = "all" | "active" | "inactive";
 type FormMode = "create" | "view" | "edit";
 
 const CircleList: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
@@ -80,6 +73,48 @@ const CircleList: React.FC = () => {
   // Form states
   const [formName, setFormName] = useState("");
   const [formCode, setFormCode] = useState("");
+  const [modalColumns, setModalColumns] = useState<SortField[] | null>(null);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const userEmail = (userInfo as any)?.email || "-";
+  const userRole = (userInfo as any)?.role || "-";
+
+  const AlertModal: React.FC<{
+    isOpen: boolean;
+    message: string;
+    isError: boolean;
+    onClose: () => void;
+  }> = ({ isOpen, message, isError, onClose }) => {
+    useEffect(() => {
+      if (isOpen) {
+        const timer = setTimeout(() => {
+          onClose();
+        }, 3000);
+        return () => clearTimeout(timer);
+      }
+    }, [isOpen, onClose]);
+
+    if (!isOpen) return null;
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div
+          className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md border border-[#e3e3e3]`}
+        >
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+            {isError ? "Error" : "Success"}
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">{message}</p>
+          <div className="flex justify-end">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<string[]>([]);
@@ -378,7 +413,7 @@ const CircleList: React.FC = () => {
     );
   }
 
-  if (sessionStatus === "unauthenticated") {
+  if (sessionStatus !== "authenticated") {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
         <p className="text-gray-600 dark:text-gray-300">
@@ -1067,9 +1102,9 @@ const CircleList: React.FC = () => {
                 <div className="flex justify-between items-center">
                   <div className="text-black font-normal text-medium">User</div>
                   <div className="text-black flex font-normal text-medium gap-3">
-                    <div>{session?.user?.email || "-"}</div>
+                    <div>{userEmail}</div>
                     <div>|</div>
-                    <div>{session?.user?.role || "-"}</div>
+                    <div>{userRole}</div>
                   </div>
                 </div>
               </div>

@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
 import { useClient } from "@/hooks/useClient";
 import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
@@ -10,6 +9,7 @@ import { useActivitiesByPoType } from "@/hooks/useActivity";
 import { usePurchaseOrdersByProjectId } from "@/hooks/usePO";
 import { useEmployeesByCircle } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
 
 interface ActivityObject {
@@ -107,9 +107,8 @@ interface PurchaseOrder {
 }
 
 const TypeActivityCreation: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
 
-  // Original states
   const [activityItems, setActivityItems] = useState<string[]>([]);
   const [activityItemsTwo] = useState<string[]>([
     "Vend 1",
@@ -174,12 +173,8 @@ const TypeActivityCreation: React.FC = () => {
 
   const [apiError, setApiError] = useState<string | null>(null);
 
-  // Fetch functions
-
-  const { data: clientData, isLoading: isLoadingClients } = useClient(
-    sessionStatus === "authenticated"
-  );
-  const clients: Client[] = clientData?.data?.clients || [];
+  const { data: clientData, isLoading: isLoadingClients } = useClient(!!token);
+  const clients: Client[] = clientData?.data?.clients ?? [];
 
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
@@ -881,22 +876,20 @@ const TypeActivityCreation: React.FC = () => {
     return filtered;
   };
 
-  if (sessionStatus === "loading") {
+  if (typeof window !== "undefined" && token === undefined) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>{" "}
       </div>
     );
   }
-
-  if (sessionStatus === "unauthenticated") {
+  if (!token) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-50">
         <p className="text-gray-600">Please log in to access this page.</p>
       </div>
     );
   }
-
   const handleTypeSelection = (
     typeId: number,
     e?: React.ChangeEvent<HTMLInputElement>
@@ -1906,8 +1899,8 @@ const TypeActivityCreation: React.FC = () => {
                         setSelectedTypeActivity("");
                         setTaskCards([]);
                         setSiteActivityMap({});
-
                         setApiError(null);
+                        router.push("/admin/assigntask");
                       }}
                       className={`px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors`}
                     >

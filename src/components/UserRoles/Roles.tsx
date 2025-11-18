@@ -2,14 +2,17 @@
 import React, { useEffect, useState, useRef, useMemo } from "react";
 
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
 import { useDeleteRole, useRole, useRolePermissions } from "@/hooks/useRole";
 import Pagination from "../TableComponent/pagination";
+import {  setRolesRefreshFlag } from "@/lib/utils/cookies";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
 
 const RolesTable = () => {
-  const { data: session, status: sessionStatus } = useSession();
+
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
+    
 
   const [Loading, setIsLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
@@ -25,7 +28,6 @@ const RolesTable = () => {
 
   const [pageSize, setPageSize] = useState(10);
 
-  // New state for page size dropdown
   const [showPageSizeDropdown, setShowPageSizeDropdown] = useState(false);
 
   const router = useRouter();
@@ -141,13 +143,11 @@ const RolesTable = () => {
     setShowPageSizeDropdown(false);
   };
 
-  // Fetch with NextAuth token
   const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-    if (sessionStatus === "loading" || !session) {
+    if (sessionStatus === "loading" || !token) {
       throw new Error("Authentication required");
     }
 
-    const token = session.accessToken;
     const headers = {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
@@ -340,7 +340,7 @@ const RolesTable = () => {
   }
 
   // Unauthenticated state
-  if (sessionStatus === "unauthenticated") {
+  if (sessionStatus !== "authenticated") {
     return (
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
@@ -436,18 +436,16 @@ const RolesTable = () => {
           <>
             {/* Backdrop */}
             <div
-              className={`fixed inset-0 bg-black transition-opacity duration-300 z-40 ${
-                isViewModalAnimating ? "opacity-30" : "opacity-0"
-              }`}
+              className={`fixed inset-0 bg-black transition-opacity duration-300 z-40 ${isViewModalAnimating ? "opacity-30" : "opacity-0"
+                }`}
             />
             {/* Modal */}
             <div
               ref={viewModalRef}
-              className={`fixed top-0 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${
-                isViewModalAnimating
-                  ? "translate-x-0 opacity-100"
-                  : "translate-x-full opacity-0"
-              }`}
+              className={`fixed top-0 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${isViewModalAnimating
+                ? "translate-x-0 opacity-100"
+                : "translate-x-full opacity-0"
+                }`}
               style={{ width: "100%", maxWidth: "600px" }}
             >
               <div className="py-6 h-full">
@@ -525,7 +523,7 @@ const RolesTable = () => {
                                               className="border border-[#e3e3e3] dark:border-[#e5e5e5] px-3 py-2 text-center"
                                             >
                                               {levels.includes(access) ||
-                                              levels.includes("Full Access") ? (
+                                                levels.includes("Full Access") ? (
                                                 <span className="inline-flex items-center justify-center w-5 h-5 bg-green-100 dark:bg-green-900 rounded-full">
                                                   <svg
                                                     className="w-3 h-3 text-green-600 dark:text-green-400"
@@ -619,7 +617,7 @@ const RolesTable = () => {
             <button
               className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs"
               onClick={() => {
-                sessionStorage.setItem("roles_should_refresh", "true");
+                setRolesRefreshFlag();
                 router.push("/admin/createroles");
               }}
             >
@@ -700,10 +698,7 @@ const RolesTable = () => {
                           <button
                             className="flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
                             onClick={() => {
-                              sessionStorage.setItem(
-                                "roles_should_refresh",
-                                "true"
-                              );
+                              setRolesRefreshFlag();
                               router.push(
                                 `/admin/createroles?role=${encodeURIComponent(JSON.stringify(role))}`
                               );

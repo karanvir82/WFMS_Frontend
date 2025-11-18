@@ -3,3 +3,4 @@ node_modules
 .next/react-loadable-manifest.json
 .next
 .env
+.early.coverage

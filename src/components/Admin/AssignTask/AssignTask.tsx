@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
   Grid,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import { useTasks } from "@/hooks/useAssign";
 import { OpenTask } from "@/types/assign";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import Pagination from "@/components/TableComponent/pagination";
 
 // Types
@@ -28,7 +28,8 @@ type SortField =
 type SortDirection = "asc" | "desc";
 
 const TaskDashboard: React.FC = () => {
-  const { data: session, status } = useSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
+
   const router = useRouter();
   const [selectedTask, setSelectedTask] = useState("Assign Task");
   const [openTaskTab, setOpenTaskTab] = useState("open");
@@ -56,12 +57,11 @@ const TaskDashboard: React.FC = () => {
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<SortField[]>([]);
 
-  // Redirect unauthenticated users to login
   useEffect(() => {
-    if (status === "unauthenticated") {
-      router.push("/login");
+    if (!token) {
+      router.push("/");
     }
-  }, [status, router]);
+  }, [token, router]);
 
   // Use the tasks hook with pagination
   const {
@@ -78,12 +78,12 @@ const TaskDashboard: React.FC = () => {
     page: currentPage,
     page_size: pageSize,
     fetchAll: false,
-    enabled: status === "authenticated",
+    enabled: sessionStatus === "authenticated",
   });
 
   const { records: tasks, totalCount, totalPages } = tasksData;
 
-  if (status === "loading") {
+  if (typeof window !== "undefined" && token === undefined) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         Loading...
@@ -91,10 +91,7 @@ const TaskDashboard: React.FC = () => {
     );
   }
 
-  // Show nothing if unauthenticated (redirect handled by useEffect)
-  if (status === "unauthenticated") {
-    return null;
-  }
+  if (!token) return null;
 
   // Calculate task statistics from ALL records (not just current page)
   // Note: You might want to get these stats from a separate endpoint

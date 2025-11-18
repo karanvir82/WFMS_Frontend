@@ -18,9 +18,6 @@ export default function Signin() {
         <span className="block h-px w-full bg-stroke dark:bg-dark-3"></span>
       </div>
       <GoogleSigninButton text="Sign in" />
-
-
-
       <div className="mt-6 text-center">
         <p>
           Don’t have any account?{" "}

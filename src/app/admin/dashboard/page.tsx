@@ -7,7 +7,6 @@ import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 export const metadata: Metadata = {
     title:
         'Atvantiq WFMS',
-
     description: "This is Next.js Home page for NextAdmin Dashboard Kit",
 };
 
