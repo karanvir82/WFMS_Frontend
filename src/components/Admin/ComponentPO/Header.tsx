@@ -2,12 +2,13 @@
 import Link from "next/link";
 import MenuButton, { FilterButton } from "./Button";
 import type { Dispatch, SetStateAction } from "react";
+
 type HeaderProps = {
   title: string;
   showButton?: boolean;
   buttonLabel?: string;
-  buttonLink?: string; 
-  setSidebarOpen?: Dispatch<SetStateAction<boolean>>; 
+  buttonLink?: string;
+  setSidebarOpen?: Dispatch<SetStateAction<boolean>>;
 };
 
 export default function Header({
@@ -33,7 +34,7 @@ export default function Header({
             <FilterButton>{buttonLabel}</FilterButton>
           </Link>
         )}
- <MenuButton onClick={() => setSidebarOpen?.((prev) => !prev)} />
+        <MenuButton onClick={() => setSidebarOpen?.((prev) => !prev)} />
       </div>
     </div>
   );

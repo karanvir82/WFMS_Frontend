@@ -13,6 +13,16 @@ import {
 import Pagination from "../../TableComponent/pagination";
 import Loader from "@/components/Loader/loader";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { usePermissions, PermissionAction } from "@/hooks/usePermissions";
+import {
+  approve,
+  Circle,
+  create,
+  Delete,
+  edit,
+  full_access,
+  view,
+} from "@/utils/routerConstant ";
 
 interface Circle {
   id: number;
@@ -77,45 +87,14 @@ const CircleList: React.FC = () => {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const userEmail = (userInfo as any)?.email || "-";
   const userRole = (userInfo as any)?.role || "-";
+  const { hasPermission, getFeaturePermissions } = usePermissions();
 
-  const AlertModal: React.FC<{
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-    onClose: () => void;
-  }> = ({ isOpen, message, isError, onClose }) => {
-    useEffect(() => {
-      if (isOpen) {
-        const timer = setTimeout(() => {
-          onClose();
-        }, 3000);
-        return () => clearTimeout(timer);
-      }
-    }, [isOpen, onClose]);
-
-    if (!isOpen) return null;
-    return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div
-          className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md border border-[#e3e3e3]`}
-        >
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-            {isError ? "Error" : "Success"}
-          </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">{message}</p>
-          <div className="flex justify-end">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
+  const canView = hasPermission(Circle, view);
+  const canCreate = hasPermission(Circle, create);
+  const canEdit = hasPermission(Circle, edit);
+  const canDelete = hasPermission(Circle, Delete);
+  const canApprove = hasPermission(Circle, approve);
+  const hasFullAccess = hasPermission(Circle, full_access);
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<string[]>([]);
 
@@ -132,6 +111,23 @@ const CircleList: React.FC = () => {
       setCircleError("Please log in to perform this action.");
       return;
     }
+
+    // Permission checks for different modes
+    if (mode === create && !canCreate) {
+      setCircleError("You don't have permission to create circles.");
+      return;
+    }
+
+    if (mode === edit && !canEdit) {
+      setCircleError("You don't have permission to edit circles.");
+      return;
+    }
+
+    if (mode === view && !canView) {
+      setCircleError("You don't have permission to view circle details.");
+      return;
+    }
+
     setFormMode(mode);
     setSelectedCircle(circle || null);
     setIsSideFormOpen(true);
@@ -197,6 +193,11 @@ const CircleList: React.FC = () => {
       return;
     }
 
+    if (!canCreate) {
+      setCircleError("You don't have permission to create circles.");
+      return;
+    }
+
     const circleData = {
       name: formName,
       code: formCode,
@@ -208,13 +209,27 @@ const CircleList: React.FC = () => {
       console.error("Error creating circle:", error);
     }
   };
-
   const handleCircleAction = async (action: string, circleId: number) => {
     if (sessionStatus !== "authenticated") {
       setCircleError("Please log in to perform this action.");
       return;
     }
     setActionMenuOpen(null);
+
+    if (action === "View" && !canView) {
+      setCircleError("You don't have permission to view circle details.");
+      return;
+    }
+
+    if (action === "Edit" && !canEdit) {
+      setCircleError("You don't have permission to edit circles.");
+      return;
+    }
+
+    if (action === "Delete" && !canDelete) {
+      setCircleError("You don't have permission to delete circles.");
+      return;
+    }
 
     if (action === "View") {
       await handleViewCircle(circleId);
@@ -257,11 +272,21 @@ const CircleList: React.FC = () => {
       return;
     }
 
+    if (!canDelete) {
+      setCircleError("You don't have permission to delete circles.");
+      return;
+    }
+
     deleteCircleMutation(circleId);
   };
 
   const handleUpdateCircle = () => {
     if (!selectedCircle || sessionStatus !== "authenticated") return;
+
+    if (!canEdit) {
+      setCircleError("You don't have permission to edit circles.");
+      return;
+    }
 
     setIsProcessing(true);
 
@@ -295,6 +320,7 @@ const CircleList: React.FC = () => {
       page: currentPage,
       limit: pageSize,
       fetchAll: false, // or true if you want all circles
+      enabled: sessionStatus === "authenticated" && canView,
     },
     {
       onError: (err) => console.error("Error fetching circles:", err),
@@ -543,15 +569,17 @@ const CircleList: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-1">
-          <button
-            onClick={() => openSideForm("create")}
-            className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs"
-          >
-            <span>New</span>
-            <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
-              +
-            </span>
-          </button>
+          {canCreate && (
+            <button
+              onClick={() => openSideForm("create")}
+              className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs"
+            >
+              <span>New</span>
+              <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
+                +
+              </span>
+            </button>
+          )}
 
           <div className="relative bg-[#fafafa] main-menu">
             <button
@@ -690,6 +718,15 @@ const CircleList: React.FC = () => {
                     Error: {circleError}
                   </td>
                 </tr>
+              ) : !canView ? (
+                <tr>
+                  <td
+                    colSpan={4}
+                    className="px-6 py-4 text-center text-red-500 dark:text-red-400"
+                  >
+                    You don't have permission to view circles.
+                  </td>
+                </tr>
               ) : displayedCircles.length === 0 ? (
                 <tr>
                   <td
@@ -703,11 +740,15 @@ const CircleList: React.FC = () => {
                 displayedCircles.map((circle, index) => (
                   <tr
                     key={circle.id}
-                    onClick={() => handleRowClick(circle.id)}
-                    className={`hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b border-[#e3e3e3] ${
+                    onClick={() => canView && handleRowClick(circle.id)}
+                    className={`hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-[#e3e3e3] ${
                       circle.is_active === 0
                         ? "text-gray-400 dark:text-gray-500"
                         : "text-gray-900 dark:text-gray-100"
+                    } ${
+                      canView
+                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
+                        : "cursor-not-allowed"
                     }`}
                   >
                     <td className="pl-2"></td>
@@ -725,69 +766,84 @@ const CircleList: React.FC = () => {
                       className="px-2 text-xs text-gray-600"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="relative action-menu">
-                        <button
-                          onClick={() => toggleActionMenu(circle.id)}
-                          className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
-                          disabled={isProcessing}
-                        >
-                          <img
-                            src="/images/icon/action-icon.svg"
-                            alt="More actions"
-                            className="w-4 h-4"
-                          />
-                        </button>
-
-                        {actionMenuOpen === circle.id && (
-                          <div
-                            ref={(el) => {
-                              if (el) {
-                                const rect = el.getBoundingClientRect();
-                                const viewportHeight = window.innerHeight;
-                                const spaceBelow = viewportHeight - rect.top;
-                                const shouldOpenUp = spaceBelow < 150; // menu height threshold
-                                el.style.top = shouldOpenUp ? "auto" : "100%";
-                                el.style.bottom = shouldOpenUp
-                                  ? "100%"
-                                  : "auto";
-                              }
-                            }}
-                            className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                      {/* Only show action menu if user has any permissions */}
+                      {(canView || canEdit || canDelete) && (
+                        <div className="relative action-menu">
+                          <button
+                            onClick={() => toggleActionMenu(circle.id)}
+                            className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                            disabled={isProcessing}
                           >
-                            <div className="py-1 flex flex-col">
-                              <button
-                                onClick={() =>
-                                  handleCircleAction("View", circle.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                              >
-                                View
-                              </button>
+                            <img
+                              src="/images/icon/action-icon.svg"
+                              alt="More actions"
+                              className="w-4 h-4"
+                            />
+                          </button>
 
-                              {circle.is_active === 1 && (
-                                <>
+                          {actionMenuOpen === circle.id && (
+                            <div
+                              ref={(el) => {
+                                if (el) {
+                                  const rect = el.getBoundingClientRect();
+                                  const viewportHeight = window.innerHeight;
+                                  const spaceBelow = viewportHeight - rect.top;
+                                  const shouldOpenUp = spaceBelow < 150; // menu height threshold
+                                  el.style.top = shouldOpenUp ? "auto" : "100%";
+                                  el.style.bottom = shouldOpenUp
+                                    ? "100%"
+                                    : "auto";
+                                }
+                              }}
+                              className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                            >
+                              <div className="py-1 flex flex-col">
+                                {/* Conditionally show View action */}
+                                {canView && (
                                   <button
                                     onClick={() =>
-                                      handleCircleAction("Edit", circle.id)
+                                      handleCircleAction("View", circle.id)
                                     }
                                     className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                                   >
-                                    Edit
+                                    View
                                   </button>
-                                  <button
-                                    onClick={() =>
-                                      handleCircleAction("Delete", circle.id)
-                                    }
-                                    className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                  >
-                                    Delete
-                                  </button>
-                                </>
-                              )}
+                                )}
+
+                                {circle.is_active === 1 && (
+                                  <>
+                                    {/* Conditionally show Edit action */}
+                                    {canEdit && (
+                                      <button
+                                        onClick={() =>
+                                          handleCircleAction("Edit", circle.id)
+                                        }
+                                        className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                      >
+                                        Edit
+                                      </button>
+                                    )}
+                                    {/* Conditionally show Delete action */}
+                                    {canDelete && (
+                                      <button
+                                        onClick={() =>
+                                          handleCircleAction(
+                                            "Delete",
+                                            circle.id
+                                          )
+                                        }
+                                        className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                      >
+                                        Delete
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </div>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="px-2"></td>
                   </tr>

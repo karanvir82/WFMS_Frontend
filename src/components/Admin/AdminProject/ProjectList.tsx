@@ -16,6 +16,16 @@ import { useCircle } from "@/hooks/useCircle";
 import Pagination from "../../TableComponent/pagination";
 import { getToken, getUserInfo } from "@/lib/utils/cookies";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { usePermissions, PermissionAction } from "@/hooks/usePermissions";
+import {
+  approve,
+  Project,
+  create,
+  Delete,
+  edit,
+  full_access,
+  view,
+} from "@/utils/routerConstant ";
 
 interface Project {
   id: number;
@@ -84,7 +94,7 @@ type FormMode = "create" | "view" | "edit";
 const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
 const ProjectList: React.FC = () => {
-const { token, userInfo, status: sessionStatus } = useAuthSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
 
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -118,6 +128,14 @@ const { token, userInfo, status: sessionStatus } = useAuthSession();
   const [selectedCircleId, setSelectedCircleId] = useState<number | null>(null); // Single selection
   const clientRef = useRef<HTMLDivElement | null>(null);
   const circleRef = useRef<HTMLDivElement | null>(null);
+  const { hasPermission, getFeaturePermissions } = usePermissions();
+
+  const canView = hasPermission(Project, view);
+  const canCreate = hasPermission(Project, create);
+  const canEdit = hasPermission(Project, edit);
+  const canDelete = hasPermission(Project, Delete);
+  const canApprove = hasPermission(Project, approve);
+  const hasFullAccess = hasPermission(Project, full_access);
 
   const [formData, setFormData] = useState({
     client_name: "",
@@ -152,6 +170,20 @@ const { token, userInfo, status: sessionStatus } = useAuthSession();
   const openSideForm = async (mode: FormMode, project?: Project) => {
     if (sessionStatus !== "authenticated") {
       setProjectError("Please log in to perform this action.");
+      return;
+    }
+    if (mode === create && !canCreate) {
+      setProjectError("You don't have permission to create projects.");
+      return;
+    }
+
+    if (mode === edit && !canEdit) {
+      setProjectError("You don't have permission to edit projects.");
+      return;
+    }
+
+    if (mode === view && !canView) {
+      setProjectError("You don't have permission to view project details.");
       return;
     }
 
@@ -351,6 +383,10 @@ const { token, userInfo, status: sessionStatus } = useAuthSession();
       setProjectError("Please log in to create a Project.");
       return;
     }
+    if (!canCreate) {
+      setProjectError("You don't have permission to create projects.");
+      return;
+    }
 
     const selectedClient = clients.find(
       (c) => c.id.toString() === selectedClientId
@@ -387,6 +423,21 @@ const { token, userInfo, status: sessionStatus } = useAuthSession();
       setProjectError("Please log in to perform this action.");
       return;
     }
+    if (action === "View" && !canView) {
+      setProjectError("You don't have permission to view project details.");
+      return;
+    }
+
+    if (action === "Edit" && !canEdit) {
+      setProjectError("You don't have permission to edit projects.");
+      return;
+    }
+
+    if (action === "Delete" && !canDelete) {
+      setProjectError("You don't have permission to delete projects.");
+      return;
+    }
+
     setActionMenuOpen(null);
 
     if (action === "View") {
@@ -430,11 +481,19 @@ const { token, userInfo, status: sessionStatus } = useAuthSession();
       setProjectError("Please log in to delete a project.");
       return;
     }
+    if (!canDelete) {
+      setProjectError("You don't have permission to delete projects.");
+      return;
+    }
     deleteProject(projectId);
   };
 
   const handleUpdateProject = () => {
     if (!selectedProject || sessionStatus !== "authenticated") return;
+    if (!canDelete) {
+      setProjectError("You don't have permission to delete projects.");
+      return;
+    }
 
     setIsProcessing(true);
 
@@ -476,7 +535,7 @@ const { token, userInfo, status: sessionStatus } = useAuthSession();
   };
 
   const { data, isLoading, error, refetch, isFetching } = useProject(
-    sessionStatus === "authenticated",
+    sessionStatus === "authenticated" && canView,
     currentPage,
     pageSize
   );
@@ -859,15 +918,17 @@ const { token, userInfo, status: sessionStatus } = useAuthSession();
                             +
                         </span>
                     </button> */}
-          <button
-            onClick={() => openSideForm("create")}
-            className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-xs "
-          >
-            <span>New</span>
-            <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
-              +
-            </span>
-          </button>
+          {canCreate && (
+            <button
+              onClick={() => openSideForm("create")}
+              className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-xs "
+            >
+              <span>New</span>
+              <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
+                +
+              </span>
+            </button>
+          )}
           <div className="relative bg-[#fafafa] main-menu">
             <button
               onClick={toggleMenu}
@@ -1008,6 +1069,15 @@ const { token, userInfo, status: sessionStatus } = useAuthSession();
                     Error: {projectError}
                   </td>
                 </tr>
+              ) : !canView ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-6 py-4 text-center text-red-500 dark:text-red-400"
+                  >
+                    You don't have permission to view projects.
+                  </td>
+                </tr>
               ) : displayedProjects.length === 0 ? (
                 <tr>
                   <td
@@ -1020,12 +1090,16 @@ const { token, userInfo, status: sessionStatus } = useAuthSession();
               ) : (
                 displayedProjects.map((project, index) => (
                   <tr
-                    onClick={() => handleRowClick(project.id)}
+                    onClick={() => canView && handleRowClick(project.id)}
                     key={project.id}
-                    className={`hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b border-[#e3e3e3] ${
+                    className={`border-b border-[#e3e3e3] ${
                       project.client.is_active === 0
                         ? "text-gray-400 dark:text-gray-500"
                         : "text-gray-900 dark:text-gray-100"
+                    } ${
+                      canView
+                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
+                        : "cursor-not-allowed"
                     }`}
                   >
                     <td className="pl-2"></td>
@@ -1043,65 +1117,76 @@ const { token, userInfo, status: sessionStatus } = useAuthSession();
                       className="px-2 text-xs text-gray-600"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="relative action-menu">
-                        <button
-                          onClick={() => toggleActionMenu(project.id)}
-                          className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
-                          disabled={isProcessing}
-                        >
-                          {isProcessing && actionMenuOpen === project.id ? (
-                            <div className=" px-2 animate-spin rounded-full  border-t-1 border-b-1 border-[#e3e3e3]"></div>
-                          ) : (
-                            <img
-                              src="/images/icon/action-icon.svg"
-                              alt="More actions"
-                              className="w-4 h-4"
-                            />
-                          )}
-                        </button>
-
-                        {actionMenuOpen === project.id && (
-                          <div
-                            className="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
-                            style={{
-                              top: "100%",
-                            }}
+                      {/* Only show action menu if user has any permissions */}
+                      {(canView || canEdit || canDelete) && (
+                        <div className="relative action-menu">
+                          <button
+                            onClick={() => toggleActionMenu(project.id)}
+                            className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
+                            disabled={isProcessing}
                           >
-                            <div className="py-1 flex flex-col">
-                              <button
-                                onClick={() =>
-                                  handleProjectAction("View", project.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                disabled={isProcessing}
-                              >
-                                View
-                              </button>
-                              {/* {project.client.is_active === 1 && (<> */}
-                              <button
-                                onClick={() =>
-                                  handleProjectAction("Edit", project.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                disabled={isProcessing}
-                              >
-                                Edit
-                              </button>
+                            {isProcessing && actionMenuOpen === project.id ? (
+                              <div className="px-2 animate-spin rounded-full border-t-1 border-b-1 border-[#e3e3e3]"></div>
+                            ) : (
+                              <img
+                                src="/images/icon/action-icon.svg"
+                                alt="More actions"
+                                className="w-4 h-4"
+                              />
+                            )}
+                          </button>
 
-                              <button
-                                onClick={() =>
-                                  handleProjectAction("Delete", project.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                disabled={isProcessing}
-                              >
-                                Delete
-                              </button>
-                              {/* </>)} */}
+                          {actionMenuOpen === project.id && (
+                            <div
+                              className="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                              style={{
+                                top: "100%",
+                              }}
+                            >
+                              <div className="py-1 flex flex-col">
+                                {/* Conditionally show View action */}
+                                {canView && (
+                                  <button
+                                    onClick={() =>
+                                      handleProjectAction("View", project.id)
+                                    }
+                                    className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    disabled={isProcessing}
+                                  >
+                                    View
+                                  </button>
+                                )}
+
+                                {/* Conditionally show Edit action */}
+                                {canEdit && (
+                                  <button
+                                    onClick={() =>
+                                      handleProjectAction("Edit", project.id)
+                                    }
+                                    className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    disabled={isProcessing}
+                                  >
+                                    Edit
+                                  </button>
+                                )}
+
+                                {/* Conditionally show Delete action */}
+                                {canDelete && (
+                                  <button
+                                    onClick={() =>
+                                      handleProjectAction("Delete", project.id)
+                                    }
+                                    className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    disabled={isProcessing}
+                                  >
+                                    Delete
+                                  </button>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </div>
+                          )}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))
