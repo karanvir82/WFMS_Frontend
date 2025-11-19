@@ -1584,7 +1584,7 @@ const AttendanceStatus: React.FC = () => {
             </div>
           </div>
         )}
-        {!isLoading && canView && hasFullAccess && (
+        {!isLoading && canView && (
           <Pagination
             currentPage={currentPage}
             totalCount={totalCount}

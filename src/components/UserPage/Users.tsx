@@ -1697,16 +1697,17 @@ const Users = () => {
           )}
 
           {/* Footer with Pagination and Page Size Selector */}
-
-          <Pagination
-            currentPage={displayCurrentPage}
-            totalCount={totalCount}
-            pageSize={pageSize}
-            totalPages={displayTotalPages}
-            isLoading={isTableLoading}
-            onPageChange={(page) => setCurrentPage(page)}
-            onPageSizeChange={handlePageSizeChange}
-          />
+          {canView && (
+            <Pagination
+              currentPage={displayCurrentPage}
+              totalCount={totalCount}
+              pageSize={pageSize}
+              totalPages={displayTotalPages}
+              isLoading={isTableLoading}
+              onPageChange={(page) => setCurrentPage(page)}
+              onPageSizeChange={handlePageSizeChange}
+            />
+          )}
         </div>
       </div>
     </div>

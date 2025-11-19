@@ -849,15 +849,17 @@ const RolesTable = () => {
           </div>
 
           {/* Footer with Pagination and Page Size Selector */}
-          <Pagination
-            currentPage={currentPage}
-            totalCount={totalCount}
-            pageSize={pageSize}
-            totalPages={totalPages}
-            onPageChange={handlePageChange}
-            onPageSizeChange={handlePageSizeChange}
-            isLoading={false}
-          />
+          {canView && (
+            <Pagination
+              currentPage={currentPage}
+              totalCount={totalCount}
+              pageSize={pageSize}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+              onPageSizeChange={handlePageSizeChange}
+              isLoading={false}
+            />
+          )}
         </div>
       </div>
     </div>

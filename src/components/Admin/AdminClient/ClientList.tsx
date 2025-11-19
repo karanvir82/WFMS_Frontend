@@ -1046,7 +1046,7 @@ const ClientList: React.FC = () => {
           </div>
         )}
 
-        {sortedClients.length > 0 && canView && hasFullAccess && (
+        {sortedClients.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
             totalCount={totalEntries}

@@ -708,7 +708,7 @@ const TaskDashboard: React.FC = () => {
                   </div>
                 )}
               </div>
-              {!loading && canView && hasFullAccess && (
+              {canView && (
                 <Pagination
                   currentPage={currentPage}
                   totalCount={totalCount}
