@@ -16,6 +16,16 @@ import { useTasks } from "@/hooks/useAssign";
 import { OpenTask } from "@/types/assign";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import Pagination from "@/components/TableComponent/pagination";
+import { usePermissions, PermissionAction } from "@/hooks/usePermissions";
+import {
+  approve,
+  AssignTask,
+  create,
+  Delete,
+  edit,
+  full_access,
+  view,
+} from "@/utils/routerConstant ";
 
 // Types
 type SortField =
@@ -56,6 +66,12 @@ const TaskDashboard: React.FC = () => {
   ]);
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<SortField[]>([]);
+  const { hasPermission } = usePermissions();
+  const canView = hasPermission(AssignTask, view);
+  const canCreate = hasPermission(AssignTask, create);
+  const canEdit = hasPermission(AssignTask, edit);
+  const canDelete = hasPermission(AssignTask, Delete);
+  const hasFullAccess = hasPermission(AssignTask, full_access);
 
   useEffect(() => {
     if (!token) {
@@ -78,7 +94,7 @@ const TaskDashboard: React.FC = () => {
     page: currentPage,
     page_size: pageSize,
     fetchAll: false,
-    enabled: sessionStatus === "authenticated",
+    enabled: sessionStatus === "authenticated" && canView,
   });
 
   const { records: tasks, totalCount, totalPages } = tasksData;
@@ -308,15 +324,17 @@ const TaskDashboard: React.FC = () => {
           </div>
 
           <div className="flex space-x-1">
-            <Link href="/admin/assigntask/add">
-              <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-xs ">
-                {" "}
-                Add Tasks
-                <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
-                  +
-                </span>
-              </button>
-            </Link>
+            {(canCreate || hasFullAccess) && (
+              <Link href="/admin/assigntask/add">
+                <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-xs ">
+                  {" "}
+                  Add Tasks
+                  <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
+                    +
+                  </span>
+                </button>
+              </Link>
+            )}
             {/* <div className="relative main-menu">
               <button className="px-1.5 py-1 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
                 <svg
@@ -480,34 +498,65 @@ const TaskDashboard: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                    {loading
-                      ? Array.from({ length: filteredTasks.length || 4 }).map(
-                          (_, idx) => <ShimmerRow key={idx} />
-                        )
-                      : filteredTasks.map((task) => (
-                          <tr
-                            key={task.id}
-                            className="border-b border-gray-200 hover:bg-gray-50"
-                          >
-                            <td className="pl-2"></td>
-                            {selectedColumns.map((colKey) => {
-                              const col = allColumns.find(
-                                (c) => c.key === colKey
-                              );
-                              return (
-                                <td
-                                  key={colKey}
-                                  className="px-2 text-xs text-gray-600"
-                                >
-                                  {col?.render
-                                    ? col.render(task)
-                                    : (task as any)[colKey]}
-                                </td>
-                              );
-                            })}
-                            <td className="px-2"></td>
-                          </tr>
-                        ))}
+                    {!canView && !hasFullAccess ? (
+                      <tr>
+                        <td
+                          colSpan={selectedColumns.length + 3}
+                          className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                        >
+                          <div className="flex flex-col items-center justify-center">
+                            <svg
+                              className="w-12 h-12 text-gray-400 mb-2"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                              />
+                            </svg>
+                            <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                              You don't have permission to view tasks data
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                              Contact your administrator for access
+                            </p>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : loading ? (
+                      Array.from({ length: filteredTasks.length || 4 }).map(
+                        (_, idx) => <ShimmerRow key={idx} />
+                      )
+                    ) : (
+                      filteredTasks.map((task) => (
+                        <tr
+                          key={task.id}
+                          className="border-b border-gray-200 hover:bg-gray-50"
+                        >
+                          <td className="pl-2"></td>
+                          {selectedColumns.map((colKey) => {
+                            const col = allColumns.find(
+                              (c) => c.key === colKey
+                            );
+                            return (
+                              <td
+                                key={colKey}
+                                className="px-2 text-xs text-gray-600"
+                              >
+                                {col?.render
+                                  ? col.render(task)
+                                  : (task as any)[colKey]}
+                              </td>
+                            );
+                          })}
+                          <td className="px-2"></td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
                 {showColumnModal && (
@@ -659,7 +708,7 @@ const TaskDashboard: React.FC = () => {
                   </div>
                 )}
               </div>
-              {!loading && (
+              {canView && (
                 <Pagination
                   currentPage={currentPage}
                   totalCount={totalCount}
