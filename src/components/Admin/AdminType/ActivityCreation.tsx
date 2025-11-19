@@ -25,7 +25,6 @@ const TypeActivityCreation: React.FC = () => {
   const router = useRouter();
   const { token, userInfo, status: sessionStatus } = useAuthSession();
 
-
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [taskCards, setTaskCards] = useState<TaskCard[]>([]);
 
@@ -154,7 +153,6 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedType(null);
     router.push("/admin/po/PoForm");
   };
-
 
   const { data: typedata } = useType(sessionStatus === "authenticated");
 
