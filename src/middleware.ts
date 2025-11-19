@@ -3,15 +3,19 @@ import type { NextRequest } from "next/server";
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
   if (/^\/(_next|static|.*\.(css|js|ico|png|jpg|svg|woff2?))$/.test(pathname)) {
     return NextResponse.next();
   }
 
-  const publicRoutes = ["/",'/forgot-password','/reset-password'];
+  const publicRoutes = ["/", "/forgot-password", "/reset-password"];
   const token = req.cookies.get("access_token")?.value;
+
+  
+
   if (!token) {
     if (publicRoutes.includes(pathname)) {
-      return NextResponse.next(); 
+      return NextResponse.next();
     }
     return NextResponse.redirect(new URL("/", req.url));
   }
@@ -24,5 +28,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/:path*"],
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
 };
