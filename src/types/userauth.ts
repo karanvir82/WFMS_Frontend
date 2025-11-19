@@ -39,3 +39,24 @@ export interface LoginResponse {
   };
   success: boolean;
 }
+
+export interface ForgotPasswordFormValues {
+  email: string;
+}
+
+export interface ForgotPasswordResponse {
+  code: number;
+  message: string;
+  data?: null;
+  success: boolean;
+}
+
+export  interface ResetPasswordFormValues {
+  password: string;
+  confirmPassword: string;
+}
+
+ export interface UpdateUserResponse {
+  success: boolean;
+  message: string;
+}
