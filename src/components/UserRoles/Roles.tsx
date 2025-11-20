@@ -1,20 +1,28 @@
 "use client";
 import React, { useEffect, useState, useRef, useMemo } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
 import { useDeleteRole, useRole, useRolePermissions } from "@/hooks/useRole";
 import Pagination from "../TableComponent/pagination";
-
+import { setRolesRefreshFlag } from "@/lib/utils/cookies";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { toast } from "sonner";
+import { usePermissions, PermissionAction } from "@/hooks/usePermissions";
+import {
+  approve,
+  Role,
+  create,
+  Delete,
+  edit,
+  full_access,
+  view,
+} from "@/utils/routerConstant ";
 const RolesTable = () => {
-  const { data: session, status: sessionStatus } = useSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
 
   const [Loading, setIsLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const [modalMessage, setModalMessage] = useState("");
-  const [isSuccess, setIsSuccess] = useState(true);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [roleToDelete, setRoleToDelete] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -23,10 +31,7 @@ const RolesTable = () => {
   const [viewRolePermissions, setViewRolePermissions] = useState<any>({});
   const [viewRoleName, setViewRoleName] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-
   const [pageSize, setPageSize] = useState(10);
-
-  // New state for page size dropdown
   const [showPageSizeDropdown, setShowPageSizeDropdown] = useState(false);
 
   const router = useRouter();
@@ -37,6 +42,27 @@ const RolesTable = () => {
   const confirmModalRef = useRef<HTMLDivElement>(null);
   const successModalRef = useRef<HTMLDivElement>(null);
   const pageSizeDropdownRef = useRef<HTMLDivElement>(null);
+  const { hasPermission } = usePermissions();
+
+  // Permission checks
+  const canView = hasPermission(Role, view);
+  const canCreate = hasPermission(Role, create);
+  const canEdit = hasPermission(Role, edit);
+  const canDelete = hasPermission(Role, Delete);
+  const canApprove = hasPermission(Role, approve);
+  const hasFullAccess = hasPermission(Role, full_access);
+
+  // Check if user has any permission to access this page
+  const hasAnyRolePermission = useMemo(() => {
+    return (
+      canView ||
+      canCreate ||
+      canEdit ||
+      canDelete ||
+      canApprove ||
+      hasFullAccess
+    );
+  }, [canView, canCreate, canEdit, canDelete, canApprove, hasFullAccess]);
 
   // Shimmer Loading Component
   const ShimmerRow = () => (
@@ -49,9 +75,11 @@ const RolesTable = () => {
       <td className="px-2 py-2">
         <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-40"></div>
       </td>
-      <td className="px-2 py-2 ">
-        <div className="h-4  bg-gray-200 dark:bg-gray-700 rounded ml-auto"></div>
-      </td>
+      {hasAnyRolePermission && (
+        <td className="px-2 py-2 ">
+          <div className="h-4  bg-gray-200 dark:bg-gray-700 rounded ml-auto"></div>
+        </td>
+      )}
     </tr>
   );
 
@@ -142,13 +170,11 @@ const RolesTable = () => {
     setShowPageSizeDropdown(false);
   };
 
-  // Fetch with NextAuth token
   const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-    if (sessionStatus === "loading" || !session) {
+    if (sessionStatus === "loading" || !token) {
       throw new Error("Authentication required");
     }
 
-    const token = session.accessToken;
     const headers = {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
@@ -158,15 +184,14 @@ const RolesTable = () => {
     const response = await fetch(url, { ...options, headers });
 
     if (response.status === 401) {
-      setModalMessage("Session expired. Please log in again.");
-      setIsSuccess(false);
-      setShowModal(true);
+      toast.error("Session expired. Please log in again.");
       setTimeout(() => router.push("/"), 2000);
       throw new Error("Unauthorized");
     }
 
     return response;
   };
+
   const { data, error, isLoading, isFetching } = useRole({
     page: currentPage,
     limit: pageSize,
@@ -174,55 +199,17 @@ const RolesTable = () => {
   });
 
   // derive values directly (no useEffect)
-
   const payload: any = data?.data;
   const rolesArray = payload?.roles || [];
   const totalCount = payload?.total_records || 0;
   const totalPages = payload?.total_pages || 1;
 
-  //  Remove client-side filtering - use server data directly
+  // Remove client-side filtering - use server data directly
   const displayedRoles = rolesArray;
   const [selectedRoleId, setSelectedRoleId] = useState<number | null>(null);
   const [selectedRoleName, setSelectedRoleName] = useState<string>("");
 
-  // const fetchRolePermissions = async (roleId: number, roleName: string) => {
-  //   if (sessionStatus === "loading" || !session) return;
-
-  //   try {
-  //     const response = await fetchWithAuth(
-  //       `${BASE_URL}roles/get-role/${roleId}`
-  //     );
-
-  //     if (!response.ok) throw new Error("Failed to fetch role permissions");
-  //     const data = await response.json();
-
-  //     const groupedPermissions = data.data.features.reduce(
-  //       (acc: any, feature: any) => {
-  //         const featureName = feature.feature_name;
-  //         const accessLevels = feature.access_levels.map(
-  //           (access: any) => access.access
-  //         );
-  //         acc[featureName] = accessLevels;
-  //         return acc;
-  //       },
-  //       {}
-  //     );
-
-  //     setViewRolePermissions(groupedPermissions);
-  //     setViewRoleName(roleName);
-  //     setShowViewModal(true);
-  //     setIsViewModalAnimating(false); // Start with false for slide-in effect
-  //   } catch (error) {
-  //     console.error("Error fetching role permissions:", error);
-  //     setModalMessage("Failed to fetch role permissions.");
-  //     setIsSuccess(false);
-  //     setShowModal(true);
-  //   }
-  // };
-
   // Use the permissions hook with onSuccess callback
-  // Replace the current useRolePermissions usage with this:
-
   const {
     data: rolePermissions,
     isLoading: isPermissionsLoading,
@@ -238,21 +225,23 @@ const RolesTable = () => {
       setIsViewModalAnimating(false);
     }
   }, [rolePermissions, selectedRoleId, selectedRoleName]);
+
   // Single function to handle view permissions
   const fetchRolePermissions = (roleId: number, roleName: string) => {
+    if (!canView && !hasFullAccess) {
+      toast.error("You don't have permission to view role permissions");
+      return;
+    }
     console.log("Fetching permissions for:", roleId, roleName);
     setSelectedRoleId(roleId);
     setSelectedRoleName(roleName);
-    // The hook will automatically fetch because selectedRoleId is now set
   };
 
   // Add useEffect to handle errors
   useEffect(() => {
     if (permissionsError) {
       console.error("Error fetching role permissions:", permissionsError);
-      setModalMessage("Failed to fetch role permissions.");
-      setIsSuccess(false);
-      setShowModal(true);
+      toast.error("Failed to fetch role permissions.");
     }
   }, [permissionsError]);
 
@@ -275,22 +264,28 @@ const RolesTable = () => {
   }, [isLoading, isFetching]);
 
   const { mutate: deleteRole } = useDeleteRole();
+
   const handleDelete = async () => {
     if (!roleToDelete) return;
+
+    if (!canDelete && !hasFullAccess) {
+      toast.error("You don't have permission to delete roles");
+      return;
+    }
+
     setIsDeleting(true);
     deleteRole([roleToDelete], {
       onSuccess: (responseData: any) => {
-        setModalMessage(responseData.message || "Role deleted successfully!");
-        setIsSuccess(true);
-        setShowModal(true);
+        toast.success(responseData.message || "Role deleted successfully!");
         if (router && typeof router.refresh === "function") {
           router.refresh();
         }
       },
       onError: (error: any) => {
-        setModalMessage("Failed to delete role.");
-        setIsSuccess(false);
-        setShowModal(true);
+        console.error("Delete role error:", error);
+        toast.error(
+          error.message || "Failed to delete role. Please try again."
+        );
       },
       onSettled: () => {
         setIsDeleting(false);
@@ -301,6 +296,10 @@ const RolesTable = () => {
   };
 
   const openConfirmModal = (roleId: number) => {
+    if (!canDelete && !hasFullAccess) {
+      toast.error("You don't have permission to delete roles");
+      return;
+    }
     setRoleToDelete(roleId);
     setShowConfirmModal(true);
   };
@@ -330,6 +329,26 @@ const RolesTable = () => {
     }
   };
 
+  const handleEditRole = (role: any) => {
+    if (!canEdit && !hasFullAccess) {
+      toast.error("You don't have permission to edit roles");
+      return;
+    }
+    setRolesRefreshFlag();
+    router.push(
+      `/admin/createroles?role=${encodeURIComponent(JSON.stringify(role))}`
+    );
+  };
+
+  const handleCreateRole = () => {
+    if (!canCreate && !hasFullAccess) {
+      toast.error("You don't have permission to create roles");
+      return;
+    }
+    setRolesRefreshFlag();
+    router.push("/admin/createroles");
+  };
+
   // Loading state for session
   if (sessionStatus === "loading") {
     return (
@@ -345,7 +364,7 @@ const RolesTable = () => {
   }
 
   // Unauthenticated state
-  if (sessionStatus === "unauthenticated") {
+  if (sessionStatus !== "authenticated") {
     return (
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
@@ -366,13 +385,54 @@ const RolesTable = () => {
     );
   }
 
+  // No permissions state
+  if (!hasAnyRolePermission) {
+    return (
+      <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="mx-auto flex items-center justify-center h-24 w-24 rounded-full bg-red-100 dark:bg-red-900 mb-4">
+            <svg
+              className="h-12 w-12 text-red-600 dark:text-red-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+              />
+            </svg>
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+            Access Denied
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-4 max-w-md">
+            You don't have the necessary permissions to access the roles
+            management section. Please contact your administrator if you believe
+            this is an error.
+          </p>
+          <button
+            onClick={() => router.push("/admin")}
+            className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors duration-200"
+          >
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (Loading) {
     return (
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
         <div className="w-full px-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
             <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-16 animate-pulse mb-4 sm:mb-0"></div>
-            <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
+            {canCreate && (
+              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
+            )}
           </div>
 
           <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg ">
@@ -382,7 +442,9 @@ const RolesTable = () => {
                   <tr>
                     <th className="px-4 ">Role Name</th>
                     <th className="px-4  hidden sm:table-cell">Description</th>
-                    <th className="px-4  text-right">Actions</th>
+                    {(canEdit || canDelete) && (
+                      <th className="px-4  text-right">Actions</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -401,35 +463,6 @@ const RolesTable = () => {
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
       <div className="w-full ">
-        {/* Success/Error Modal */}
-        {showModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div
-              ref={successModalRef}
-              className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-sm w-full"
-            >
-              <h3
-                className={`text-lg font-semibold ${
-                  isSuccess ? "text-green-600" : "text-red-600"
-                } dark:${isSuccess ? "text-green-400" : "text-red-400"}`}
-              >
-                {isSuccess ? "Success" : "Error"}
-              </h3>
-              <p className="mt-2 text-gray-700 dark:text-gray-300">
-                {modalMessage}
-              </p>
-              <div className="mt-4 flex justify-end">
-                <button
-                  onClick={closeModal}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Confirmation Modal */}
         {showConfirmModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -631,36 +664,22 @@ const RolesTable = () => {
             <div className="relative status-dropdown">
               <button className="flex items-center space-x-2 text-xl font-medium text-black dark:textgray-100 hover:text-black dark:hover:text-black">
                 <span>Roles</span>
-                {/* <svg
-                  className="w-4 h-4 text-gray-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M19 9l-7 7-7-7"
-                  />
-                </svg> */}
               </button>
             </div>
           </div>
-          <div className="flex items-center space-x-1">
-            <button
-              className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs"
-              onClick={() => {
-                sessionStorage.setItem("roles_should_refresh", "true");
-                router.push("/admin/createroles");
-              }}
-            >
-              New Role
-              <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
-                +
-              </span>
-            </button>
-          </div>
+          {(canCreate || hasFullAccess) && (
+            <div className="flex items-center space-x-1">
+              <button
+                className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs"
+                onClick={handleCreateRole}
+              >
+                New Role
+                <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
+                  +
+                </span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Table Container */}
@@ -669,7 +688,7 @@ const RolesTable = () => {
             <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
               <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                 <tr>
-                  <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300 r">
+                  <th className="px-2 cursor-pointer text-left text-xs font-medium text-gray-500 dark:text-gray-300 r">
                     <div className="flex items-center ">
                       Role Name
                       <button className="text-gray-400 text-xs  hover:text-black">
@@ -679,7 +698,7 @@ const RolesTable = () => {
                       </button>
                     </div>
                   </th>
-                  <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300">
+                  <th className="px-2 cursor-pointer text-left text-xs font-medium text-gray-500 dark:text-gray-300">
                     <div className="flex items-center ">
                       Description
                       <button className="text-gray-400 text-xs hover:text-black">
@@ -689,13 +708,44 @@ const RolesTable = () => {
                       </button>
                     </div>
                   </th>
-                  <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300 ">
-                    <div className="flex items-center ">Action</div>
-                  </th>
+                  {(canEdit || canDelete || canView) && (
+                    <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300 ">
+                      <div className="flex items-center ">Action</div>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
-                {isTableLoading ? (
+                {!canView ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                    >
+                      <div className="flex flex-col items-center justify-center">
+                        <svg
+                          className="w-12 h-12 text-gray-400 mb-2"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                          />
+                        </svg>
+                        <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                          You don't have permission to view sites data
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          Contact your administrator for access
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : isTableLoading ? (
                   // Show shimmer rows during pagination loading
                   Array.from({ length: 5 }).map((_, index) => (
                     <ShimmerRow key={`shimmer-${index}`} />
@@ -709,14 +759,20 @@ const RolesTable = () => {
                       <td className="px-2 text-xs text-gray-600">
                         {" "}
                         <div className="min-w-0 flex-1">
-                          <button
-                            onClick={() =>
-                              fetchRolePermissions(role.id, role.role_name)
-                            }
-                            className="font-medium text-blue-600 dark:text-blue-500 hover:underline transition-colors duration-200 text-left"
-                          >
-                            {role.role_name}
-                          </button>
+                          {canView || hasFullAccess ? (
+                            <button
+                              onClick={() =>
+                                fetchRolePermissions(role.id, role.role_name)
+                              }
+                              className="font-medium text-blue-600 dark:text-blue-500 hover:underline transition-colors duration-200 text-left"
+                            >
+                              {role.role_name}
+                            </button>
+                          ) : (
+                            <span className="font-medium text-gray-900 dark:text-white">
+                              {role.role_name}
+                            </span>
+                          )}
                           {/* Mobile view additional info */}
                           <div className="sm:hidden mt-1 text-xs text-gray-600 dark:text-gray-400">
                             {role.description || "No description"}
@@ -727,59 +783,61 @@ const RolesTable = () => {
                         {" "}
                         {role.description || "No description"}
                       </td>
-                      <td className="px-2 text-xs text-gray-600">
-                        <div className="flex space-x-2 justify-start text-blue-600 dark:text-blue-500">
-                          <button
-                            className="flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
-                            onClick={() => {
-                              sessionStorage.setItem(
-                                "roles_should_refresh",
-                                "true"
-                              );
-                              router.push(
-                                `/admin/createroles?role=${encodeURIComponent(JSON.stringify(role))}`
-                              );
-                            }}
-                          >
-                            Edit
-                          </button>
-                          <div className="text-[#666]">|</div>
-                          <button
-                            onClick={() => openConfirmModal(role.id)}
-                            className="flex items-center gap-1 text-[12px] text-red-500 dark:text-red-400 hover:underline transition-colors duration-200"
-                            title="Delete Role"
-                          >
-                            <svg
-                              width="14"
-                              height="14"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.4981 17.3152L14.7223 12.7585Z"
-                                fill="#F44336"
-                              />
-                              <path
-                                d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z"
-                                fill="#F44336"
-                              />
-                              <path
-                                fillRule="evenodd"
-                                clipRule="evenodd"
-                                d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.00736 14.9917 2 13.749 2H10.249ZM14.499 5V4.25C14.499 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.191 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.191 7.03807 19.7949L6.42037 9.5Z"
-                                fill="#F44336"
-                              />
-                            </svg>
-                          </button>
-                        </div>
-                      </td>
+                      {(canEdit || canDelete || canView) && (
+                        <td className="px-2 text-xs text-gray-600">
+                          <div className="flex space-x-2 justify-start text-blue-600 dark:text-blue-500">
+                            {(canEdit || hasFullAccess) && (
+                              <>
+                                <button
+                                  className="flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
+                                  onClick={() => handleEditRole(role)}
+                                >
+                                  Edit
+                                </button>
+                                {(canDelete || hasFullAccess) && (
+                                  <div className="text-[#666]">|</div>
+                                )}
+                              </>
+                            )}
+                            {(canDelete || hasFullAccess) && (
+                              <button
+                                onClick={() => openConfirmModal(role.id)}
+                                className="flex items-center gap-1 text-[12px] text-red-500 dark:text-red-400 hover:underline transition-colors duration-200"
+                                title="Delete Role"
+                              >
+                                <svg
+                                  width="14"
+                                  height="14"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                >
+                                  <path
+                                    d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.4981 17.3152L14.7223 12.7585Z"
+                                    fill="#F44336"
+                                  />
+                                  <path
+                                    d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z"
+                                    fill="#F44336"
+                                  />
+                                  <path
+                                    fillRule="evenodd"
+                                    clipRule="evenodd"
+                                    d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.00736 14.9917 2 13.749 2H10.249ZM14.499 5V4.25C14.499 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.191 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.191 7.03807 19.7949L6.42037 9.5Z"
+                                    fill="#F44336"
+                                  />
+                                </svg>
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))
                 ) : (
                   <tr>
                     <td
-                      colSpan={3}
+                      colSpan={hasAnyRolePermission ? 3 : 2}
                       className="px-6 py-8 text-center text-gray-500 dark:text-gray-400"
                     >
                       No roles found.
@@ -791,16 +849,17 @@ const RolesTable = () => {
           </div>
 
           {/* Footer with Pagination and Page Size Selector */}
-
-          <Pagination
-            currentPage={currentPage}
-            totalCount={totalCount}
-            pageSize={pageSize}
-            totalPages={totalPages}
-            onPageChange={handlePageChange}
-            onPageSizeChange={handlePageSizeChange}
-            isLoading={false} // or true if loading
-          />
+          {canView && (
+            <Pagination
+              currentPage={currentPage}
+              totalCount={totalCount}
+              pageSize={pageSize}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+              onPageSizeChange={handlePageSizeChange}
+              isLoading={false}
+            />
+          )}
         </div>
       </div>
     </div>

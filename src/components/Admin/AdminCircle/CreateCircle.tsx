@@ -2,7 +2,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 import {
   useCircle,
   useCreateCircle,
@@ -12,15 +11,19 @@ import {
   useViewCircle,
 } from "@/hooks/useCircle";
 import Pagination from "../../TableComponent/pagination";
-
-// import { Session } from 'next-auth';
 import Loader from "@/components/Loader/loader";
-declare module "next-auth" {
-  interface Session {
-    accessToken: string;
-    refreshToken?: string;
-  }
-}
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { usePermissions, PermissionAction } from "@/hooks/usePermissions";
+import {
+  approve,
+  Circle,
+  create,
+  Delete,
+  edit,
+  full_access,
+  view,
+} from "@/utils/routerConstant ";
+
 interface Circle {
   id: number;
   name: string;
@@ -57,7 +60,7 @@ type FilterStatus = "all" | "active" | "inactive";
 type FormMode = "create" | "view" | "edit";
 
 const CircleList: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
@@ -77,57 +80,21 @@ const CircleList: React.FC = () => {
   const [sortField, setSortField] = useState<SortField>("id");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
-  const [alertModal, setAlertModal] = useState<{
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }>({ isOpen: false, message: "", isError: false });
   // Form states
   const [formName, setFormName] = useState("");
   const [formCode, setFormCode] = useState("");
   const [modalColumns, setModalColumns] = useState<SortField[] | null>(null);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  const userEmail = session?.user?.email || "-";
-  const userRole = session?.user?.role || "-";
+  const userEmail = (userInfo as any)?.email || "-";
+  const userRole = (userInfo as any)?.role || "-";
+  const { hasPermission, getFeaturePermissions } = usePermissions();
 
-  const AlertModal: React.FC<{
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-    onClose: () => void;
-  }> = ({ isOpen, message, isError, onClose }) => {
-    useEffect(() => {
-      if (isOpen) {
-        const timer = setTimeout(() => {
-          onClose();
-        }, 3000); // Auto-close after 3 seconds
-        return () => clearTimeout(timer);
-      }
-    }, [isOpen, onClose]);
-
-    if (!isOpen) return null;
-    return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div
-          className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md border border-[#e3e3e3]`}
-        >
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-            {isError ? "Error" : "Success"}
-          </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">{message}</p>
-          <div className="flex justify-end">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
+  const canView = hasPermission(Circle, view);
+  const canCreate = hasPermission(Circle, create);
+  const canEdit = hasPermission(Circle, edit);
+  const canDelete = hasPermission(Circle, Delete);
+  const canApprove = hasPermission(Circle, approve);
+  const hasFullAccess = hasPermission(Circle, full_access);
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<string[]>([]);
 
@@ -144,6 +111,23 @@ const CircleList: React.FC = () => {
       setCircleError("Please log in to perform this action.");
       return;
     }
+
+    // Permission checks for different modes
+    if (mode === create && !canCreate) {
+      setCircleError("You don't have permission to create circles.");
+      return;
+    }
+
+    if (mode === edit && !canEdit) {
+      setCircleError("You don't have permission to edit circles.");
+      return;
+    }
+
+    if (mode === view && !canView) {
+      setCircleError("You don't have permission to view circle details.");
+      return;
+    }
+
     setFormMode(mode);
     setSelectedCircle(circle || null);
     setIsSideFormOpen(true);
@@ -200,14 +184,17 @@ const CircleList: React.FC = () => {
     setIsMenuOpen(false);
   };
 
-  const { mutateAsync: createCircleAsync, isPending } = useCreateCircle(
-    closeSideForm,
-    setAlertModal
-  );
+  const { mutateAsync: createCircleAsync, isPending } =
+    useCreateCircle(closeSideForm);
 
   const handleCreateCircle = async () => {
     if (sessionStatus !== "authenticated") {
       setCircleError("Please log in to create a circle.");
+      return;
+    }
+
+    if (!canCreate) {
+      setCircleError("You don't have permission to create circles.");
       return;
     }
 
@@ -222,13 +209,27 @@ const CircleList: React.FC = () => {
       console.error("Error creating circle:", error);
     }
   };
-
   const handleCircleAction = async (action: string, circleId: number) => {
     if (sessionStatus !== "authenticated") {
       setCircleError("Please log in to perform this action.");
       return;
     }
     setActionMenuOpen(null);
+
+    if (action === "View" && !canView) {
+      setCircleError("You don't have permission to view circle details.");
+      return;
+    }
+
+    if (action === "Edit" && !canEdit) {
+      setCircleError("You don't have permission to edit circles.");
+      return;
+    }
+
+    if (action === "Delete" && !canDelete) {
+      setCircleError("You don't have permission to delete circles.");
+      return;
+    }
 
     if (action === "View") {
       await handleViewCircle(circleId);
@@ -241,14 +242,12 @@ const CircleList: React.FC = () => {
   };
 
   const viewCircle = useViewCircle({
-    setAlertModal,
     setIsSideFormLoading,
     setIsProcessing,
     openSideForm,
   });
 
   const editCircle = useEditCircle({
-    setAlertModal,
     setIsSideFormLoading,
     setIsProcessing,
     openSideForm,
@@ -259,14 +258,12 @@ const CircleList: React.FC = () => {
 
   const { mutate: deleteCircleMutation, isPending: isDeleting } =
     useDeleteCircle({
-      setAlertModal,
       setDeleteConfirmOpen,
       setSelectedCircle,
     });
 
   const updateCircleMutation = useUpdateCircle({
     closeSideForm,
-    setAlertModal,
   });
 
   const handleDeleteCircle = (circleId: number) => {
@@ -275,11 +272,21 @@ const CircleList: React.FC = () => {
       return;
     }
 
+    if (!canDelete) {
+      setCircleError("You don't have permission to delete circles.");
+      return;
+    }
+
     deleteCircleMutation(circleId);
   };
 
   const handleUpdateCircle = () => {
     if (!selectedCircle || sessionStatus !== "authenticated") return;
+
+    if (!canEdit) {
+      setCircleError("You don't have permission to edit circles.");
+      return;
+    }
 
     setIsProcessing(true);
 
@@ -313,6 +320,7 @@ const CircleList: React.FC = () => {
       page: currentPage,
       limit: pageSize,
       fetchAll: false, // or true if you want all circles
+      enabled: sessionStatus === "authenticated" && canView,
     },
     {
       onError: (err) => console.error("Error fetching circles:", err),
@@ -414,7 +422,7 @@ const CircleList: React.FC = () => {
       className="px-6 text-left text-xs font-medium text-gray-500 dark:text-gray-300  cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 select-none"
       onClick={() => handleSort(field)}
     >
-      <div className="flex items-center space-x-1">
+      <div className="flex cursor-pointer items-center space-x-1">
         <span>{children}</span>
         <div className="flex flex-col">
           <span className="font-normal text-[10px] ml-[1px] ">&#8597;</span>
@@ -431,7 +439,7 @@ const CircleList: React.FC = () => {
     );
   }
 
-  if (sessionStatus === "unauthenticated") {
+  if (sessionStatus !== "authenticated") {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
         <p className="text-gray-600 dark:text-gray-300">
@@ -561,15 +569,17 @@ const CircleList: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-1">
-          <button
-            onClick={() => openSideForm("create")}
-            className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs"
-          >
-            <span>New</span>
-            <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
-              +
-            </span>
-          </button>
+          {canCreate && (
+            <button
+              onClick={() => openSideForm("create")}
+              className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs"
+            >
+              <span>New</span>
+              <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
+                +
+              </span>
+            </button>
+          )}
 
           <div className="relative bg-[#fafafa] main-menu">
             <button
@@ -642,7 +652,7 @@ const CircleList: React.FC = () => {
           <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>
-                <th className="pl-2   text-right text-xs font-medium text-gray-500 dark:text-gray-300 ">
+                <th className="pl-2 cursor-pointer text-right text-xs font-medium text-gray-500 dark:text-gray-300 ">
                   <img
                     src="/images/icon/customize-icon.svg"
                     alt="customize-icon"
@@ -695,15 +705,44 @@ const CircleList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {isLoading ? (
+              {!canView ? (
+                <tr>
+                  <td
+                    colSpan={selectedColumns.length + 3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                  >
+                    <div className="flex flex-col items-center justify-center">
+                      <svg
+                        className="w-12 h-12 text-gray-400 mb-2"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                        />
+                      </svg>
+                      <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                        You don't have permission to view circles data
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Contact your administrator for access
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ) : isLoading ? (
                 Array.from({ length: 15 }).map((_, index) => (
                   <ShimmerRow key={index} />
                 ))
               ) : circleError ? (
                 <tr>
                   <td
-                    colSpan={4}
-                    className="px-6 py-4 text-center text-red-500 dark:text-red-400"
+                    colSpan={selectedColumns.length + 3}
+                    className="px-2 py-4 text-center text-red-500 dark:text-red-400"
                   >
                     Error: {circleError}
                   </td>
@@ -711,28 +750,32 @@ const CircleList: React.FC = () => {
               ) : displayedCircles.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={4}
-                    className="px-6 py-4 text-center text-gray-500 dark:text-gray-400"
+                    colSpan={selectedColumns.length + 3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
                   >
-                    No circles available.
+                    No circles found. Please refresh or try again later.
                   </td>
                 </tr>
               ) : (
                 displayedCircles.map((circle, index) => (
                   <tr
                     key={circle.id}
-                    onClick={() => handleRowClick(circle.id)}
-                    className={`hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b border-[#e3e3e3] ${
+                    className={`bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] text-xs transition-colors duration-200 ${
                       circle.is_active === 0
                         ? "text-gray-400 dark:text-gray-500"
                         : "text-gray-900 dark:text-gray-100"
+                    } ${
+                      canView
+                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
+                        : "cursor-not-allowed"
                     }`}
+                    onClick={() => canView && handleRowClick(circle.id)}
                   >
                     <td className="pl-2"></td>
                     {selectedColumns.map((colKey) => {
                       const col = allColumns.find((c) => c.key === colKey);
                       return (
-                        <td key={colKey} className="px-6 text-xs text-gray-600">
+                        <td key={colKey} className="px-2 text-xs text-gray-600">
                           {col?.render
                             ? col.render(circle, index)
                             : (circle as any)[colKey]}
@@ -743,69 +786,80 @@ const CircleList: React.FC = () => {
                       className="px-2 text-xs text-gray-600"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="relative action-menu">
-                        <button
-                          onClick={() => toggleActionMenu(circle.id)}
-                          className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
-                          disabled={isProcessing}
-                        >
-                          <img
-                            src="/images/icon/action-icon.svg"
-                            alt="More actions"
-                            className="w-4 h-4"
-                          />
-                        </button>
-
-                        {actionMenuOpen === circle.id && (
-                          <div
-                            ref={(el) => {
-                              if (el) {
-                                const rect = el.getBoundingClientRect();
-                                const viewportHeight = window.innerHeight;
-                                const spaceBelow = viewportHeight - rect.top;
-                                const shouldOpenUp = spaceBelow < 150; // menu height threshold
-                                el.style.top = shouldOpenUp ? "auto" : "100%";
-                                el.style.bottom = shouldOpenUp
-                                  ? "100%"
-                                  : "auto";
-                              }
-                            }}
-                            className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                      {/* Only show action menu if user has any permissions */}
+                      {(canView || canEdit || canDelete) && (
+                        <div className="relative action-menu">
+                          <button
+                            onClick={() => toggleActionMenu(circle.id)}
+                            className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
+                            disabled={isProcessing}
                           >
-                            <div className="py-1 flex flex-col">
-                              <button
-                                onClick={() =>
-                                  handleCircleAction("View", circle.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                              >
-                                View
-                              </button>
+                            {isProcessing && actionMenuOpen === circle.id ? (
+                              <div className="px-2 animate-spin rounded-full border-t-1 border-b-1 border-[#e3e3e3]"></div>
+                            ) : (
+                              <img
+                                src="/images/icon/action-icon.svg"
+                                alt="More actions"
+                                className="w-4 h-4"
+                              />
+                            )}
+                          </button>
 
-                              {circle.is_active === 1 && (
-                                <>
+                          {actionMenuOpen === circle.id && (
+                            <div
+                              className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                              style={{ top: "100%" }}
+                            >
+                              <div className="py-1 flex flex-col">
+                                {/* Conditionally show View action */}
+                                {canView && (
                                   <button
                                     onClick={() =>
-                                      handleCircleAction("Edit", circle.id)
+                                      handleCircleAction("View", circle.id)
                                     }
                                     className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    disabled={isProcessing}
                                   >
-                                    Edit
+                                    View
                                   </button>
-                                  <button
-                                    onClick={() =>
-                                      handleCircleAction("Delete", circle.id)
-                                    }
-                                    className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                  >
-                                    Delete
-                                  </button>
-                                </>
-                              )}
+                                )}
+
+                                {circle.is_active === 1 && (
+                                  <>
+                                    {/* Conditionally show Edit action */}
+                                    {canEdit && (
+                                      <button
+                                        onClick={() =>
+                                          handleCircleAction("Edit", circle.id)
+                                        }
+                                        className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                        disabled={isProcessing}
+                                      >
+                                        Edit
+                                      </button>
+                                    )}
+                                    {/* Conditionally show Delete action */}
+                                    {canDelete && (
+                                      <button
+                                        onClick={() =>
+                                          handleCircleAction(
+                                            "Delete",
+                                            circle.id
+                                          )
+                                        }
+                                        className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                        disabled={isProcessing}
+                                      >
+                                        Delete
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </div>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="px-2"></td>
                   </tr>
@@ -953,7 +1007,7 @@ const CircleList: React.FC = () => {
           </div>
         )}
 
-        {sortedCircles.length > 0 && (
+        {sortedCircles.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
             totalCount={totalEntries}
@@ -1120,9 +1174,9 @@ const CircleList: React.FC = () => {
                 <div className="flex justify-between items-center">
                   <div className="text-black font-normal text-medium">User</div>
                   <div className="text-black flex font-normal text-medium gap-3">
-                    <div>{session?.user?.email || "-"}</div>
+                    <div>{userEmail}</div>
                     <div>|</div>
-                    <div>{session?.user?.role || "-"}</div>
+                    <div>{userRole}</div>
                   </div>
                 </div>
               </div>
@@ -1138,7 +1192,9 @@ const CircleList: React.FC = () => {
                       : handleUpdateCircle
                   }
                   className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  disabled={isProcessing}
+                  disabled={
+                    isProcessing || !formName.trim() || !formCode.trim()
+                  }
                 >
                   {isProcessing
                     ? formMode === "create"
@@ -1234,14 +1290,6 @@ const CircleList: React.FC = () => {
           </div>
         </div>
       )}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        message={alertModal.message}
-        isError={alertModal.isError}
-        onClose={() =>
-          setAlertModal({ isOpen: false, message: "", isError: false })
-        }
-      />
     </div>
   );
 };

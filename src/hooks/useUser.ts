@@ -20,15 +20,18 @@ import {
   TeamResponse,
   UserResponse,
 } from "@/types/user";
+export function useUser(options?: {
+  page?: number;
+  pageSize?: number;
+  isActive?: number;
+  enabled?: boolean;
+}) {
+  const { page, pageSize, isActive = 1, enabled = true } = options || {};
 
-export function useUser(
-  page: number = 1,
-  pageSize: number = 10,
-  isActive: number = 1
-) {
   return useQuery<UserResponse, Error>({
     queryKey: ["users", page, pageSize, isActive],
-    queryFn: () => getUsers(page, pageSize, isActive),
+    queryFn: () => getUsers({ page, limit: pageSize, isActive }),
+    enabled,
   });
 }
 
@@ -60,6 +63,7 @@ export function useBulkUpload({
 
 // ...existing code...
 import { deleteUser } from "@/lib/api/user/userApi";
+import { toast } from "sonner";
 
 export function useDeleteUser({
   onSuccess,
@@ -104,15 +108,18 @@ export function useUpdateUserRole({
 
     onSuccess: async (result) => {
       if (result?.success) {
-        onSuccess?.(result.message || "Role updated successfully.");
+        toast.success(result.message || "Role updated successfully.");
+        await queryClient.invalidateQueries({ queryKey: ["users"] });
       } else {
-        throw new Error(result?.message || "Failed to update role");
+        toast.error(result?.message || "Failed to update role.");
       }
     },
 
     onError: (error) => {
       console.error("Error updating role:", error);
-      onError?.(error);
+      toast.error(
+        (error as Error)?.message || "Failed to update role. Please try again."
+      );
     },
   });
 }

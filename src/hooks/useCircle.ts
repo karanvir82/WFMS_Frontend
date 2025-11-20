@@ -8,28 +8,30 @@ import {
   deleteCircle,
   updateCircle,
 } from "@/lib/api/po/circleApi";
+import { toast } from "sonner";
 
 // Hook — useCircle (pagination optional, fetchAll supported)
 export function useCircle(
   options?: {
     page?: number;
     limit?: number;
-    fetchAll?: boolean; // If true, ignore pagination
+    fetchAll?: boolean;
+    enabled?: boolean;
   },
   callbacks: {
     onError?: (error: Error) => void;
     onSuccess?: (data: CircleResponse) => void;
   } = {}
 ) {
-  const { page, limit, fetchAll = false } = options || {};
+  const { page, limit, fetchAll = false, enabled = true } = options || {};
 
   return useQuery<CircleResponse, Error>({
     queryKey: ["circles", page, limit, fetchAll],
     queryFn: () => getCircle({ page, limit, fetchAll }),
+    enabled,
     meta: callbacks,
   });
 }
-
 export function useCirclesByProject(projectId?: number) {
   return useQuery<CircleResponse, Error>({
     queryKey: ["circles", projectId],
@@ -63,10 +65,7 @@ export function useCirclesByProject(projectId?: number) {
   });
 }
 
-export function useCreateCircle(
-  closeSideForm: () => void,
-  setAlertModal: (val: any) => void
-) {
+export function useCreateCircle(closeSideForm: () => void) {
   const queryClient = useQueryClient();
 
   return useMutation<CircleResponse, Error, any>({
@@ -76,47 +75,31 @@ export function useCreateCircle(
     onSuccess: async (data) => {
       // If backend returns code 400 or success false → show error, don't close form
       if (data?.code === 400 || data?.success === false) {
-        setAlertModal({
-          isOpen: true,
-          message:
-            data?.message ||
-            "Failed to create circle. Please check input fields.",
-          isError: true,
-        });
+        toast.error(
+          data?.message || "Failed to create circle. Please check input fields."
+        );
         return; // Stop execution here
       }
 
       // Normal success flow
       await queryClient.invalidateQueries({ queryKey: ["circles"] });
       closeSideForm();
-      setAlertModal({
-        isOpen: true,
-        message: data?.message || "Circle created successfully",
-        isError: false,
-      });
+
+      toast.success(data?.message || "Circle created successfully");
     },
 
     onError: (error: any) => {
       console.error("Create circle error:", error);
-      setAlertModal({
-        isOpen: true,
-        message: error?.message || "Failed to create circle",
-        isError: true,
-      });
+
+      toast.error(error?.message || "Failed to create circle");
     },
   });
 }
 
 export function useDeleteCircle({
-  setAlertModal,
   setDeleteConfirmOpen,
   setSelectedCircle,
 }: {
-  setAlertModal: (alert: {
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }) => void;
   setDeleteConfirmOpen: (open: boolean) => void;
   setSelectedCircle: (circle: any) => void;
 }) {
@@ -129,37 +112,25 @@ export function useDeleteCircle({
       queryClient.invalidateQueries({ queryKey: ["circles"] });
       setDeleteConfirmOpen(false);
       setSelectedCircle(null);
-      setAlertModal({
-        isOpen: true,
-        message: "Circle deleted successfully",
-        isError: false,
-      });
+
+      toast.success("Circle deleted successfully");
     },
 
     onError: (error: any) => {
       console.error("Delete circle error:", error);
-      setAlertModal({
-        isOpen: true,
-        message: "Failed to delete circle",
-        isError: true,
-      });
+
+      toast.error(
+        error?.message || "Failed to delete circle. Please try again later."
+      );
     },
   });
 }
 
 interface UseUpdateCircleProps {
   closeSideForm: () => void;
-  setAlertModal: (val: {
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }) => void;
 }
 
-export function useUpdateCircle({
-  closeSideForm,
-  setAlertModal,
-}: UseUpdateCircleProps) {
+export function useUpdateCircle({ closeSideForm }: UseUpdateCircleProps) {
   const queryClient = useQueryClient();
 
   return useMutation<CircleResponse, Error, { circleId: number; payload: any }>(
@@ -170,36 +141,35 @@ export function useUpdateCircle({
       onSuccess: async (data) => {
         await queryClient.invalidateQueries({ queryKey: ["circles"] });
         closeSideForm();
-        setAlertModal({
-          isOpen: true,
-          message: data.message || "Circle updated successfully",
-          isError: false,
-        });
+
+        if (
+          data?.code === 400 &&
+          data?.message?.includes("No changes detected")
+        ) {
+          toast.info(data.message || "No changes detected");
+        } else if (data?.success) {
+          toast.success(data?.message || "Circle updated successfully");
+        } else {
+          toast.error(data?.message || "Failed to update Circle.");
+        }
       },
 
       onError: (error) => {
         console.error("Update circle error:", error);
-        setAlertModal({
-          isOpen: true,
-          message: "Failed to update circle",
-          isError: true,
-        });
+
+        toast.error(
+          error?.message || "Failed to update circle. Please try again later."
+        );
       },
     }
   );
 }
 
 export function useViewCircle({
-  setAlertModal,
   setIsSideFormLoading,
   setIsProcessing,
   openSideForm,
 }: {
-  setAlertModal: (val: {
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }) => void;
   setIsSideFormLoading: (val: boolean) => void;
   setIsProcessing: (val: boolean) => void;
   openSideForm: (mode: "view" | "edit", data: any) => void;
@@ -222,12 +192,11 @@ export function useViewCircle({
 
     onError: (error: any) => {
       console.error("View circle error:", error);
-      setAlertModal({
-        isOpen: true,
-        message:
-          "No Circle found. Please check your connection or try again later.",
-        isError: true,
-      });
+
+      toast.error(
+        error?.message ||
+          "No Circle found. Please check your connection or try again later."
+      );
     },
 
     onSettled: () => {
@@ -238,16 +207,10 @@ export function useViewCircle({
 }
 
 export function useEditCircle({
-  setAlertModal,
   setIsSideFormLoading,
   setIsProcessing,
   openSideForm,
 }: {
-  setAlertModal: (val: {
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }) => void;
   setIsSideFormLoading: (val: boolean) => void;
   setIsProcessing: (val: boolean) => void;
   openSideForm: (mode: "view" | "edit", data: any) => void;
@@ -270,11 +233,11 @@ export function useEditCircle({
 
     onError: (error: any) => {
       console.error("Edit circle error:", error);
-      setAlertModal({
-        isOpen: true,
-        message: "Unable to load Circle details. Please try again later.",
-        isError: true,
-      });
+
+      toast.error(
+        error?.message ||
+          "Unable to load Circle details. Please try again later."
+      );
     },
 
     onSettled: () => {

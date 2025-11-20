@@ -2,7 +2,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 import Loader from "@/components/Loader/loader";
 import {
   useCreateProject,
@@ -15,6 +14,18 @@ import {
 import { useClient } from "@/hooks/useClient";
 import { useCircle } from "@/hooks/useCircle";
 import Pagination from "../../TableComponent/pagination";
+import { getToken, getUserInfo } from "@/lib/utils/cookies";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { usePermissions, PermissionAction } from "@/hooks/usePermissions";
+import {
+  approve,
+  Project,
+  create,
+  Delete,
+  edit,
+  full_access,
+  view,
+} from "@/utils/routerConstant ";
 
 interface Project {
   id: number;
@@ -82,46 +93,9 @@ type FormMode = "create" | "view" | "edit";
 
 const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
-const AlertModal: React.FC<{
-  isOpen: boolean;
-  message: string;
-  isError: boolean;
-  onClose: () => void;
-}> = ({ isOpen, message, isError, onClose }) => {
-  useEffect(() => {
-    if (isOpen) {
-      const timer = setTimeout(() => {
-        onClose();
-      }, 3000); // Auto-close after 3 seconds
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div
-        className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md border border-[#e3e3e3]`}
-      >
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-          {isError ? "Error" : "Success"}
-        </h2>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">{message}</p>
-        <div className="flex justify-end">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 const ProjectList: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
+
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
@@ -141,16 +115,7 @@ const ProjectList: React.FC = () => {
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
   const [isSideFormLoading, setIsSideFormLoading] = useState(false);
-  const [alertModal, setAlertModal] = useState<{
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }>({ isOpen: false, message: "", isError: false });
-  const userEmail = session?.user?.email || "-";
-  const userRole = session?.user?.role || "-";
-  // Form data
 
-  // const [circles, setCircles] = useState<Circle[]>([]);
   const [typeActivities, setTypeActivities] = useState<{
     [key: string]: TypeActivity[];
   }>({});
@@ -163,6 +128,14 @@ const ProjectList: React.FC = () => {
   const [selectedCircleId, setSelectedCircleId] = useState<number | null>(null); // Single selection
   const clientRef = useRef<HTMLDivElement | null>(null);
   const circleRef = useRef<HTMLDivElement | null>(null);
+  const { hasPermission, getFeaturePermissions } = usePermissions();
+
+  const canView = hasPermission(Project, view);
+  const canCreate = hasPermission(Project, create);
+  const canEdit = hasPermission(Project, edit);
+  const canDelete = hasPermission(Project, Delete);
+  const canApprove = hasPermission(Project, approve);
+  const hasFullAccess = hasPermission(Project, full_access);
 
   const [formData, setFormData] = useState({
     client_name: "",
@@ -197,6 +170,20 @@ const ProjectList: React.FC = () => {
   const openSideForm = async (mode: FormMode, project?: Project) => {
     if (sessionStatus !== "authenticated") {
       setProjectError("Please log in to perform this action.");
+      return;
+    }
+    if (mode === create && !canCreate) {
+      setProjectError("You don't have permission to create projects.");
+      return;
+    }
+
+    if (mode === edit && !canEdit) {
+      setProjectError("You don't have permission to edit projects.");
+      return;
+    }
+
+    if (mode === view && !canView) {
+      setProjectError("You don't have permission to view project details.");
       return;
     }
 
@@ -389,14 +376,15 @@ const ProjectList: React.FC = () => {
       [typeKey]: prev[typeKey].filter((_, index) => index !== activityIndex),
     }));
   };
-  const { mutateAsync: createProjectAsync } = useCreateProject(
-    closeSideForm,
-    setAlertModal
-  );
+  const { mutateAsync: createProjectAsync } = useCreateProject(closeSideForm);
 
   const handleCreateProject = async () => {
     if (sessionStatus !== "authenticated") {
       setProjectError("Please log in to create a Project.");
+      return;
+    }
+    if (!canCreate) {
+      setProjectError("You don't have permission to create projects.");
       return;
     }
 
@@ -435,6 +423,21 @@ const ProjectList: React.FC = () => {
       setProjectError("Please log in to perform this action.");
       return;
     }
+    if (action === "View" && !canView) {
+      setProjectError("You don't have permission to view project details.");
+      return;
+    }
+
+    if (action === "Edit" && !canEdit) {
+      setProjectError("You don't have permission to edit projects.");
+      return;
+    }
+
+    if (action === "Delete" && !canDelete) {
+      setProjectError("You don't have permission to delete projects.");
+      return;
+    }
+
     setActionMenuOpen(null);
 
     if (action === "View") {
@@ -448,14 +451,12 @@ const ProjectList: React.FC = () => {
   };
 
   const viewProject = useViewProject({
-    setAlertModal,
     setIsSideFormLoading,
     setIsProcessing,
     openSideForm,
   });
 
   const editProject = useEditProject({
-    setAlertModal,
     setIsSideFormLoading,
     setIsProcessing,
     openSideForm,
@@ -467,14 +468,12 @@ const ProjectList: React.FC = () => {
     editProject.mutate(projectId);
 
   const { mutate: deleteProject, isPending: isDeleting } = useDeleteProject({
-    setAlertModal,
     setDeleteConfirmOpen,
     setSelectedProject,
   });
 
   const updateProjectMutation = useUpdateProject({
     closeSideForm,
-    setAlertModal,
   });
 
   const handleDeleteProject = (projectId: number) => {
@@ -482,11 +481,19 @@ const ProjectList: React.FC = () => {
       setProjectError("Please log in to delete a project.");
       return;
     }
+    if (!canDelete) {
+      setProjectError("You don't have permission to delete projects.");
+      return;
+    }
     deleteProject(projectId);
   };
 
   const handleUpdateProject = () => {
     if (!selectedProject || sessionStatus !== "authenticated") return;
+    if (!canDelete) {
+      setProjectError("You don't have permission to delete projects.");
+      return;
+    }
 
     setIsProcessing(true);
 
@@ -528,7 +535,7 @@ const ProjectList: React.FC = () => {
   };
 
   const { data, isLoading, error, refetch, isFetching } = useProject(
-    sessionStatus === "authenticated",
+    sessionStatus === "authenticated" && canView,
     currentPage,
     pageSize
   );
@@ -715,10 +722,10 @@ const ProjectList: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] "
+      className="px-2  text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] "
       onClick={() => handleSort(field)}
     >
-      <div className="flex items-center space-x-1">
+      <div className="flex items-center cursor-pointer space-x-1">
         <span>{children}</span>
         <div className="text-gray-400 text-sm mt-[-2px] hover:text-black">
           <span className="font-medium text-[10px] ml-[1px] ">&#8597;</span>{" "}
@@ -911,15 +918,17 @@ const ProjectList: React.FC = () => {
                             +
                         </span>
                     </button> */}
-          <button
-            onClick={() => openSideForm("create")}
-            className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-xs "
-          >
-            <span>New</span>
-            <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
-              +
-            </span>
-          </button>
+          {canCreate && (
+            <button
+              onClick={() => openSideForm("create")}
+              className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-xs "
+            >
+              <span>New</span>
+              <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
+                +
+              </span>
+            </button>
+          )}
           <div className="relative bg-[#fafafa] main-menu">
             <button
               onClick={toggleMenu}
@@ -993,7 +1002,7 @@ const ProjectList: React.FC = () => {
           <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>
-                <th className="pl-2 w-10 text-right text-xs font-medium text-gray-500 dark:text-gray-300">
+                <th className="pl-2 w-10  text-right text-xs font-medium text-gray-500 dark:text-gray-300">
                   <img
                     src="/images/icon/customize-icon.svg"
                     alt="customize-icon"
@@ -1047,15 +1056,44 @@ const ProjectList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {isLoading ? (
+              {!canView ? (
+                <tr>
+                  <td
+                    colSpan={selectedColumns.length + 3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                  >
+                    <div className="flex flex-col items-center justify-center">
+                      <svg
+                        className="w-12 h-12 text-gray-400 mb-2"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                        />
+                      </svg>
+                      <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                        You don't have permission to view projects data
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Contact your administrator for access
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ) : isLoading ? (
                 Array.from({ length: 15 }).map((_, index) => (
                   <ShimmerRow key={index} />
                 ))
               ) : projectError ? (
                 <tr>
                   <td
-                    colSpan={7}
-                    className="px-6 py-4 text-center text-red-500 dark:text-red-400"
+                    colSpan={selectedColumns.length + 3}
+                    className="px-2 py-4 text-center text-red-500 dark:text-red-400"
                   >
                     Error: {projectError}
                   </td>
@@ -1063,22 +1101,26 @@ const ProjectList: React.FC = () => {
               ) : displayedProjects.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
-                    className="px-6 py-4 text-center text-gray-500 dark:text-gray-400"
+                    colSpan={selectedColumns.length + 3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
                   >
-                    No projects available.
+                    No projects found. Please refresh or try again later.
                   </td>
                 </tr>
               ) : (
                 displayedProjects.map((project, index) => (
                   <tr
-                    onClick={() => handleRowClick(project.id)}
                     key={project.id}
-                    className={`hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b border-[#e3e3e3] ${
+                    className={`bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] text-xs transition-colors duration-200 ${
                       project.client.is_active === 0
                         ? "text-gray-400 dark:text-gray-500"
                         : "text-gray-900 dark:text-gray-100"
+                    } ${
+                      canView
+                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
+                        : "cursor-not-allowed"
                     }`}
+                    onClick={() => canView && handleRowClick(project.id)}
                   >
                     <td className="pl-2"></td>
                     {selectedColumns.map((colKey) => {
@@ -1095,66 +1137,76 @@ const ProjectList: React.FC = () => {
                       className="px-2 text-xs text-gray-600"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="relative action-menu">
-                        <button
-                          onClick={() => toggleActionMenu(project.id)}
-                          className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
-                          disabled={isProcessing}
-                        >
-                          {isProcessing && actionMenuOpen === project.id ? (
-                            <div className=" px-2 animate-spin rounded-full  border-t-1 border-b-1 border-[#e3e3e3]"></div>
-                          ) : (
-                            <img
-                              src="/images/icon/action-icon.svg"
-                              alt="More actions"
-                              className="w-4 h-4"
-                            />
-                          )}
-                        </button>
-
-                        {actionMenuOpen === project.id && (
-                          <div
-                            className="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
-                            style={{
-                              top: "100%",
-                            }}
+                      {/* Only show action menu if user has any permissions */}
+                      {(canView || canEdit || canDelete) && (
+                        <div className="relative action-menu">
+                          <button
+                            onClick={() => toggleActionMenu(project.id)}
+                            className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
+                            disabled={isProcessing}
                           >
-                            <div className="py-1 flex flex-col">
-                              <button
-                                onClick={() =>
-                                  handleProjectAction("View", project.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                disabled={isProcessing}
-                              >
-                                View
-                              </button>
-                              {/* {project.client.is_active === 1 && (<> */}
-                              <button
-                                onClick={() =>
-                                  handleProjectAction("Edit", project.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                disabled={isProcessing}
-                              >
-                                Edit
-                              </button>
+                            {isProcessing && actionMenuOpen === project.id ? (
+                              <div className="px-2 animate-spin rounded-full border-t-1 border-b-1 border-[#e3e3e3]"></div>
+                            ) : (
+                              <img
+                                src="/images/icon/action-icon.svg"
+                                alt="More actions"
+                                className="w-4 h-4"
+                              />
+                            )}
+                          </button>
 
-                              <button
-                                onClick={() =>
-                                  handleProjectAction("Delete", project.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                disabled={isProcessing}
-                              >
-                                Delete
-                              </button>
-                              {/* </>)} */}
+                          {actionMenuOpen === project.id && (
+                            <div
+                              className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                              style={{ top: "100%" }}
+                            >
+                              <div className="py-1 flex flex-col">
+                                {/* Conditionally show View action */}
+                                {canView && (
+                                  <button
+                                    onClick={() =>
+                                      handleProjectAction("View", project.id)
+                                    }
+                                    className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    disabled={isProcessing}
+                                  >
+                                    View
+                                  </button>
+                                )}
+
+                                {/* Conditionally show Edit action */}
+                                {canEdit && (
+                                  <button
+                                    onClick={() =>
+                                      handleProjectAction("Edit", project.id)
+                                    }
+                                    className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    disabled={isProcessing}
+                                  >
+                                    Edit
+                                  </button>
+                                )}
+
+                                {/* Conditionally show Delete action */}
+                                {canDelete && (
+                                  <button
+                                    onClick={() =>
+                                      handleProjectAction("Delete", project.id)
+                                    }
+                                    className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    disabled={isProcessing}
+                                  >
+                                    Delete
+                                  </button>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </div>
+                          )}
+                        </div>
+                      )}
                     </td>
+                    <td className="px-2"></td>
                   </tr>
                 ))
               )}
@@ -1299,7 +1351,7 @@ const ProjectList: React.FC = () => {
             </div>
           </div>
         )}
-        {sortedProjects.length > 0 && (
+        {sortedProjects.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
             totalCount={totalEntries}
@@ -1403,9 +1455,9 @@ const ProjectList: React.FC = () => {
                           User
                         </div>
                         <div className="text-black flex font-normal text-medium gap-3">
-                          <div>{session?.user?.email || "-"}</div>
+                          <div>{userInfo?.email || "-"}</div>
                           <div>|</div>
-                          <div>{session?.user?.role || "-"}</div>
+                          <div>{userInfo?.role || "-"}</div>
                         </div>
                       </div>
                     </div>
@@ -1588,9 +1640,9 @@ const ProjectList: React.FC = () => {
                           User
                         </div>
                         <div className="text-black flex font-normal text-medium gap-3">
-                          <div>{session?.user?.email || "-"}</div>
+                          <div>{userInfo.email || "-"}</div>
                           <div>|</div>
-                          <div>{session?.user?.role || "-"}</div>
+                          <div>{userInfo?.role || "-"}</div>
                         </div>
                       </div>
                     </div>
@@ -1707,14 +1759,6 @@ const ProjectList: React.FC = () => {
           </div>
         </div>
       )}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        message={alertModal.message}
-        isError={alertModal.isError}
-        onClose={() =>
-          setAlertModal({ isOpen: false, message: "", isError: false })
-        }
-      />
     </div>
   );
 };

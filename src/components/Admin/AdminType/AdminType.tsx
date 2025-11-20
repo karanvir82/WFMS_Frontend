@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
 import { useClient } from "@/hooks/useClient";
 import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
@@ -10,6 +9,8 @@ import { useActivitiesByPoType } from "@/hooks/useActivity";
 import { usePurchaseOrdersByProjectId } from "@/hooks/usePO";
 import { useEmployeesByCircle } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { toast } from "sonner";
 
 interface ActivityObject {
   id: number;
@@ -106,9 +107,8 @@ interface PurchaseOrder {
 }
 
 const TypeActivityCreation: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
 
-  // Original states
   const [activityItems, setActivityItems] = useState<string[]>([]);
   const [activityItemsTwo] = useState<string[]>([
     "Vend 1",
@@ -173,12 +173,8 @@ const TypeActivityCreation: React.FC = () => {
 
   const [apiError, setApiError] = useState<string | null>(null);
 
-  // Fetch functions
-
-  const { data: clientData, isLoading: isLoadingClients } = useClient(
-    sessionStatus === "authenticated"
-  );
-  const clients: Client[] = clientData?.data?.clients || [];
+  const { data: clientData, isLoading: isLoadingClients } = useClient(!!token);
+  const clients: Client[] = clientData?.data?.clients ?? [];
 
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
@@ -368,29 +364,27 @@ const TypeActivityCreation: React.FC = () => {
       const typeActivities = prev[typeId] || [];
       const isSelected = typeActivities.includes(activityId);
 
-      if (isSelected) {
-        return {
-          ...prev,
-          [typeId]: typeActivities.filter((id) => id !== activityId),
-        };
-      } else {
-        return {
-          ...prev,
-          [typeId]: [...typeActivities, activityId],
-        };
-      }
+      const updatedActivities = isSelected
+        ? typeActivities.filter((id) => id !== activityId)
+        : [...typeActivities, activityId];
+
+      // Return updated selected activities
+      return {
+        ...prev,
+        [typeId]: updatedActivities,
+      };
     });
   };
 
   const addSiteToSelectedCard = (siteName: string) => {
     const selectedCard = taskCards.find((card) => card.isSelected);
     if (!selectedCard) {
-      alert("⚠ Please select a task card first.");
+      toast.info("Please select a task card first.");
       return;
     }
 
     if (selectedCard.sites.includes(siteName)) {
-      alert(`⚠ Site "${siteName}" is already added to this card.`);
+      toast.info(`Site "${siteName}" is already added to this card.`);
       return;
     }
 
@@ -531,6 +525,39 @@ const TypeActivityCreation: React.FC = () => {
     setTaskCards((prev) => prev.filter((card) => card.id !== cardId));
     // Remove the reference to selectedType since it no longer exists
   };
+  // Add this useEffect to sync task cards with selected types and activities
+  useEffect(() => {
+    if (taskCards.length > 0 && selectedTypes.length > 0) {
+      const updatedTaskCards = taskCards.map((card) => {
+        // Update types and activities for each card based on current selections
+        const updatedTypes = selectedTypes.map((typeId) => {
+          const type = types.find((t) => t.id === typeId);
+          const activityIds = selectedActivities[typeId] || [];
+          const typeSpecificActivities = activitiesByType[typeId] || [];
+
+          const typeActivities = typeSpecificActivities
+            .filter((activity) => activityIds.includes(activity.id))
+            .map((activity) => ({
+              id: activity.id,
+              name: activity.name,
+            }));
+
+          return {
+            typeId: typeId,
+            typeName: type?.name || "Unknown Type",
+            activities: typeActivities,
+          };
+        });
+
+        return {
+          ...card,
+          types: updatedTypes,
+        };
+      });
+
+      setTaskCards(updatedTaskCards);
+    }
+  }, [selectedTypes, selectedActivities, activitiesByType, types]);
 
   const removeSiteFromCard = (cardId: string, siteToRemove: string) => {
     setTaskCards((prev) =>
@@ -553,12 +580,12 @@ const TypeActivityCreation: React.FC = () => {
       setApiError(null);
 
       if (!selectedClient || !selectedProject || !selectedCircle) {
-        setApiError("Please select Client, Project, and Circle");
+        toast.error("Please select Client, Project, and Circle");
         return;
       }
 
       if (taskCards.length === 0) {
-        setApiError("Please create at least one task card");
+        toast.error("Please create at least one task card");
         return;
       }
 
@@ -574,7 +601,7 @@ const TypeActivityCreation: React.FC = () => {
       );
 
       if (!selectedClientObj || !selectedProjectObj || !selectedCircleObj) {
-        setApiError("Invalid Client, Project, or Circle selection");
+        toast.error("Invalid Client, Project, or Circle selection");
         return;
       }
 
@@ -610,7 +637,7 @@ const TypeActivityCreation: React.FC = () => {
       console.log("Submitting payload:", payload);
 
       createWorkAssign(payload, {
-        onSuccess: () => {
+        onSuccess: async (data) => {
           setSelectedClient("");
           setSelectedProject("");
           setSelectedPO("");
@@ -619,14 +646,18 @@ const TypeActivityCreation: React.FC = () => {
           setTaskCards([]);
           setSiteActivityMap({});
           setSelectedActivities({});
-          router.push("/admin/assigntask");
+
+          if (data?.code === 400) {
+            toast.error(data.message);
+          } else {
+            toast.success("Work assignment created successfully");
+            router.push("/admin/assigntask");
+          }
         },
       });
     } catch (error) {
-      setApiError(
-        "Error creating work assignment: " +
-          (error instanceof Error ? error.message : "Unknown error")
-      );
+      toast.error("Failed to create work assignment");
+
       console.error("Submit error:", error);
     } finally {
       setIsSubmitting(false);
@@ -637,7 +668,7 @@ const TypeActivityCreation: React.FC = () => {
   // STEP 2: Create task card when employee is selected
   const createTaskCardForEmployee = (employee: Employee) => {
     if (selectedTypes.length === 0) {
-      alert("⚠ Please select at least one type first.");
+      toast.info("Please select at least one type first.");
       return;
     }
 
@@ -646,7 +677,7 @@ const TypeActivityCreation: React.FC = () => {
       (card) => card.employeeId === employee.id
     );
     if (existingCard) {
-      alert(`⚠ Task card for employee "${employee.name}" already exists.`);
+      toast.info(`Task card for employee "${employee.name}" already exists.`);
       return;
     }
 
@@ -845,22 +876,20 @@ const TypeActivityCreation: React.FC = () => {
     return filtered;
   };
 
-  if (sessionStatus === "loading") {
+  if (typeof window !== "undefined" && token === undefined) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>{" "}
       </div>
     );
   }
-
-  if (sessionStatus === "unauthenticated") {
+  if (!token) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-50">
         <p className="text-gray-600">Please log in to access this page.</p>
       </div>
     );
   }
-
   const handleTypeSelection = (
     typeId: number,
     e?: React.ChangeEvent<HTMLInputElement>
@@ -868,26 +897,28 @@ const TypeActivityCreation: React.FC = () => {
     e?.stopPropagation();
 
     setSelectedTypes((prev) => {
-      if (prev.includes(typeId)) {
+      const isCurrentlySelected = prev.includes(typeId);
+
+      if (isCurrentlySelected) {
         // 🔹 Uncheck → remove type & clear its activities
         setSelectedActivities((prevActs) => {
           const updated = { ...prevActs };
           delete updated[typeId];
           return updated;
         });
-
-        // ❌ Don't collapse menu on uncheck
         return prev.filter((id) => id !== typeId);
       } else {
-        // 🔹 Check → add type & select ALL activities
+        // 🔹 Check → add type & select ALL activities for this type
+        const typeActivities = activitiesByType[typeId] || [];
+        const allActivityIds = typeActivities.map((activity) => activity.id);
+
         setSelectedActivities((prevActs) => ({
           ...prevActs,
-          [typeId]: activities.map((a) => a.id),
+          [typeId]: allActivityIds,
         }));
 
         // ✅ Open activity menu on select
         setExpandedTypeId(typeId);
-
         return [...prev, typeId];
       }
     });
@@ -1868,8 +1899,8 @@ const TypeActivityCreation: React.FC = () => {
                         setSelectedTypeActivity("");
                         setTaskCards([]);
                         setSiteActivityMap({});
-
                         setApiError(null);
+                        router.push("/admin/assigntask");
                       }}
                       className={`px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors`}
                     >

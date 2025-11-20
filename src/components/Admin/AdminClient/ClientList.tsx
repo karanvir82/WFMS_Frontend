@@ -2,8 +2,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
-//import { Loader } from "lucide-react";
 import Loader from "@/components/Loader/loader";
 import {
   useClient,
@@ -14,7 +12,18 @@ import {
   useViewClient,
 } from "@/hooks/useClient";
 import Pagination from "../../TableComponent/pagination";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { usePermissions, PermissionAction } from "@/hooks/usePermissions";
 
+import {
+  approve,
+  Client,
+  create,
+  Delete,
+  edit,
+  full_access,
+  view,
+} from "@/utils/routerConstant ";
 interface Client {
   id: number;
   company_name: string;
@@ -65,52 +74,20 @@ const ShimmerTable = () => (
   </tr>
 );
 
-// AlertModal component for displaying messages
-const AlertModal: React.FC<{
-  isOpen: boolean;
-  message: string;
-  isError: boolean;
-  onClose: () => void;
-}> = ({ isOpen, message, isError, onClose }) => {
-  useEffect(() => {
-    if (isOpen) {
-      const timer = setTimeout(() => {
-        onClose();
-      }, 3000); // Auto-close after 3 seconds
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div
-        className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96 max-w-md borde border-[#e3e3e3]`}
-      >
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-          {isError ? "Error" : "Success"}
-        </h2>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">{message}</p>
-        <div className="flex justify-end">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 // New LoadingOverlay component for form preparation
 const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
 const ClientList: React.FC = () => {
-  const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
+
+  const [selectedColumns, setSelectedColumns] = useState<string[]>([
+    "id",
+    "company_name",
+    "display_name",
+    "gst_number",
+    "state",
+  ]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
   const [isSideFormLoading, setIsSideFormLoading] = useState(false);
@@ -124,18 +101,16 @@ const ClientList: React.FC = () => {
   const [pageSize, setPageSize] = useState(10);
 
   const [itemsPerPage, setItemsPerPage] = useState(10);
-
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [tempColumns, setTempColumns] = useState<string[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const [clientError, setClientError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
-  const [alertModal, setAlertModal] = useState<{
-    isOpen: boolean;
-    message: string;
-    isError: boolean;
-  }>({ isOpen: false, message: "", isError: false });
 
   // Form states
   const [formCompanyName, setFormCompanyName] = useState("");
@@ -144,6 +119,24 @@ const ClientList: React.FC = () => {
   const [formState, setFormState] = useState("");
   const [formAddress, setFormAddress] = useState("");
   const [formAlternateAddress, setFormAlternateAddress] = useState("");
+  const [selectedEntries, setSelectedEntries] = useState(10);
+  const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchRef = useRef<HTMLTableCellElement>(null);
+  const { hasPermission } = usePermissions();
+
+  const canView = hasPermission(Client, view);
+  const canCreate = hasPermission(Client, create);
+  const canEdit = hasPermission(Client, edit);
+  const canDelete = hasPermission(Client, Delete);
+  const canApprove = hasPermission(Client, approve);
+  const hasFullAccess = hasPermission(Client, full_access);
+  useEffect(() => {
+    if (showColumnModal) {
+      setTempColumns([...selectedColumns]);
+    }
+  }, [showColumnModal, selectedColumns]);
 
   // API Helper Functions
 
@@ -158,6 +151,20 @@ const ClientList: React.FC = () => {
   const openSideForm = (mode: FormMode, client?: Client) => {
     if (sessionStatus !== "authenticated") {
       setClientError("Please log in to perform this action.");
+      return;
+    }
+    if (mode === create && !canCreate) {
+      setClientError("You don't have permission to create clients.");
+      return;
+    }
+
+    if (mode === edit && !canEdit) {
+      setClientError("You don't have permission to edit clients.");
+      return;
+    }
+
+    if (mode === view && !canView) {
+      setClientError("You don't have permission to view client details.");
       return;
     }
     setFormMode(mode);
@@ -229,11 +236,16 @@ const ClientList: React.FC = () => {
   };
 
   const { mutateAsync: createClientAsync, isPending: isCreating } =
-    useCreateClient(closeSideForm, setAlertModal);
+    useCreateClient(closeSideForm);
 
   const handleCreateClient = async () => {
     if (sessionStatus !== "authenticated") {
       setClientError("Please log in to create a client.");
+      return;
+    }
+
+    if (!canCreate) {
+      setClientError("You don't have permission to create clients.");
       return;
     }
 
@@ -260,6 +272,21 @@ const ClientList: React.FC = () => {
     }
     setActionMenuOpen(null);
 
+    if (action === "View" && !canView) {
+      setClientError("You don't have permission to view client details.");
+      return;
+    }
+
+    if (action === "Edit" && !canEdit) {
+      setClientError("You don't have permission to edit clients.");
+      return;
+    }
+
+    if (action === "Delete" && !canDelete) {
+      setClientError("You don't have permission to delete clients.");
+      return;
+    }
+
     if (action === "View") {
       await handleViewClient(clientId);
     } else if (action === "Edit") {
@@ -271,14 +298,12 @@ const ClientList: React.FC = () => {
   };
 
   const viewClient = useViewClient({
-    setAlertModal,
     setIsSideFormLoading,
     setIsProcessing,
     openSideForm,
   });
 
   const editClient = useEditClient({
-    setAlertModal,
     setIsSideFormLoading,
     setIsProcessing,
     openSideForm,
@@ -289,14 +314,12 @@ const ClientList: React.FC = () => {
 
   const { mutate: deleteClientMutation, isPending: isDeleting } =
     useDeleteClient({
-      setAlertModal,
       setDeleteConfirmOpen,
       setSelectedClient,
     });
 
   const updateClientMutation = useUpdateClient({
     closeSideForm,
-    setAlertModal,
   });
 
   const handleDeleteClient = (clientId: number) => {
@@ -304,13 +327,19 @@ const ClientList: React.FC = () => {
       setClientError("Please log in to delete a client.");
       return;
     }
-
+    if (!canDelete) {
+      setClientError("You don't have permission to delete clients.");
+      return;
+    }
     deleteClientMutation(clientId);
   };
 
   const handleUpdateClient = () => {
     if (!selectedClient || sessionStatus !== "authenticated") return;
-
+    if (!canEdit) {
+      setClientError("You don't have permission to edit clients.");
+      return;
+    }
     setIsProcessing(true);
 
     const updatedData = {
@@ -342,7 +371,7 @@ const ClientList: React.FC = () => {
   };
 
   const { data, isLoading, isFetching, error } = useClient(
-    sessionStatus === "authenticated",
+    sessionStatus === "authenticated" && canView,
     currentPage,
     pageSize
   );
@@ -368,17 +397,15 @@ const ClientList: React.FC = () => {
   }, [clients, filterStatus]);
 
   const sortedClients = useMemo(() => {
-    if (!sortField) return filteredClients; // No sorting if no field selected
+    if (!sortField) return filteredClients;
 
     const sorted = [...filteredClients];
     const dir = sortDirection === "asc" ? 1 : -1;
 
     sorted.sort((a, b) => {
-      // ensure sortField is a key of Client
       const aVal = a[sortField as keyof Client];
       const bVal = b[sortField as keyof Client];
 
-      // handle both string and number cases
       if (typeof aVal === "string" && typeof bVal === "string") {
         return aVal.localeCompare(bVal) * dir;
       }
@@ -446,7 +473,7 @@ const ClientList: React.FC = () => {
       className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] "
       onClick={() => handleSort(field)}
     >
-      <div className="flex items-center space-x-1">
+      <div className="flex cursor-pointer items-center space-x-1">
         <span>{children}</span>
         <div className="text-gray-400 text-sm mt-[-2px] hover:text-black">
           <span className="font-medium text-[10px] ml-[1px] ">&#8597;</span>{" "}
@@ -455,7 +482,7 @@ const ClientList: React.FC = () => {
     </th>
   );
 
-  if (sessionStatus === "loading") {
+  if (isLoading) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
@@ -463,7 +490,7 @@ const ClientList: React.FC = () => {
     );
   }
 
-  if (sessionStatus === "unauthenticated") {
+  if (!token) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
         <p className="text-gray-600 dark:text-gray-300">
@@ -472,11 +499,6 @@ const ClientList: React.FC = () => {
       </div>
     );
   }
-  const [selectedEntries, setSelectedEntries] = useState(10);
-  const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const searchRef = useRef<HTMLTableCellElement>(null);
 
   const highlightMatch = (text: string) => {
     if (!searchQuery) return text;
@@ -523,25 +545,6 @@ const ClientList: React.FC = () => {
       render: (c) => highlightMatch(c.state),
     },
   ];
-
-  const [selectedColumns, setSelectedColumns] = useState<string[]>([
-    "id",
-    "company_name",
-    "display_name",
-    "gst_number",
-    "state",
-  ]);
-
-  const [showColumnModal, setShowColumnModal] = useState(false);
-  const [tempColumns, setTempColumns] = useState<string[]>([]);
-
-  useEffect(() => {
-    if (showColumnModal) {
-      setTempColumns([...selectedColumns]);
-    }
-  }, [showColumnModal, selectedColumns]);
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 ">
@@ -607,15 +610,17 @@ const ClientList: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center space-x-1">
-          <button
-            onClick={() => openSideForm("create")}
-            className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-xs "
-          >
-            <span>New</span>
-            <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
-              +
-            </span>
-          </button>
+          {canCreate && (
+            <button
+              onClick={() => openSideForm("create")}
+              className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-xs "
+            >
+              <span>New</span>
+              <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
+                +
+              </span>
+            </button>
+          )}
 
           <div className="relative main-menu bg-[#fafafa]">
             <button
@@ -689,7 +694,7 @@ const ClientList: React.FC = () => {
           <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>
-                <th className="pl-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300">
+                <th className="pl-2 text-right text-xs cursor-pointer font-medium text-gray-500 dark:text-gray-300">
                   <img
                     src="/images/icon/customize-icon.svg"
                     alt="customize-icon"
@@ -711,7 +716,7 @@ const ClientList: React.FC = () => {
                 </th>
                 <th
                   ref={searchRef}
-                  className="px-2 w-20 text-left text-xs font-medium text-gray-500 dark:text-gray-300 relative"
+                  className="px-2 cursor-pointer w-20 text-left text-xs font-medium text-gray-500 dark:text-gray-300 relative"
                 >
                   <div className="flex items-center gap-1">
                     <svg
@@ -743,14 +748,43 @@ const ClientList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {isLoading ? (
+              {!canView ? (
+                <tr>
+                  <td
+                    colSpan={selectedColumns.length + 3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                  >
+                    <div className="flex flex-col items-center justify-center">
+                      <svg
+                        className="w-12 h-12 text-gray-400 mb-2"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                        />
+                      </svg>
+                      <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                        You don't have permission to view clients data
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Contact your administrator for access
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ) : isLoading ? (
                 Array.from({ length: 15 }).map((_, index) => (
                   <ShimmerTable key={index} />
                 ))
               ) : clientError ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={selectedColumns.length + 3}
                     className="px-2 py-4 text-center text-red-500 dark:text-red-400"
                   >
                     Error: {clientError}
@@ -759,8 +793,8 @@ const ClientList: React.FC = () => {
               ) : displayedClients.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
-                    className="px-2 py-4 text-center text-gray-500 dark:text-gray-400"
+                    colSpan={selectedColumns.length + 3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
                   >
                     No clients found. Please refresh or try again later.
                   </td>
@@ -769,10 +803,14 @@ const ClientList: React.FC = () => {
                 displayedClients.map((client, index) => (
                   <tr
                     key={client.id}
-                    className="bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
-                    onClick={() => handleRowClick(client.id)}
+                    className={`bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] text-xs transition-colors duration-200 ${
+                      canView
+                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
+                        : "cursor-not-allowed"
+                    }`}
+                    onClick={() => canView && handleRowClick(client.id)}
                   >
-                    <td className="pl-2 "></td>
+                    <td className="pl-2"></td>
                     {selectedColumns.map((colKey) => {
                       const col = allColumns.find((c) => c.key === colKey);
                       return (
@@ -787,64 +825,80 @@ const ClientList: React.FC = () => {
                       className="px-2 text-xs text-gray-600"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="relative action-menu">
-                        <button
-                          onClick={() => toggleActionMenu(client.id)}
-                          className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
-                          disabled={isProcessing}
-                        >
-                          {isProcessing && actionMenuOpen === client.id ? (
-                            <div className=" px-2 animate-spin rounded-full  border-t-1 border-b-1 border-[#e3e3e3]"></div>
-                          ) : (
-                            <img
-                              src="/images/icon/action-icon.svg"
-                              alt="More actions"
-                              className="w-4 h-4"
-                            />
-                          )}
-                        </button>
-
-                        {actionMenuOpen === client.id && (
-                          <div
-                            className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
-                            style={{ top: "100%" }}
+                      {/* Only show action menu if user has any permissions */}
+                      {(canView || canEdit || canDelete) && (
+                        <div className="relative action-menu">
+                          <button
+                            onClick={() => toggleActionMenu(client.id)}
+                            className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
+                            disabled={isProcessing}
                           >
-                            <div className="py-1 flex flex-col">
-                              <button
-                                onClick={() =>
-                                  handleClientAction("View", client.id)
-                                }
-                                className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                disabled={isProcessing}
-                              >
-                                View
-                              </button>
-                              {client.is_active === 1 && (
-                                <>
+                            {isProcessing && actionMenuOpen === client.id ? (
+                              <div className="px-2 animate-spin rounded-full border-t-1 border-b-1 border-[#e3e3e3]"></div>
+                            ) : (
+                              <img
+                                src="/images/icon/action-icon.svg"
+                                alt="More actions"
+                                className="w-4 h-4"
+                              />
+                            )}
+                          </button>
+
+                          {actionMenuOpen === client.id && (
+                            <div
+                              className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
+                              style={{ top: "100%" }}
+                            >
+                              <div className="py-1 flex flex-col">
+                                {/* Conditionally show View action */}
+                                {canView && (
                                   <button
                                     onClick={() =>
-                                      handleClientAction("Edit", client.id)
+                                      handleClientAction("View", client.id)
                                     }
                                     className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                                     disabled={isProcessing}
                                   >
-                                    Edit
+                                    View
                                   </button>
-                                  <button
-                                    onClick={() =>
-                                      handleClientAction("Delete", client.id)
-                                    }
-                                    className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                    disabled={isProcessing}
-                                  >
-                                    Delete
-                                  </button>
-                                </>
-                              )}
+                                )}
+
+                                {client.is_active === 1 && (
+                                  <>
+                                    {/* Conditionally show Edit action */}
+                                    {canEdit && (
+                                      <button
+                                        onClick={() =>
+                                          handleClientAction("Edit", client.id)
+                                        }
+                                        className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                        disabled={isProcessing}
+                                      >
+                                        Edit
+                                      </button>
+                                    )}
+                                    {/* Conditionally show Delete action */}
+                                    {canDelete && (
+                                      <button
+                                        onClick={() =>
+                                          handleClientAction(
+                                            "Delete",
+                                            client.id
+                                          )
+                                        }
+                                        className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                        disabled={isProcessing}
+                                      >
+                                        Delete
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </div>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="px-2"></td>
                   </tr>
@@ -992,7 +1046,7 @@ const ClientList: React.FC = () => {
           </div>
         )}
 
-        {sortedClients.length > 0 && (
+        {sortedClients.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
             totalCount={totalEntries}
@@ -1142,9 +1196,9 @@ const ClientList: React.FC = () => {
                           User
                         </div>
                         <div className="text-black flex font-normal text-medium gap-3">
-                          <div>{session?.user?.email || "-"}</div>
+                          <div>{userInfo?.email || "-"}</div>
                           <div>|</div>
-                          <div>{session?.user?.role || "-"}</div>
+                          <div>{userInfo?.role || "-"}</div>
                         </div>
                       </div>
                     </div>
@@ -1268,9 +1322,9 @@ const ClientList: React.FC = () => {
                             User
                           </div>
                           <div className="text-black flex font-normal text-medium gap-3">
-                            <div>{session?.user?.email || "-"}</div>
+                            <div>{userInfo?.email || "-"}</div>
                             <div>|</div>
-                            <div>{session?.user?.role || "-"}</div>
+                            <div>{userInfo?.role || "-"}</div>
                           </div>
                         </div>
                       </div>
@@ -1384,15 +1438,6 @@ const ClientList: React.FC = () => {
           </div>
         </div>
       )}
-
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        message={alertModal.message}
-        isError={alertModal.isError}
-        onClose={() =>
-          setAlertModal({ isOpen: false, message: "", isError: false })
-        }
-      />
     </div>
   );
 };

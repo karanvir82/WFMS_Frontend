@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
 import MenuButton, { FilterButton } from "./Button";
+import type { Dispatch, SetStateAction } from "react";
 
 type HeaderProps = {
   title: string;
   showButton?: boolean;
   buttonLabel?: string;
-  buttonLink?: string; // 👈 custom link (default "/admin/po/PoForm")
+  buttonLink?: string;
+  setSidebarOpen?: Dispatch<SetStateAction<boolean>>;
 };
 
 export default function Header({
@@ -14,6 +16,7 @@ export default function Header({
   showButton = true,
   buttonLabel = "Add PO",
   buttonLink = "/admin/po/PoForm",
+  setSidebarOpen,
 }: HeaderProps) {
   return (
     <div className="flex justify-between items-center mb-1 mt-[-6px]">
@@ -31,7 +34,7 @@ export default function Header({
             <FilterButton>{buttonLabel}</FilterButton>
           </Link>
         )}
-        <MenuButton />
+        <MenuButton onClick={() => setSidebarOpen?.((prev) => !prev)} />
       </div>
     </div>
   );
