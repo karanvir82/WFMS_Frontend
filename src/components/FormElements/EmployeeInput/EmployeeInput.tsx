@@ -602,7 +602,7 @@ const EmployeeInput: React.FC = () => {
   renderCount.current += 1;
   console.log(`Rendering EmployeeInput, count: ${renderCount.current}`);
 
-   const { token, userInfo, status: sessionStatus } = useAuthSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState<Record<string, string>>({});
@@ -947,8 +947,8 @@ const EmployeeInput: React.FC = () => {
 
   return (
     <div className="flex relative">
-      <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
-        <div className="flex justify-between items-center mb-1 mt-[-6px]">
+      <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
+        <div className="flex justify-between items-center mb-1 ">
           <div className="flex items-center space-x-1 text-xl font-medium text-gray-900 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300">
             Add Employee
           </div>

@@ -32,7 +32,7 @@ interface AttendanceRecord {
   clock_in: string;
   clock_out: string;
   working_hours: string;
-  apply_waiver: string;
+  // apply_waiver: string;
   status: number;
   can_hr_mark_attendance: boolean;
 }
@@ -60,7 +60,7 @@ type SortField =
   | "clock_in"
   | "clock_out"
   | "working_hours"
-  | "apply_waiver"
+  // | "apply_waiver"
   | "status";
 type SortDirection = "asc" | "desc";
 
@@ -120,7 +120,7 @@ const AttendanceStatus: React.FC = () => {
     "clock_in",
     "clock_out",
     "working_hours",
-    "apply_waiver",
+    // "apply_waiver",
     "status",
   ]);
 
@@ -212,7 +212,7 @@ const AttendanceStatus: React.FC = () => {
   // Map API status codes to display names
   const getStatusDisplay = (statusCode: number): string => {
     const statusMap: { [key: number]: string } = {
-      0: "No Action",
+      0: "Required Action",
       1: "Present",
       2: "Absent",
       3: "Leave",
@@ -220,7 +220,7 @@ const AttendanceStatus: React.FC = () => {
       5: "Holiday",
       6: "Work From Home",
     };
-    return statusMap[statusCode] || "No Action";
+    return statusMap[statusCode] || "Required Action";
   };
 
   // Map API status codes to CSS classes
@@ -274,7 +274,7 @@ const AttendanceStatus: React.FC = () => {
   const getStatusOptions = () => {
     if (approvalStatuses.length === 0) {
       return [
-        { code: 0, name: "No Action" },
+        { code: 0, name: "Required Action" },
         { code: 1, name: "Present" },
         { code: 2, name: "Absent" },
         { code: 3, name: "Leave" },
@@ -286,7 +286,7 @@ const AttendanceStatus: React.FC = () => {
 
     return approvalStatuses.map((status) => {
       const displayNameMap: { [key: string]: string } = {
-        NO_ACTION: "No Action",
+        NO_ACTION: "Required Action",
         P: "Present",
         A: "Absent",
         L: "Leave",
@@ -795,13 +795,13 @@ const AttendanceStatus: React.FC = () => {
         render: (record: AttendanceRecord) =>
           highlightMatch(record.working_hours),
       },
-      {
-        key: "apply_waiver" as SortField,
-        label: "Apply Waiver",
-        render: (record: AttendanceRecord) => (
-          <span>{highlightMatch(record.apply_waiver)}</span>
-        ),
-      },
+      // {
+      //   key: "apply_waiver" as SortField,
+      //   label: "Apply Waiver",
+      //   render: (record: AttendanceRecord) => (
+      //     <span>{highlightMatch(record.apply_waiver)}</span>
+      //   ),
+      // },
       {
         key: "status" as SortField,
         label: "Status",
@@ -896,7 +896,7 @@ const AttendanceStatus: React.FC = () => {
         statusCode = status?.code || selectedRecord.status;
       } else {
         const fallbackMap: { [key: string]: number } = {
-          "No Action": 0,
+          "Required Action": 0,
           Present: 1,
           Absent: 2,
           Leave: 3,
@@ -931,7 +931,7 @@ const AttendanceStatus: React.FC = () => {
   }, [showColumnModal, selectedColumns]);
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 ">
+    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
       <link
         rel="preload"
         href="/animations/loading-spinner.json"
@@ -940,7 +940,7 @@ const AttendanceStatus: React.FC = () => {
       />
 
       {/* Header */}
-      <div className="flex justify-between items-center mb-1 mt-[-6px]">
+      <div className="flex justify-between items-center mb-1 ">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
             <button

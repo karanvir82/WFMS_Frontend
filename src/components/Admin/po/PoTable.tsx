@@ -31,7 +31,7 @@ export default function POTable() {
   // No permissions state
   if (!hasAnyPOPermission) {
     return (
-      <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+      <div className=" w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="mx-auto flex items-center justify-center h-24 w-24 rounded-full bg-red-100 dark:bg-red-900 mb-4">
             <svg
@@ -69,7 +69,7 @@ export default function POTable() {
 
   return (
     <>
-      <div className="container bg-white dark:bg-gray-900">
+      <div className="container bg-white dark:bg-gray-900 pb-1.5">
         <Header
           title="PO List"
           showButton={canCreate || hasFullAccess}

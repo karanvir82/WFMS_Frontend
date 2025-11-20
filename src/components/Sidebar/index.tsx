@@ -396,13 +396,13 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   // }, [normalize]);
 
   const backendToMenuLabel: Record<string, string> = {
-    "Role": "Roles",
+    Role: "Roles",
     "Employee Deck": "Users",
-    "users": "Users",
-    "Circle": "Circle",
-    "Project": "Project",
-    "site": "Site",
-    "Client": "Client",
+    users: "Users",
+    Circle: "Circle",
+    Project: "Project",
+    site: "Site",
+    Client: "Client",
     "Purchase Order": "PO Table",
     "Assign Work": "Assign Task",
     Attendance: "Attendance",
@@ -454,10 +454,6 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="text-[#595858] font-normal text-sm mt-3 ml-4">
-          {" "}
-          Menu
-        </div>
         <nav className="flex-1 overflow-y-auto min-h-0 py-1 px-2  lg:px-2">
           {" "}
           {menuGroups.map((group, groupIndex) => {

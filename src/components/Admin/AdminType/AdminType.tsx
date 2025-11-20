@@ -937,8 +937,8 @@ const TypeActivityCreation: React.FC = () => {
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
       />
 
-      <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
-        <div className="flex justify-between items-center mb-1 mt-[-6px]">
+      <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
+        <div className="flex justify-between items-center mb-1 ">
           {/* Dropdown */}
           <div className="flex items-center space-x-2">
             <div className="relative task-dropdown">
@@ -1028,7 +1028,7 @@ const TypeActivityCreation: React.FC = () => {
           </div>
         )}
 
-        <div className="w-full max-w-full h-auto min-h-screen   ">
+        <div className="w-full max-w-full h-auto   ">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 mt-2  ">
             {/* Client Dropdown */}
             <div className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative">

@@ -375,8 +375,8 @@ const TypeActivityCreation: React.FC = () => {
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
       />
-      <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
-        <div className="flex justify-between items-center mb-1 mt-[-6px]">
+      <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
+        <div className="flex justify-between items-center mb-1 ">
           {/* Header */}
           <div className="flex items-center space-x-2">
             <div className="relative type-dropdown">
@@ -451,7 +451,7 @@ const TypeActivityCreation: React.FC = () => {
         </div>
         <div>
           {/* Container Header */}
-          <div className="w-full max-w-full h-auto min-h-screen  mx-2 ">
+          <div className="w-full max-w-full h-auto   mx-2 ">
             {/* Form Header */}
             <div className="grid [grid-template-columns:9fr_9fr_1fr_9fr] gap-2 mt-2 mr-2 ">
               <div className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative">

@@ -849,8 +849,8 @@ const ProjectList: React.FC = () => {
   const [isCircleDropdownOpen, setIsCircleDropdownOpen] = useState(false);
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 ">
-      <div className="flex justify-between items-center mb-1 mt-[-6px]">
+    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
+      <div className="flex justify-between items-center mb-1">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
             <button

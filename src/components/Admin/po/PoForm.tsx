@@ -56,7 +56,6 @@ interface TypeActivityData {
 }
 
 export default function POFormPage() {
-
   const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -454,7 +453,7 @@ export default function POFormPage() {
 
   // ------------------- UI -------------------
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900">
+    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
       <Header
         title={isEditMode ? "Edit PO" : "PO Form"}
         buttonLabel="Work Done Submission"

@@ -461,7 +461,7 @@ const RolesTable = () => {
   }
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
+    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
       <div className="w-full ">
         {/* Confirmation Modal */}
         {showConfirmModal && (
@@ -659,7 +659,7 @@ const RolesTable = () => {
         )}
 
         {/* Header Section */}
-        <div className="flex justify-between items-center mb-1 mt-[-6px]">
+        <div className="flex justify-between items-center mb-1 ">
           <div className="flex items-center space-x-2">
             <div className="relative status-dropdown">
               <button className="flex items-center space-x-2 text-xl font-medium text-black dark:textgray-100 hover:text-black dark:hover:text-black">
