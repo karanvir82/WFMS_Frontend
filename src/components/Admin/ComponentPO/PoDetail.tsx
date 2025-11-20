@@ -55,6 +55,7 @@ interface Props {
   isSubmitting?: boolean;
   showTypeActivity?: boolean;
   isEditMode?: boolean; // Add this
+  isDuplicateMode?: boolean;
 }
 
 const POFormFields: React.FC<Props> = ({
@@ -77,6 +78,7 @@ const POFormFields: React.FC<Props> = ({
   isSubmitting = false,
   showTypeActivity = false,
   isEditMode = false,
+  isDuplicateMode = false,
 }) => {
   // required fields: client, project, poDate, poNumber, poQuantity
   const isValid = Boolean(
@@ -93,7 +95,7 @@ const POFormFields: React.FC<Props> = ({
   );
   const router = useRouter();
   return (
-    <div className="bg-white overflow-visible py-1 h-auto">
+    <div className="bg-white overflow-visible py-1 h-auto overflow-y-auto ">
       {/* Success/Error Message */}
       {submitMessage && (
         <div
@@ -214,7 +216,7 @@ const POFormFields: React.FC<Props> = ({
         {/* PO Number */}
         <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
-            PO Number
+            PO Number {isDuplicateMode && "(Required for duplicate)"}
           </label>
           <input
             type="text"
@@ -225,8 +227,12 @@ const POFormFields: React.FC<Props> = ({
             required
             className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
           />
+          {isDuplicateMode && !form.poNumber && (
+            <p className="text-xs text-red-500 mt-1">
+              Please enter a new PO number for the duplicate
+            </p>
+          )}
         </div>
-
         {/* PO Quantity */}
         <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
@@ -245,7 +251,7 @@ const POFormFields: React.FC<Props> = ({
         </div>
 
         {/* PO Value */}
-        <div>
+        {/* <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
             PO Value/Amount
           </label>
@@ -257,7 +263,7 @@ const POFormFields: React.FC<Props> = ({
             onChange={handleChange}
             className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
           />
-        </div>
+        </div> */}
 
         {/* Location */}
         <div>
@@ -350,10 +356,14 @@ const POFormFields: React.FC<Props> = ({
           {isSubmitting
             ? isEditMode
               ? "Updating..."
-              : "Creating..."
+              : isDuplicateMode
+                ? "Creating Duplicate..."
+                : "Creating..."
             : isEditMode
               ? "Update PO"
-              : "Submit"}
+              : isDuplicateMode
+                ? "Create Duplicate PO"
+                : "Submit"}
         </button>
         <button
           type="button"
