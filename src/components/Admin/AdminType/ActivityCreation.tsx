@@ -485,7 +485,7 @@ const TypeActivityCreation: React.FC = () => {
             {/* Main Container */}
             <div className="grid md:[grid-template-columns:9fr_9fr_1fr_9fr] grid-cols-4 mt-4 gap-2 mr-2">
               {/* Create Type Section */}
-              <div className="relative  border border-[#E7E7E7] shadow-md  bg-white h-[90vh]">
+              <div className="relative  border border-[#E7E7E7] shadow-md  bg-white h-[75vh]">
                 <div className="font-medium text-sm ml-2 mt-3 text-[#1763D0] relative w-fit">
                   <div className=" text-sm font-medium text-[#1763D0] border-none bg-transparent outline-none  cursor-pointer  ml-1.5">
                     Create Type
@@ -618,7 +618,7 @@ const TypeActivityCreation: React.FC = () => {
               </div>
 
               {/* Create Activity Section */}
-              <div className="relative  border border-[#E7E7E7] shadow-md  bg-white h-[90vh]">
+              <div className="relative  border border-[#E7E7E7] shadow-md  bg-white h-[75vh]">
                 <div className="font-medium text-sm ml-2 mt-3 text-[#1763D0] relative w-fit">
                   <div className=" text-sm font-medium text-[#1763D0] border-none bg-transparent outline-none  cursor-pointer  ml-1.5">
                     Create Activity
@@ -873,7 +873,7 @@ const TypeActivityCreation: React.FC = () => {
               </div>
 
               {/* Arrow Container */}
-              <div className=" h-[90vh] flex items-center justify-center">
+              <div className=" h-[75vh] flex items-center justify-center">
                 <div
                   // onClick={moveToTaskCart}
                   className="h-8 w-8 rounded-full  shadow-[0px_4px_4px_0px_rgba(115,115,115,0.25)]
@@ -885,116 +885,144 @@ const TypeActivityCreation: React.FC = () => {
               </div>
 
               {/* Site Task Cart */}
-              <div className=" relative   border border-[#e7e7e7] shadow-md  h-[90vh] bg-[#F4F9FF]">
-                <div className=" font-medium text-sm ml-2 mt-3 text-blue-700 ">
-                  <div className=" text-sm font-medium text-[#1763D0] border-none bg-transparent outline-none  ml-[3px] cursor-pointer">
+              {/* Site Task Cart */}
+              <div className="relative border border-[#e7e7e7] shadow-md h-[75vh] bg-[#F4F9FF] flex flex-col">
+                <div className="font-medium text-sm ml-2 mt-3 text-blue-700">
+                  <div className="text-sm font-medium text-[#1763D0] border-none bg-transparent outline-none ml-[3px] cursor-pointer">
                     Site Task Cart
                   </div>
                 </div>
                 <div className="w-full mt-2.5 border-b border-[#E7E7E7]"></div>
 
-                <div className=" overflow-y-auto max-h-[650px] w-full px-3 my-1">
+                {/* Scrollable content area */}
+                <div className="flex-1 overflow-y-auto px-3 my-1 pb-16">
                   {" "}
-                  {taskCards.map((card) => {
-                    const totalAmount = card.activities.reduce(
-                      (sum, a) => sum + (a.amount || 0),
-                      0
-                    );
-
-                    return (
-                      <div
-                        key={card.id}
-                        onClick={() => toggleCardSelection(card.type)}
-                        className={`w-full mb-2 cursor-pointer rounded-md border transition-all duration-200 
-        ${
-          selectedType === card.type
-            ? "border-blue-600 shadow-md shadow-blue-200"
-            : "border-gray-200 hover:bg-gray-50"
-        }`}
+                  {/* Added pb-16 for button space */}
+                  {taskCards.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-full text-gray-500">
+                      <svg
+                        className="w-12 h-12 mb-2 text-gray-400"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
                       >
-                        {/* Header */}
-                        <div className="flex justify-between items-center px-2 py-1 border-b border-[#e3e3e3]">
-                          <div className="text-[13px] font-semibold text-[#0E3A7A]">
-                            {card.type}
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0H4"
+                        />
+                      </svg>
+                      <p className="text-sm">No task cards added yet</p>
+                      <p className="text-xs mt-1">
+                        Select types from the left panel to get started
+                      </p>
+                    </div>
+                  ) : (
+                    taskCards.map((card) => {
+                      const totalAmount = card.activities.reduce(
+                        (sum, a) => sum + (a.amount || 0),
+                        0
+                      );
+
+                      return (
+                        <div
+                          key={card.id}
+                          onClick={() => toggleCardSelection(card.type)}
+                          className={`w-full mb-2 cursor-pointer rounded-md border transition-all duration-200 bg-white
+              ${
+                selectedType === card.type
+                  ? "border-blue-600 shadow-md shadow-blue-200"
+                  : "border-gray-200 hover:bg-gray-50"
+              }`}
+                        >
+                          {/* Header */}
+                          <div className="flex justify-between items-center px-2 py-1 border-b border-[#e3e3e3]">
+                            <div className="text-[13px] font-semibold text-[#0E3A7A]">
+                              {card.type}
+                            </div>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeCard(card.type);
+                              }}
+                              className="text-[#0E3A7A] text-[13px] font-bold hover:text-red-600 transition-colors"
+                            >
+                              ✕
+                            </button>
                           </div>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              removeCard(card.type);
-                            }}
-                            className="text-[#0E3A7A] text-[13px] font-bold "
-                          >
-                            ✕
-                          </button>
-                        </div>
 
-                        {/* Activities List */}
-                        <div className="px-2 min-h-[60px]">
-                          {card.activities.length === 0 ? (
-                            <div className="text-[13px] text-gray-400 font-light mt-1 pl-2">
-                              No activities added yet
-                            </div>
-                          ) : (
-                            <div>
-                              {card.activities.map((activity, index) => (
-                                <div
-                                  key={index}
-                                  className="flex justify-between items-center text-[12px] text-black"
-                                >
-                                  <span>{activity.name}</span>
+                          {/* Activities List */}
+                          <div className="px-2 min-h-[60px] ">
+                            {card.activities.length === 0 ? (
+                              <div className="text-[13px] text-gray-400 font-light mt-1 pl-2">
+                                No activities added yet
+                              </div>
+                            ) : (
+                              <div className="">
+                                {card.activities.map((activity, index) => (
                                   <div
-                                    className="gap-2
-                                  "
+                                    key={index}
+                                    className="flex justify-between items-center text-[12px] text-black "
                                   >
-                                    <span className="text-gray-700 font-medium">
-                                      ₹ {activity.amount?.toLocaleString() || 0}
+                                    <span className="truncate flex-1 mr-2">
+                                      {activity.name}
                                     </span>
-                                    <span
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        removeActivityFromCard(
-                                          card.type,
-                                          activity
-                                        );
-                                      }}
-                                      className="text-sm font-normal text-black"
-                                    >
-                                      ×
-                                    </span>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-gray-700 font-medium whitespace-nowrap">
+                                        ₹{" "}
+                                        {activity.amount?.toLocaleString() || 0}
+                                      </span>
+                                      <button
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          removeActivityFromCard(
+                                            card.type,
+                                            activity
+                                          );
+                                        }}
+                                        className="text-sm font-normal text-black hover:text-red-600 transition-colors"
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
                                   </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
 
-                        {/* Total Amount Section */}
-                        <div className="flex justify-between items-center border-t border-gray-200 px-2 py-1 text-[12px] font-normal text-[#0E3A7A]">
-                          <span>Total Amount</span>
-                          <span>₹ {totalAmount}</span>
+                          {/* Total Amount Section */}
+                          <div className="flex justify-between items-center border-t border-gray-200 px-2 py-1 text-[12px] font-semibold text-[#0E3A7A]  rounded-b-md">
+                            <span>Total Amount</span>
+                            <span>₹ {totalAmount.toLocaleString()}</span>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
 
-                <div className="absolute bottom-0 w-full bg-[#f3f3f3] h-[50px] rounded-sm flex justify-end">
-                  <div className="flex justify-end gap-[10px] align-center items-center mr-2">
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={handleSubmit}
-                        className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      >
-                        {" "}
-                        Submit
-                      </button>
-                      <button
-                        onClick={handleCancel}
-                        className={`px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors`}
-                      >
-                        Cancel
-                      </button>
-                    </div>
+                {/* Fixed button container - now properly positioned */}
+                <div className="absolute bottom-0 left-0 right-0 bg-[#f3f3f3] border-t border-[#e3e3e3] py-2 px-3">
+                  <div className="flex justify-end gap-3">
+                    <button
+                      onClick={handleSubmit}
+                      disabled={taskCards.length === 0}
+                      className={`px-4 py-1.5 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors ${
+                        taskCards.length === 0
+                          ? "opacity-50 cursor-not-allowed"
+                          : ""
+                      }`}
+                    >
+                      Submit
+                    </button>
+                    <button
+                      onClick={handleCancel}
+                      className="px-4 py-1.5 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                    >
+                      Cancel
+                    </button>
                   </div>
                 </div>
               </div>
