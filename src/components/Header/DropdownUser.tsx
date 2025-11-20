@@ -56,8 +56,7 @@ const DropdownUser = () => {
 
       toast.success("Logged out successfully!");
 
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "/";
-      router.push(baseUrl);
+      router.push("/");
     } catch (error: any) {
       const message =
         error?.response?.data?.message || "Logout failed. Please try again.";
