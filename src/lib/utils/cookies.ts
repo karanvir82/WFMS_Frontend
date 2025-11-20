@@ -19,8 +19,8 @@ export const setToken = (token: string, remember = false) => {
   const expires = remember ? 30 : 7;
   Cookies.set(TOKEN_KEY, token, {
     expires,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
+     secure: false,     
+    sameSite: "lax", 
     path: "/",
   });
 };
@@ -36,8 +36,8 @@ export const setUserInfo = (user: unknown, remember = false) => {
   const compactUser = compressUserInfo(user);
   Cookies.set(USER_INFO, JSON.stringify(compactUser), {
     expires,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
+      secure: false,     
+    sameSite: "lax",
     path: "/",
   });
 };
