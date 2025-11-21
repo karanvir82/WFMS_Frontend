@@ -659,22 +659,22 @@ const RolesTable = () => {
         )}
 
         {/* Header Section */}
-        <div className="flex justify-between items-center mb-1 ">
+        <div className="flex justify-between items-center mb-1 2xl:mb-2 mt-[-2px] 2xl:mt-0">
           <div className="flex items-center space-x-2">
             <div className="relative status-dropdown">
-              <button className="flex items-center space-x-2 text-xl font-medium text-black dark:textgray-100 hover:text-black dark:hover:text-black">
+              <button className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:textgray-100 hover:text-black dark:hover:text-black">
                 <span>Roles</span>
               </button>
             </div>
           </div>
           {(canCreate || hasFullAccess) && (
-            <div className="flex items-center space-x-1">
+            <div className="flex items-center space-x-1 2xl:space-x-2">
               <button
-                className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs"
+                className="px-2 py-0.5  gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs 2xl:text-base"
                 onClick={handleCreateRole}
               >
                 New Role
-                <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
+                <span className="bg-white text-[8px] 2xl:text-[10px] text-[#F7AC25] w-2.5 h-2.5 2xl:h-3 2xl:w-3 flex items-center justify-center rounded">
                   +
                 </span>
               </button>
@@ -685,31 +685,31 @@ const RolesTable = () => {
         {/* Table Container */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible grid grid-cols-1">
           <div className="overflow-x-auto overflow-visible">
-            <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
+            <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 2xl:[&>thead>tr>th]:py-2.5 2xl:[&>tbody>tr>td]:py-2.5 ">
               <thead className="bg-[#F4F8FB] dark:bg-gray-700">
                 <tr>
-                  <th className="px-2 cursor-pointer text-left text-xs font-medium text-gray-500 dark:text-gray-300 r">
+                  <th className="px-2 cursor-pointer text-left text-xs 2xl:text-[16px] font-medium text-gray-500 dark:text-gray-300 r">
                     <div className="flex items-center ">
                       Role Name
-                      <button className="text-gray-400 text-xs  hover:text-black">
-                        <span className="font-medium text-[10px] ml-[1px] ">
+                      <button className="text-gray-400 text-xs 2xl:text-[16px] hover:text-black">
+                        <span className="font-medium text-[10px] 2xl:text-[12px] ml-[1px] 2xl:ml-[3px] ">
                           &#8597;
                         </span>
                       </button>
                     </div>
                   </th>
-                  <th className="px-2 cursor-pointer text-left text-xs font-medium text-gray-500 dark:text-gray-300">
+                  <th className="px-2 cursor-pointer text-left text-xs 2xl:text-[16px] font-medium text-gray-500 dark:text-gray-300">
                     <div className="flex items-center ">
                       Description
-                      <button className="text-gray-400 text-xs hover:text-black">
-                        <span className="font-medium text-[10px] ml-[1px] ">
+                      <button className="text-gray-400 text-xs 2xl:text-[16px] hover:text-black">
+                        <span className="font-medium text-[10px] 2xl:text-[12px] ml-[1px] 2xl:ml-[3px]">
                           &#8597;
                         </span>
                       </button>
                     </div>
                   </th>
                   {(canEdit || canDelete || canView) && (
-                    <th className="px-2  text-left text-xs font-medium text-gray-500 dark:text-gray-300 ">
+                    <th className="px-2  text-left text-xs 2xl:text-[16px] font-medium text-gray-500 dark:text-gray-300 ">
                       <div className="flex items-center ">Action</div>
                     </th>
                   )}
@@ -736,10 +736,10 @@ const RolesTable = () => {
                             d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
                           />
                         </svg>
-                        <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                        <p className="text-sm 2xl:text-[16px] font-medium text-gray-600 dark:text-gray-300">
                           You don't have permission to view sites data
                         </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        <p className="text-xs 2xl:text-md text-gray-500 dark:text-gray-400 mt-1">
                           Contact your administrator for access
                         </p>
                       </div>
@@ -756,7 +756,7 @@ const RolesTable = () => {
                       key={role.id}
                       className="bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
                     >
-                      <td className="px-2 text-xs text-gray-600">
+                      <td className="px-2 text-xs 2xl:text-[16px] text-gray-600">
                         {" "}
                         <div className="min-w-0 flex-1">
                           {canView || hasFullAccess ? (
@@ -774,22 +774,22 @@ const RolesTable = () => {
                             </span>
                           )}
                           {/* Mobile view additional info */}
-                          <div className="sm:hidden mt-1 text-xs text-gray-600 dark:text-gray-400">
+                          {/* <div className="sm:hidden mt-1 text-xs text-gray-600 dark:text-gray-400">
                             {role.description || "No description"}
-                          </div>
+                          </div> */}
                         </div>
                       </td>
-                      <td className="px-2 text-xs text-gray-600">
+                      <td className="px-2 text-xs 2xl:text-[16px] text-gray-600">
                         {" "}
                         {role.description || "No description"}
                       </td>
                       {(canEdit || canDelete || canView) && (
-                        <td className="px-2 text-xs text-gray-600">
+                        <td className="px-2 text-xs 2xl:text-[16px] text-gray-600">
                           <div className="flex space-x-2 justify-start text-blue-600 dark:text-blue-500">
                             {(canEdit || hasFullAccess) && (
                               <>
                                 <button
-                                  className="flex items-center gap-1 text-[#666] dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
+                                  className="flex items-center gap-1 text-[#666] dark:text-slate-400 text-xs 2xl:text-[16px] hover:underline transition-colors duration-200"
                                   onClick={() => handleEditRole(role)}
                                 >
                                   Edit
@@ -802,7 +802,7 @@ const RolesTable = () => {
                             {(canDelete || hasFullAccess) && (
                               <button
                                 onClick={() => openConfirmModal(role.id)}
-                                className="flex items-center gap-1 text-[12px] text-red-500 dark:text-red-400 hover:underline transition-colors duration-200"
+                                className="flex items-center gap-1 text-xs 2xl:text-[16px] text-red-500 dark:text-red-400 hover:underline transition-colors duration-200"
                                 title="Delete Role"
                               >
                                 <svg
@@ -810,6 +810,7 @@ const RolesTable = () => {
                                   height="14"
                                   viewBox="0 0 24 24"
                                   fill="none"
+                                  className="2xl:w-5 2xl:h-5"
                                   xmlns="http://www.w3.org/2000/svg"
                                 >
                                   <path

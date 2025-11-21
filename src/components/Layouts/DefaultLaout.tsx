@@ -13,7 +13,11 @@ export default function DefaultLayout({
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const router = useRouter();
-  const [user, setUser] = useState<{ name?: string; email?: string; role?: string } | null>(null);
+  const [user, setUser] = useState<{
+    name?: string;
+    email?: string;
+    role?: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -26,12 +30,16 @@ export default function DefaultLayout({
     if (!user) return null;
     if (user.role === "employee") {
       return (
-        <EmployeeSidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+        <EmployeeSidebar
+          sidebarOpen={sidebarOpen}
+          setSidebarOpen={setSidebarOpen}
+        />
       );
     }
-    return <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />;
+    return (
+      <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+    );
   };
-
 
   return (
     <>
@@ -49,7 +57,7 @@ export default function DefaultLayout({
           {/* <!-- ===== Main Content Start ===== --> */}
           <div className="relative flex flex-1 flex-col overflow-y-auto overflow-x-hidden">
             <main>
-              <div className="mx-auto max-w-screen-2xl p-2 md:p-2 2xl:p-2 bg-[#fff] dark:bg-[#0D1A4D]">
+              <div className="mx-auto  p-2 md:p-2 2xl:p-2 bg-[#fff] dark:bg-[#0D1A4D]">
                 {children}
               </div>
             </main>

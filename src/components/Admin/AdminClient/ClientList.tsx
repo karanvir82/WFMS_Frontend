@@ -548,7 +548,7 @@ const ClientList: React.FC = () => {
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
-      <div className="flex justify-between items-center mb-1 ">
+      <div className="flex justify-between items-center mb-1 mt-[-2px] ">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
             <button
@@ -690,7 +690,7 @@ const ClientList: React.FC = () => {
         </div>
       </div>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
-        <div className="">
+        <div className="overflow-x-auto">
           <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
             <thead className="bg-[#F4F8FB] dark:bg-gray-700">
               <tr>

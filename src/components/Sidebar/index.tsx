@@ -454,7 +454,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <nav className="flex-1 overflow-y-auto min-h-0 py-1 px-2  lg:px-2">
+        <nav className="flex-1 overflow-y-auto  py-1 px-2 mt-1 lg:px-2">
           {" "}
           {menuGroups.map((group, groupIndex) => {
             const filtered = group.menuItems
@@ -465,7 +465,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
 
             return (
               <div key={groupIndex} className="mb-1">
-                <ul className="flex flex-col text-xs ">
+                <ul className="flex flex-col text-sm font-normal leading-[100%] tracking-[0%]">
                   {filtered.map((menuItem: any, menuIndex: number) => (
                     <SidebarItem
                       key={menuIndex}

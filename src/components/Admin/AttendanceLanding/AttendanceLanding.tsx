@@ -940,7 +940,7 @@ const AttendanceStatus: React.FC = () => {
       />
 
       {/* Header */}
-      <div className="flex justify-between items-center mb-1 ">
+      <div className="flex justify-between items-center mb-1 mt-[-2px]">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
             <button
@@ -1218,7 +1218,7 @@ const AttendanceStatus: React.FC = () => {
       </div>
 
       {/* Table Container */}
-      <div className="border border-[#e3e3e3] ">
+      <div className="border border-[#e3e3e3] overflow-x-auto ">
         <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 ">
           <thead className="bg-[#F4F8FB]">
             <tr>
@@ -1584,7 +1584,7 @@ const AttendanceStatus: React.FC = () => {
             </div>
           </div>
         )}
-        {!isLoading && canView && (
+        {!isAttendanceloading && canView && currentRecords.length > 0 && (
           <Pagination
             currentPage={currentPage}
             totalCount={totalCount}

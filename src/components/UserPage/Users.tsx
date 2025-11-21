@@ -1036,7 +1036,7 @@ const Users = () => {
         )}
 
         {/* Header Section */}
-        <div className="flex justify-between items-center mb-1 ">
+        <div className="flex justify-between items-center mb-1 mt-[-2px]">
           <div className="flex items-center space-x-2">
             <div className="relative status-dropdown">
               <button className="flex items-center space-x-2 text-xl font-medium text-black dark:text-black hover:text-black dark:hover:text-black">
