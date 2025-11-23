@@ -352,7 +352,7 @@ const RolesTable = () => {
   // Loading state for session
   if (sessionStatus === "loading") {
     return (
-      <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+      <div className="w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
           <p className="mt-4 text-gray-600 dark:text-gray-400">
@@ -659,22 +659,22 @@ const RolesTable = () => {
         )}
 
         {/* Header Section */}
-        <div className="flex justify-between items-center mb-1 2xl:mb-2 mt-[-2px] 2xl:mt-0">
+        <div className="flex justify-between items-center mb-1 mt-[-2px] ">
           <div className="flex items-center space-x-2">
             <div className="relative status-dropdown">
-              <button className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:textgray-100 hover:text-black dark:hover:text-black">
+              <button className="flex items-center space-x-2 text-2xl font-medium text-black dark:textgray-100 hover:text-black dark:hover:text-black">
                 <span>Roles</span>
               </button>
             </div>
           </div>
           {(canCreate || hasFullAccess) && (
-            <div className="flex items-center space-x-1 2xl:space-x-2">
+            <div className="flex items-center space-x-1 ">
               <button
-                className="px-2 py-0.5  gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs 2xl:text-base"
+                className="px-2 py-0.5  gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm"
                 onClick={handleCreateRole}
               >
                 New Role
-                <span className="bg-white text-[8px] 2xl:text-[10px] text-[#F7AC25] w-2.5 h-2.5 2xl:h-3 2xl:w-3 flex items-center justify-center rounded">
+                <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 2xl:h-3 2xl:w-3 flex items-center justify-center rounded">
                   +
                 </span>
               </button>
@@ -683,173 +683,173 @@ const RolesTable = () => {
         </div>
 
         {/* Table Container */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible grid grid-cols-1">
-          <div className="overflow-x-auto overflow-visible">
-            <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 2xl:[&>thead>tr>th]:py-2.5 2xl:[&>tbody>tr>td]:py-2.5 ">
-              <thead className="bg-[#F4F8FB] dark:bg-gray-700">
+
+        <div className="border border-[#f1f1f1] overflow-x-auto">
+          <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-1.5">
+            <thead className="bg-[#Eaeaea]/60">
+              {" "}
+              <tr>
+                <th className="px-2 cursor-pointer text-left text-base  font-normal text-[#2d2d2d] dark:text-gray-300 ">
+                  <div className="flex items-center ">
+                    Role Name
+                    <button className="text-[#2d2d2d] text-base hover:text-black">
+                      <span className="font-normal text-[12px]  mt-[-1px] ml-[3px] ">
+                        &#8597;
+                      </span>
+                    </button>
+                  </div>
+                </th>
+                <th className="px-2 cursor-pointer text-left text-base  font-normal text-[#2d2d2d] dark:text-gray-300 ">
+                  <div className="flex items-center ">
+                    Description
+                    <button className="text-[#2d2d2d] text-base hover:text-black">
+                      <span className="font-normal text-[12px] mt-[-1px] ml-[3px] ">
+                        &#8597;
+                      </span>
+                    </button>
+                  </div>
+                </th>
+                {(canEdit || canDelete || canView) && (
+                  <th className="px-2  text-left text-base font-normal text-[#2d2d2d] dark:text-gray-300 ">
+                    <div className="flex items-center ">Action</div>
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {!canView ? (
                 <tr>
-                  <th className="px-2 cursor-pointer text-left text-xs 2xl:text-[16px] font-medium text-gray-500 dark:text-gray-300 r">
-                    <div className="flex items-center ">
-                      Role Name
-                      <button className="text-gray-400 text-xs 2xl:text-[16px] hover:text-black">
-                        <span className="font-medium text-[10px] 2xl:text-[12px] ml-[1px] 2xl:ml-[3px] ">
-                          &#8597;
-                        </span>
-                      </button>
-                    </div>
-                  </th>
-                  <th className="px-2 cursor-pointer text-left text-xs 2xl:text-[16px] font-medium text-gray-500 dark:text-gray-300">
-                    <div className="flex items-center ">
-                      Description
-                      <button className="text-gray-400 text-xs 2xl:text-[16px] hover:text-black">
-                        <span className="font-medium text-[10px] 2xl:text-[12px] ml-[1px] 2xl:ml-[3px]">
-                          &#8597;
-                        </span>
-                      </button>
-                    </div>
-                  </th>
-                  {(canEdit || canDelete || canView) && (
-                    <th className="px-2  text-left text-xs 2xl:text-[16px] font-medium text-gray-500 dark:text-gray-300 ">
-                      <div className="flex items-center ">Action</div>
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {!canView ? (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
-                    >
-                      <div className="flex flex-col items-center justify-center">
-                        <svg
-                          className="w-12 h-12 text-gray-400 mb-2"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                          />
-                        </svg>
-                        <p className="text-sm 2xl:text-[16px] font-medium text-gray-600 dark:text-gray-300">
-                          You don't have permission to view sites data
-                        </p>
-                        <p className="text-xs 2xl:text-md text-gray-500 dark:text-gray-400 mt-1">
-                          Contact your administrator for access
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : isTableLoading ? (
-                  // Show shimmer rows during pagination loading
-                  Array.from({ length: 5 }).map((_, index) => (
-                    <ShimmerRow key={`shimmer-${index}`} />
-                  ))
-                ) : displayedRoles.length > 0 ? (
-                  displayedRoles.map((role: any) => (
-                    <tr
-                      key={role.id}
-                      className="bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-xs transition-colors duration-200"
-                    >
-                      <td className="px-2 text-xs 2xl:text-[16px] text-gray-600">
+                  <td
+                    colSpan={3}
+                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                  >
+                    <div className="flex flex-col items-center justify-center">
+                      <svg
+                        className="w-12 h-12 text-[#5C5C5C] mb-2"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                        />
+                      </svg>
+                      <p className="text-base font-medium text-[#5C5C5C]">
                         {" "}
-                        <div className="min-w-0 flex-1">
-                          {canView || hasFullAccess ? (
-                            <button
-                              onClick={() =>
-                                fetchRolePermissions(role.id, role.role_name)
-                              }
-                              className="font-medium text-blue-600 dark:text-blue-500 hover:underline transition-colors duration-200 text-left"
-                            >
-                              {role.role_name}
-                            </button>
-                          ) : (
-                            <span className="font-medium text-gray-900 dark:text-white">
-                              {role.role_name}
-                            </span>
-                          )}
-                          {/* Mobile view additional info */}
-                          {/* <div className="sm:hidden mt-1 text-xs text-gray-600 dark:text-gray-400">
+                        You don't have permission to view sites data
+                      </p>
+                      <p className="text-sm text-[#5C5C5C] mt-1">
+                        {" "}
+                        Contact your administrator for access
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ) : isTableLoading ? (
+                // Show shimmer rows during pagination loading
+                Array.from({ length: 5 }).map((_, index) => (
+                  <ShimmerRow key={`shimmer-${index}`} />
+                ))
+              ) : displayedRoles.length > 0 ? (
+                displayedRoles.map((role: any) => (
+                  <tr
+                    key={role.id}
+                    className="bg-white dark:bg-gray-900 border-b border-[#f1f1f1] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-base transition-colors duration-200"
+                  >
+                    <td className="px-2 text-base font-normal text-[#5c5c5c]">
+                      {" "}
+                      <div className="min-w-0 flex-1">
+                        {canView || hasFullAccess ? (
+                          <button
+                            onClick={() =>
+                              fetchRolePermissions(role.id, role.role_name)
+                            }
+                            className="font-normal text-blue-600 dark:text-blue-500 hover:underline transition-colors duration-200 text-left"
+                          >
+                            {role.role_name}
+                          </button>
+                        ) : (
+                          <span className="font-normal text-[#5c5c5c] text-base dark:text-white">
+                            {role.role_name}
+                          </span>
+                        )}
+                        {/* Mobile view additional info */}
+                        {/* <div className="sm:hidden mt-1 text-xs text-gray-600 dark:text-gray-400">
                             {role.description || "No description"}
                           </div> */}
+                      </div>
+                    </td>
+                    <td className="px-2 text-base text-[#5c5c5c] font-normal">
+                      {" "}
+                      {role.description || "No description"}
+                    </td>
+                    {(canEdit || canDelete || canView) && (
+                      <td className="px-2 text-base font-normal text-[#5c5c5c]">
+                        <div className="flex space-x-2 justify-start text-blue-600 dark:text-blue-500">
+                          {(canEdit || hasFullAccess) && (
+                            <>
+                              <button
+                                className="flex items-center gap-1 text-[#5c5c5c] font-normal text-base dark:text-slate-400  hover:underline transition-colors duration-200"
+                                onClick={() => handleEditRole(role)}
+                              >
+                                Edit
+                              </button>
+                              {(canDelete || hasFullAccess) && (
+                                <div className="text-[#666]">|</div>
+                              )}
+                            </>
+                          )}
+                          {(canDelete || hasFullAccess) && (
+                            <button
+                              onClick={() => openConfirmModal(role.id)}
+                              className="flex items-center gap-1 text-[#5c5c5c] font-normal text-base dark:text-slate-400  hover:underline transition-colors duration-200"
+                              title="Delete Role"
+                            >
+                              <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                className="w-5 h-5"
+                                xmlns="http://www.w3.org/2000/svg"
+                              >
+                                <path
+                                  d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.4981 17.3152L14.7223 12.7585Z"
+                                  fill="#F44336"
+                                />
+                                <path
+                                  d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z"
+                                  fill="#F44336"
+                                />
+                                <path
+                                  fillRule="evenodd"
+                                  clipRule="evenodd"
+                                  d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.00736 14.9917 2 13.749 2H10.249ZM14.499 5V4.25C14.499 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.191 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.191 7.03807 19.7949L6.42037 9.5Z"
+                                  fill="#F44336"
+                                />
+                              </svg>
+                            </button>
+                          )}
                         </div>
                       </td>
-                      <td className="px-2 text-xs 2xl:text-[16px] text-gray-600">
-                        {" "}
-                        {role.description || "No description"}
-                      </td>
-                      {(canEdit || canDelete || canView) && (
-                        <td className="px-2 text-xs 2xl:text-[16px] text-gray-600">
-                          <div className="flex space-x-2 justify-start text-blue-600 dark:text-blue-500">
-                            {(canEdit || hasFullAccess) && (
-                              <>
-                                <button
-                                  className="flex items-center gap-1 text-[#666] dark:text-slate-400 text-xs 2xl:text-[16px] hover:underline transition-colors duration-200"
-                                  onClick={() => handleEditRole(role)}
-                                >
-                                  Edit
-                                </button>
-                                {(canDelete || hasFullAccess) && (
-                                  <div className="text-[#666]">|</div>
-                                )}
-                              </>
-                            )}
-                            {(canDelete || hasFullAccess) && (
-                              <button
-                                onClick={() => openConfirmModal(role.id)}
-                                className="flex items-center gap-1 text-xs 2xl:text-[16px] text-red-500 dark:text-red-400 hover:underline transition-colors duration-200"
-                                title="Delete Role"
-                              >
-                                <svg
-                                  width="14"
-                                  height="14"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  className="2xl:w-5 2xl:h-5"
-                                  xmlns="http://www.w3.org/2000/svg"
-                                >
-                                  <path
-                                    d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.4981 17.3152L14.7223 12.7585Z"
-                                    fill="#F44336"
-                                  />
-                                  <path
-                                    d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z"
-                                    fill="#F44336"
-                                  />
-                                  <path
-                                    fillRule="evenodd"
-                                    clipRule="evenodd"
-                                    d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.00736 14.9917 2 13.749 2H10.249ZM14.499 5V4.25C14.499 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.191 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.191 7.03807 19.7949L6.42037 9.5Z"
-                                    fill="#F44336"
-                                  />
-                                </svg>
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td
-                      colSpan={hasAnyRolePermission ? 3 : 2}
-                      className="px-6 py-8 text-center text-gray-500 dark:text-gray-400"
-                    >
-                      No roles found.
-                    </td>
+                    )}
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Footer with Pagination and Page Size Selector */}
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan={hasAnyRolePermission ? 3 : 2}
+                    className="px-6 py-8 text-center text-[#5c5c5c] dark:text-gray-400"
+                  >
+                    No roles found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
           {canView && (
             <Pagination
               currentPage={currentPage}
@@ -862,6 +862,8 @@ const RolesTable = () => {
             />
           )}
         </div>
+
+        {/* Footer with Pagination and Page Size Selector */}
       </div>
     </div>
   );

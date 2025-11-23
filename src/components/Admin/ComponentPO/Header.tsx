@@ -22,7 +22,7 @@ export default function Header({
     <div className="flex justify-between items-center mb-1 mt-[-2px]">
       <div className="flex items-center space-x-2">
         <div className="relative task-dropdown">
-          <button className="flex items-center space-x-2 text-xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300">
+          <button className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300">
             <span>{title}</span>
           </button>
         </div>
