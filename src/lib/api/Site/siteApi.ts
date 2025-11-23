@@ -1,3 +1,4 @@
+import { BulkUploadResponse } from "@/types/BulkUpload";
 import httpClient from "../httpClient";
 import { SiteResponse } from "@/types/site";
 
@@ -64,3 +65,15 @@ export async function updateSite(
   );
   return response.data;
 }
+export const uploadSitesFile = async (file: File): Promise<BulkUploadResponse> => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await httpClient.post<BulkUploadResponse>(
+    "/site/bulk/upload",
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
+
+  return response.data;
+};

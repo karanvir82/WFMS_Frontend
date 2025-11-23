@@ -1,7 +1,21 @@
-import React, { useState } from "react";
+import { useSiteUploadStore } from "@/store/useSiteUploadStore";
+import React, { useRef, useState } from "react";
+
+interface ConfigureStepProps {
+  onFileSelected: (file: File | null) => void;
+}
 
 const ConfigureStep: React.FC = () => {
   const [dragActive, setDragActive] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Zustand store
+  const selectedFile = useSiteUploadStore((s) => s.selectedFile);
+  const setSelectedFile = useSiteUploadStore((s) => s.setSelectedFile);
+
+  const handleFileSelect = (file: File) => {
+    setSelectedFile(file);  // store globally
+  };
 
   const handleDrag = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -13,30 +27,26 @@ const ConfigureStep: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      console.log("Dropped file:", e.dataTransfer.files[0]);
-    }
+
+    const file = e.dataTransfer.files?.[0];
+    if (file) handleFileSelect(file);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      console.log("Selected file:", e.target.files[0]);
-    }
+    const file = e.target.files?.[0];
+    if (file) handleFileSelect(file);
   };
-
   return (
     <div className="flex flex-col items-center justify-center text-center mt-6 w-full px-4 sm:px-6 lg:px-8">
-      {/* Drop Zone */}
       <div
         onDragEnter={handleDrag}
         onDragLeave={handleDrag}
         onDragOver={handleDrag}
         onDrop={handleDrop}
-        className={`w-full max-w-xl border-2 ${
-          dragActive
-            ? "border-[#1763D0] bg-[#E6F0FB]"
-            : "border-dashed border-[#1763D0]"
-        } rounded-xl p-6 sm:p-10 transition-all font-light`}
+        className={`w-full max-w-xl border-2 ${dragActive
+          ? "border-[#1763D0] bg-[#E6F0FB]"
+          : "border-dashed border-[#1763D0]"
+          } rounded-xl p-6 sm:p-10 transition-all font-light`}
       >
         <div className="flex flex-col items-center gap-3 w-full">
           <img
@@ -49,7 +59,6 @@ const ConfigureStep: React.FC = () => {
             Drag & Drop file to Import
           </p>
 
-          {/* Choose File Button */}
           <div className="flex gap-1 items-center">
             <label className="cursor-pointer flex gap-2 bg-[#1763D0] hover:bg-[#1454b0] text-white px-3 sm:px-4 py-2 rounded-md text-xs sm:text-sm font-medium items-center">
               <span>Choose File</span>
@@ -58,12 +67,57 @@ const ConfigureStep: React.FC = () => {
               </span>
               <input
                 type="file"
+                ref={fileInputRef}
                 className="hidden"
                 accept=".csv,.tsv,.xls,.xlsx"
                 onChange={handleFileChange}
               />
             </label>
           </div>
+
+          {/* YOUR UI STAYS SAME */}
+          {selectedFile && (
+            <div className="flex items-center gap-2 mt-3 bg-[#F4F8FF] border border-[#C8DDFC] px-3 py-1.5 rounded-md text-sm text-black">
+              {/* File Icon */}
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="#1763D0"
+                className="w-5 h-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19.5 14.25v-2.625a2.625 2.625 0 00-2.625-2.625H7.125A2.625 2.625 0 004.5 11.625V14.25M7.5 9.75V6.375a2.625 2.625 0 012.625-2.625h3.75a2.625 2.625 0 012.625 2.625V9.75"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3 14.25h18M8.25 17.25h7.5"
+                />
+              </svg>
+
+              {/* File Name */}
+              <span className="truncate max-w-[180px]">{selectedFile.name}</span>
+
+              <button
+                onClick={() => {
+                  setSelectedFile(null);
+
+                  if (fileInputRef.current) {
+                    fileInputRef.current.value = "";
+                  }
+                }}
+                className="ml-auto text-red-500 hover:bg-red-100 rounded-full w-5 h-5 flex items-center justify-center"
+              >
+                ✕
+              </button>
+
+            </div>
+          )}
+
 
           <p className="text-xs text-[#8E8E8E] mt-2 leading-snug">
             Maximum file size: 25 MB <br />
@@ -72,14 +126,21 @@ const ConfigureStep: React.FC = () => {
         </div>
       </div>
 
-      {/* Info text */}
       <p className="text-[#8E8E8E] text-left text-xs sm:text-sm mt-6 max-w-xl leading-relaxed">
         Download a{" "}
-        <a href="#" className="text-[#1763D0] hover:underline">
+        <a
+    href="/samples/sample_data_file.csv"
+    download
+    className="text-[#1763D0] hover:underline"
+  >
           sample CSV file
         </a>{" "}
         or{" "}
-        <a href="#" className="text-[#1763D0] hover:underline">
+          <a
+    href="/samples/sample_data_file.xlsx"
+    download
+    className="text-[#1763D0] hover:underline"
+  >
           sample XLS file
         </a>{" "}
         and compare it to your import file to ensure the structure is correct
