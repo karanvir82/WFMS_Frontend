@@ -1,4 +1,10 @@
 "use client";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import Pagination from "@/components/TableComponent/pagination";
+import {
+  reburismentHref,
+  reimbursementLabel,
+} from "@/utils/breadCrumbsConstant";
 import React, { useState, useEffect } from "react";
 
 interface ReimbursementRecord {
@@ -347,14 +353,14 @@ const ReimbursementList: React.FC = () => {
   }, [showColumnModal, selectedColumns]);
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 ">
+    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
       {/* Header */}
-      <div className="flex justify-between items-center mb-1 mt-[-6px]">
+      <div className="flex justify-between items-center mb-1 mt-[-2px]">
         <div className="flex items-center space-x-2">
           <div className="relative reimbursement-dropdown">
             <button
               onClick={toggleReimbursementDropdown}
-              className="flex items-center space-x-2 text-xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
+              className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>{selectedReimbursement}</span>
               <svg
@@ -405,8 +411,11 @@ const ReimbursementList: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center space-x-1">
+          <Breadcrumbs
+            items={[{ label: reimbursementLabel, href: reburismentHref }]}
+          />
           {/* Add New Claim Button */}
-          <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-xs ">
+          <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-sm ">
             {" "}
             <span>Add New Claim</span>
             <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
@@ -415,9 +424,10 @@ const ReimbursementList: React.FC = () => {
           </button>
 
           {/* Menu Button */}
+
           <div className="relative main-menu">
             <button className="px-1.5 py-1 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
-              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
               </svg>
             </button>
@@ -546,38 +556,42 @@ const ReimbursementList: React.FC = () => {
       </div>
 
       {/* Table Container */}
-      <div className="border border-[#e3e3e3] ">
-        <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
-          <thead className="bg-[#F4F8FB] dark:bg-gray-700">
+      <div className="border border-[#f1f1f1] overflow-x-auto">
+        <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-1.5">
+          <thead className="bg-[#Eaeaea]/60">
             <tr>
-              <th className="pl-2   text-right text-xs font-medium text-gray-500 dark:text-gray-300 ">
-                <img
-                  src="/images/icon/customize-icon.svg"
-                  alt="customize-icon"
-                  className="w-3 h-3 cursor-pointer"
-                  onClick={() => setShowColumnModal(true)}
-                />
+              <th className="px-2 text-left text-base font-normal text-[#2D2D2D]">
+                <button onClick={() => setShowColumnModal(true)}>
+                  <img
+                    src="/images/icon/customize-icon.svg"
+                    alt="customize-icon"
+                    className="w-3.5 h-3.5 mx-auto"
+                  />
+                </button>
               </th>
               {selectedColumns.map((colKey) => {
                 const col = allColumns.find((c) => c.key === colKey);
                 return (
                   <th
                     key={colKey}
-                    className="px-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 cursor-pointer"
+                    className="px-2 text-left text-base font-normal text-[#2d2d2d] dark:text-gray-300 cursor-pointer"
                     onClick={() => handleSort(colKey)}
                   >
                     <div className="flex items-center gap-1">
                       <span>{col?.label}</span>
-                      <span className="text-[10px] text-gray-400">&#8597;</span>
+                      <span className="text-[12px] text-[#2d2d2d]">
+                        &#8597;
+                      </span>
                     </div>
                   </th>
                 );
               })}
-              <th className="px-2 w-20 text-left text-xs font-medium text-gray-500 dark:text-gray-300 relative">
+
+              <th className="px-2 w-20 text-left text-base font-normal text-[#2D2D2D] relative">
                 <div className="flex items-center gap-1">
                   <svg
                     onClick={() => setIsSearchOpen(!isSearchOpen)}
-                    className="w-3 h-3 text-gray-600 cursor-pointer hover:text-gray-800"
+                    className="w-4 h-4 text-[#2D2D2D] cursor-pointer hover:text-gray-800"
                     fill="currentColor"
                     viewBox="0 0 20 20"
                   >
@@ -595,7 +609,7 @@ const ReimbursementList: React.FC = () => {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search..."
-                        className="ml-1 px-2 py-0.5 text-xs border border-[#e3e3e3] rounded focus:outline-none"
+                        className="ml-1 px-2 py-0.5 text-sm border border-[#e3e3e3] rounded focus:outline-none"
                       />
                     </>
                   )}
@@ -613,7 +627,10 @@ const ReimbursementList: React.FC = () => {
                 {selectedColumns.map((colKey) => {
                   const col = allColumns.find((c) => c.key === colKey);
                   return (
-                    <td key={colKey} className="px-2 text-sm text-gray-600">
+                    <td
+                      key={colKey}
+                      className="px-2 text-base text-[#5c5c5c] font-normal"
+                    >
                       {col?.render
                         ? col.render(record)
                         : (record as any)[colKey]}
@@ -859,86 +876,15 @@ const ReimbursementList: React.FC = () => {
           </div>
         )}
 
-        {/* Table Footer */}
-        <div className="bg-white dark:bg-gray-800 px-4 py-2 flex items-center justify-between  dark:border-[#e5e5e5] sm:px-6">
-          <div className="hidden sm:flex-1 sm:flex sm:items-center flex-start  gap-3">
-            <div className="text-[#5C5C5C] font-thin text-xs">
-              Showing {startIndex + 1}-{endIndex} of{" "}
-              {reimbursementRecords.length} entries
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3">
-                Entries per page:
-              </span>
-              <div className="relative">
-                <button
-                  onClick={() =>
-                    setIsEntriesDropdownOpen(!isEntriesDropdownOpen)
-                  }
-                  className="flex items-center gap-1 px-2 py-0.5 border border-[#e3e3e3] rounded text-[#5C5C5C] font-light text-xs hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
-                >
-                  <span>{itemsPerPage}</span>
-                  <svg
-                    className={`w-3.5 h-3.5  font-thin text-[#5C5C5C] transform transition-transform ${
-                      isEntriesDropdownOpen ? "rotate-180" : ""
-                    }`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </button>
-                {isEntriesDropdownOpen && (
-                  <div className="absolute right-0 mt-1.5 w-12 bg-white dark:bg-gray-800 rounded-sm shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
-                    <div className="py-1">
-                      {[10, 20, 50, 100, 200].map((value) => (
-                        <button
-                          key={value}
-                          onClick={() => {
-                            setItemsPerPage(value);
-                            setIsEntriesDropdownOpen(false);
-                          }}
-                          className={`w-full text-left px-4 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                            itemsPerPage === value
-                              ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
-                              : "text-gray-700 dark:text-gray-300"
-                          }`}
-                        >
-                          {value}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage === 1}
-              className="px-3 py-1 text-xs cursor-pointer text-[#5C5C5C] dark:text-[#5C5C5C] flex justify-center items-center text-center bg-white dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Previous
-            </button>
-            <p className="text-xs font-light text-black">1 of 1</p>
-            <button
-              onClick={() =>
-                setCurrentPage(Math.min(totalPages, currentPage + 1))
-              }
-              disabled={currentPage === totalPages}
-              className="px-3 py-1 text-xs text-[#5C5C5C] dark:text-[#5C5C5C] flex justify-center cursor-pointer items-center text-center bg-white dark:bg-gray-800 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        {/* Pagination Component */}
+        <Pagination
+          currentPage={currentPage}
+          totalCount={reimbursementRecords.length}
+          pageSize={itemsPerPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setItemsPerPage}
+        />
       </div>
     </div>
   );

@@ -25,6 +25,8 @@ import {
   full_access,
   view,
 } from "@/utils/routerConstant ";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import { siteHref, siteLabel } from "@/utils/breadCrumbsConstant";
 
 interface Site {
   id: number;
@@ -757,6 +759,7 @@ const SiteList: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center space-x-1">
+          <Breadcrumbs items={[{ label: siteLabel, href: siteHref }]} />
           {canCreate && (
             <button
               onClick={() => openSideForm("create")}

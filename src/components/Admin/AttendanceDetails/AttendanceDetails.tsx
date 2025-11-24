@@ -14,6 +14,13 @@ import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { admin, ops, pm } from "@/utils/constants";
 import { toast } from "sonner";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import {
+  attendanceDetailHref,
+  attendanceDetailLabel,
+  AttendanceHref,
+  attendanceLabel,
+} from "@/utils/breadCrumbsConstant";
 
 // Interfaces based on API response and existing structure
 interface MaterialItem {
@@ -547,13 +554,26 @@ const AttendanceDetail: React.FC = () => {
             </svg>
           </button>
         </div>
+        <div className="flex items-center space-x-1">
+          <div>
+            <Breadcrumbs
+              items={[
+                { label: attendanceLabel, href: AttendanceHref },
+                {
+                  label: attendanceDetailLabel,
+                  href: attendanceDetailHref(employeeId, selectedDate),
+                },
+              ]}
+            />
+          </div>
 
-        <div className="relative main-menu">
-          <button className="px-1.5 py-1 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-            </svg>
-          </button>
+          <div className="relative main-menu">
+            <button className="px-1.5 py-1 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
       <div className="border border-[#e3e3e3]  mb-1 ">

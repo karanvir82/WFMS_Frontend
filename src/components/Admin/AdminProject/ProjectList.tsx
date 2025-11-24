@@ -26,6 +26,8 @@ import {
   full_access,
   view,
 } from "@/utils/routerConstant ";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import { projectHref, projectLabel } from "@/utils/breadCrumbsConstant";
 
 interface Project {
   id: number;
@@ -914,6 +916,8 @@ const ProjectList: React.FC = () => {
           </div>
         </div>
         <div className="flex space-x-1">
+          <Breadcrumbs items={[{ label: projectLabel, href: projectHref }]} />
+
           {/* <button className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-1 text-sm">
                         <span>Add Filter</span>
                         <span className="bg-white dark:bg-gray-600 text-xs px-1 rounded">

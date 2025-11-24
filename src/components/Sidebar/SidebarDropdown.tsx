@@ -7,7 +7,7 @@ const SidebarDropdown = ({ item }: any) => {
 
   return (
     <>
-      <ul className=" flex flex-col text-sm mt-1 pl-7 ">
+      <ul className=" flex flex-col text-[15px] mt-1 pl-7 ">
         {item.map((item: any, index: number) => (
           <li key={index}>
             <Link

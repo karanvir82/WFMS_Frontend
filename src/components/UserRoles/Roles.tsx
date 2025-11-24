@@ -17,6 +17,8 @@ import {
   full_access,
   view,
 } from "@/utils/routerConstant ";
+import Breadcrumbs from "../Breadcrumbs/Breadcrumb";
+import { roleHref, roleLabel } from "@/utils/breadCrumbsConstant";
 const RolesTable = () => {
   const { token, userInfo, status: sessionStatus } = useAuthSession();
 
@@ -667,19 +669,22 @@ const RolesTable = () => {
               </button>
             </div>
           </div>
-          {(canCreate || hasFullAccess) && (
-            <div className="flex items-center space-x-1 ">
-              <button
-                className="px-2 py-0.5  gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm"
-                onClick={handleCreateRole}
-              >
-                New Role
-                <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 2xl:h-3 2xl:w-3 flex items-center justify-center rounded">
-                  +
-                </span>
-              </button>
-            </div>
-          )}
+          <div className="flex space-x-1">
+            <Breadcrumbs items={[{ label: roleLabel, href: roleHref }]} />
+            {(canCreate || hasFullAccess) && (
+              <div className="flex items-center space-x-1 ">
+                <button
+                  className="px-2 py-0.5  gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm"
+                  onClick={handleCreateRole}
+                >
+                  New Role
+                  <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 2xl:h-3 2xl:w-3 flex items-center justify-center rounded">
+                    +
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Table Container */}

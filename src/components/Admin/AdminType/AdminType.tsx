@@ -11,6 +11,13 @@ import { useEmployeesByCircle } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import {
+  addTaskHref,
+  addTaskLabel,
+  assignTaskHref,
+  assignTaskLabel,
+} from "@/utils/breadCrumbsConstant";
 
 interface ActivityObject {
   id: number;
@@ -989,22 +996,21 @@ const TypeActivityCreation: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center space-x-1">
-            <button className="pl-2 pr-1.5 py-0.5 border border-[#E5E5E5] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-xs gap-1">
+            <Breadcrumbs
+              items={[
+                { label: assignTaskLabel, href: assignTaskHref },
+                { label: addTaskLabel, href: addTaskHref },
+              ]}
+            />
+            <button className="pl-2 pr-1.5 py-0.5 border border-[#E5E5E5] bg-[#fafafa] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-sm gap-1">
               <span>Add Filter</span>
               <span className=" bg-[#fafafa] text-[#5C5C5C] dark:bg-gray-600 text-[10px] w-3 h-3 flex items-center justify-center rounded-sm">
                 +
               </span>
             </button>
 
-            <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs">
-              <span>New</span>
-              <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
-                +
-              </span>
-            </button>
-
-            <button className="px-1.5 py-1 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
-              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+            <button className="px-1.5 py-1 flex items-center bg-[#fafafa] justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
               </svg>
             </button>
@@ -1887,7 +1893,7 @@ const TypeActivityCreation: React.FC = () => {
                       disabled={isSubmitting}
                       className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
-                      {isSubmitting ? "Submitting..." : "Submit"}
+                      {isSubmitting ? "Submitting..." : "SUBMIT"}
                     </button>
 
                     <button
@@ -1904,7 +1910,7 @@ const TypeActivityCreation: React.FC = () => {
                       }}
                       className={`px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors`}
                     >
-                      Cancel
+                      CANCEL
                     </button>
                   </div>
                 </div>

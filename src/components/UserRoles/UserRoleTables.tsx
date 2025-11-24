@@ -9,6 +9,14 @@ import {
 } from "@/hooks/useAccessFeatures";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
+import Breadcrumbs from "../Breadcrumbs/Breadcrumb";
+import {
+  createRoleHref,
+  createRoleLabel,
+  editRoleLabel,
+  roleHref,
+  roleLabel,
+} from "@/utils/breadCrumbsConstant";
 
 interface RoleSection {
   title: string;
@@ -347,9 +355,43 @@ const EditRole: React.FC = () => {
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
-      <h2 className="relative inline-block text-xl 2xl:text-2xl  text-[#000] font-medium mt-[-2px] dark:text-gray-100 mb-2 ">
-        {isEditing ? "Edit Role" : "Create Role"}
-      </h2>
+      <div className="flex items-center justify-between">
+        <h2 className="relative inline-block text-2xl text-[#000] font-medium mt-[-2px] dark:text-gray-100 mb-2 ">
+          {isEditing ? "Edit Role" : "Create Role"}
+        </h2>
+        <div className="flex space-x-1">
+          {isEditing ? (
+            <Breadcrumbs
+              items={[
+                { label: roleLabel, href: roleHref },
+                {
+                  label: editRoleLabel,
+                  href: `/admin/createroles?role=${encodeURIComponent(
+                    JSON.stringify({
+                      id: roleId,
+                      role_name: roleName,
+                      description: description,
+                      features: roleSections.map((section) => ({
+                        feature_name: section.title,
+                        access_levels: Object.entries(section.permissions)
+                          .filter(([_, value]) => value)
+                          .map(([access]) => ({ access })),
+                      })),
+                    })
+                  )}`,
+                },
+              ]}
+            />
+          ) : (
+            <Breadcrumbs
+              items={[
+                { label: roleLabel, href: roleHref },
+                { label: createRoleLabel, href: createRoleHref },
+              ]}
+            />
+          )}
+        </div>
+      </div>
 
       <div className="w-[75%] bg-white dark:bg-gray-800">
         {/* Submission Loading Overlay */}
@@ -368,7 +410,7 @@ const EditRole: React.FC = () => {
           <div>
             <label
               htmlFor="roleName"
-              className="block text-sm 2xl:text-[16px] font-normal text-black dark:text-gray-300 mb-0.5"
+              className="block text-base font-normal text-black dark:text-gray-300 mb-0.5"
             >
               Role Name*
             </label>
@@ -378,7 +420,7 @@ const EditRole: React.FC = () => {
               value={roleName}
               onChange={(e) => setRoleName(e.target.value)}
               disabled={isSubmitting}
-              className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs 2xl:text-[16px] "
+              className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-sm "
               placeholder="Role Name"
               required
             />
@@ -386,7 +428,7 @@ const EditRole: React.FC = () => {
           <div>
             <label
               htmlFor="description"
-              className="block text-sm font-normal text-black dark:text-gray-300 mb-0.5"
+              className="block text-base font-normal text-black dark:text-gray-300 mb-0.5"
             >
               Description
             </label>
@@ -395,7 +437,7 @@ const EditRole: React.FC = () => {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={isSubmitting}
-              className="w-full px-2 pt-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+              className="w-full px-2 pt-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-sm"
               placeholder="Enter a description for this role"
               rows={3}
             />

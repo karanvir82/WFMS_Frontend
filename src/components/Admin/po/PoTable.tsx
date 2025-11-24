@@ -1,5 +1,6 @@
 "use client";
 
+import { poTabelHref, poTabelLabel } from "@/utils/breadCrumbsConstant";
 import Filter from "../ComponentPO/Filter";
 import Header from "../ComponentPO/Header";
 import PoTable from "../ComponentPO/PoTableHeader";
@@ -71,10 +72,11 @@ export default function POTable() {
     <>
       <div className="container bg-white dark:bg-gray-900 pb-1.5">
         <Header
-          title="PO List"
+          title={poTabelLabel}
           showButton={canCreate || hasFullAccess}
           buttonLabel="Add PO"
           buttonLink="/admin/po/PoForm"
+          breadcrumbHref={poTabelHref}
         />
         <Filter />
         <PoTable />

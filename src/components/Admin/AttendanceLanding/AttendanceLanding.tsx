@@ -23,6 +23,8 @@ import {
   full_access,
   view,
 } from "@/utils/routerConstant ";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import { AttendanceHref, attendanceLabel } from "@/utils/breadCrumbsConstant";
 
 interface AttendanceRecord {
   id: number;
@@ -997,6 +999,11 @@ const AttendanceStatus: React.FC = () => {
 
         <div className="flex items-center space-x-1">
           {/* Calendar Picker */}
+
+          <Breadcrumbs
+            items={[{ label: attendanceLabel, href: AttendanceHref }]}
+          />
+
           <div className="relative">
             <button
               onClick={() => setIsCalendarOpen(!isCalendarOpen)}
@@ -1166,8 +1173,8 @@ const AttendanceStatus: React.FC = () => {
                 dayCompleted
                   ? "bg-gray-400 cursor-not-allowed"
                   : isCheckedIn
-                    ? "bg-red-500 hover:bg-red-600 border border-red-500"
-                    : "bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25]"
+                    ? "bg-red-500 hover:bg-red-600 "
+                    : "bg-[#F7AC25] hover:bg-[#E8993F] "
               }font-medium rounded-[3px] flex items-center text-sm text-white
     disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200`}
             >
@@ -1217,6 +1224,13 @@ const AttendanceStatus: React.FC = () => {
               )}
             </button>
           )}
+          <div className="relative main-menu">
+            <button className="px-1.5 py-1 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
 

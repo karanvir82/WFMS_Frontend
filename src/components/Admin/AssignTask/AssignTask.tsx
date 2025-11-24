@@ -26,6 +26,8 @@ import {
   full_access,
   view,
 } from "@/utils/routerConstant ";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import { assignTaskHref, assignTaskLabel } from "@/utils/breadCrumbsConstant";
 
 // Types
 type SortField =
@@ -323,7 +325,10 @@ const TaskDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex space-x-1">
+          <div className="flex items-center space-x-1">
+            <Breadcrumbs
+              items={[{ label: assignTaskLabel, href: assignTaskHref }]}
+            />
             {(canCreate || hasFullAccess) && (
               <Link href="/admin/assigntask/add">
                 <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-sm ">

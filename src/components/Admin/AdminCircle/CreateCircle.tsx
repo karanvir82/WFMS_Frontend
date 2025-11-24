@@ -23,6 +23,8 @@ import {
   full_access,
   view,
 } from "@/utils/routerConstant ";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import { circleHref, circleLabel } from "@/utils/breadCrumbsConstant";
 
 interface Circle {
   id: number;
@@ -571,6 +573,7 @@ const CircleList: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-1">
+          <Breadcrumbs items={[{ label: circleLabel, href: circleHref }]} />
           {canCreate && (
             <button
               onClick={() => openSideForm("create")}

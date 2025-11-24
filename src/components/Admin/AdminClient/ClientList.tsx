@@ -24,6 +24,8 @@ import {
   full_access,
   view,
 } from "@/utils/routerConstant ";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import { clientHref, ClientLabel } from "@/utils/breadCrumbsConstant";
 interface Client {
   id: number;
   company_name: string;
@@ -602,6 +604,7 @@ const ClientList: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center space-x-1">
+          <Breadcrumbs items={[{ label: ClientLabel, href: clientHref }]} />
           {canCreate && (
             <button
               onClick={() => openSideForm("create")}
