@@ -97,7 +97,7 @@ const Users = () => {
   const [Loading, setLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
-
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const router = useRouter();
   const [showFilter, setShowFilter] = useState({
     circle: false,
@@ -745,6 +745,17 @@ const Users = () => {
     setShowFilter((prev) => ({ ...prev, [key]: false }));
     setCurrentPage(1); // Reset to first page when filter changes
   };
+  const toggleMenu = () => {
+    setIsMenuOpen(!isMenuOpen);
+  };
+  const handleImport = () => {
+    console.log("Import clicked");
+    setIsMenuOpen(false);
+  };
+  const handleExport = () => {
+    console.log("Export clicked");
+    setIsMenuOpen(false);
+  };
 
   const toggleRoleDropdown = (id: number) => {
     if (!canEdit && !hasFullAccess) {
@@ -1056,12 +1067,75 @@ const Users = () => {
                   +
                 </span>
               </button>
-              <button
-                onClick={openBulkUploadModal}
-                className="pl-2 pr-1.5 py-0.5 border  bg-[#fafafa] border-[#E3e3e3] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-[#e3e3e3] hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-sm gap-1"
-              >
-                Bulk Upload
-              </button>
+              <div className="relative bg-[#fafafa] main-menu">
+                <button
+                  onClick={toggleMenu}
+                  className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
+                >
+                  <svg
+                    className="w-4 h-4"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                  </svg>
+                </button>
+
+                {isMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
+                    <div className="py-1">
+                      <button
+                        onClick={handleImport}
+                        className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                      >
+                        <div className="flex gap-2">
+                          <div>
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              className="w-3.5 h-3.5 font-normal mt-1 text-blue-600"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"
+                              />
+                            </svg>
+                          </div>
+                          <div>Import</div>
+                        </div>
+                      </button>
+                      <button
+                        onClick={handleExport}
+                        className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                      >
+                        <div className="flex gap-2">
+                          <div>
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"
+                              />
+                            </svg>
+                          </div>
+                          <div>Export</div>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
