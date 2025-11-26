@@ -53,15 +53,13 @@ export const PreviewRowLayout: React.FC<PreviewRowProps> = ({
 
   return (
     <div>
-      {/* Row Header */}
-      <div className="flex justify-between items-center px-4 py-2 bg-[#F9FBFF] border rounded-md">
+      <div className="flex justify-between items-center px-4 py-2 mb-3 bg-[#F9FBFF] border rounded-md">
         <div className="flex items-center gap-2 text-black">
           <AlertTriangle size={16} className="text-[#F8B400]" />
           <span className="text-lg font-normal">{label}</span>
         </div>
 
-        <div className="flex gap-3 items-center">
-          {/* When CLOSED → show "View Details" */}
+        <div className="flex gap-3  items-center">
           {!isOpen && (
             <button
               onClick={() => toggleSection(sectionKey)}
@@ -104,10 +102,10 @@ export const PreviewRowLayout: React.FC<PreviewRowProps> = ({
         {Array.isArray(details) &&
           typeof details[0] === "object" &&
           "error" in details[0] && (
-            <ul className="list-disc pl-4 text-[13px]">
+            <ul className="list-disc pl-4  py-1 text-[13px]">
               {details.map((log: any, idx: number) =>
                 log.error?.map((msg: string, i: number) => (
-                  <li key={`${idx}-${i}`}>
+                  <li className="font-normal text-base text-black" key={`${idx}-${i}`}>
                     Row {log.row_number}: {msg}
                   </li>
                 ))
@@ -117,11 +115,10 @@ export const PreviewRowLayout: React.FC<PreviewRowProps> = ({
       </>
     ) : (
       <>
-        {/* UNMAPPED FIELDS SECTION */}
         {Array.isArray(details) && typeof details[0] === "string" && (
           <ul className="list-disc pl-4 text-[13px]">
             {details.map((item: string, idx: number) => (
-              <li key={idx}>{item}</li>
+             <li className="font-normal text-base text-black" key={idx}>{item}</li>
             ))}
           </ul>
         )}

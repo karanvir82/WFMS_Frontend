@@ -231,8 +231,31 @@ const handleMappings = (mapped: Record<string, string>) => {
               >
                 Previous
               </button>
-              <button className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] rounded-md">
-                Import
+              <button
+                onClick={() => {
+                  if (previewData?.data) {
+                    importMutation.mutate(
+                      {
+                        file_id: previewData.data.file_id,
+                        mapped_columns: previewData.data.mapped_columns,
+                      },
+                      {
+                        onSuccess: () => {
+                          toast.success("Import successful!");
+                          resetAll();
+                          setTimeout(() => {
+                            router.push("/admin/site");
+                          }, 0);
+                        },
+                        onError: () => toast.error("Import failed"),
+                      }
+                    );
+                  }
+                }}
+                className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] rounded-md"
+                disabled={importMutation.isPending}
+              >
+                {importMutation.isPending ? "Importing..." : "Import"}
               </button>
             </>
           )}

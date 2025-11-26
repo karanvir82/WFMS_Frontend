@@ -32,7 +32,7 @@ const PreviewStep: React.FC<PreviewStepProps> = ({ previewData, onImport }) => {
         />
 
         <PreviewRowLayout
-          label={`Unmapped Fields (${previewData?.unmapped_columns?.length || 0})`}
+          label={`Unmapped Fields - ${previewData?.unmapped_columns?.length || 0}`}
           sectionKey="unmapped"
           openSection={openSection}
           toggleSection={toggleSection}
@@ -41,20 +41,6 @@ const PreviewStep: React.FC<PreviewStepProps> = ({ previewData, onImport }) => {
         />
       </div>
 
-      {/* Import Button */}
-      <div className="mt-6 flex justify-end">
-        <button
-          onClick={() =>
-            onImport({
-              file_id: previewData?.file_id,
-              mapped_columns: previewData?.mapped_columns,
-            })
-          }
-          className="px-5 py-2 bg-[#1763D0] text-white rounded-md"
-        >
-          Import
-        </button>
-      </div>
     </div>
   );
 };

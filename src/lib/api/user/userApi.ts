@@ -1,3 +1,4 @@
+import { BulkUploadResponse } from "@/types/userBulkUpload";
 import httpClient from "../httpClient";
 import {
   EmployeeManualRequest,
@@ -135,3 +136,17 @@ export async function updateEmployeeManual(
   );
   return response.data;
 }
+
+
+export const uploadUsersFile = async (file: File): Promise<BulkUploadResponse> => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await httpClient.post<BulkUploadResponse>(
+    "/employee/bulk/upload",
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
+
+  return response.data;
+};

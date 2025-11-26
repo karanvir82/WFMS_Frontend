@@ -87,6 +87,8 @@ const Users = () => {
   const [sortAsc, setSortAsc] = useState(true);
   const [selectedUser, setSelectedUser] = useState<Employee | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  0
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(
@@ -116,7 +118,7 @@ const Users = () => {
 
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirmAction, setConfirmAction] = useState<() => void>(
-    () => () => {}
+    () => () => { }
   );
   const [confirmMessage, setConfirmMessage] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -376,14 +378,14 @@ const Users = () => {
         reported_to: emp.reported_to,
         official_location: emp.official_location
           ? {
-              latitude: emp.official_location.latitude?.toString() || "",
-              longitude: emp.official_location.longitude?.toString() || "",
-            }
+            latitude: emp.official_location.latitude?.toString() || "",
+            longitude: emp.official_location.longitude?.toString() || "",
+          }
           : emp.latitude && emp.longitude
             ? {
-                latitude: emp.latitude.toString(),
-                longitude: emp.longitude.toString(),
-              }
+              latitude: emp.latitude.toString(),
+              longitude: emp.longitude.toString(),
+            }
             : undefined,
         employeeAddresses:
           emp.addresses?.map((addr: any) => ({
@@ -462,6 +464,19 @@ const Users = () => {
 
   const { mutate: bulkUpload, isPending: isBulkUploading } = useBulkUpload();
 
+  const handleImport = () => {
+    router.push("/admin/users/UsersUpload");
+    console.log("Import clicked");
+    setIsMenuOpen(false);
+  };
+  const handleExport = () => {
+    console.log("Export clicked");
+    setIsMenuOpen(false);
+  };
+  const toggleMenu = () => {
+    setIsMenuOpen(!isMenuOpen);
+  };
+
   const handleBulkUpload = async (file: File, roleId?: string) => {
     if (sessionStatus === "loading") {
       toast.error("Please wait for authentication.");
@@ -512,7 +527,7 @@ const Users = () => {
     if (
       file &&
       file.type ===
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     ) {
       setSelectedFile(file);
     } else {
@@ -725,7 +740,7 @@ const Users = () => {
 
   const closeConfirmModal = () => {
     setShowConfirmModal(false);
-    setConfirmAction(() => () => {});
+    setConfirmAction(() => () => { });
     setConfirmMessage("");
   };
 
@@ -1052,12 +1067,71 @@ const Users = () => {
                   +
                 </span>
               </button>
-              <button
-                onClick={openBulkUploadModal}
-                className="pl-2 pr-1.5 py-0.5 border  bg-[#fafafa] border-[#E3e3e3] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-[#e3e3e3] hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-xs gap-1"
-              >
-                Bulk Upload
-              </button>
+              <div className="relative bg-[#fafafa] main-menu">
+                <button
+                  onClick={toggleMenu}
+                  className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
+                >
+                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                  </svg>
+                </button>
+
+                {isMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
+                    <div className="py-1">
+                      <button
+                        onClick={handleImport}
+                        className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                      >
+                        <div className="flex gap-2">
+                          <div>
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              className="w-3.5 h-3.5 font-normal mt-1 text-blue-600"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"
+                              />
+                            </svg>
+                          </div>
+                          <div>Import</div>
+                        </div>
+                      </button>
+                      <button
+                        onClick={handleExport}
+                        className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                      >
+                        <div className="flex gap-2">
+                          <div>
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"
+                              />
+                            </svg>
+                          </div>
+                          <div>Export</div>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -1384,11 +1458,10 @@ const Users = () => {
               />
               <div
                 ref={userModalRef}
-                className={`fixed top-0 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${
-                  isUserModalAnimating
-                    ? "translate-x-0 opacity-100"
-                    : "translate-x-full opacity-0"
-                }`}
+                className={`fixed top-0 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${isUserModalAnimating
+                  ? "translate-x-0 opacity-100"
+                  : "translate-x-full opacity-0"
+                  }`}
                 style={{ width: "100%", maxWidth: "500px" }}
               >
                 <div className="py-6 h-full">
@@ -1461,31 +1534,31 @@ const Users = () => {
                               </button>
                               {openDropdownId ===
                                 selectedUser?.core?.employee_id && (
-                                <div
-                                  ref={(el) =>
+                                  <div
+                                    ref={(el) =>
                                     (actionDropdownRefs.current[
                                       selectedUser?.core?.employee_id
                                     ] = el)
-                                  }
-                                  className="absolute right-11 top-17 z-10 bg-white border border-[#e3e3e3] dark:bg-gray-800 dark:border-[#e5e5e5] rounded shadow-md text-sm"
-                                >
-                                  <button className="block w-full text-left px-4 py-2 text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700">
-                                    Inactive
-                                  </button>
-                                  {(canDelete || hasFullAccess) && (
-                                    <button
-                                      onClick={() =>
-                                        confirmDeleteUser(
-                                          selectedUser?.core?.employee_id
-                                        )
-                                      }
-                                      className="block w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                    >
-                                      Delete
+                                    }
+                                    className="absolute right-11 top-17 z-10 bg-white border border-[#e3e3e3] dark:bg-gray-800 dark:border-[#e5e5e5] rounded shadow-md text-sm"
+                                  >
+                                    <button className="block w-full text-left px-4 py-2 text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                      Inactive
                                     </button>
-                                  )}
-                                </div>
-                              )}
+                                    {(canDelete || hasFullAccess) && (
+                                      <button
+                                        onClick={() =>
+                                          confirmDeleteUser(
+                                            selectedUser?.core?.employee_id
+                                          )
+                                        }
+                                        className="block w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                      >
+                                        Delete
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
                             </>
                           )}
                           <button

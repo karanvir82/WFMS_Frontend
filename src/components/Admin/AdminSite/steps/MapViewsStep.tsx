@@ -61,7 +61,6 @@ const { required_columns, file_columns, mapped_columns } = apiData;
     setSelectedHeaders(auto);
   }, [apiData]);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -73,7 +72,6 @@ const { required_columns, file_columns, mapped_columns } = apiData;
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Handle selecting a dropdown value
   const handleSelect = (field: string, value: string) => {
     setSelectedHeaders((prev) => {
       const updated = { ...prev, [field]: value };
@@ -95,7 +93,6 @@ Object.keys(labelMap).forEach((apiKey) => {
     setOpenDropdown(null);
   };
 
-  // Clear selected mapping
   const handleClear = (field: string) => {
     setSelectedHeaders((prev) => ({ ...prev, [field]: null }));
   };
@@ -104,9 +101,7 @@ Object.keys(labelMap).forEach((apiKey) => {
     setOpenDropdown(openDropdown === field ? null : field);
   };
 
-  /**
-   * ⭐ VALIDATION FUNCTION — parent calls this before Next Step
-   */
+
   useImperativeHandle(ref, () => ({
     validate: () => {
       const missing: string[] = [];
@@ -137,7 +132,6 @@ Object.keys(labelMap).forEach((apiKey) => {
 
   return (
     <div className="py-2 bg-white w-full" ref={dropdownRef}>
-      {/* Title */}
       <h2 className="text-[20px] font-normal text-black mb-2">
   Your Selected File:{" "}
   <span className="font-normal text-[#1763D0]">
@@ -146,7 +140,6 @@ Object.keys(labelMap).forEach((apiKey) => {
 </h2>
 
 
-      {/* Info Note */}
       <div className="bg-[#E9F2FF] border border-[#C8DDFC] rounded-md px-3 py-2 text-[16px] text-[#6C6C6C] flex items-start gap-2 mb-4">
         <span className="bg-[#1763D0] text-white text-[13px] rounded-full w-4 h-4 flex items-center justify-center mt-1">
           !
