@@ -586,14 +586,27 @@ const TypeActivityCreation: React.FC = () => {
       setIsSubmitting(true);
       setApiError(null);
 
+      // Validation checks
       if (!selectedClient || !selectedProject || !selectedCircle) {
         toast.error("Please select Client, Project, and Circle");
-        return;
+        setIsSubmitting(false); // Reset submitting state
+        return; // Return early without clearing state
       }
 
       if (taskCards.length === 0) {
         toast.error("Please create at least one task card");
-        return;
+        setIsSubmitting(false); // Reset submitting state
+        return; // Return early without clearing state
+      }
+
+      // Check if all task cards have at least one site
+      const cardsWithoutSites = taskCards.filter(
+        (card) => card.sites.length === 0
+      );
+      if (cardsWithoutSites.length > 0) {
+        toast.error("Please assign at least one site to each task card");
+        setIsSubmitting(false); // Reset submitting state
+        return; // Return early without clearing state
       }
 
       const selectedClientObj = clients.find(
@@ -609,7 +622,22 @@ const TypeActivityCreation: React.FC = () => {
 
       if (!selectedClientObj || !selectedProjectObj || !selectedCircleObj) {
         toast.error("Invalid Client, Project, or Circle selection");
-        return;
+        setIsSubmitting(false); // Reset submitting state
+        return; // Return early without clearing state
+      }
+
+      // Validate that all sites exist
+      for (const card of taskCards) {
+        for (const siteName of card.sites) {
+          const siteObj = sites.find(
+            (s) => `${s.site_id} - ${s.name}` === siteName
+          );
+          if (!siteObj) {
+            toast.error(`Site "${siteName}" not found`);
+            setIsSubmitting(false); // Reset submitting state
+            return; // Return early without clearing state
+          }
+        }
       }
 
       const employeePayload = taskCards.map((card) => {
@@ -617,8 +645,8 @@ const TypeActivityCreation: React.FC = () => {
           const siteObj = sites.find(
             (s) => `${s.site_id} - ${s.name}` === siteName
           );
-          if (!siteObj) throw new Error(`Site ${siteName} not found`);
-          return { id: siteObj.id };
+          // We already validated above, so this should always find a site
+          return { id: siteObj!.id };
         });
 
         const typePayload = card.types.map((type) => ({
@@ -645,27 +673,34 @@ const TypeActivityCreation: React.FC = () => {
 
       createWorkAssign(payload, {
         onSuccess: async (data) => {
-          setSelectedClient("");
-          setSelectedProject("");
-          setSelectedPO("");
-          setSelectedCircle("");
-          setSelectedTypeActivity("");
-          setTaskCards([]);
-          setSiteActivityMap({});
-          setSelectedActivities({});
-
+          // ONLY clear state on successful submission
           if (data?.code === 400) {
             toast.error(data.message);
+            // Don't clear state on API error
           } else {
             toast.success("Work assignment created successfully");
+            // Clear state only on success
+            setSelectedClient("");
+            setSelectedProject("");
+            setSelectedPO("");
+            setSelectedCircle("");
+            setSelectedTypeActivity("");
+            setTaskCards([]);
+            setSiteActivityMap({});
+            setSelectedActivities({});
             router.push("/admin/assigntask");
           }
+        },
+        onError: (error) => {
+          toast.error("Failed to create work assignment");
+          console.error("Submit error:", error);
+          // Don't clear state on error
         },
       });
     } catch (error) {
       toast.error("Failed to create work assignment");
-
       console.error("Submit error:", error);
+      // Don't clear state on unexpected error
     } finally {
       setIsSubmitting(false);
     }
@@ -1689,51 +1724,8 @@ const TypeActivityCreation: React.FC = () => {
                         onChange={(e) => filterList("site", e.target.value)}
                         className="flex-1 border-none outline-none text-[12px] text-black font-normal bg-transparent placeholder-[#1763D0]"
                       />
-                      <span
-                        className="text-[#1763D0] text-lg font-normal cursor-pointer"
-                        onClick={() => setShowSiteNewWrapper(true)}
-                      >
-                        +
-                      </span>
                     </div>
-                    {siteSuggestion && (
-                      <div className="flex  mx-3  pl-3  justify-between items-center bg-white  w-90%  border border-[#E7E7E7]   font-[inter] overflow-x-auto">
-                        <span className="   text-[14px] cursor-pointer  font-normal text-[#B1B1B1]">
-                          Not found. Add item
-                        </span>
-                        <div className="flex gap-[2px] ml-3">
-                          <button
-                            onClick={() => handleYes("site", siteSuggestion)}
-                            className="  rounded-sm text-xs px-2.5 py-3 bg-[#1763D0] text-white border-none cursor-pointer"
-                          >
-                            Yes
-                          </button>
-                          <button
-                            onClick={() => cancelAddSuggestion("site")}
-                            className="  rounded-sm text-xs px-2.5 py-3 bg-[#1763D0] text-white border-none cursor-pointer"
-                          >
-                            No
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                    {showSiteNewWrapper && (
-                      <div className="w-full     flex justify-center px-3 ">
-                        <input
-                          type="text"
-                          placeholder="New Site"
-                          value={siteNewInput}
-                          onChange={(e) => setSiteNewInput(e.target.value)}
-                          className=" w-full py-2  px-3 text-sm border border-[#E7E7E7] bg-white outline-none"
-                        />
-                        <button
-                          onClick={() => addNewItem("site")}
-                          className=" bg-[#1763D0] text-white border-none p-2 text-[14px] cursor-pointer whitespace-nowrap"
-                        >
-                          Add
-                        </button>
-                      </div>
-                    )}
+
                     <div className="mx-3">
                       <ul className="list-none p-1 m-0 max-h-[300px] overflow-y-auto border border-[#e7e7e7]  ">
                         {getFilteredSites().map((site) => (
@@ -1781,6 +1773,23 @@ const TypeActivityCreation: React.FC = () => {
                                 {site.address || "No address"}
                               </div>
                             </div>
+                            <button
+                              className="text-[#1763D0] font-bold text-lg hover:text-[#1458B8]"
+                              // onClick={(e) => {
+                              //   e.stopPropagation();
+                              //   addEmployeeToCard(
+                              //     `${employee.name} (${employee.code})`
+                              //   );
+                              // }}
+                              // To:
+                              onClick={() =>
+                                addSiteToSelectedCard(
+                                  `${site.site_id} - ${site.name}`
+                                )
+                              }
+                            >
+                              +
+                            </button>
                           </li>
                         ))}
                       </ul>
