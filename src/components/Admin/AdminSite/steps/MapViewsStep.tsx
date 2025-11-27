@@ -132,9 +132,9 @@ Object.keys(labelMap).forEach((apiKey) => {
 
   return (
     <div className="py-2 bg-white w-full" ref={dropdownRef}>
-      <h2 className="text-[20px] font-normal text-black mb-2">
-  Your Selected File:{" "}
-  <span className="font-normal text-[#1763D0]">
+      <h2 className="text-2xl font-medium text-black mb-4">
+          Your Selected File:{" "}
+          <span >
     {selectedFile?.name || "No file selected"}
   </span>
 </h2>

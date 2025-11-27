@@ -7,7 +7,7 @@ export const usePreviewUsersBulkUpload = () => {
   return useMutation<ImportResponse, Error, ImportPayload>({
     mutationFn: async (payload) => {
       const response = await httpClient.post<ImportResponse>(
-        "/site/bulk/preview",
+        "/employee/bulk/preview",
         payload
       );
 
