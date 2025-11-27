@@ -10,7 +10,7 @@ import {
   useCheckIn,
   useCheckOut,
 } from "@/hooks/useAttendanceInfo";
-import TaskCard from "./TaskCard";
+
 import { toast } from "sonner";
 import Pagination from "@/components/TableComponent/pagination";
 import { useAuthSession } from "@/hooks/useAuthSession";
@@ -160,53 +160,11 @@ const AttendanceStatus: React.FC = () => {
   const currentYear = new Date().getFullYear();
   const currentMonth = new Date().getMonth();
   // Update TaskCard state
-  const [isTaskCardOpen, setIsTaskCardOpen] = useState(false);
-  const [selectedTaskRecord, setSelectedTaskRecord] =
-    useState<AttendanceRecord | null>(null);
-  const [triggerPosition, setTriggerPosition] = useState<{
-    top: number;
-    left: number;
-  } | null>(null);
 
-  // Function to handle eye icon click
-  const handleEyeIconClick = (
-    record: AttendanceRecord,
-    e: React.MouseEvent
-  ) => {
-    e.stopPropagation();
+  // Simplified click handler
 
-    // Get the position of the clicked eye icon
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    setTriggerPosition({
-      top: rect.bottom + window.scrollY,
-      left: rect.left + window.scrollX,
-    });
+  // Close handler
 
-    setSelectedTaskRecord(record);
-    setIsTaskCardOpen(true);
-  };
-
-  // Function to close TaskCard
-  const handleCloseTaskCard = () => {
-    setIsTaskCardOpen(false);
-    setSelectedTaskRecord(null);
-    setTriggerPosition(null);
-  };
-
-  // Close TaskCard when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (isTaskCardOpen) {
-        setIsTaskCardOpen(false);
-        setTriggerPosition(null);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isTaskCardOpen]);
   // Months array
   const months = [
     "January",
@@ -1283,7 +1241,7 @@ const AttendanceStatus: React.FC = () => {
       </div>
 
       {/* Table Container */}
-      <div className="border border-[#f1f1f1] overflow-x-auto ">
+      <div className="border border-[#f1f1f1] overflow-visible ">
         <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-1.5 ">
           <thead className="bg-[#Eaeaea]/60 ">
             <tr>
@@ -1403,41 +1361,7 @@ const AttendanceStatus: React.FC = () => {
                       </td>
                     );
                   })}
-                  <td className="px-2">
-                    {/* Updated Eye Icon with click handler */}
-                    <button
-                      onClick={(e) => handleEyeIconClick(record, e)}
-                      className="p-1 hover:bg-gray-100 rounded transition-colors"
-                      title="View Details"
-                    >
-                      <svg
-                        width="27"
-                        height="16"
-                        viewBox="0 0 27 16"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <g clipPath="url(#clip0_3916_7227)">
-                          <path
-                            fillRule="evenodd"
-                            clipRule="evenodd"
-                            d="M13.09 4.26803C13.8617 4.26527 14.6104 4.53016 15.2087 5.01757C15.8069 5.50497 16.2177 6.18473 16.3709 6.94103C16.5242 7.69732 16.4104 8.48336 16.0491 9.1652C15.6878 9.84705 15.1012 10.3825 14.3894 10.6804C13.6775 10.9782 12.8844 11.02 12.1451 10.7987C11.4059 10.5773 10.7663 10.1065 10.3353 9.46639C9.90428 8.82631 9.70855 8.05659 9.78144 7.28838C9.85433 6.52016 10.1913 5.80098 10.735 5.25339C11.0433 4.94205 11.41 4.69472 11.8142 4.52561C12.2183 4.35651 12.6519 4.26897 13.09 4.26803ZM3.17245 7.14198C3.69479 6.50738 4.26112 5.91032 4.86725 5.35521C7.22717 3.20714 9.91061 2.0592 12.6893 2.00008C15.468 1.94096 18.2877 2.9723 20.958 5.17292C21.6905 5.78005 22.3787 6.43862 23.0174 7.14362C23.1167 7.25539 23.1748 7.39767 23.1823 7.54696C23.1898 7.69626 23.1461 7.84363 23.0585 7.96474C22.3479 8.97768 21.4975 9.88498 20.5327 10.6597C18.5173 12.2883 16.008 13.1831 13.4168 13.197C10.807 13.1902 8.26493 12.3654 6.14821 10.8387C5.01586 10.0344 4.00343 9.07338 3.14125 7.98445C3.04491 7.86347 2.99509 7.71198 3.00081 7.55744C3.00653 7.40289 3.06742 7.2555 3.17245 7.14198ZM5.73929 6.32085C5.30121 6.7189 4.88511 7.14049 4.49282 7.58374C5.20012 8.41129 6.00649 9.14872 6.89379 9.77943C8.79145 11.1505 11.0708 11.8931 13.4119 11.9029C15.7092 11.8887 17.9334 11.0942 19.7198 9.6497C20.4562 9.05884 21.118 8.38052 21.6905 7.62972C21.1994 7.11452 20.6785 6.62867 20.1303 6.17469C17.708 4.17771 15.1658 3.24491 12.7074 3.29582C10.2489 3.34673 7.86601 4.37807 5.73929 6.31428V6.32085ZM12.2574 5.04154C12.513 5.04154 12.7629 5.11734 12.9754 5.25935C13.188 5.40137 13.3536 5.60322 13.4515 5.83939C13.5493 6.07555 13.5749 6.33542 13.525 6.58613C13.4751 6.83684 13.352 7.06714 13.1713 7.24789C12.9905 7.42864 12.7602 7.55174 12.5095 7.60161C12.2588 7.65148 11.999 7.62588 11.7628 7.52806C11.5266 7.43024 11.3248 7.26458 11.1828 7.05204C11.0407 6.83949 10.9649 6.58961 10.9649 6.33399C10.9647 6.1642 10.998 5.99604 11.0629 5.83913C11.1278 5.68223 11.2229 5.53966 11.343 5.4196C11.4631 5.29955 11.6056 5.20435 11.7625 5.13948C11.9194 5.0746 12.0876 5.04132 12.2574 5.04154Z"
-                            fill="#0E3A7A"
-                          />
-                        </g>
-                        <defs>
-                          <clipPath id="clip0_3916_7227">
-                            <rect
-                              width="20.18"
-                              height="11.1969"
-                              fill="white"
-                              transform="translate(3 2)"
-                            />
-                          </clipPath>
-                        </defs>
-                      </svg>
-                    </button>
-                  </td>
+                  <td className="px-2 relative">{/* Eye Icon */}</td>
                 </tr>
               ))
             ) : (
@@ -1683,11 +1607,7 @@ const AttendanceStatus: React.FC = () => {
             </div>
           </div>
         )}
-        <TaskCard
-          isOpen={isTaskCardOpen}
-          onClose={handleCloseTaskCard}
-          triggerPosition={triggerPosition}
-        />
+
         {!isAttendanceloading && canView && currentRecords.length > 0 && (
           <Pagination
             currentPage={currentPage}
