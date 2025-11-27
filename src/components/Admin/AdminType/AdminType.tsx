@@ -73,44 +73,11 @@ interface Activity {
   created_at?: string;
 }
 
-interface Site {
-  id: number;
-  site_id: string;
-  name: string;
-  address?: string;
-  latitude?: number;
-  longitude?: number;
-  circle?: {
-    id: number;
-    code: string;
-    name: string;
-  };
-  project?: {
-    id: number;
-    name: string;
-  } | null;
-  created_at?: string;
-}
-
 interface Employee {
   id: number;
   code: string;
   name: string;
   email: string;
-}
-
-interface PurchaseOrder {
-  id: number;
-  po_number: string;
-  po_date?: string;
-  client_id?: number;
-  project_id?: number;
-  quantity?: number;
-  valid_from?: string;
-  valid_to?: string;
-  location?: string;
-  created_at?: string;
-  updated_at?: string;
 }
 
 const TypeActivityCreation: React.FC = () => {
@@ -132,17 +99,11 @@ const TypeActivityCreation: React.FC = () => {
   const [currentActivityList, setCurrentActivityList] =
     useState<string[]>(activityItems);
   const [selectedCriteria, setSelectedCriteria] = useState<string>("Employee");
-  const [selectedType, setSelectedType] = useState<string | null>(null);
   const [taskCards, setTaskCards] = useState<TaskCard[]>([]);
   const [siteActivityMap, setSiteActivityMap] = useState<SiteActivityMap>({});
   const [selectedTypeId, setSelectedTypeId] = useState<number | null>(null);
   // Add these state variables
-  const [selectedTypeByCard, setSelectedTypeByCard] = useState<{
-    [cardId: string]: number[];
-  }>({});
-  const [selectedActivitiesByCard, setSelectedActivitiesByCard] = useState<{
-    [cardId: string]: { [typeId: number]: number[] };
-  }>({});
+
   const [cardSelections, setCardSelections] = useState<{
     [cardId: string]: {
       types: number[];
@@ -450,8 +411,6 @@ const TypeActivityCreation: React.FC = () => {
     setIsLoadingAllActivities(true);
     setLoadedTypes([]);
 
-    // Don't reset activitiesByType here as we want to accumulate them
-
     // Start with the first type
     if (currentTypes.length > 0) {
       const firstTypeId = currentTypes[0];
@@ -462,8 +421,6 @@ const TypeActivityCreation: React.FC = () => {
       }, 100);
     }
   };
-  // Auto-select all types when PO loads and types are available
-  // Auto-select all types when PO loads and types are available
   // Trigger when PO is selected and types are loaded
 
   useEffect(() => {
@@ -520,76 +477,76 @@ const TypeActivityCreation: React.FC = () => {
     // Set the selected type ID - this will trigger the useActivitiesByPOType hook
     setSelectedTypeId(typeId);
   };
-  const handleActivitySelection = (
-    cardId: string,
-    typeId: number,
-    activityId: number
-  ) => {
-    setCardSelections((prev) => {
-      const cardSelection = prev[cardId] || { types: [], activities: {} };
-      const prevList = cardSelection.activities[typeId] || [];
-      const isSelected = prevList.includes(activityId);
-      const updatedList = isSelected
-        ? prevList.filter((id) => id !== activityId)
-        : [...prevList, activityId];
+  // const handleActivitySelection = (
+  //   cardId: string,
+  //   typeId: number,
+  //   activityId: number
+  // ) => {
+  //   setCardSelections((prev) => {
+  //     const cardSelection = prev[cardId] || { types: [], activities: {} };
+  //     const prevList = cardSelection.activities[typeId] || [];
+  //     const isSelected = prevList.includes(activityId);
+  //     const updatedList = isSelected
+  //       ? prevList.filter((id) => id !== activityId)
+  //       : [...prevList, activityId];
 
-      return {
-        ...prev,
-        [cardId]: {
-          ...cardSelection,
-          activities: {
-            ...cardSelection.activities,
-            [typeId]: updatedList,
-          },
-        },
-      };
-    });
+  //     return {
+  //       ...prev,
+  //       [cardId]: {
+  //         ...cardSelection,
+  //         activities: {
+  //           ...cardSelection.activities,
+  //           [typeId]: updatedList,
+  //         },
+  //       },
+  //     };
+  //   });
 
-    // Update the actual task card - we need to determine isSelected here
-    const currentCardSelection = cardSelections[cardId] || {
-      types: [],
-      activities: {},
-    };
-    const currentActivityList = currentCardSelection.activities[typeId] || [];
-    const isActivitySelected = currentActivityList.includes(activityId);
+  //   // Update the actual task card - we need to determine isSelected here
+  //   const currentCardSelection = cardSelections[cardId] || {
+  //     types: [],
+  //     activities: {},
+  //   };
+  //   const currentActivityList = currentCardSelection.activities[typeId] || [];
+  //   const isActivitySelected = currentActivityList.includes(activityId);
 
-    setTaskCards((prevCards) =>
-      prevCards.map((card) => {
-        if (card.id === cardId) {
-          const updatedTypes = card.types
-            .map((type) => {
-              if (type.typeId === typeId) {
-                const updatedActivities = isActivitySelected
-                  ? type.activities.filter((act) => act.id !== activityId)
-                  : [
-                      ...type.activities,
-                      {
-                        id: activityId,
-                        name:
-                          masterActivitiesByType[typeId]?.find(
-                            (a) => a.id === activityId
-                          )?.name || "Unknown Activity",
-                      },
-                    ];
+  //   setTaskCards((prevCards) =>
+  //     prevCards.map((card) => {
+  //       if (card.id === cardId) {
+  //         const updatedTypes = card.types
+  //           .map((type) => {
+  //             if (type.typeId === typeId) {
+  //               const updatedActivities = isActivitySelected
+  //                 ? type.activities.filter((act) => act.id !== activityId)
+  //                 : [
+  //                     ...type.activities,
+  //                     {
+  //                       id: activityId,
+  //                       name:
+  //                         masterActivitiesByType[typeId]?.find(
+  //                           (a) => a.id === activityId
+  //                         )?.name || "Unknown Activity",
+  //                     },
+  //                   ];
 
-                return {
-                  ...type,
-                  activities: updatedActivities,
-                };
-              }
-              return type;
-            })
-            .filter((type) => type.activities.length > 0);
+  //               return {
+  //                 ...type,
+  //                 activities: updatedActivities,
+  //               };
+  //             }
+  //             return type;
+  //           })
+  //           .filter((type) => type.activities.length > 0);
 
-          return {
-            ...card,
-            types: updatedTypes,
-          };
-        }
-        return card;
-      })
-    );
-  };
+  //         return {
+  //           ...card,
+  //           types: updatedTypes,
+  //         };
+  //       }
+  //       return card;
+  //     })
+  //   );
+  // };
   const addSiteToSelectedCard = (siteName: string) => {
     const selectedCard = taskCards.find((card) => card.isSelected);
     if (!selectedCard) {
@@ -614,29 +571,23 @@ const TypeActivityCreation: React.FC = () => {
     setSiteSearch(""); // Clear search after selection
   };
 
-  // Dropdown functions
-  const toggleDropdown = (section: "activity" | "site") => {
-    if (section === "activity") {
-      setActivityDropdownOpen(!activityDropdownOpen);
-      setSiteDropdownOpen(false);
-      setTypeActivityDropdownOpen(false);
-    } else {
-      setSiteDropdownOpen(!siteDropdownOpen);
-      setActivityDropdownOpen(false);
-      setTypeActivityDropdownOpen(false);
-    }
-
-    setShowActivityNewWrapper(false);
-    setShowSiteNewWrapper(false);
-    setActivitySuggestion("");
-    setSiteSuggestion("");
-  };
-
   // Filter and suggestion functions
   const filterList = (section: "activity" | "site", value: string) => {
     if (section === "activity" && selectedCriteria === "Employee") {
-      // For employees, we filter in the render method above
       setActivitySearch(value);
+
+      // Check if there are no matching employees
+      if (value.trim()) {
+        const hasMatches = employees.some(
+          (employee) =>
+            employee.name.toLowerCase().startsWith(value.toLowerCase()) ||
+            employee.code.toLowerCase().startsWith(value.toLowerCase())
+        );
+
+        if (!hasMatches) {
+          toast.info("Employee not present");
+        }
+      }
     } else {
       // Original logic for vendors and sites
       const items =
@@ -656,61 +607,11 @@ const TypeActivityCreation: React.FC = () => {
 
       if (!matchesPrefix && value.trim()) {
         if (section === "activity") {
-          setActivitySuggestion(value);
-          setShowActivityNewWrapper(false);
+          toast.info("Employee not present");
         } else {
-          setSiteSuggestion(value);
-          setShowSiteNewWrapper(false);
-        }
-      } else {
-        if (section === "activity") {
-          setActivitySuggestion("");
-          setShowActivityNewWrapper(false);
-        } else {
-          setSiteSuggestion("");
-          setShowSiteNewWrapper(false);
+          toast.info("Site not present");
         }
       }
-    }
-  };
-
-  const handleYes = (section: "activity" | "site", value: string) => {
-    if (section === "activity") {
-      setActivitySuggestion("");
-      setShowActivityNewWrapper(true);
-      setActivityNewInput(value);
-    } else {
-      setSiteSuggestion("");
-      setShowSiteNewWrapper(true);
-      setSiteNewInput(value);
-    }
-  };
-
-  const cancelAddSuggestion = (section: "activity" | "site") => {
-    if (section === "activity") {
-      setActivitySuggestion("");
-      setShowActivityNewWrapper(false);
-    } else {
-      setSiteSuggestion("");
-      setShowSiteNewWrapper(false);
-    }
-  };
-
-  const addNewItem = (section: "activity" | "site") => {
-    const value =
-      section === "activity" ? activityNewInput.trim() : siteNewInput.trim();
-    if (!value) return;
-
-    if (section === "activity") {
-      if (!currentActivityList.includes(value)) {
-        setCurrentActivityList([...currentActivityList, value]);
-      }
-      // createTaskCardForEmployee(value);
-      setActivityNewInput("");
-      setShowActivityNewWrapper(false);
-    } else {
-      setSiteNewInput("");
-      setShowSiteNewWrapper(false);
     }
   };
 
@@ -754,53 +655,6 @@ const TypeActivityCreation: React.FC = () => {
       }));
     }
   }, [activities, expandedTypeId]);
-  // //// Add this useEffect to sync task cards with selected types and activities
-  // // Add this useEffect to sync task cards with selected types and activities
-  // useEffect(() => {
-  //   if (taskCards.length > 0 && currentTypes.length > 0) {
-  //     const updatedTaskCards = taskCards.map((card) => {
-  //       // Update types and activities for each card based on current selections
-  //       const updatedTypes = currentTypes
-  //         .map((typeId) => {
-  //           const type = types.find((t) => t.id === typeId);
-  //           const activityIds = currentActivitiesByType[typeId] || [];
-  //           const typeSpecificActivities = activitiesByType[typeId] || [];
-
-  //           const typeActivities = typeSpecificActivities
-  //             .filter((activity) => activityIds.includes(activity.id))
-  //             .map((activity) => ({
-  //               id: activity.id,
-  //               name: activity.name,
-  //             }));
-
-  //           // Only include types that have activities
-  //           if (typeActivities.length === 0) return null;
-
-  //           return {
-  //             typeId: typeId,
-  //             typeName: type?.name || "Unknown Type",
-  //             activities: typeActivities,
-  //           };
-  //         })
-  //         .filter(
-  //           (
-  //             type
-  //           ): type is {
-  //             typeId: number;
-  //             typeName: string;
-  //             activities: ActivityObject[];
-  //           } => type !== null
-  //         ); // Properly filter out null values
-
-  //       return {
-  //         ...card,
-  //         types: updatedTypes,
-  //       };
-  //     });
-
-  //     setTaskCards(updatedTaskCards);
-  //   }
-  // }, [currentTypes, currentActivitiesByType, activitiesByType, types]);
 
   const { mutate: createWorkAssign, isPending } = useCreateWorkAssignment();
 
@@ -1019,83 +873,83 @@ const TypeActivityCreation: React.FC = () => {
     const filtered = sites.filter(
       (site) =>
         !siteSearch ||
-        site.site_id.toLowerCase().includes(siteSearch.toLowerCase()) ||
-        site.name.toLowerCase().includes(siteSearch.toLowerCase())
+        site.site_id.toLowerCase().startsWith(siteSearch.toLowerCase()) ||
+        site.name.toLowerCase().startsWith(siteSearch.toLowerCase())
     );
     console.log("Filtered sites:", filtered);
     return filtered;
   };
 
-  const removeActivity = (
-    cardId: string,
-    typeName: string,
-    activityName: string
-  ) => {
-    // Use functional updates to ensure we're working with the latest state
-    setTaskCards((prevCards) => {
-      const card = prevCards.find((card) => card.id === cardId);
-      if (!card) return prevCards;
+  // const removeActivity = (
+  //   cardId: string,
+  //   typeName: string,
+  //   activityName: string
+  // ) => {
+  //   // Use functional updates to ensure we're working with the latest state
+  //   setTaskCards((prevCards) => {
+  //     const card = prevCards.find((card) => card.id === cardId);
+  //     if (!card) return prevCards;
 
-      const type = card.types.find((t) => t.typeName === typeName);
-      if (!type) return prevCards;
+  //     const type = card.types.find((t) => t.typeName === typeName);
+  //     if (!type) return prevCards;
 
-      const activity = type.activities.find((a) => a.name === activityName);
-      if (!activity) return prevCards;
+  //     const activity = type.activities.find((a) => a.name === activityName);
+  //     if (!activity) return prevCards;
 
-      const typeId = type.typeId;
-      const activityId = activity.id;
+  //     const typeId = type.typeId;
+  //     const activityId = activity.id;
 
-      // Update cardSelections with the latest state
-      setCardSelections((prevSelections) => {
-        const cardSelection = prevSelections[cardId] || {
-          types: [],
-          activities: {},
-        };
-        const currentActivities = cardSelection.activities[typeId] || [];
+  //     // Update cardSelections with the latest state
+  //     setCardSelections((prevSelections) => {
+  //       const cardSelection = prevSelections[cardId] || {
+  //         types: [],
+  //         activities: {},
+  //       };
+  //       const currentActivities = cardSelection.activities[typeId] || [];
 
-        const updatedActivities = currentActivities.filter(
-          (id) => id !== activityId
-        );
+  //       const updatedActivities = currentActivities.filter(
+  //         (id) => id !== activityId
+  //       );
 
-        return {
-          ...prevSelections,
-          [cardId]: {
-            ...cardSelection,
-            activities: {
-              ...cardSelection.activities,
-              [typeId]: updatedActivities,
-            },
-          },
-        };
-      });
+  //       return {
+  //         ...prevSelections,
+  //         [cardId]: {
+  //           ...cardSelection,
+  //           activities: {
+  //             ...cardSelection.activities,
+  //             [typeId]: updatedActivities,
+  //           },
+  //         },
+  //       };
+  //     });
 
-      // Return updated task cards
-      return prevCards.map((card) => {
-        if (card.id === cardId) {
-          const updatedTypes = card.types
-            .map((type) => {
-              if (type.typeName === typeName) {
-                const updatedActivities = type.activities.filter(
-                  (activity) => activity.name !== activityName
-                );
-                return {
-                  ...type,
-                  activities: updatedActivities,
-                };
-              }
-              return type;
-            })
-            .filter((type) => type.activities.length > 0);
+  //     // Return updated task cards
+  //     return prevCards.map((card) => {
+  //       if (card.id === cardId) {
+  //         const updatedTypes = card.types
+  //           .map((type) => {
+  //             if (type.typeName === typeName) {
+  //               const updatedActivities = type.activities.filter(
+  //                 (activity) => activity.name !== activityName
+  //               );
+  //               return {
+  //                 ...type,
+  //                 activities: updatedActivities,
+  //               };
+  //             }
+  //             return type;
+  //           })
+  //           .filter((type) => type.activities.length > 0);
 
-          return {
-            ...card,
-            types: updatedTypes,
-          };
-        }
-        return card;
-      });
-    });
-  };
+  //         return {
+  //           ...card,
+  //           types: updatedTypes,
+  //         };
+  //       }
+  //       return card;
+  //     });
+  //   });
+  // };
 
   const getFilteredItems = (section: "activity" | "site") => {
     const filtered =
@@ -1103,14 +957,12 @@ const TypeActivityCreation: React.FC = () => {
         ? currentActivityList.filter(
             (item) =>
               !activitySearch ||
-              item.toLowerCase().includes(activitySearch.toLowerCase())
+              item.toLowerCase().startsWith(activitySearch.toLowerCase())
           )
         : getFilteredSites().map((s) => `${s.site_id} - ${s.name}`);
     console.log(`Filtered ${section}:`, filtered);
     return filtered;
   };
-  // Auto-select all activities when they are loaded for any selected type
-  // Auto-select all activities when they are loaded for any selected type
   // Store activities when they load for each type with progress tracking
   useEffect(() => {
     if (expandedTypeId && activities.length > 0) {
@@ -1165,31 +1017,11 @@ const TypeActivityCreation: React.FC = () => {
     }
   }, [activities, expandedTypeId, currentTypes, loadedTypes]);
 
-  // Function to trigger activity loading for all types
-  // const loadActivitiesForAllTypes = () => {
-  //   if (currentTypes.length === 0) return;
-
-  //   console.log("🔄 Starting to load activities for all types:", currentTypes);
-
-  //   setIsLoadingAllActivities(true);
-  //   setLoadedTypes([]);
-  //   setActivitiesByType({});
-
-  //   // Start with the first type
-  //   if (currentTypes.length > 0) {
-  //     const firstTypeId = currentTypes[0];
-  //     setTimeout(() => {
-  //       setExpandedTypeId(firstTypeId);
-  //       setSelectedTypeId(firstTypeId);
-  //       console.log(`📥 Loading first type: ${firstTypeId}`);
-  //     }, 100);
-  //   }
-  // };
   const getFilteredTypes = () => {
     const filtered = types.filter(
       (type) =>
         !typeActivitySearch ||
-        type.name.toLowerCase().includes(typeActivitySearch.toLowerCase())
+        type.name.toLowerCase().startsWith(typeActivitySearch.toLowerCase())
     );
     console.log("Filtered types:", filtered);
     return filtered;
@@ -1758,7 +1590,7 @@ const TypeActivityCreation: React.FC = () => {
                                         cursor: "pointer",
                                       }}
                                     >
-                                      <input
+                                      {/* <input
                                         type="checkbox"
                                         checked={currentActivities.includes(
                                           activity.id
@@ -1773,7 +1605,7 @@ const TypeActivityCreation: React.FC = () => {
                                           }
                                         }}
                                         style={{ marginRight: "8px" }}
-                                      />
+                                      /> */}
                                       <span
                                         style={{
                                           fontSize: "13px",
@@ -1887,10 +1719,10 @@ const TypeActivityCreation: React.FC = () => {
                                   !activitySearch ||
                                   employee.name
                                     .toLowerCase()
-                                    .includes(activitySearch.toLowerCase()) ||
+                                    .startsWith(activitySearch.toLowerCase()) ||
                                   employee.code
                                     .toLowerCase()
-                                    .includes(activitySearch.toLowerCase())
+                                    .startsWith(activitySearch.toLowerCase())
                               )
                               .map((employee) => (
                                 <li
@@ -2162,19 +1994,6 @@ const TypeActivityCreation: React.FC = () => {
                                 className="flex items-center border border-[#e3e3e3] text-black text-[10px] px-2 rounded-full"
                               >
                                 {activity.name}
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removeActivity(
-                                      card.id,
-                                      type.typeName,
-                                      activity.name
-                                    );
-                                  }}
-                                  className="ml-1 text-black"
-                                >
-                                  ×
-                                </button>
                               </div>
                             ))}
                           </div>
