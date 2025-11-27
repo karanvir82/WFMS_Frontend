@@ -136,7 +136,19 @@ const TypeActivityCreation: React.FC = () => {
   const [taskCards, setTaskCards] = useState<TaskCard[]>([]);
   const [siteActivityMap, setSiteActivityMap] = useState<SiteActivityMap>({});
   const [selectedTypeId, setSelectedTypeId] = useState<number | null>(null);
-
+  // Add these state variables
+  const [selectedTypeByCard, setSelectedTypeByCard] = useState<{
+    [cardId: string]: number[];
+  }>({});
+  const [selectedActivitiesByCard, setSelectedActivitiesByCard] = useState<{
+    [cardId: string]: { [typeId: number]: number[] };
+  }>({});
+  const [cardSelections, setCardSelections] = useState<{
+    [cardId: string]: {
+      types: number[];
+      activities: { [typeId: number]: number[] };
+    };
+  }>({});
   // Dropdown states
   const [activityDropdownOpen, setActivityDropdownOpen] =
     useState<boolean>(false);
@@ -168,11 +180,30 @@ const TypeActivityCreation: React.FC = () => {
   const [selectedPO, setSelectedPO] = useState<string>("");
   const [selectedCircle, setSelectedCircle] = useState<string>("");
   const [selectedTypeActivity, setSelectedTypeActivity] = useState<string>("");
-  const [selectedTypes, setSelectedTypes] = useState<number[]>([]);
+  // const [selectedTypes, setSelectedTypes] = useState<number[]>([]);
 
   // New states for Type/Activity dropdown
   const [expandedTypeId, setExpandedTypeId] = useState<number | null>(null);
-  const [selectedActivities, setSelectedActivities] = useState<{
+  // const [selectedActivities, setSelectedActivities] = useState<{
+  //   [typeId: number]: number[];
+  // }>({});
+  // per-employee selections
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(
+    null
+  );
+
+  type EmployeeSelection = {
+    types: number[]; // selected typeIds for employee
+    activities: { [typeId: number]: number[] }; // selected activityIds per type for employee
+  };
+
+  const [employeeSelections, setEmployeeSelections] = useState<
+    Record<number, EmployeeSelection>
+  >({});
+
+  // local working states for current UI (reflects selectedEmployee's selections)
+  const [currentTypes, setCurrentTypes] = useState<number[]>([]);
+  const [currentActivitiesByType, setCurrentActivitiesByType] = useState<{
     [typeId: number]: number[];
   }>({});
 
@@ -220,7 +251,10 @@ const TypeActivityCreation: React.FC = () => {
   const { data: typeResponse, isLoading: isLoadingTypes } = useTypesByPO(
     selectedPOId ?? undefined
   );
-
+  const [masterTypes, setMasterTypes] = useState<Type[]>([]);
+  const [masterActivitiesByType, setMasterActivitiesByType] = useState<{
+    [key: number]: Activity[];
+  }>({});
   const types = typeResponse?.data?.types ?? [];
 
   const { data: activityResponse, isLoading: isLoadingActivities } =
@@ -237,6 +271,14 @@ const TypeActivityCreation: React.FC = () => {
   );
 
   const sites = siteResponse?.data?.sites || [];
+  useEffect(() => {
+    fetchMasterData();
+  }, []);
+
+  async function fetchMasterData() {
+    setMasterTypes(types);
+    setMasterActivitiesByType(activitiesByType); // Use activitiesByType instead of activities
+  }
 
   const {
     data: poData,
@@ -279,46 +321,158 @@ const TypeActivityCreation: React.FC = () => {
     setSelectedPO(poNumber);
     setSelectedPOId(poId);
 
-    // Clear types when PO changes
-    setSelectedTypes([]);
-    setSelectedActivities({});
+    // COMPLETE RESET of all type/activity related state
+    setMasterTypes([]);
+    setMasterActivitiesByType({});
+    setActivitiesByType({});
+    setCurrentTypes([]);
+    setCurrentActivitiesByType({});
     setExpandedTypeId(null);
+    setSelectedTypeId(null);
+    setLoadedTypes([]);
+
+    // Reset card selections
+    setCardSelections({});
+
+    // Reset task cards
     setTaskCards([]);
+
+    // Reset employee selections
+    if (selectedEmployee?.id) {
+      setEmployeeSelections((prev) => ({
+        ...prev,
+        [selectedEmployee.id]: { types: [], activities: {} },
+      }));
+    }
+
+    // Reset local UI state
+    setCurrentTypes([]);
+    setCurrentActivitiesByType({});
+    setExpandedTypeId(null);
   };
 
-  // Auto-select all types when PO loads and types are available
-  // Auto-select all types when PO loads and types are available
+  // Add this effect to properly handle types when they load
   useEffect(() => {
     if (selectedPOId && types.length > 0) {
-      console.log("Auto-selecting all types:", types.length);
+      console.log("New types loaded for PO:", types.length);
 
-      // Select all type IDs
+      // Reset all type-related state first
+      setMasterTypes(types);
+      setActivitiesByType({});
+      setLoadedTypes([]);
+
+      // Initialize with empty selections
       const allTypeIds = types.map((type) => type.id);
-      setSelectedTypes(allTypeIds);
-
-      // Initialize selected activities with empty arrays for each type
       const initialActivities: { [typeId: number]: number[] } = {};
+
       types.forEach((type) => {
         initialActivities[type.id] = [];
       });
-      setSelectedActivities(initialActivities);
 
-      console.log("Selected types:", allTypeIds);
+      setCurrentTypes(allTypeIds);
+      setCurrentActivitiesByType(initialActivities);
 
-      // Trigger activity loading for all types
-      setTimeout(() => {
-        loadActivitiesForAllTypes();
-      }, 500);
+      console.log("Reset and ready to load new activities");
     }
-  }, [selectedPOId, types]); // Trigger when PO is selected and types are loaded
+  }, [types, selectedPOId]); // Only trigger when types array actually changes
+
+  // Improved activity loading effect
+  useEffect(() => {
+    if (expandedTypeId && activities.length > 0 && selectedPOId) {
+      console.log(
+        `Storing activities for type ${expandedTypeId}:`,
+        activities.length
+      );
+
+      // Only store if we have a valid PO selected (avoid storing previous PO data)
+      setActivitiesByType((prev) => ({
+        ...prev,
+        [expandedTypeId]: activities,
+      }));
+
+      setMasterActivitiesByType((prev) => ({
+        ...prev,
+        [expandedTypeId]: activities,
+      }));
+
+      // Auto-select all activities for current type
+      const allActivityIds = activities.map((activity) => activity.id);
+
+      setCurrentActivitiesByType((prev) => ({
+        ...prev,
+        [expandedTypeId]: allActivityIds,
+      }));
+
+      // Mark as loaded and move to next
+      if (!loadedTypes.includes(expandedTypeId)) {
+        const newLoadedTypes = [...loadedTypes, expandedTypeId];
+        setLoadedTypes(newLoadedTypes);
+
+        console.log(
+          `Type ${expandedTypeId} loaded. Progress: ${newLoadedTypes.length}/${currentTypes.length}`
+        );
+
+        // Find next unloaded type
+        const nextUnloadedType = currentTypes.find(
+          (typeId) =>
+            !newLoadedTypes.includes(typeId) && typeId !== expandedTypeId
+        );
+
+        if (nextUnloadedType) {
+          console.log(`Moving to next type: ${nextUnloadedType}`);
+          setTimeout(() => {
+            setExpandedTypeId(nextUnloadedType);
+            setSelectedTypeId(nextUnloadedType);
+          }, 300);
+        } else {
+          console.log("All types loaded successfully!");
+          setExpandedTypeId(null);
+          setIsLoadingAllActivities(false);
+        }
+      }
+    }
+  }, [activities, expandedTypeId, currentTypes, loadedTypes, selectedPOId]);
+
+  // Add this effect to trigger activity loading when types change
+  useEffect(() => {
+    if (currentTypes.length > 0 && selectedPOId) {
+      console.log("Triggering activity loading for types:", currentTypes);
+      loadActivitiesForAllTypes();
+    }
+  }, [currentTypes, selectedPOId]);
+
+  // Update your loadActivitiesForAllTypes function
+  const loadActivitiesForAllTypes = () => {
+    if (currentTypes.length === 0 || !selectedPOId) return;
+
+    console.log("Starting to load activities for all types:", currentTypes);
+
+    setIsLoadingAllActivities(true);
+    setLoadedTypes([]);
+
+    // Don't reset activitiesByType here as we want to accumulate them
+
+    // Start with the first type
+    if (currentTypes.length > 0) {
+      const firstTypeId = currentTypes[0];
+      setTimeout(() => {
+        setExpandedTypeId(firstTypeId);
+        setSelectedTypeId(firstTypeId);
+        console.log(`Loading first type: ${firstTypeId}`);
+      }, 100);
+    }
+  };
+  // Auto-select all types when PO loads and types are available
+  // Auto-select all types when PO loads and types are available
+  // Trigger when PO is selected and types are loaded
 
   useEffect(() => {
-    if (selectedTypes.length > 0 && !expandedTypeId) {
-      const firstTypeId = selectedTypes[0];
+    if (currentTypes.length > 0 && !expandedTypeId) {
+      const firstTypeId = currentTypes[0];
       setExpandedTypeId(firstTypeId);
       setSelectedTypeId(firstTypeId);
     }
-  }, [selectedTypes]);
+  }, [currentTypes]);
   const handleCircleChange = (circleCode: string) => {
     setSelectedCircle(circleCode);
     setTaskCards([]);
@@ -366,23 +520,76 @@ const TypeActivityCreation: React.FC = () => {
     // Set the selected type ID - this will trigger the useActivitiesByPOType hook
     setSelectedTypeId(typeId);
   };
-  const handleActivitySelection = (typeId: number, activityId: number) => {
-    setSelectedActivities((prev) => {
-      const typeActivities = prev[typeId] || [];
-      const isSelected = typeActivities.includes(activityId);
+  const handleActivitySelection = (
+    cardId: string,
+    typeId: number,
+    activityId: number
+  ) => {
+    setCardSelections((prev) => {
+      const cardSelection = prev[cardId] || { types: [], activities: {} };
+      const prevList = cardSelection.activities[typeId] || [];
+      const isSelected = prevList.includes(activityId);
+      const updatedList = isSelected
+        ? prevList.filter((id) => id !== activityId)
+        : [...prevList, activityId];
 
-      const updatedActivities = isSelected
-        ? typeActivities.filter((id) => id !== activityId)
-        : [...typeActivities, activityId];
-
-      // Return updated selected activities
       return {
         ...prev,
-        [typeId]: updatedActivities,
+        [cardId]: {
+          ...cardSelection,
+          activities: {
+            ...cardSelection.activities,
+            [typeId]: updatedList,
+          },
+        },
       };
     });
-  };
 
+    // Update the actual task card - we need to determine isSelected here
+    const currentCardSelection = cardSelections[cardId] || {
+      types: [],
+      activities: {},
+    };
+    const currentActivityList = currentCardSelection.activities[typeId] || [];
+    const isActivitySelected = currentActivityList.includes(activityId);
+
+    setTaskCards((prevCards) =>
+      prevCards.map((card) => {
+        if (card.id === cardId) {
+          const updatedTypes = card.types
+            .map((type) => {
+              if (type.typeId === typeId) {
+                const updatedActivities = isActivitySelected
+                  ? type.activities.filter((act) => act.id !== activityId)
+                  : [
+                      ...type.activities,
+                      {
+                        id: activityId,
+                        name:
+                          masterActivitiesByType[typeId]?.find(
+                            (a) => a.id === activityId
+                          )?.name || "Unknown Activity",
+                      },
+                    ];
+
+                return {
+                  ...type,
+                  activities: updatedActivities,
+                };
+              }
+              return type;
+            })
+            .filter((type) => type.activities.length > 0);
+
+          return {
+            ...card,
+            types: updatedTypes,
+          };
+        }
+        return card;
+      })
+    );
+  };
   const addSiteToSelectedCard = (siteName: string) => {
     const selectedCard = taskCards.find((card) => card.isSelected);
     if (!selectedCard) {
@@ -530,54 +737,70 @@ const TypeActivityCreation: React.FC = () => {
   };
   const removeCard = (cardId: string) => {
     setTaskCards((prev) => prev.filter((card) => card.id !== cardId));
-    // Remove the reference to selectedType since it no longer exists
   };
-  // Add this useEffect to sync task cards with selected types and activities
+  // Load master types when types are available
   useEffect(() => {
-    if (taskCards.length > 0 && selectedTypes.length > 0) {
-      const updatedTaskCards = taskCards.map((card) => {
-        // Update types and activities for each card based on current selections
-        const updatedTypes = selectedTypes.map((typeId) => {
-          const type = types.find((t) => t.id === typeId);
-          const activityIds = selectedActivities[typeId] || [];
-          const typeSpecificActivities = activitiesByType[typeId] || [];
-
-          const typeActivities = typeSpecificActivities
-            .filter((activity) => activityIds.includes(activity.id))
-            .map((activity) => ({
-              id: activity.id,
-              name: activity.name,
-            }));
-
-          return {
-            typeId: typeId,
-            typeName: type?.name || "Unknown Type",
-            activities: typeActivities,
-          };
-        });
-
-        return {
-          ...card,
-          types: updatedTypes,
-        };
-      });
-
-      setTaskCards(updatedTaskCards);
+    if (types.length > 0) {
+      setMasterTypes(types);
     }
-  }, [selectedTypes, selectedActivities, activitiesByType, types]);
+  }, [types]);
 
-  const removeSiteFromCard = (cardId: string, siteToRemove: string) => {
-    setTaskCards((prev) =>
-      prev.map((card) =>
-        card.id === cardId
-          ? {
-              ...card,
-              sites: card.sites.filter((site) => site !== siteToRemove),
-            }
-          : card
-      )
-    );
-  };
+  // Load master activities when activities are loaded
+  useEffect(() => {
+    if (expandedTypeId && activities.length > 0) {
+      setMasterActivitiesByType((prev) => ({
+        ...prev,
+        [expandedTypeId]: activities,
+      }));
+    }
+  }, [activities, expandedTypeId]);
+  // //// Add this useEffect to sync task cards with selected types and activities
+  // // Add this useEffect to sync task cards with selected types and activities
+  // useEffect(() => {
+  //   if (taskCards.length > 0 && currentTypes.length > 0) {
+  //     const updatedTaskCards = taskCards.map((card) => {
+  //       // Update types and activities for each card based on current selections
+  //       const updatedTypes = currentTypes
+  //         .map((typeId) => {
+  //           const type = types.find((t) => t.id === typeId);
+  //           const activityIds = currentActivitiesByType[typeId] || [];
+  //           const typeSpecificActivities = activitiesByType[typeId] || [];
+
+  //           const typeActivities = typeSpecificActivities
+  //             .filter((activity) => activityIds.includes(activity.id))
+  //             .map((activity) => ({
+  //               id: activity.id,
+  //               name: activity.name,
+  //             }));
+
+  //           // Only include types that have activities
+  //           if (typeActivities.length === 0) return null;
+
+  //           return {
+  //             typeId: typeId,
+  //             typeName: type?.name || "Unknown Type",
+  //             activities: typeActivities,
+  //           };
+  //         })
+  //         .filter(
+  //           (
+  //             type
+  //           ): type is {
+  //             typeId: number;
+  //             typeName: string;
+  //             activities: ActivityObject[];
+  //           } => type !== null
+  //         ); // Properly filter out null values
+
+  //       return {
+  //         ...card,
+  //         types: updatedTypes,
+  //       };
+  //     });
+
+  //     setTaskCards(updatedTaskCards);
+  //   }
+  // }, [currentTypes, currentActivitiesByType, activitiesByType, types]);
 
   const { mutate: createWorkAssign, isPending } = useCreateWorkAssignment();
 
@@ -687,7 +910,7 @@ const TypeActivityCreation: React.FC = () => {
             setSelectedTypeActivity("");
             setTaskCards([]);
             setSiteActivityMap({});
-            setSelectedActivities({});
+            setCurrentActivitiesByType({});
             router.push("/admin/assigntask");
           }
         },
@@ -706,15 +929,28 @@ const TypeActivityCreation: React.FC = () => {
     }
   };
 
-  // STEP 2: Create task card when employee is selected
-  // STEP 2: Create task card when employee is selected
   const createTaskCardForEmployee = (employee: Employee) => {
-    if (selectedTypes.length === 0) {
-      toast.info("Please select at least one type first.");
+    // Check if there are any types available
+    if (masterTypes.length === 0) {
+      toast.error(
+        "No types available for the selected PO. Please select a PO with types first."
+      );
       return;
     }
 
-    // Check if employee already has a task card
+    // Check if any type has activities
+    const hasActivities = masterTypes.some((type) => {
+      const typeActivities = masterActivitiesByType[type.id] || [];
+      return typeActivities.length > 0;
+    });
+
+    if (!hasActivities) {
+      toast.error(
+        "No activities available for the selected types. Cannot create task card."
+      );
+      return;
+    }
+
     const existingCard = taskCards.find(
       (card) => card.employeeId === employee.id
     );
@@ -723,28 +959,31 @@ const TypeActivityCreation: React.FC = () => {
       return;
     }
 
-    // Create types with activities for this employee
-    const employeeTypes = selectedTypes.map((typeId) => {
-      const type = types.find((t) => t.id === typeId);
-      const activityIds = selectedActivities[typeId] || [];
+    // Use CURRENT masterTypes and masterActivitiesByType (which should be reset when PO changes)
+    const initialTypes = masterTypes.map((type) => type.id);
+    const initialActivities: { [typeId: number]: number[] } = {};
 
-      // Get activities specific to this type from activitiesByType
-      const typeSpecificActivities = activitiesByType[typeId] || [];
-      const typeActivities = typeSpecificActivities
-        .filter((activity) => activityIds.includes(activity.id))
-        .map((activity) => ({
-          id: activity.id,
-          name: activity.name,
-        }));
+    masterTypes.forEach((type) => {
+      const typeActivities = masterActivitiesByType[type.id] || [];
+      initialActivities[type.id] = typeActivities.map(
+        (activity) => activity.id
+      );
+    });
 
+    const employeeTypes = masterTypes.map((typeObj) => {
+      const allActivitiesForType = masterActivitiesByType[typeObj.id] || [];
+      const typeActivities = allActivitiesForType.map((act) => ({
+        id: act.id,
+        name: act.name,
+      }));
       return {
-        typeId: typeId,
-        typeName: type?.name || "Unknown Type",
+        typeId: typeObj.id,
+        typeName: typeObj.name,
         activities: typeActivities,
       };
     });
 
-    const newCard: TaskCard = {
+    const newCard = {
       id: `card-${employee.id}-${Date.now()}`,
       employeeName: employee.name,
       employeeCode: employee.code,
@@ -754,15 +993,22 @@ const TypeActivityCreation: React.FC = () => {
       isSelected: true,
     };
 
+    // Initialize selections for this card
+    setCardSelections((prev) => ({
+      ...prev,
+      [newCard.id]: {
+        types: initialTypes,
+        activities: initialActivities,
+      },
+    }));
+
     setTaskCards((prev) =>
       prev.map((card) => ({ ...card, isSelected: false }))
     );
     setTaskCards((prev) => [...prev, newCard]);
-
     setActivityDropdownOpen(false);
     setActivitySearch("");
   };
-
   // Get filtered functions
   const getFilteredCircles = () => {
     console.log("Filtered circles:", circles);
@@ -785,39 +1031,70 @@ const TypeActivityCreation: React.FC = () => {
     typeName: string,
     activityName: string
   ) => {
-    setTaskCards((prev) =>
-      prev.map((card) => {
+    // Use functional updates to ensure we're working with the latest state
+    setTaskCards((prevCards) => {
+      const card = prevCards.find((card) => card.id === cardId);
+      if (!card) return prevCards;
+
+      const type = card.types.find((t) => t.typeName === typeName);
+      if (!type) return prevCards;
+
+      const activity = type.activities.find((a) => a.name === activityName);
+      if (!activity) return prevCards;
+
+      const typeId = type.typeId;
+      const activityId = activity.id;
+
+      // Update cardSelections with the latest state
+      setCardSelections((prevSelections) => {
+        const cardSelection = prevSelections[cardId] || {
+          types: [],
+          activities: {},
+        };
+        const currentActivities = cardSelection.activities[typeId] || [];
+
+        const updatedActivities = currentActivities.filter(
+          (id) => id !== activityId
+        );
+
+        return {
+          ...prevSelections,
+          [cardId]: {
+            ...cardSelection,
+            activities: {
+              ...cardSelection.activities,
+              [typeId]: updatedActivities,
+            },
+          },
+        };
+      });
+
+      // Return updated task cards
+      return prevCards.map((card) => {
         if (card.id === cardId) {
-          // Find the type in the card
-          const updatedTypes = card.types.map((type) => {
-            if (type.typeName === typeName) {
-              // Filter out the activity to remove
-              const updatedActivities = type.activities.filter(
-                (activity) => activity.name !== activityName
-              );
-
-              // Return the type with updated activities
-              return {
-                ...type,
-                activities: updatedActivities,
-              };
-            }
-            return type;
-          });
-
-          // Filter out types that have no activities left (optional)
-          const filteredTypes = updatedTypes.filter(
-            (type) => type.activities.length > 0
-          );
+          const updatedTypes = card.types
+            .map((type) => {
+              if (type.typeName === typeName) {
+                const updatedActivities = type.activities.filter(
+                  (activity) => activity.name !== activityName
+                );
+                return {
+                  ...type,
+                  activities: updatedActivities,
+                };
+              }
+              return type;
+            })
+            .filter((type) => type.activities.length > 0);
 
           return {
             ...card,
-            types: filteredTypes,
+            types: updatedTypes,
           };
         }
         return card;
-      })
-    );
+      });
+    });
   };
 
   const getFilteredItems = (section: "activity" | "site") => {
@@ -852,7 +1129,7 @@ const TypeActivityCreation: React.FC = () => {
       // Auto-select all activities for this specific type
       const allActivityIds = activities.map((activity) => activity.id);
 
-      setSelectedActivities((prev) => ({
+      setCurrentActivitiesByType((prev) => ({
         ...prev,
         [expandedTypeId]: allActivityIds,
       }));
@@ -863,11 +1140,11 @@ const TypeActivityCreation: React.FC = () => {
         setLoadedTypes(newLoadedTypes);
 
         console.log(
-          `Type ${expandedTypeId} loaded. Progress: ${newLoadedTypes.length}/${selectedTypes.length}`
+          `Type ${expandedTypeId} loaded. Progress: ${newLoadedTypes.length}/${currentTypes.length}`
         );
 
         // Find next unloaded type
-        const nextUnloadedType = selectedTypes.find(
+        const nextUnloadedType = currentTypes.find(
           (typeId) =>
             !newLoadedTypes.includes(typeId) && typeId !== expandedTypeId
         );
@@ -886,28 +1163,28 @@ const TypeActivityCreation: React.FC = () => {
         }
       }
     }
-  }, [activities, expandedTypeId, selectedTypes, loadedTypes]);
+  }, [activities, expandedTypeId, currentTypes, loadedTypes]);
 
   // Function to trigger activity loading for all types
-  const loadActivitiesForAllTypes = () => {
-    if (selectedTypes.length === 0) return;
+  // const loadActivitiesForAllTypes = () => {
+  //   if (currentTypes.length === 0) return;
 
-    console.log("🔄 Starting to load activities for all types:", selectedTypes);
+  //   console.log("🔄 Starting to load activities for all types:", currentTypes);
 
-    setIsLoadingAllActivities(true);
-    setLoadedTypes([]);
-    setActivitiesByType({});
+  //   setIsLoadingAllActivities(true);
+  //   setLoadedTypes([]);
+  //   setActivitiesByType({});
 
-    // Start with the first type
-    if (selectedTypes.length > 0) {
-      const firstTypeId = selectedTypes[0];
-      setTimeout(() => {
-        setExpandedTypeId(firstTypeId);
-        setSelectedTypeId(firstTypeId);
-        console.log(`📥 Loading first type: ${firstTypeId}`);
-      }, 100);
-    }
-  };
+  //   // Start with the first type
+  //   if (currentTypes.length > 0) {
+  //     const firstTypeId = currentTypes[0];
+  //     setTimeout(() => {
+  //       setExpandedTypeId(firstTypeId);
+  //       setSelectedTypeId(firstTypeId);
+  //       console.log(`📥 Loading first type: ${firstTypeId}`);
+  //     }, 100);
+  //   }
+  // };
   const getFilteredTypes = () => {
     const filtered = types.filter(
       (type) =>
@@ -933,37 +1210,90 @@ const TypeActivityCreation: React.FC = () => {
     );
   }
   const handleTypeSelection = (
+    cardId: string,
     typeId: number,
     e?: React.ChangeEvent<HTMLInputElement>
   ) => {
     e?.stopPropagation();
 
-    setSelectedTypes((prev) => {
-      const isCurrentlySelected = prev.includes(typeId);
+    setCardSelections((prev) => {
+      const cardSelection = prev[cardId] || { types: [], activities: {} };
+      const isTypeSelected = cardSelection.types.includes(typeId); // Fixed: define isTypeSelected here
 
-      if (isCurrentlySelected) {
-        // 🔹 Uncheck → remove type & clear its activities
-        setSelectedActivities((prevActs) => {
-          const updated = { ...prevActs };
-          delete updated[typeId];
-          return updated;
-        });
-        return prev.filter((id) => id !== typeId);
+      const newTypes = isTypeSelected
+        ? cardSelection.types.filter((id) => id !== typeId)
+        : [...cardSelection.types, typeId];
+
+      const newActivities = { ...cardSelection.activities };
+
+      if (isTypeSelected) {
+        // Remove activities for this type
+        delete newActivities[typeId];
       } else {
-        // 🔹 Check → add type & select ALL activities for this type
-        const typeActivities = activitiesByType[typeId] || [];
-        const allActivityIds = typeActivities.map((activity) => activity.id);
-
-        setSelectedActivities((prevActs) => ({
-          ...prevActs,
-          [typeId]: allActivityIds,
-        }));
-
-        // ✅ Open activity menu on select
-        setExpandedTypeId(typeId);
-        return [...prev, typeId];
+        // Add all activities for this type
+        const loadedActivities = masterActivitiesByType[typeId] || [];
+        newActivities[typeId] = loadedActivities.map((a) => a.id);
       }
+
+      return {
+        ...prev,
+        [cardId]: {
+          types: newTypes,
+          activities: newActivities,
+        },
+      };
     });
+
+    // Update the actual task card
+    setTaskCards((prevCards) =>
+      prevCards.map((card) => {
+        if (card.id === cardId) {
+          const cardSelection = cardSelections[cardId] || {
+            types: [],
+            activities: {},
+          };
+          const isTypeSelected = cardSelection.types.includes(typeId); // Fixed: define isTypeSelected here
+
+          if (isTypeSelected) {
+            // Remove type from card
+            const updatedTypes = card.types.filter((t) => t.typeId !== typeId);
+            return { ...card, types: updatedTypes };
+          } else {
+            // Add type to card with all activities
+            const typeExists = card.types.some((t) => t.typeId === typeId);
+            if (!typeExists) {
+              const type = masterTypes.find((t) => t.id === typeId);
+              const typeActivities = masterActivitiesByType[typeId] || [];
+              return {
+                ...card,
+                types: [
+                  ...card.types,
+                  {
+                    typeId,
+                    typeName: type?.name || "Unknown Type",
+                    activities: typeActivities.map((activity) => ({
+                      id: activity.id,
+                      name: activity.name,
+                    })),
+                  },
+                ],
+              };
+            }
+          }
+        }
+        return card;
+      })
+    );
+
+    const cardSelection = cardSelections[cardId] || {
+      types: [],
+      activities: {},
+    };
+    const isTypeSelected = cardSelection.types.includes(typeId); // Fixed: define isTypeSelected here
+
+    if (!isTypeSelected) {
+      setExpandedTypeId(typeId);
+    }
   };
   const [isTaskDropdownOpen, setIsTaskDropdownOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState("Assign Task");
@@ -1339,158 +1669,127 @@ const TypeActivityCreation: React.FC = () => {
                   </div>
                   <div style={{ padding: "4px" }}>
                     <>
-                      {getFilteredTypes().map((type) => (
-                        <div
-                          key={type.id}
-                          className="relative group mb-1 text-[#555]"
-                        >
+                      {getFilteredTypes().map((type) => {
+                        const selectedCard = taskCards.find(
+                          (card) => card.isSelected
+                        );
+                        const currentCardSelections = selectedCard
+                          ? cardSelections[selectedCard.id]
+                          : null;
+                        const isTypeSelected =
+                          currentCardSelections?.types.includes(type.id) ||
+                          false;
+                        const currentActivities =
+                          currentCardSelections?.activities[type.id] || [];
+
+                        return (
                           <div
-                            onClick={(e) => toggleTypeExpansion(type.id, e)}
-                            onMouseEnter={(e) =>
-                              toggleTypeExpansion(type.id, e, true)
-                            } // open on hover
-                            className={`flex  font-normal items-center justify-between px-1 py-0.5 
-             rounded cursor-pointer text-[13px] text-black
- 
-             `}
+                            key={type.id}
+                            className="relative group mb-1 text-[#555]"
                           >
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={!!selectedTypes?.includes(type.id)}
-                                onChange={(e) =>
-                                  handleTypeSelection(type.id, e)
-                                }
-                                className="cursor-pointer"
-                              />
-
-                              <span className="font-normal text-[12px] text-[#555]">
-                                {type.name || "Unnamed Type"}
-                              </span>
-                            </div>
-                          </div>
-
-                          {expandedTypeId === type.id && (
                             <div
-                              className="absolute top-0 left-full  w-[260px] bg-white border border-gray-200 rounded shadow-lg z-[2000] p-2"
-                              style={{
-                                top: submenuPosition.top,
-                                left: submenuPosition.left,
-                                position: "fixed", // important for viewport alignment
-                              }}
+                              onClick={(e) => toggleTypeExpansion(type.id, e)}
+                              onMouseEnter={(e) =>
+                                toggleTypeExpansion(type.id, e, true)
+                              }
+                              className={`flex font-normal items-center justify-between px-1 py-0.5 rounded cursor-pointer text-[13px] text-black`}
                             >
-                              <div className="text-[12px] font-semibold text-gray-600 mb-2 border-b pb-1">
-                                Select Activities (Multiple):
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={isTypeSelected}
+                                  onChange={(e) => {
+                                    if (selectedCard) {
+                                      handleTypeSelection(
+                                        selectedCard.id,
+                                        type.id,
+                                        e
+                                      );
+                                    }
+                                  }}
+                                  className="cursor-pointer"
+                                />
+                                <span className="font-normal text-[12px] text-[#555]">
+                                  {type.name || "Unnamed Type"}
+                                </span>
                               </div>
-                              {isLoadingActivities ? (
-                                <div
-                                  style={{
-                                    fontSize: "12px",
-                                    color: "#999",
-                                    textAlign: "center",
-                                  }}
-                                >
-                                  Loading activities...
-                                </div>
-                              ) : activities.length === 0 ? (
-                                <div
-                                  style={{
-                                    fontSize: "12px",
-                                    color: "#999",
-                                    textAlign: "center",
-                                  }}
-                                >
-                                  No activities available
-                                </div>
-                              ) : (
-                                activities.map((activity) => (
-                                  <div
-                                    key={activity.id}
-                                    style={{
-                                      display: "flex",
-                                      alignItems: "center",
-                                      padding: "4px 0",
-                                      cursor: "pointer",
-                                    }}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      checked={
-                                        selectedActivities[type.id]?.includes(
-                                          activity.id
-                                        ) || false
-                                      }
-                                      onChange={() =>
-                                        handleActivitySelection(
-                                          type.id,
-                                          activity.id
-                                        )
-                                      }
-                                      style={{ marginRight: "8px" }}
-                                    />
-                                    <span
-                                      style={{
-                                        fontSize: "13px",
-                                        color: "black",
-                                      }}
-                                    >
-                                      {activity.name || "Unnamed Activity"}
-                                    </span>
-                                  </div>
-                                ))
-                              )}
-                              {/* <div
+                            </div>
+
+                            {expandedTypeId === type.id && (
+                              <div
+                                className="absolute top-0 left-full w-[260px] bg-white border border-gray-200 rounded shadow-lg z-[2000] p-2"
                                 style={{
-                                  marginTop: "10px",
-                                  paddingTop: "10px",
-                                  borderTop: "1px solid #f0f0f0",
-                                  display: "flex",
-                                  justifyContent: "flex-end",
+                                  top: submenuPosition.top,
+                                  left: submenuPosition.left,
+                                  position: "fixed",
                                 }}
                               >
-                                <button
-                                  onClick={addTypeWithActivities}
-                                  disabled={
-                                    !selectedActivities[type.id]?.length
-                                  }
-                                  style={{
-                                    padding: "6px 12px",
-                                    backgroundColor: selectedActivities[type.id]
-                                      ?.length
-                                      ? "#1d4ed8"
-                                      : "#ccc",
-                                    color: "white",
-                                    border: "none",
-                                    borderRadius: "4px",
-                                    fontSize: "12px",
-                                    cursor: selectedActivities[type.id]?.length
-                                      ? "pointer"
-                                      : "not-allowed",
-                                  }}
-                                >
-                                  Add to Cart
-                                </button>
-                              </div> */}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                      {/* <div className=" flex justify-end">
-                        <button
-                          onClick={addTypeWithActivities}
-                          disabled={
-                            !selectedTypes || selectedTypes.length === 0
-                          }
-                          className={`px-3 py-1.5 text-white text-[12px] rounded 
-      ${
-        selectedTypes && selectedTypes.length > 0
-          ? "bg-blue-600 hover:bg-blue-700 cursor-pointer"
-          : "bg-gray-300 cursor-not-allowed"
-      }`}
-                        >
-                          Add to Cart
-                        </button>
-                      </div> */}
+                                <div className="text-[12px] font-semibold text-gray-600 mb-2 border-b pb-1">
+                                  Select Activities (Multiple):
+                                </div>
+                                {isLoadingActivities ? (
+                                  <div
+                                    style={{
+                                      fontSize: "12px",
+                                      color: "#999",
+                                      textAlign: "center",
+                                    }}
+                                  >
+                                    Loading activities...
+                                  </div>
+                                ) : activities.length === 0 ? (
+                                  <div
+                                    style={{
+                                      fontSize: "12px",
+                                      color: "#999",
+                                      textAlign: "center",
+                                    }}
+                                  >
+                                    No activities available
+                                  </div>
+                                ) : (
+                                  activities.map((activity) => (
+                                    <div
+                                      key={activity.id}
+                                      style={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        padding: "4px 0",
+                                        cursor: "pointer",
+                                      }}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={currentActivities.includes(
+                                          activity.id
+                                        )}
+                                        onChange={() => {
+                                          if (selectedCard) {
+                                            handleActivitySelection(
+                                              selectedCard.id,
+                                              type.id,
+                                              activity.id
+                                            );
+                                          }
+                                        }}
+                                        style={{ marginRight: "8px" }}
+                                      />
+                                      <span
+                                        style={{
+                                          fontSize: "13px",
+                                          color: "black",
+                                        }}
+                                      >
+                                        {activity.name || "Unnamed Activity"}
+                                      </span>
+                                    </div>
+                                  ))
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </>
 
                     {getFilteredTypes().length === 0 && (
@@ -1627,13 +1926,6 @@ const TypeActivityCreation: React.FC = () => {
                                   </div>
                                   <button
                                     className="text-[#1763D0] font-bold text-lg hover:text-[#1458B8]"
-                                    // onClick={(e) => {
-                                    //   e.stopPropagation();
-                                    //   addEmployeeToCard(
-                                    //     `${employee.name} (${employee.code})`
-                                    //   );
-                                    // }}
-                                    // To:
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       createTaskCardForEmployee(employee);
@@ -1775,18 +2067,12 @@ const TypeActivityCreation: React.FC = () => {
                             </div>
                             <button
                               className="text-[#1763D0] font-bold text-lg hover:text-[#1458B8]"
-                              // onClick={(e) => {
-                              //   e.stopPropagation();
-                              //   addEmployeeToCard(
-                              //     `${employee.name} (${employee.code})`
-                              //   );
-                              // }}
-                              // To:
-                              onClick={() =>
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 addSiteToSelectedCard(
                                   `${site.site_id} - ${site.name}`
-                                )
-                              }
+                                );
+                              }}
                             >
                               +
                             </button>
@@ -1808,24 +2094,28 @@ const TypeActivityCreation: React.FC = () => {
                 &gt;&gt;
               </div>
             </div>
-            <div className=" relative   border border-[#e7e7e7] shadow-md  h-[77vh] bg-[#F4F9FF]">
-              <div className=" font-medium text-sm ml-2 mt-3 text-blue-700 ">
-                <div className=" text-sm font-medium text-[1763D0] border-none bg-transparent outline-none  ml-[3px] cursor-pointer">
+            <div className="relative border border-[#e7e7e7] shadow-md h-[77vh] bg-[#F4F9FF] flex flex-col">
+              <div className="font-medium text-sm ml-2 mt-3 text-blue-700">
+                <div className="text-sm font-medium text-[1763D0] border-none bg-transparent outline-none ml-[3px] cursor-pointer">
                   Site Task Cart
                 </div>
               </div>
               <div className="w-full mt-2.5 border-b border-[#e7e7e7]"></div>
-              <div className="p-0 overflow-y-auto max-h-[650px]  w-90% mx-3 my-1">
+
+              {/* Scrollable content area */}
+              <div className="flex-1 overflow-y-auto px-3 my-1 pb-16">
+                {" "}
+                {/* Added pb-16 for button space */}
                 {taskCards.length === 0 ? (
-                  <div className="text-center text-[14px] text-[#b1b1b1] p-5  font-thin">
+                  <div className="text-center text-[14px] text-[#b1b1b1] p-5 font-thin">
                     No task cards created yet
                   </div>
                 ) : (
                   taskCards.map((card) => (
                     <div
                       key={card.id}
-                      className={`w-[93%] min-h-[100px]  m-[10px] px-[10px] py-2 cursor-pointer transition-all duration-200 
-    ${card.isSelected ? "border border-blue-700 bg-[#f0f8ff]" : "border border-[#e7e7e7] bg-white"}`}
+                      className={`w-[93%] min-h-[100px] m-[10px] px-[10px] py-2 cursor-pointer transition-all duration-200 
+            ${card.isSelected ? "border border-blue-700 bg-[#f0f8ff]" : "border border-[#e7e7e7] bg-white"}`}
                       onClick={() => toggleCardSelection(card.id)}
                     >
                       <div className="flex justify-between items-center">
@@ -1843,13 +2133,13 @@ const TypeActivityCreation: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className=" border-b border-[#e7e7e7]">
+                      <div className="border-b border-[#e7e7e7]">
                         <span className="font-normal text-xs text-[#848484] mt-[-4px] gap-1">
+                          <span> Site :</span>
                           {card.sites.length > 0
                             ? card.sites.map((site, index) => (
                                 <span key={index}>
                                   {site}
-
                                   {index < card.sites.length - 1 && ", "}
                                 </span>
                               ))
@@ -1861,7 +2151,7 @@ const TypeActivityCreation: React.FC = () => {
                         <div key={typeIndex}>
                           <div className="flex flex-wrap items-center gap-2 mt-1">
                             {/* Type Tag */}
-                            <span className="text-[#0E3A7A] text-xs font-normal ">
+                            <span className="text-[#0E3A7A] text-xs font-normal">
                               {type.typeName}
                             </span>
 
@@ -1894,7 +2184,9 @@ const TypeActivityCreation: React.FC = () => {
                   ))
                 )}
               </div>
-              <div className="absolute bottom-0 w-full bg-[#f3f3f3] h-[50px] rounded-sm flex justify-end">
+
+              {/* Fixed button container */}
+              <div className="absolute bottom-0 left-0 right-0 bg-[#f3f3f3] border-t border-[#e3e3e3] py-2 px-3">
                 <div className="flex justify-end gap-[10px] align-center items-center mr-2">
                   <div className="flex items-center space-x-2">
                     <button
