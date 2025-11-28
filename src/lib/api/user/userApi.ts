@@ -106,7 +106,7 @@ export async function getTeam(): Promise<TeamResponse> {
 
 export async function getReportedTo(): Promise<ReportedToResponse> {
   const response = await httpClient.get<ReportedToResponse>(
-    "employee/management/emp" // replace with your actual endpoint
+    "employee/management/emp" 
   );
   return response.data;
 }

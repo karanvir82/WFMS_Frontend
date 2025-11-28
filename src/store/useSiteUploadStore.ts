@@ -8,7 +8,6 @@ interface SiteUploadState {
   previewData: any;
   previewResponse: any;
 
-  // SETTERS
   setStep: (s: number) => void;
   setSelectedFile: (f: File | null) => void;
   setUploadResponse: (r: any) => void;

@@ -1,6 +1,10 @@
 import { useSiteUploadStore } from "@/store/useSiteUploadStore";
 import { useUserUploadStore } from "@/store/useUserUploadStore";
 import React, { useRef, useState } from "react";
+import { getReportedTo } from "@/lib/api/user/userApi";
+import { getRoles } from "@/lib/api/role/roleApi";
+import { getCircle } from "@/lib/api/po/circleApi";
+import * as XLSX from "xlsx";
 
 interface ConfigureStepProps {
   onFileSelected: (file: File | null) => void;
@@ -8,14 +12,14 @@ interface ConfigureStepProps {
 
 const ConfigureStep: React.FC = () => {
   const [dragActive, setDragActive] = useState(false);
+  const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Zustand store
   const selectedFile = useUserUploadStore((s) => s.selectedFile);
   const setSelectedFile = useUserUploadStore((s) => s.setSelectedFile);
 
   const handleFileSelect = (file: File) => {
-    setSelectedFile(file);  // store globally
+    setSelectedFile(file);
   };
 
   const handleDrag = (e: React.DragEvent<HTMLDivElement>) => {
@@ -37,6 +41,50 @@ const ConfigureStep: React.FC = () => {
     const file = e.target.files?.[0];
     if (file) handleFileSelect(file);
   };
+
+  const handleDownload = async () => {
+    setLoading(true);
+
+    // Fetch data from APIs
+    const [managersRes, rolesRes, circlesRes] = await Promise.all([
+      getReportedTo(),
+      getRoles({ fetchAll: true }),
+      getCircle({ fetchAll: true }),
+    ]);
+
+    // Fetch sample CSV as text
+    const sampleCsv = await fetch(
+      "/samples/employee_bulk_upload_sample.csv"
+    ).then((res) => res.text());
+
+    // Prepare data for sheets
+    const managers = managersRes.data || [];
+    const roles = rolesRes.data?.roles || [];
+    const circles = circlesRes.data?.circles || [];
+
+    // Create workbook
+    const wb = XLSX.utils.book_new();
+
+    // Add sample employee data as first sheet
+    // Parse CSV and get the first worksheet directly
+    const workbook = XLSX.read(sampleCsv, { type: "string" });
+    const sampleSheet = workbook.Sheets[workbook.SheetNames[0]];
+    XLSX.utils.book_append_sheet(wb, sampleSheet, "Sample Employees");
+
+    // Add managers, roles, circles as new sheets
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.json_to_sheet(managers),
+      "Reporting Managers"
+    );
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(roles), "Roles");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(circles), "Circles");
+
+    // Download the file
+    XLSX.writeFile(wb, "employee_bulk_upload_with_data.xlsx");
+    setLoading(false);
+  };
+
   return (
     <div className="flex flex-col items-center justify-center text-center mt-6 w-full px-4 sm:px-6 lg:px-8">
       <div
@@ -44,10 +92,11 @@ const ConfigureStep: React.FC = () => {
         onDragLeave={handleDrag}
         onDragOver={handleDrag}
         onDrop={handleDrop}
-        className={`w-full max-w-xl border-2 ${dragActive
-          ? "border-[#1763D0] bg-[#E6F0FB]"
-          : "border-dashed border-[#1763D0]"
-          } rounded-xl p-6 sm:p-10 transition-all font-light`}
+        className={`w-full max-w-xl border-2 ${
+          dragActive
+            ? "border-[#1763D0] bg-[#E6F0FB]"
+            : "border-dashed border-[#1763D0]"
+        } rounded-xl p-6 sm:p-10 transition-all font-light`}
       >
         <div className="flex flex-col items-center gap-3 w-full">
           <img
@@ -115,10 +164,8 @@ const ConfigureStep: React.FC = () => {
               >
                 ✕
               </button>
-
             </div>
           )}
-
 
           <p className="text-xs text-[#8E8E8E] mt-2 leading-snug">
             Maximum file size: 25 MB <br />
@@ -130,23 +177,33 @@ const ConfigureStep: React.FC = () => {
       <p className="text-[#8E8E8E] text-left text-xs sm:text-sm mt-6 max-w-xl leading-relaxed">
         Download a{" "}
         <a
-    href="/samples/employee_bulk_upload_sample.csv"
-    download
-    className="text-[#1763D0] hover:underline"
-  >
-          sample CSV file
+          href="/samples/employee_bulk_upload_sample.csv"
+          download
+          className="text-[#1763D0] hover:underline"
+        >
+          sample employee CSV file
         </a>{" "}
         or{" "}
-          <a
-    href="/samples/employee_bulk_upload_sample.xlsx"
-    download
-    className="text-[#1763D0] hover:underline"
-  >
-          sample XLS file
+        <a
+          href="/samples/employee_bulk_upload_sample.xlsx"
+          download
+          className="text-[#1763D0] hover:underline"
+        >
+          sample employee XLS file
         </a>{" "}
         and compare it to your import file to ensure the structure is correct
         for import.
       </p>
+
+      <button
+        onClick={handleDownload}
+        disabled={loading}
+        className="mt-5 mb-8 bg-[#1763D0] hover:bg-[#1454b0] text-white px-4 py-2 rounded-md text-sm font-medium"
+      >
+        {loading
+          ? "Preparing..."
+          : "Download Employee Import Reference File with Data"}
+      </button>
     </div>
   );
 };

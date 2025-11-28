@@ -1,5 +1,8 @@
 import { useSiteUploadStore } from "@/store/useSiteUploadStore";
 import React, { useRef, useState } from "react";
+import { getProject } from "@/lib/api/project/projectApi";
+import { getCircle } from "@/lib/api/po/circleApi";
+import * as XLSX from "xlsx";
 
 interface ConfigureStepProps {
   onFileSelected: (file: File | null) => void;
@@ -7,6 +10,7 @@ interface ConfigureStepProps {
 
 const ConfigureStep: React.FC = () => {
   const [dragActive, setDragActive] = useState(false);
+  const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Zustand store
@@ -36,6 +40,40 @@ const ConfigureStep: React.FC = () => {
     const file = e.target.files?.[0];
     if (file) handleFileSelect(file);
   };
+
+  const handleDownload = async () => {
+    setLoading(true);
+
+    // Fetch data from APIs
+    const [projectsRes, circlesRes] = await Promise.all([
+      getProject(0, 1000), // adjust limit as needed
+      getCircle({ fetchAll: true }),
+    ]);
+
+    // Fetch sample CSV as text
+    const sampleCsv = await fetch("/samples/sample_data_file.csv").then(res => res.text());
+
+    // Prepare data for sheets
+    const projects = projectsRes.data?.projects || [];
+    const circles = circlesRes.data?.circles || [];
+
+    // Create workbook
+    const wb = XLSX.utils.book_new();
+
+    // Add sample site data as first sheet
+    const workbook = XLSX.read(sampleCsv, { type: "string" });
+    const sampleSheet = workbook.Sheets[workbook.SheetNames[0]];
+    XLSX.utils.book_append_sheet(wb, sampleSheet, "Sample Sites");
+
+    // Add projects and circles as new sheets
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(projects), "Projects");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(circles), "Circles");
+
+    // Download the file
+    XLSX.writeFile(wb, "site_bulk_upload_with_data.xlsx");
+    setLoading(false);
+  };
+
   return (
     <div className="flex flex-col items-center justify-center text-center mt-6 w-full px-4 sm:px-6 lg:px-8">
       <div
@@ -146,6 +184,15 @@ const ConfigureStep: React.FC = () => {
         and compare it to your import file to ensure the structure is correct
         for import.
       </p>
+
+      {/* New Download Button Section */}
+      <button
+        onClick={handleDownload}
+        disabled={loading}
+        className="mt-4 bg-[#1763D0] hover:bg-[#1454b0] text-white px-4 py-2 rounded-md text-sm font-medium"
+      >
+        {loading ? "Preparing..." : "Download Site Import Reference File with Data"}
+      </button>
     </div>
   );
 };
