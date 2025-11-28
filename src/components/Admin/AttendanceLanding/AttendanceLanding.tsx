@@ -64,7 +64,9 @@ type SortField =
   | "clock_out"
   | "working_hours"
   // | "apply_waiver"
-  | "status";
+  | "status"
+  | "approval";
+  
 type SortDirection = "asc" | "desc";
 
 const AttendanceStatus: React.FC = () => {
@@ -125,6 +127,7 @@ const AttendanceStatus: React.FC = () => {
     "working_hours",
     // "apply_waiver",
     "status",
+    "approval"
   ]);
 
   const [selectedStatus, setSelectedStatus] = useState<string>("");

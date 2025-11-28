@@ -137,6 +137,243 @@ const StatusModal = ({
   );
 };
 
+const StatusDropdown = ({
+  initialStatus,
+  onChange,
+}: {
+  initialStatus: string;
+  onChange?: (val: string) => void;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [status, setStatus] = useState(initialStatus);
+  const dropdownRef = React.useRef<HTMLDivElement>(null);
+
+  // Close when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const options = ["Completed", "Pending", "WIP", "Access Issue"];
+
+  // Color logic based on status
+  const getColorClass = (val: string) => {
+    const norm = val.toLowerCase();
+    if (norm === "completed") return "border-[#4BAF47] text-[#4BAF47]";
+    if (norm === "pending") return "border-[#E97D29] text-[#E97D29]";
+    if (norm === "wip") return "border-blue-500 text-blue-500";
+    return "border-gray-400 text-gray-500";
+  };
+
+  const handleSelect = (val: string) => {
+    setStatus(val);
+    setIsOpen(false);
+    if (onChange) onChange(val);
+  };
+
+  return (
+    <div className="relative inline-block text-left" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className={`flex items-center justify-between w-[140px] px-4 py-1.5 text-sm font-medium bg-white border rounded-full transition-colors ${getColorClass(
+          status
+        )}`}
+      >
+        <span>{status}</span>
+        <svg
+          className={`w-4 h-4 ml-2 transition-transform ${isOpen ? "rotate-180" : ""}`}
+          fill="currentColor"
+          viewBox="0 0 20 20"
+        >
+          <path
+            fillRule="evenodd"
+            d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+            clipRule="evenodd"
+          />
+        </svg>
+      </button>
+
+      {isOpen && (
+        <div className="absolute z-50 mt-2 w-[160px] bg-white rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.15)] overflow-hidden">
+          <ul className="py-2 text-sm text-gray-700">
+            {options.map((opt) => (
+              <li key={opt}>
+                <button
+                  onClick={() => handleSelect(opt)}
+                  className="flex items-center w-full px-4 py-2 hover:bg-gray-50 text-left"
+                >
+                  <span className="w-2 h-2 mr-3 bg-black rounded-full"></span>
+                  {opt}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const HistoryPopover = ({ history }: { history: any[] }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const popoverRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Formatter for date
+  const formatDate = (dateStr: string) => {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) + ", " + d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+  };
+
+  return (
+    <div className="relative inline-block" ref={popoverRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="p-2 text-[#0E3A7A] hover:bg-blue-50 rounded-full transition-colors"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 z-50 w-72 mt-2 origin-top-right bg-white rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.15)] border border-gray-100 p-4">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="font-medium text-lg text-gray-900">History</h3>
+          </div>
+          
+          <div className="relative pl-2">
+            {/* Vertical Line */}
+            <div className="absolute top-2 bottom-2 left-[7px] w-[1px] bg-gray-200"></div>
+
+            <div className="space-y-6">
+              {history.map((item, idx) => (
+                <div key={idx} className="relative pl-6">
+                  {/* Dot */}
+                  <div className="absolute left-[3px] top-1.5 w-2.5 h-2.5 bg-white border-2 border-gray-300 rounded-full z-10"></div>
+                  
+                  {/* Content */}
+                  <div>
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-medium text-gray-900">{item.role === 'employee' ? 'Field User' : item.role}</span>
+                      <span className="text-xs text-gray-500 font-light">{formatDate(item.date)}</span>
+                    </div>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-sm text-gray-600">Added:</span>
+                      <span className={`px-3 py-0.5 rounded text-xs font-medium ${
+                        item.status === 'Completed' || item.status === 'COMPLETED'
+                          ? 'bg-[#4BAF47] text-white' 
+                          : 'bg-[#FFF6E5] text-[#D9A300]'
+                      }`}>
+                        {item.status}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const ApprovalDropdown = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [selected, setSelected] = useState("Present");
+  const dropdownRef = React.useRef<HTMLDivElement>(null);
+
+  const options = ["Present", "Absent", "Leave", "Week Off", "Holiday"];
+
+  // Color logic
+  const getStyles = (status: string) => {
+    switch (status) {
+      case "Present":
+        return "bg-[#4BAF47] hover:bg-[#3d9139]"; // Green
+      case "Absent":
+        return "bg-[#E74242] hover:bg-[#d63030]"; // Red
+      case "Leave":
+        return "bg-[#FFA000] hover:bg-[#e69000]"; // Amber/Orange
+      case "Week Off":
+        return "bg-[#6c757d] hover:bg-[#5a6268]"; // Gray
+      case "Holiday":
+        return "bg-[#6f42c1] hover:bg-[#5a32a3]"; // Purple
+      default:
+        return "bg-[#4BAF47]";
+    }
+  };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  return (
+    <div className="relative inline-block text-left" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className={`flex items-center justify-between w-[90px] px-2 text-[12px] font-normal text-white rounded-lg transition-colors shadow-sm ${getStyles(selected)}`}
+      >
+        <span>{selected}</span>
+        <svg
+          className={`w-4 h-4 ml-2 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+          fill="currentColor"
+          viewBox="0 0 20 20"
+        >
+          <path
+            fillRule="evenodd"
+            d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+            clipRule="evenodd"
+          />
+        </svg>
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 z-50 mt-1 w-[110px] bg-white rounded-lg shadow-lg border border-gray-100 py-1 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+          {options.map((opt) => (
+            <button
+              key={opt}
+              onClick={() => {
+                setSelected(opt);
+                setIsOpen(false);
+              }}
+              className="block w-full text-left px-2  text-[12px] text-gray-700 hover:bg-gray-50 hover:text-black transition-colors"
+            >
+              {opt}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const AttendanceDetail: React.FC = () => {
   const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
@@ -475,12 +712,12 @@ const AttendanceDetail: React.FC = () => {
     </div>
   );
 
-  useEffect(() => {
-    if (workSiteProgressData?.data) {
-      setIsApprovedByPM(workSiteProgressData.data.approved_by_pm || false);
-      setIsApprovedByOps(workSiteProgressData.data.approved_by_ops || false);
-    }
-  }, [workSiteProgressData]);
+  // useEffect(() => {
+  //   if (workSiteProgressData?.data) {
+  //     setIsApprovedByPM(workSiteProgressData.data.approved_by_pm || false);
+  //     setIsApprovedByOps(workSiteProgressData.data.approved_by_ops || false);
+  //   }
+  // }, [workSiteProgressData]);
 
   // Determine if buttons should be disabled based on role and approval status
   const shouldDisableButtons = () => {
@@ -578,15 +815,15 @@ const AttendanceDetail: React.FC = () => {
           </div>
         </div>
       </div>
-      <div className="border border-[#E5EDF9] rounded-[8px] mb-1 ">
+      <div className="border border-[#E5EDF9] rounded-[8px] mb-1 p-3">
         <div className="flex justify-between px-2">
           <div className="flex flex-col py-2">
             <div className="flex items-start gap-3">
-              <div className="w-13 h-13 bg-[rgba(100,121,171,0.19)] mt-2 rounded-full flex items-center justify-center text-xl font-semibold text-[rgba(7, 28, 80, 0.44)] ">
+              <div className="w-14 h-14 bg-[rgba(100,121,171,0.19)] mt-2 rounded-full flex items-center justify-center text-xl font-semibold text-[rgba(7, 28, 80, 0.44)] ">
                 {getInitials(users?.name)}
               </div>
               <div>
-                <h4 className="text-[20px] font-semibold text-[#071C50] mb-1 mt-1">
+                <h4 className="text-[21px] font-semibold text-[#000000] mb-1 mt-1">
                   {users?.name}
                 </h4>
                 <p className="text-[14px] mt-1 leading-[100%] tracking-[0] text-black/50 font-normal">
@@ -610,7 +847,7 @@ const AttendanceDetail: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-col py-1 text-[#071c50] pl-8 border-l border-[#e5edf9] pr-3">
+          <div className="flex flex-col py-1 text-[#071c50] pl-18 border-l border-[#e5edf9] pr-6">
             <div className="">
               <div className="grid grid-cols-[120px_1fr] items-center mb-1">
                 <span className="text-[16px] text-[#0E3A7A] font-semibold ">
@@ -748,13 +985,16 @@ const AttendanceDetail: React.FC = () => {
                 </div>
               </div>
               <div className="grid grid-cols-[120px_1fr] items-center">
-                <span className="text-[14px] text-[#0E3A7A] font-normal opacity-50">
-                  Approve
-                </span>
-                <span className="text-[10px] font-medium opacity-50">
-                  📅 {selectedDate || new Date().toLocaleDateString("en-GB")}
-                </span>
-              </div>
+  {/* Label */}
+  <span className="text-[14px] text-[#071c50]  tracking-[0] font-normal opacity-50">
+    Approval
+  </span>
+  
+  {/* Custom Dropdown Component */}
+  <div className="flex justify-start">
+    <ApprovalDropdown />
+  </div>
+</div>
             </div>
           </div>
         </div>
@@ -840,7 +1080,7 @@ const AttendanceDetail: React.FC = () => {
                         Latitude
                       </div>
                       <div className="font-light text-[13.75px] whitespace-nowrap">
-                        {""}
+                        {"N/A"}
                       </div>
                     </div>
 
@@ -849,7 +1089,7 @@ const AttendanceDetail: React.FC = () => {
                         Longitude
                       </div>
                       <div className="font-light text-[13.75px] whitespace-nowrap">
-                        {""}
+                        {"N/A"}
                       </div>
                     </div>
                   </div>
@@ -872,21 +1112,21 @@ const AttendanceDetail: React.FC = () => {
             </div>
 
             {timeSummary ? (
-              <div className="bg-white border border-[#E5EDF9] rounded-[8px] py-2 px-2">
+              <div className="bg-white border border-[#E5EDF9] rounded-[8px] py-[0.5px] px-2">
                 <div className="flex justify-between items-center mx-2 ">
                   <h4 className=" font-medium text-black text-[16px]">
                     {timeSummary?.distance || ""}
                   </h4>
-                  <span className="text-[#E97D29] font-normal  text-[16px] ">
+                  <span className="text-[#E97D29] font-normal  text-[15px] ">
                     {timeSummary?.site || ""}
                   </span>
                 </div>
                 <div className="mb-2 border-b border-[#E5EDF9] "></div>
-                <div className="flex justify-between  font-light items-center text-[13.75px] mx-2 ">
+                <div className="flex justify-between text-black font-light items-center text-[13.75px] mx-2 ">
                   <div> Captured Latitude</div>
                   <div> N/A</div>
                 </div>
-                <div className="flex justify-between  font-light items-center text-[13.75px] mx-2 ">
+                <div className="flex justify-between text-black font-light items-center text-[13.75px] mx-2 ">
                   <div> Captured Longitude</div>
                   <div> N/A</div>
                 </div>
@@ -1151,37 +1391,90 @@ const AttendanceDetail: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {workSiteProgressData?.data?.activities?.length ? (
-                  workSiteProgressData.data.activities.map((act, index) => (
-                    <tr
-                      key={act.id}
-                      className="bg-white border border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200"
-                    >
-                      <td className="px-2 text-[15.71px] text-[#071C50] font-normal ">
-                        <input type="checkbox" />
-                      </td>
-                      <td className="px-2 text-center text-[15.71px] text-[#071C50] font-semibold">
-                        {index + 1}
-                      </td>
-                      <td className="px-2 text-center text-[15.71px] text-[#071C50] font-normal opacity-50">
-                        {act.type_name || ""}
-                      </td>
-                      <td className="px-2 text-center text-[15.71px] text-[#071C50] font-normal opacity-50">
-                        {act.activity_name || ""}
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className="text-center text-gray-400 text-xs py-3"
-                    >
-                      No activities available
-                    </td>
-                  </tr>
-                )}
-              </tbody>
+  {workSiteProgressData?.data?.work_progress?.length ? (
+    workSiteProgressData.data.work_progress.map((progressItem, index) => (
+      <tr
+        key={progressItem.id}
+        className="bg-white border-b border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200"
+      >
+        <td className="px-2 py-3 text-center">
+          <input
+            type="checkbox"
+            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+          />
+        </td>
+
+        <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-semibold">
+          {index + 1}
+        </td>
+
+        <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-70">
+          {progressItem.type_name || "-"}
+        </td>
+
+        <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-70 max-w-[200px]">
+          {progressItem.activities?.map((a) => a.name).join(", ") || "-"}
+        </td>
+
+        {/* --- CUSTOM STATUS DROPDOWN --- */}
+        <td className="px-1 py-2 text-center">
+          <div className="flex justify-center">
+             <StatusDropdown 
+                initialStatus={progressItem.status || "Pending"} 
+                onChange={(newVal) => console.log("New status:", newVal)}
+             />
+          </div>
+        </td>
+
+        <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
+          Remark 1
+        </td>
+
+        <td className={`px-2 py-3 text-center text-[14px] font-medium ${
+            progressItem.Pm?.status === "Approved" ? "text-[#57A566]" : "text-[#E74242]"
+        }`}>
+          {progressItem.Pm?.status || "-"}
+        </td>
+
+        <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
+          {progressItem.Pm?.remarks_by_pm || "-"}
+        </td>
+
+        <td className="px-2 py-3 text-center">
+          <div className="flex justify-center items-center">
+            <div className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 ${
+                progressItem.oops?.approved_by_oops ? "bg-[#57A566]" : "bg-[#E74242]"
+            }`}>
+              <span
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition duration-200 ease-in-out ${
+                  progressItem.oops?.approved_by_oops ? "translate-x-4.5" : "translate-x-0.5"
+                }`}
+              />
+            </div>
+          </div>
+        </td>
+
+        <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
+          {progressItem.oops?.remarks_by_oops || "-"}
+        </td>
+
+        {/* --- CUSTOM HISTORY POPOVER --- */}
+        <td className="px-2 py-3 text-center relative">
+          <HistoryPopover history={progressItem.history || []} />
+        </td>
+      </tr>
+    ))
+  ) : (
+    <tr>
+      <td
+        colSpan={11}
+        className="text-center text-gray-400 text-sm py-6"
+      >
+        No activities available
+      </td>
+    </tr>
+  )}
+</tbody>
             </table>
           </div>
         )}
