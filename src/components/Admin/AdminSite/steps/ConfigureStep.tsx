@@ -44,32 +44,27 @@ const ConfigureStep: React.FC = () => {
   const handleDownload = async () => {
     setLoading(true);
 
-    // Fetch data from APIs
     const [projectsRes, circlesRes] = await Promise.all([
-      getProject(0, 1000), // adjust limit as needed
+      getProject(0, 1000), 
       getCircle({ fetchAll: true }),
     ]);
 
-    // Fetch sample CSV as text
-    const sampleCsv = await fetch("/samples/sample_data_file.csv").then(res => res.text());
+    const sampleCsv = await fetch("/samples/sample_site_data_file.csv").then(res => res.text());
 
-    // Prepare data for sheets
-    const projects = projectsRes.data?.projects || [];
-    const circles = circlesRes.data?.circles || [];
+      const projects = (projectsRes.data?.projects || []).map((p: any) => ({ name: p.name }));
+      const circles = (circlesRes.data?.circles || []).map((c: any) => ({ code: c.code, name: c.name }));
 
-    // Create workbook
+    
+
     const wb = XLSX.utils.book_new();
 
-    // Add sample site data as first sheet
     const workbook = XLSX.read(sampleCsv, { type: "string" });
     const sampleSheet = workbook.Sheets[workbook.SheetNames[0]];
     XLSX.utils.book_append_sheet(wb, sampleSheet, "Sample Sites");
 
-    // Add projects and circles as new sheets
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(projects), "Projects");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(circles), "Circles");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(projects), "Projects");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(circles), "Circles");
 
-    // Download the file
     XLSX.writeFile(wb, "site_bulk_upload_with_data.xlsx");
     setLoading(false);
   };

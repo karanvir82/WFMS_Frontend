@@ -18,9 +18,8 @@ const PreviewStep: React.FC<PreviewStepProps> = ({ previewData, onImport }) => {
         {previewData?.ready_to_insert} of {previewData?.total_rows} Sites in your file are ready to be imported.
       </div>
 
-      {/* Summary Rows */}
       <div className="space-y-3">
-        <p className="font-normal text-lg text-black ml-5">{`Sites that are ready to be imported - ${previewData?.ready_to_insert ?? 0}`}</p>
+        {/* <p className="font-normal text-lg text-black ml-5">{`Sites that are ready to be imported - ${previewData?.ready_to_insert ?? 0}`}</p> */}
         
         <PreviewRowLayout
           label={`No. of Records skipped - ${previewData?.skipped_rows ?? 0}`}

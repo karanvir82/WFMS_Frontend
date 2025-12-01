@@ -45,33 +45,38 @@ const ConfigureStep: React.FC = () => {
   const handleDownload = async () => {
     setLoading(true);
 
-    // Fetch data from APIs
     const [managersRes, rolesRes, circlesRes] = await Promise.all([
       getReportedTo(),
       getRoles({ fetchAll: true }),
       getCircle({ fetchAll: true }),
     ]);
 
-    // Fetch sample CSV as text
     const sampleCsv = await fetch(
       "/samples/employee_bulk_upload_sample.csv"
     ).then((res) => res.text());
 
-    // Prepare data for sheets
-    const managers = managersRes.data || [];
-    const roles = rolesRes.data?.roles || [];
-    const circles = circlesRes.data?.circles || [];
+      // Flatten reporting managers: show name, email, and role
+      const managers = (managersRes.data || []).map((m: any) => ({
+        name: m.name,
+        email: m.email,
+        role: m.role
+      }));
+      // Flatten roles: only role_name as name
+      const roles = (rolesRes.data?.roles || []).map((r: any) => ({
+        name: r.role_name,
+      }));
+      // Flatten circles: code, name
+      const circles = (circlesRes.data?.circles || []).map((c: any) => ({
+        code: c.code,
+        name: c.name,
+      }));
 
-    // Create workbook
     const wb = XLSX.utils.book_new();
 
-    // Add sample employee data as first sheet
-    // Parse CSV and get the first worksheet directly
     const workbook = XLSX.read(sampleCsv, { type: "string" });
     const sampleSheet = workbook.Sheets[workbook.SheetNames[0]];
     XLSX.utils.book_append_sheet(wb, sampleSheet, "Sample Employees");
 
-    // Add managers, roles, circles as new sheets
     XLSX.utils.book_append_sheet(
       wb,
       XLSX.utils.json_to_sheet(managers),
@@ -80,7 +85,6 @@ const ConfigureStep: React.FC = () => {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(roles), "Roles");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(circles), "Circles");
 
-    // Download the file
     XLSX.writeFile(wb, "employee_bulk_upload_with_data.xlsx");
     setLoading(false);
   };
@@ -125,10 +129,8 @@ const ConfigureStep: React.FC = () => {
             </label>
           </div>
 
-          {/* YOUR UI STAYS SAME */}
           {selectedFile && (
             <div className="flex items-center gap-2 mt-3 bg-[#F4F8FF] border border-[#C8DDFC] px-3 py-1.5 rounded-md text-sm text-black">
-              {/* File Icon */}
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -149,7 +151,6 @@ const ConfigureStep: React.FC = () => {
                 />
               </svg>
 
-              {/* File Name */}
               <span className="truncate max-w-[180px]">{selectedFile.name}</span>
 
               <button
