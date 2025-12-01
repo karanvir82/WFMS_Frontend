@@ -99,7 +99,6 @@ const Users = () => {
   const [Loading, setLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const router = useRouter();
   const [showFilter, setShowFilter] = useState({
     circle: false,
@@ -760,17 +759,7 @@ const Users = () => {
     setShowFilter((prev) => ({ ...prev, [key]: false }));
     setCurrentPage(1); // Reset to first page when filter changes
   };
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
-  };
-  const handleImport = () => {
-    console.log("Import clicked");
-    setIsMenuOpen(false);
-  };
-  const handleExport = () => {
-    console.log("Export clicked");
-    setIsMenuOpen(false);
-  };
+ 
 
   const toggleRoleDropdown = (id: number) => {
     if (!canEdit && !hasFullAccess) {
