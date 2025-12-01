@@ -244,7 +244,7 @@ const handleMappings = (mapped: Record<string, string>) => {
                           toast.success("Import successful!");
                           resetAll();
                           setTimeout(() => {
-                            router.push("/admin/site");
+                            router.push("/admin/users");
                           }, 0);
                         },
                         onError: () => toast.error("Import failed"),
