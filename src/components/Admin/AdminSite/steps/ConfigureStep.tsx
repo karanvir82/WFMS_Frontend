@@ -167,7 +167,7 @@ const ConfigureStep: React.FC = () => {
       <p className="text-[#8E8E8E] text-left text-xs sm:text-sm mt-6 max-w-xl leading-relaxed">
         Download a{" "}
         <a
-    href="/samples/sample_data_file.csv"
+    href="/samples/sample_site_data_file.csv"
     download
     className="text-[#1763D0] hover:underline"
   >
@@ -175,7 +175,7 @@ const ConfigureStep: React.FC = () => {
         </a>{" "}
         or{" "}
           <a
-    href="/samples/sample_data_file.xlsx"
+    href="/samples/sample_site_data_file.xlsx"
     download
     className="text-[#1763D0] hover:underline"
   >
