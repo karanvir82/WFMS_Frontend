@@ -24,6 +24,8 @@ import {
   full_access,
   view,
 } from "@/utils/routerConstant ";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import { clientHref, ClientLabel } from "@/utils/breadCrumbsConstant";
 interface Client {
   id: number;
   company_name: string;
@@ -470,25 +472,17 @@ const ClientList: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] "
+      className="px-2 text-left text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3] "
       onClick={() => handleSort(field)}
     >
       <div className="flex cursor-pointer items-center space-x-1">
         <span>{children}</span>
-        <div className="text-gray-400 text-sm mt-[-2px] hover:text-black">
-          <span className="font-medium text-[10px] ml-[1px] ">&#8597;</span>{" "}
+        <div className="text-[#2D2D2D] text-sm mt-[-2px] hover:text-black">
+          <span className="font-normal text-[12px] ml-[1px] ">&#8597;</span>{" "}
         </div>
       </div>
     </th>
   );
-
-  if (isLoading) {
-    return (
-      <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-      </div>
-    );
-  }
 
   if (!token) {
     return (
@@ -547,17 +541,17 @@ const ClientList: React.FC = () => {
   ];
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 ">
-      <div className="flex justify-between items-center mb-1 mt-[-6px]">
+    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
+      <div className="flex justify-between items-center mb-1 mt-[-2px] ">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
             <button
               onClick={toggleStatusDropdown}
-              className="flex items-center space-x-2 text-xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
+              className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>Client List</span>
               <svg
-                className="w-4 h-4 text-gray-600"
+                className="w-5 h-5 text-black"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -610,10 +604,11 @@ const ClientList: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center space-x-1">
+          <Breadcrumbs items={[{ label: ClientLabel, href: clientHref }]} />
           {canCreate && (
             <button
               onClick={() => openSideForm("create")}
-              className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-xs "
+              className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-sm "
             >
               <span>New</span>
               <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
@@ -627,7 +622,7 @@ const ClientList: React.FC = () => {
               onClick={toggleMenu}
               className="px-1.5 py-1 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
             >
-              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
               </svg>
             </button>
@@ -689,227 +684,228 @@ const ClientList: React.FC = () => {
           </div>
         </div>
       </div>
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
-        <div className="">
-          <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
-            <thead className="bg-[#F4F8FB] dark:bg-gray-700">
-              <tr>
-                <th className="pl-2 text-right text-xs cursor-pointer font-medium text-gray-500 dark:text-gray-300">
+      <div className="border border-[#f1f1f1] overflow-x-auto">
+        <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-1.5">
+          <thead className="bg-[#Eaeaea]/60">
+            <tr>
+              {/* First column: Customize button */}
+              <th className="px-2 text-left text-base font-normal text-[#2D2D2D]">
+                <button onClick={() => setShowColumnModal(true)}>
                   <img
                     src="/images/icon/customize-icon.svg"
                     alt="customize-icon"
-                    className="w-3 h-3 cursor-pointer"
-                    onClick={() => setShowColumnModal(true)}
+                    className="w-3.5 h-3.5 mx-auto"
                   />
-                </th>
+                </button>
+              </th>
 
-                {selectedColumns.map((colKey) => {
-                  const col = allColumns.find((c) => c.key === colKey);
-                  return (
-                    <SortableHeader key={colKey} field={col?.key as SortField}>
-                      {col?.label}
-                    </SortableHeader>
-                  );
-                })}
-                <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
-                  Action
-                </th>
-                <th
-                  ref={searchRef}
-                  className="px-2 cursor-pointer w-20 text-left text-xs font-medium text-gray-500 dark:text-gray-300 relative"
+              {/* Dynamic column headers */}
+              {selectedColumns.map((colKey) => {
+                const col = allColumns.find((c) => c.key === colKey);
+                return (
+                  <SortableHeader key={colKey} field={col?.key as SortField}>
+                    {col?.label}
+                  </SortableHeader>
+                );
+              })}
+
+              {/* Action column header */}
+              <th className="px-2 text-left text-base font-normal text-[#2D2D2D]">
+                Action
+              </th>
+
+              {/* Search column header */}
+              <th className="px-2 w-20 text-left text-base font-normal text-[#2D2D2D] relative">
+                <div className="flex items-center gap-1">
+                  <svg
+                    onClick={() => setIsSearchOpen(!isSearchOpen)}
+                    className="w-4 h-4 text-[[#2D2D2D]] cursor-pointer hover:text-gray-800"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+
+                  {isSearchOpen && (
+                    <>
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search..."
+                        className="ml-1 px-2 py-0.5 text-sm border border-[#e3e3e3] rounded focus:outline-none"
+                      />
+                    </>
+                  )}
+                </div>
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {!canView && !hasFullAccess ? (
+              <tr>
+                <td
+                  colSpan={selectedColumns.length + 3}
+                  className="px-4 py-8 text-center text-[#5C5C5C]"
                 >
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-col items-center justify-center">
                     <svg
-                      onClick={() => setIsSearchOpen(!isSearchOpen)}
-                      className="w-3 h-3 text-gray-600 cursor-pointer hover:text-gray-800"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
+                      className="w-12 h-12 text-[#5C5C5C] mb-2"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
                     >
                       <path
-                        fillRule="evenodd"
-                        d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                        clipRule="evenodd"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
                       />
                     </svg>
-
-                    {isSearchOpen && (
-                      <>
-                        <input
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Search..."
-                          className="ml-1 px-2 py-0.5 text-xs border border-[#e3e3e3] rounded focus:outline-none"
-                        />
-                      </>
-                    )}
+                    <p className="text-base font-medium text-[#5C5C5C]">
+                      You don't have permission to view clients data
+                    </p>
+                    <p className="text-sm text-[#5C5C5C] mt-1">
+                      Contact your administrator for access
+                    </p>
                   </div>
-                </th>
+                </td>
               </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {!canView ? (
-                <tr>
-                  <td
-                    colSpan={selectedColumns.length + 3}
-                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
-                  >
-                    <div className="flex flex-col items-center justify-center">
-                      <svg
-                        className="w-12 h-12 text-gray-400 mb-2"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
+            ) : isLoading ? (
+              Array.from({ length: 15 }).map((_, index) => (
+                <ShimmerTable key={index} />
+              ))
+            ) : clientError ? (
+              <tr>
+                <td
+                  colSpan={selectedColumns.length + 3}
+                  className="px-2 py-4 text-center text-red-500"
+                >
+                  Error: {clientError}
+                </td>
+              </tr>
+            ) : displayedClients.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={selectedColumns.length + 3}
+                  className="px-4 py-8 text-center text-[#5c5c5c]"
+                >
+                  No clients found. Please refresh or try again later.
+                </td>
+              </tr>
+            ) : (
+              displayedClients.map((client, index) => (
+                <tr
+                  key={client.id}
+                  className="border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer"
+                  onClick={() => canView && handleRowClick(client.id)}
+                >
+                  <td className="pl-2"></td>
+                  {selectedColumns.map((colKey) => {
+                    const col = allColumns.find((c) => c.key === colKey);
+                    return (
+                      <td
+                        key={colKey}
+                        className="px-2 text-base text-[#5C5C5C] font-normal"
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                        />
-                      </svg>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
-                        You don't have permission to view clients data
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Contact your administrator for access
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              ) : isLoading ? (
-                Array.from({ length: 15 }).map((_, index) => (
-                  <ShimmerTable key={index} />
-                ))
-              ) : clientError ? (
-                <tr>
+                        {col?.render
+                          ? col.render(client, index)
+                          : (client as any)[colKey]}
+                      </td>
+                    );
+                  })}
                   <td
-                    colSpan={selectedColumns.length + 3}
-                    className="px-2 py-4 text-center text-red-500 dark:text-red-400"
+                    className="px-2 text-base text-[#5C5C5C] font-normal"
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    Error: {clientError}
-                  </td>
-                </tr>
-              ) : displayedClients.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={selectedColumns.length + 3}
-                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
-                  >
-                    No clients found. Please refresh or try again later.
-                  </td>
-                </tr>
-              ) : (
-                displayedClients.map((client, index) => (
-                  <tr
-                    key={client.id}
-                    className={`bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] text-xs transition-colors duration-200 ${
-                      canView
-                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
-                        : "cursor-not-allowed"
-                    }`}
-                    onClick={() => canView && handleRowClick(client.id)}
-                  >
-                    <td className="pl-2"></td>
-                    {selectedColumns.map((colKey) => {
-                      const col = allColumns.find((c) => c.key === colKey);
-                      return (
-                        <td key={colKey} className="px-2 text-xs text-gray-600">
-                          {col?.render
-                            ? col.render(client, index)
-                            : (client as any)[colKey]}
-                        </td>
-                      );
-                    })}
-                    <td
-                      className="px-2 text-xs text-gray-600"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {/* Only show action menu if user has any permissions */}
-                      {(canView || canEdit || canDelete) && (
-                        <div className="relative action-menu">
-                          <button
-                            onClick={() => toggleActionMenu(client.id)}
-                            className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
-                            disabled={isProcessing}
-                          >
-                            {isProcessing && actionMenuOpen === client.id ? (
-                              <div className="px-2 animate-spin rounded-full border-t-1 border-b-1 border-[#e3e3e3]"></div>
-                            ) : (
-                              <img
-                                src="/images/icon/action-icon.svg"
-                                alt="More actions"
-                                className="w-4 h-4"
-                              />
-                            )}
-                          </button>
-
-                          {actionMenuOpen === client.id && (
-                            <div
-                              className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
-                              style={{ top: "100%" }}
-                            >
-                              <div className="py-1 flex flex-col">
-                                {/* Conditionally show View action */}
-                                {canView && (
-                                  <button
-                                    onClick={() =>
-                                      handleClientAction("View", client.id)
-                                    }
-                                    className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                    disabled={isProcessing}
-                                  >
-                                    View
-                                  </button>
-                                )}
-
-                                {client.is_active === 1 && (
-                                  <>
-                                    {/* Conditionally show Edit action */}
-                                    {canEdit && (
-                                      <button
-                                        onClick={() =>
-                                          handleClientAction("Edit", client.id)
-                                        }
-                                        className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                        disabled={isProcessing}
-                                      >
-                                        Edit
-                                      </button>
-                                    )}
-                                    {/* Conditionally show Delete action */}
-                                    {canDelete && (
-                                      <button
-                                        onClick={() =>
-                                          handleClientAction(
-                                            "Delete",
-                                            client.id
-                                          )
-                                        }
-                                        className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                        disabled={isProcessing}
-                                      >
-                                        Delete
-                                      </button>
-                                    )}
-                                  </>
-                                )}
-                              </div>
-                            </div>
+                    {/* Only show action menu if user has any permissions */}
+                    {(canView || canEdit || canDelete) && (
+                      <div className="relative action-menu">
+                        <button
+                          onClick={() => toggleActionMenu(client.id)}
+                          className="p-1 text-[#5C5C5C] bg-[#F4F8FB] hover:text-gray-600 border border-gray-300 rounded hover:bg-gray-100 relative"
+                          disabled={isProcessing}
+                        >
+                          {isProcessing && actionMenuOpen === client.id ? (
+                            <div className="px-2 animate-spin rounded-full border-t-1 border-b-1 border-[#f1f1f1]"></div>
+                          ) : (
+                            <img
+                              src="/images/icon/action-icon.svg"
+                              alt="More actions"
+                              className="w-4 h-4"
+                            />
                           )}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-2"></td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                        </button>
+
+                        {actionMenuOpen === client.id && (
+                          <div
+                            className="absolute w-32 py-1 bg-white rounded-md shadow-lg border text-[#5C5C5C] z-50"
+                            style={{ top: "100%" }}
+                          >
+                            <div className=" flex flex-col">
+                              {/* Conditionally show View action */}
+                              {canView && (
+                                <button
+                                  onClick={() =>
+                                    handleClientAction("View", client.id)
+                                  }
+                                  className="w-full text-left px-4 py-1 text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                  disabled={isProcessing}
+                                >
+                                  View
+                                </button>
+                              )}
+
+                              {client.is_active === 1 && (
+                                <>
+                                  {/* Conditionally show Edit action */}
+                                  {canEdit && (
+                                    <button
+                                      onClick={() =>
+                                        handleClientAction("Edit", client.id)
+                                      }
+                                      className="w-full text-left px-4 py-1 text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                      disabled={isProcessing}
+                                    >
+                                      Edit
+                                    </button>
+                                  )}
+                                  {/* Conditionally show Delete action */}
+                                  {canDelete && (
+                                    <button
+                                      onClick={() =>
+                                        handleClientAction("Delete", client.id)
+                                      }
+                                      className="w-full text-left px-4 py-1 text-sm text-red-600 hover:bg-gray-100"
+                                      disabled={isProcessing}
+                                    >
+                                      Delete
+                                    </button>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-2"></td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+
+        {/* Column Customization Modal - Already matches your styling */}
         {showColumnModal && (
           <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
-            <div className="bg-white rounded-lg shadow-lg w-[550px] h-[80vh] pt-4  flex flex-col">
+            <div className="bg-white rounded-lg shadow-lg w-[550px] h-[80vh] pt-4 flex flex-col">
               {/* Header */}
               <div className="flex justify-between items-center mb-1 mx-4">
                 <h2 className="text-[18px] text-[#1763D0] font-medium">
@@ -934,11 +930,11 @@ const ClientList: React.FC = () => {
                     Available Columns
                   </h3>
 
-                  <div className="space-y-1 max-h-64 overflow-y-auto  p-2 ">
+                  <div className="space-y-1 max-h-64 overflow-y-auto p-2">
                     {allColumns.map((col) => (
                       <label
                         key={col.key}
-                        className="flex items-center space-x-2 text-[14px]  text-black font-normal"
+                        className="flex items-center space-x-2 text-[14px] text-black font-normal"
                       >
                         <input
                           type="checkbox"
@@ -954,7 +950,6 @@ const ClientList: React.FC = () => {
                           }}
                           className="border border-[#B5B5B5] shadow-[0px_4px_4px_0px_#BBBBBB]"
                         />
-
                         <span>{col.label}</span>
                       </label>
                     ))}
@@ -969,10 +964,10 @@ const ClientList: React.FC = () => {
                   <h3 className="font-normal text-black text-[16px] mb-0">
                     Selected Columns
                   </h3>
-                  <div className="text-[10px] text-black font-ligh mb-1.5 mt-[-6px]">
-                    {"(Drag to Reorder)"}
+                  <div className="text-[10px] text-black font-light mb-1.5 mt-[-6px]">
+                    Drag to Reorder
                   </div>
-                  <div className="space-y-1 max-h-64 overflow-y-auto  ">
+                  <div className="space-y-1 max-h-64 overflow-y-auto">
                     {tempColumns.map((colKey, idx) => {
                       const col = allColumns.find((c) => c.key === colKey);
                       return (
@@ -1027,7 +1022,7 @@ const ClientList: React.FC = () => {
               {/* Footer Buttons */}
               <div className="flex justify-end gap-2 mt-4 px-4 pb-2">
                 <button
-                  className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-[#e5e5e5] border border-[#e3e3e3] dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                  className="px-4 py-1 text-sm font-medium text-black bg-white border border-[#e3e3e3] rounded-md hover:bg-gray-50 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
                   onClick={() => setShowColumnModal(false)}
                 >
                   Cancel
@@ -1046,7 +1041,7 @@ const ClientList: React.FC = () => {
           </div>
         )}
 
-        {sortedClients.length > 0 && canView && (
+        {displayedClients.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
             totalCount={totalEntries}

@@ -30,7 +30,6 @@ export default function Filter() {
     "Previous Year",
   ];
   const keywordOptions = ["Keywords", "Name", "Site ID", "Expense Type"];
-  const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
 
   return (
     <>
@@ -38,7 +37,7 @@ export default function Filter() {
         <div className="relative ">
           <button
             onClick={toggleDateDropdown}
-            className="flex items-center space-x-2  text-sm font-medium text-gray-700 bg-[#FAFAFA] px-3 py-2 rounded-md border border-gray-200 hover:text-gray-900"
+            className="flex items-center space-x-2  text-base font-medium text-gray-700 bg-[#FAFAFA] px-3 py-2 rounded-md border border-gray-200 hover:text-gray-900"
           >
             <img
               src="/images/icon/clock-icon.svg"
@@ -92,7 +91,7 @@ export default function Filter() {
         <div className="relative">
           <button
             onClick={toggleKeywordDropdown}
-            className="flex items-center space-x-2 text-sm font-medium text-gray-700 bg-[#FAFAFA] px-3 py-2 rounded-md border border-gray-200 hover:text-gray-900"
+            className="flex items-center space-x-2 text-base font-medium text-gray-700 bg-[#FAFAFA] px-3 py-2 rounded-md border border-gray-200 hover:text-gray-900"
           >
             <svg
               className="w-4 h-4 text-gray-500"
@@ -146,7 +145,7 @@ export default function Filter() {
           )}
         </div>
 
-        <button className="flex items-center space-x-2  text-sm font-medium text-gray-700 bg-[#FAFAFA] px-6 py-1 rounded-md border border-gray-200 hover:text-gray-900">
+        <button className="flex items-center space-x-2  text-base font-medium text-gray-700 bg-[#FAFAFA] px-6 py-1 rounded-md border border-gray-200 hover:text-gray-900">
           {" "}
           <span>Add Filter</span>
           <span className="text-lg">+</span>

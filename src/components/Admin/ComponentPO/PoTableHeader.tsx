@@ -111,14 +111,9 @@ export default function Table() {
   };
 
   return (
-    <div className="border border-[#e3e3e3]">
-      {error && (
-        <p className="p-4 text-sm text-red-500">
-          {error.message || "Error fetching data"}
-        </p>
-      )}
+    <div className="border border-[#e3e3e3] overflow-x-auto">
       <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
-        <thead className="bg-[#F4F8FB] dark:bg-gray-700">
+        <thead className="bg-[#Eaeaea]/60">
           <tr>
             <th className="pl-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300">
               <img
@@ -130,23 +125,25 @@ export default function Table() {
             {tableHeaders.map((col) => (
               <th
                 key={col.key}
-                className="px-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 cursor-pointer"
+                className="px-2 text-left text-base font-normal text-[#2d2d2d] dark:text-gray-300 cursor-pointer"
               >
                 <div className="flex items-center gap-1">
                   <span>{col.label}</span>
-                  <span className="text-[10px] text-gray-400">&#8597;</span>
+                  <span className="text-[12px] text-[#2d2d2d] hover:text-black">
+                    &#8597;
+                  </span>
                 </div>
               </th>
             ))}
             {(canEdit || canCreate || hasFullAccess) && (
-              <th className="pl-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300">
+              <th className="pl-2 text-left text-base font-normal text-[#2d2d2d] dark:text-gray-300">
                 Action
               </th>
             )}
-            <th className="px-2 w-20 text-left text-xs font-medium text-gray-500 dark:text-gray-300 relative">
+            <th className="px-2 w-20 text-left text-base font-normal text-[#2D2D2D] relative">
               <div className="flex items-center gap-1">
                 <svg
-                  className="w-3 h-3 text-gray-600 cursor-pointer hover:text-gray-800"
+                  className="w-4 h-4 text-[[#2D2D2D]] cursor-pointer hover:text-gray-800"
                   fill="currentColor"
                   viewBox="0 0 20 20"
                 >
@@ -166,11 +163,11 @@ export default function Table() {
             <tr>
               <td
                 colSpan={tableHeaders.length + 3}
-                className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                className="px-4 py-8 text-center text-[#5C5C5C]"
               >
                 <div className="flex flex-col items-center justify-center">
                   <svg
-                    className="w-12 h-12 text-gray-400 mb-2"
+                    className="w-12 h-12 text-[#5C5C5C] mb-2"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -182,10 +179,10 @@ export default function Table() {
                       d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
                     />
                   </svg>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                  <p className="text-base font-medium text-[#5C5C5C]">
                     You don't have permission to view purchase orders data
                   </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  <p className="text-sm text-[#5C5C5C] mt-1">
                     Contact your administrator for access
                   </p>
                 </div>
@@ -199,7 +196,7 @@ export default function Table() {
                 }
                 className="text-center py-8"
               >
-                <span className="text-sm text-gray-500">
+                <span className="text-base text-[#5c5c5c">
                   Loading table data...
                 </span>
               </td>
@@ -208,14 +205,17 @@ export default function Table() {
             tableData.map((row, index) => (
               <tr
                 key={index}
-                className={`border-t border-gray-200 ${canEdit || hasFullAccess ? "hover:bg-gray-50 cursor-pointer" : ""}`}
+                className={`border-b border-[#f1f1f1]${canEdit || hasFullAccess ? "hover:bg-gray-50 cursor-pointer" : ""}`}
                 onClick={() =>
                   (canEdit || hasFullAccess) && handleRowClick(row)
                 }
               >
                 <td className="pl-2"></td>
                 {tableHeaders.map((col) => (
-                  <td key={col.key} className="px-2 text-xs text-gray-700">
+                  <td
+                    key={col.key}
+                    className="px-2 text-base text-[#5c5c5c] font-normal"
+                  >
                     {row[col.key as keyof TableRow]}
                   </td>
                 ))}
@@ -223,7 +223,7 @@ export default function Table() {
                 <td className="pl-2 flex items-center gap-2">
                   {(canEdit || hasFullAccess) && (
                     <button
-                      className="text-gray-700 dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
+                      className="text-[#5c5c5c] dark:text-slate-400 text-base font-normal hover:underline transition-colors duration-200"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleEditClick(row);
@@ -237,7 +237,7 @@ export default function Table() {
                   )}
                   {(canCreate || hasFullAccess) && (
                     <button
-                      className="text-gray-700 dark:text-slate-400 text-[12px] hover:underline transition-colors duration-200"
+                      className="text-[#5c5c5c] dark:text-slate-400 text-base font-normal hover:underline transition-colors duration-200"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleDuplicateClick(row);

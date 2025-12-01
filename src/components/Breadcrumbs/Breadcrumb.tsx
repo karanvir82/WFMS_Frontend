@@ -1,32 +1,37 @@
-import Link from "next/link";
+"use client";
 
-interface BreadcrumbProps {
-  pageName: string;
-  userRole: "admin" | "sub-admin"; // Add user role prop
+import Link from "next/link";
+import { Home } from "lucide-react";
+
+interface Crumb {
+  label: string;
+  href?: string;
 }
 
-const Breadcrumb = ({ pageName, userRole }: BreadcrumbProps) => {
-  const dashboardPath =
-    userRole === "admin" ? "/admin/dashboard" : "/sub-admin/dashboard";
-
+export default function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 className="text-[22px] font-bold leading-[20px] text-dark dark:text-white">
-        {pageName}
-      </h1>
+    <div className="flex items-center gap-2 text-sm text-gray-500 px-2 ">
+      {/* Home Icon */}
+      <Link href="/" className="hover:text-black transition-colors">
+        <Home size={16} />
+      </Link>
 
-      <nav>
-        <ol className="flex items-center gap-2">
-          <li>
-            <Link className="font-medium" href={dashboardPath}>
-              Dashboard /
+      {items.map((item, index) => (
+        <div key={index} className="flex items-center gap-2">
+          <span className="text-gray-400">›</span>
+
+          {item.href ? (
+            <Link
+              href={item.href}
+              className="hover:text-black transition-colors"
+            >
+              {item.label}
             </Link>
-          </li>
-          <li className="font-medium text-primary">{pageName}</li>
-        </ol>
-      </nav>
+          ) : (
+            <span className="text-gray-700 font-medium">{item.label}</span>
+          )}
+        </div>
+      ))}
     </div>
   );
-};
-
-export default Breadcrumb;
+}
