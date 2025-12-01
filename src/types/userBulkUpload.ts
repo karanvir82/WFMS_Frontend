@@ -51,3 +51,15 @@ export interface PreviewRowProps {
   details: any;
   previewData: ImportData;
 } 
+
+export interface MapViewsStepProps {
+  apiData: {
+    file_id: string;
+    required_columns: string[];
+    optional_columns: string[];
+    mapped_columns: Record<string, string>;
+    file_columns: string[];
+  };
+  selectedFile: File | null;
+  onMappingsReady: (mapped: Record<string, string>) => void;
+}

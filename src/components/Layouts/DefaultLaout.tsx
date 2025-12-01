@@ -57,7 +57,7 @@ export default function DefaultLayout({
           {/* <!-- ===== Main Content Start ===== --> */}
           <div className="relative flex flex-1 flex-col overflow-y-auto overflow-x-hidden">
             <main>
-              <div className="mx-auto  p-2 md:p-2 2xl:p-2 bg-[#fff] dark:bg-[#0D1A4D]">
+              <div className="mx-auto mt-2  p-2 md:p-2 2xl:p-2 bg-[#fff] dark:bg-[#0D1A4D]">
                 {children}
               </div>
             </main>

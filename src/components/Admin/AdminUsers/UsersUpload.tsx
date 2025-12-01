@@ -101,7 +101,7 @@ const handleMappings = (mapped: Record<string, string>) => {
 
   const cancel = () => {
     resetAll();
-    router.push("/admin/site");
+    router.push("/admin/users");
   };
 
 

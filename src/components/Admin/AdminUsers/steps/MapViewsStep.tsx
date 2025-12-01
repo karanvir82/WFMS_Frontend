@@ -1,5 +1,5 @@
 "use client";
-import { MapViewsStepProps } from "@/types/site";
+import { MapViewsStepProps } from "@/types/userBulkUpload";
 import { useRouter } from "next/navigation";
 import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from "react";
 import { toast } from "sonner";
@@ -70,13 +70,10 @@ const MapViewsStep = forwardRef<any, MapViewsStepProps>(
     const router = useRouter();
     if (!apiData) {
       toast.error("Something went wrong. Please upload the file again.");
-      router.replace("/admin/site/SiteUploadWizard?step=1");
+      router.replace("/admin/users/UsersUpload?step=1");
       return null;
     }
-
-
     const { required_columns, file_columns, mapped_columns } = apiData;
-
 
     const [selectedHeaders, setSelectedHeaders] = useState<Record<string, string | null>>({});
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
