@@ -140,18 +140,27 @@ const StatusModal = ({
 const StatusDropdown = ({
   initialStatus,
   onChange,
+  disabled,
 }: {
   initialStatus: string;
   onChange?: (val: string) => void;
+  disabled?: boolean;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [status, setStatus] = useState(initialStatus);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    setStatus(initialStatus);
+  }, [initialStatus]);
+
   // Close when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
         setIsOpen(false);
       }
     }
@@ -179,35 +188,40 @@ const StatusDropdown = ({
   return (
     <div className="relative inline-block text-left" ref={dropdownRef}>
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center justify-between w-[140px] px-4 py-1.5 text-sm font-medium bg-white border rounded-full transition-colors ${getColorClass(
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        disabled={disabled}
+        className={`flex items-center justify-between w-[120px] px-3 py-1 text-xs font-medium bg-white border rounded-full transition-colors ${getColorClass(
           status
-        )}`}
+        )} ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
       >
         <span>{status}</span>
-        <svg
-          className={`w-4 h-4 ml-2 transition-transform ${isOpen ? "rotate-180" : ""}`}
-          fill="currentColor"
-          viewBox="0 0 20 20"
-        >
-          <path
-            fillRule="evenodd"
-            d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-            clipRule="evenodd"
-          />
-        </svg>
+        {!disabled && (
+          <svg
+            className={`w-3 h-3 ml-2 transition-transform ${
+              isOpen ? "rotate-180" : ""
+            }`}
+            fill="currentColor"
+            viewBox="0 0 20 20"
+          >
+            <path
+              fillRule="evenodd"
+              d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+              clipRule="evenodd"
+            />
+          </svg>
+        )}
       </button>
 
-      {isOpen && (
-        <div className="absolute z-50 mt-2 w-[160px] bg-white rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.15)] overflow-hidden">
-          <ul className="py-2 text-sm text-gray-700">
+      {isOpen && !disabled && (
+        <div className="absolute z-50 mt-1 w-[140px] bg-white rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.15)] overflow-hidden">
+          <ul className="py-2 text-xs text-gray-700">
             {options.map((opt) => (
               <li key={opt}>
                 <button
                   onClick={() => handleSelect(opt)}
                   className="flex items-center w-full px-4 py-2 hover:bg-gray-50 text-left"
                 >
-                  <span className="w-2 h-2 mr-3 bg-black rounded-full"></span>
+                  <span className="w-1.5 h-1.5 mr-2 bg-black rounded-full"></span>
                   {opt}
                 </button>
               </li>
@@ -219,13 +233,41 @@ const StatusDropdown = ({
   );
 };
 
+const SmallToggle = ({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: boolean;
+  onChange: (val: boolean) => void;
+  disabled?: boolean;
+}) => (
+  <button
+    onClick={() => !disabled && onChange(!value)}
+    disabled={disabled}
+    type="button"
+    className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors duration-200 focus:outline-none ${
+      value ? "bg-[#57A566]" : "bg-gray-300"
+    } ${disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+  >
+    <span
+      className={`inline-block h-2.5 w-2.5 transform rounded-full bg-white transition duration-200 ease-in-out ${
+        value ? "translate-x-3.5" : "translate-x-0.5"
+      }`}
+    />
+  </button>
+);
+
 const HistoryPopover = ({ history }: { history: any[] }) => {
   const [isOpen, setIsOpen] = useState(false);
   const popoverRef = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
+      if (
+        popoverRef.current &&
+        !popoverRef.current.contains(event.target as Node)
+      ) {
         setIsOpen(false);
       }
     }
@@ -233,19 +275,30 @@ const HistoryPopover = ({ history }: { history: any[] }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Formatter for date
   const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) + ", " + d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    if (!dateStr) return "-";
+    
+    // FIX: Remove the space before T if it exists (e.g., "2025-11-27 T10..." -> "2025-11-27T10...")
+    const cleanDateStr = dateStr.replace(" T", "T");
+    const d = new Date(cleanDateStr);
+
+    // Safety check if date is still invalid
+    if (isNaN(d.getTime())) return dateStr; 
+
+    return (
+      d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) +
+      ", " +
+      d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    );
   };
 
   return (
     <div className="relative inline-block" ref={popoverRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="p-2 text-[#0E3A7A] hover:bg-blue-50 rounded-full transition-colors"
+        className="p-1 text-[#0E3A7A] hover:bg-blue-50 rounded-full transition-colors"
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <line x1="8" y1="6" x2="21" y2="6"></line>
           <line x1="8" y1="12" x2="21" y2="12"></line>
           <line x1="8" y1="18" x2="21" y2="18"></line>
@@ -260,30 +313,34 @@ const HistoryPopover = ({ history }: { history: any[] }) => {
           <div className="flex justify-between items-center mb-4">
             <h3 className="font-medium text-lg text-gray-900">History</h3>
           </div>
-          
           <div className="relative pl-2">
-            {/* Vertical Line */}
             <div className="absolute top-2 bottom-2 left-[7px] w-[1px] bg-gray-200"></div>
-
             <div className="space-y-6">
               {history.map((item, idx) => (
                 <div key={idx} className="relative pl-6">
-                  {/* Dot */}
                   <div className="absolute left-[3px] top-1.5 w-2.5 h-2.5 bg-white border-2 border-gray-300 rounded-full z-10"></div>
-                  
-                  {/* Content */}
                   <div>
                     <div className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-medium text-gray-900">{item.role === 'employee' ? 'Field User' : item.role}</span>
-                      <span className="text-xs text-gray-500 font-light">{formatDate(item.date)}</span>
+                      <span className="font-medium text-gray-900">
+                        {item.role === "employee" ? "Field User" : item.role}
+                      </span>
+                      <span className="text-xs text-gray-500 font-light">
+                        {formatDate(item.date)}
+                      </span>
                     </div>
                     <div className="flex items-center gap-2 mt-1">
                       <span className="text-sm text-gray-600">Added:</span>
-                      <span className={`px-3 py-0.5 rounded text-xs font-medium ${
-                        item.status === 'Completed' || item.status === 'COMPLETED'
-                          ? 'bg-[#4BAF47] text-white' 
-                          : 'bg-[#FFF6E5] text-[#D9A300]'
-                      }`}>
+                      <span
+                        className={`px-3 py-0.5 rounded text-xs font-medium ${
+                          item.status === "Completed" ||
+                          item.status === "COMPLETED" || 
+                          item.status === "Approved"
+                            ? "bg-[#4BAF47] text-white"
+                            : item.status === "Rejected" 
+                            ? "bg-[#E74242] text-white"
+                            : "bg-[#D9A300] text-white"
+                        }`}
+                      >
                         {item.status}
                       </span>
                     </div>
@@ -393,6 +450,12 @@ const AttendanceDetail: React.FC = () => {
     null
   );
   const [isActionLoading, setIsActionLoading] = useState(false);
+
+  const isPM = userRole === pm || userRole === "PM" ;
+  const isDH = userRole === ops || userRole === "OOPS" || userRole === "DH" ;
+  const isHR = userRole === "hr" || userRole === "HR" || userRole === "Admin";
+
+                      
 
   const [user, setUser] = useState<User>({
     name: "Admin",
@@ -1217,6 +1280,7 @@ const AttendanceDetail: React.FC = () => {
               Billing Status
             </button>
           </div>
+          {isPM || isDH?(
           <div className="flex gap-3 mx-2">
             <button
               onClick={handleApprove}
@@ -1291,6 +1355,7 @@ const AttendanceDetail: React.FC = () => {
               )}
             </button>
           </div>
+          ):null}
         </div>
 
         {/* Description */}
@@ -1391,90 +1456,87 @@ const AttendanceDetail: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-  {workSiteProgressData?.data?.work_progress?.length ? (
-    workSiteProgressData.data.work_progress.map((progressItem, index) => (
-      <tr
-        key={progressItem.id}
-        className="bg-white border-b border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200"
-      >
-        <td className="px-2 py-3 text-center">
-          <input
-            type="checkbox"
-            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-          />
-        </td>
+                {workSiteProgressData?.data?.work_progress?.length ? (
+                  workSiteProgressData.data.work_progress.map(
+                    (progressItem, index) => {
+                      const pmStatus = progressItem.Pm?.status;
+                      const pmApproved = pmStatus === "Approved" || pmStatus === "Completed";
+                      const pmHasActed = pmStatus && pmStatus !== "Pending";
 
-        <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-semibold">
-          {index + 1}
-        </td>
+                      const dhStatus = progressItem.oops?.approved_by_oops; // Boolean likely
+                      
+                      return (
+                        <tr key={progressItem.id} className="bg-white border-b border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200">
+                          <td className="px-2 py-3 text-center"><input type="checkbox" className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" /></td>
+                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-semibold">{index + 1}</td>
+                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-70">{progressItem.type_name || "-"}</td>
+                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-70 max-w-[200px]">{progressItem.activities?.map((a) => a.name).join(", ") || "-"}</td>
 
-        <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-70">
-          {progressItem.type_name || "-"}
-        </td>
+                          <td className="px-1 py-2 text-center">
+                            <div className="flex justify-center">
+                              <StatusDropdown initialStatus={progressItem.status || "Pending"} disabled={false} />
+                            </div>
+                          </td>
+                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">Remark 1</td>
 
-        <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-70 max-w-[200px]">
-          {progressItem.activities?.map((a) => a.name).join(", ") || "-"}
-        </td>
+                          {/* --- PM STATUS COLUMN --- */}
+                          <td className="px-2 py-3 text-center">
+                             <div className="flex justify-center items-center">
+                               {isDH || isHR ? (
+                                 <span className={`text-[14px] font-medium ${pmApproved ? "text-[#57A566]" : "text-[#E74242]"}`}>
+                                   {pmStatus || "Pending"}
+                                 </span>
+                               ) : (
+                                 <SmallToggle 
+                                    value={pmApproved}
+                                    onChange={(v) => console.log('PM Toggle', v)}
+                                    disabled={!isPM && !pmHasActed} 
+                                 />
+                               )}
+                             </div>
+                          </td>
 
-        {/* --- CUSTOM STATUS DROPDOWN --- */}
-        <td className="px-1 py-2 text-center">
-          <div className="flex justify-center">
-             <StatusDropdown 
-                initialStatus={progressItem.status || "Pending"} 
-                onChange={(newVal) => console.log("New status:", newVal)}
-             />
-          </div>
-        </td>
-
-        <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
-          Remark 1
-        </td>
-
-        <td className={`px-2 py-3 text-center text-[14px] font-medium ${
-            progressItem.Pm?.status === "Approved" ? "text-[#57A566]" : "text-[#E74242]"
-        }`}>
-          {progressItem.Pm?.status || "-"}
-        </td>
-
-        <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
-          {progressItem.Pm?.remarks_by_pm || "-"}
-        </td>
-
-        <td className="px-2 py-3 text-center">
-          <div className="flex justify-center items-center">
-            <div className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 ${
-                progressItem.oops?.approved_by_oops ? "bg-[#57A566]" : "bg-[#E74242]"
-            }`}>
-              <span
-                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition duration-200 ease-in-out ${
-                  progressItem.oops?.approved_by_oops ? "translate-x-4.5" : "translate-x-0.5"
-                }`}
-              />
-            </div>
-          </div>
-        </td>
-
-        <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
-          {progressItem.oops?.remarks_by_oops || "-"}
-        </td>
-
-        {/* --- CUSTOM HISTORY POPOVER --- */}
-        <td className="px-2 py-3 text-center relative">
-          <HistoryPopover history={progressItem.history || []} />
-        </td>
-      </tr>
-    ))
-  ) : (
-    <tr>
-      <td
-        colSpan={11}
-        className="text-center text-gray-400 text-sm py-6"
-      >
-        No activities available
-      </td>
-    </tr>
-  )}
-</tbody>
+                          {/* --- PM REMARKS COLUMN --- */}
+                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
+                             {isPM && !pmHasActed ? (
+                                <input type="text" placeholder="PM Remarks" className="border border-gray-300 rounded px-2 py-1 text-xs w-full focus:outline-none" />
+                             ) : (
+                                <span>{progressItem.Pm?.remarks_by_pm || "-"}</span>
+                             )}
+                          </td>
+                          {/* --- DH STATUS COLUMN --- */}
+                          <td className="px-2 py-3 text-center">
+                            <div className="flex justify-center items-center">
+                              {isHR ? (
+                                 <span className={`text-[14px] font-medium ${dhStatus ? "text-[#57A566]" : "text-[#E74242]"}`}>
+                                   {dhStatus ? "Approved" : "Pending"}
+                                 </span>
+                              ) : (
+                                 <SmallToggle 
+                                    value={!!dhStatus} 
+                                    onChange={(v) => console.log('DH Toggle', v)}
+                                    disabled={isPM || (isDH && !pmApproved)}
+                                 />
+                              )}
+                            </div>
+                          </td>
+                          {/* --- DH REMARKS COLUMN --- */}
+                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
+                             {isDH && pmApproved && !dhStatus ? (
+                                <input type="text" placeholder="DH Remarks" className="border border-gray-300 rounded px-2 py-1 text-xs w-full focus:outline-none" />
+                             ) : (
+                                <span>{progressItem.oops?.remarks_by_oops || "-"}</span>
+                             )}
+                          </td>
+                          <td className="px-2 py-3 text-center relative"><HistoryPopover history={progressItem.history || []} /></td>
+                        </tr>
+                      );
+                    }
+                  )
+                ) : (
+                  <tr><td colSpan={11} className="text-center text-gray-400 text-sm py-6">No activities available</td></tr>
+                )}
+              </tbody>
             </table>
           </div>
         )}
