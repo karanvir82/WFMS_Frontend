@@ -415,12 +415,13 @@ const ClientList: React.FC = () => {
         return (aVal - bVal) * dir;
       }
 
-      // fallback comparison
       return String(aVal).localeCompare(String(bVal)) * dir;
     });
 
     return sorted;
   }, [filteredClients, sortField, sortDirection]);
+
+  // const displayedClients = sortedClients;
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -463,7 +464,6 @@ const ClientList: React.FC = () => {
   const startIndex = (pageFromServer - 1) * pageSizeFromServer;
   const endIndex = Math.min(startIndex + pageSizeFromServer, totalEntries);
   const displayedClients = sortedClients;
-
   const totalPagesServer =
     data?.data?.total_pages ??
     Math.max(1, Math.ceil(totalEntries / pageSizeFromServer));
@@ -617,7 +617,7 @@ const ClientList: React.FC = () => {
             </button>
           )}
 
-          <div className="relative main-menu bg-[#fafafa]">
+          {/* <div className="relative main-menu bg-[#fafafa]">
             <button
               onClick={toggleMenu}
               className="px-1.5 py-1 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -681,7 +681,7 @@ const ClientList: React.FC = () => {
                 </div>
               </div>
             )}
-          </div>
+          </div> */}
         </div>
       </div>
       <div className="border border-[#f1f1f1] overflow-x-auto">

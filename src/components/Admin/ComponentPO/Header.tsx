@@ -49,7 +49,7 @@ export default function Header({
             <FilterButton>{buttonLabel}</FilterButton>
           </Link>
         )}
-        <MenuButton onClick={() => setSidebarOpen?.((prev) => !prev)} />
+        {/* <MenuButton onClick={() => setSidebarOpen?.((prev) => !prev)} /> */}
       </div>
     </div>
   );

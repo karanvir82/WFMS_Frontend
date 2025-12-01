@@ -88,6 +88,9 @@ export default function POFormPage() {
   const [showTypeActivity, setShowTypeActivity] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
+  // View mode state
+  const [isViewMode, setIsViewMode] = useState(false);
+
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
   const [editingPoId, setEditingPoId] = useState<number | null>(null);
@@ -133,22 +136,97 @@ export default function POFormPage() {
   const { mutateAsync: createPurchaseOrderAsync } = useCreatePurchaseOrder();
   const { mutateAsync: updatePurchaseOrderAsync } = useUpdatePurchaseOrder();
 
-  // ------------------- INITIALIZE EDIT AND DUPLICATE MODES -------------------
+  // ------------------- INITIALIZE VIEW, EDIT AND DUPLICATE MODES -------------------
   useEffect(() => {
+    const viewData = sessionStorage.getItem("viewPOData");
+    const viewMode = sessionStorage.getItem("isViewMode");
     const editData = sessionStorage.getItem("editPOData");
     const editMode = sessionStorage.getItem("isEditMode");
     const duplicateData = sessionStorage.getItem("duplicatePOData");
     const duplicateMode = sessionStorage.getItem("isDuplicateMode");
 
     console.log("Form Mode Initialization:", {
+      viewMode,
       editMode,
       duplicateMode,
-      hasEditData: !!editData,
-      hasDuplicateData: !!duplicateData,
     });
 
+    // Handle View Mode (highest priority - should not be editable)
+    if (viewMode === "true" && viewData) {
+      try {
+        const poData = JSON.parse(viewData);
+        console.log("Parsed PO Data for viewing:", poData);
+
+        setIsViewMode(true);
+        setShowTypeActivity(true);
+
+        // Pre-fill form with existing PO data
+        setForm({
+          client: poData.client?.company_name || poData.client?.name || "",
+          circle: poData.circle?.code || poData.circle?.name || "",
+          project: poData.project?.name || "",
+          poDate: poData.po_date || "",
+          poNumber: poData.po_number || "",
+          poQuantity: poData.quantity?.toString() || "",
+          poValue: poData.po_value || "",
+          location: poData.location || "",
+          validFrom: poData.valid_from || "",
+          validTo: poData.valid_to || "",
+          siteId: poData.site_id || "",
+          status: poData.status || "",
+        });
+
+        // Pre-fill type activities with proper structure
+        if (poData.types && Array.isArray(poData.types)) {
+          console.log("Processing types for view:", poData.types);
+          const typesData: Record<string, TypeActivityData> = {};
+
+          poData.types.forEach((type: any, index: number) => {
+            console.log(`Type ${index}:`, type);
+
+            const typeId = type.id || type.type_id || index;
+            const typeName = type.name || type.type_name || `Type-${typeId}`;
+
+            let activities = [];
+            if (Array.isArray(type.activities)) {
+              activities = type.activities.map(
+                (act: any, actIndex: number) => ({
+                  id: act.id || act.activity_id || actIndex,
+                  name: act.name || act.activity_name || `Activity-${actIndex}`,
+                  amount: act.amount || act.value || 0,
+                })
+              );
+            }
+
+            typesData[typeName] = {
+              typeId: typeId,
+              typeName: typeName,
+              activities: activities,
+              totalAmount: activities.reduce(
+                (sum: number, act: any) => sum + (act.amount || 0),
+                0
+              ),
+            };
+
+            console.log(
+              `Added type "${typeName}" with ${activities.length} activities for view`
+            );
+          });
+
+          console.log("Final typesData for view:", typesData);
+          setSelectedTypeActivities(typesData);
+        }
+
+        // Clean up session storage
+        sessionStorage.removeItem("viewPOData");
+        sessionStorage.removeItem("isViewMode");
+      } catch (error) {
+        console.error("Error parsing view PO data:", error);
+        toast.error(`${error} - Failed to load PO data for viewing`);
+      }
+    }
     // Handle Edit Mode
-    if (editMode === "true" && editData) {
+    else if (editMode === "true" && editData) {
       try {
         const poData = JSON.parse(editData);
         console.log("Parsed PO Data for editing:", poData);
@@ -224,7 +302,7 @@ export default function POFormPage() {
     }
 
     // Handle Duplicate Mode
-    if (duplicateMode === "true" && duplicateData) {
+    else if (duplicateMode === "true" && duplicateData) {
       try {
         const poData = JSON.parse(duplicateData);
         console.log("Parsed PO Data for duplication:", poData);
@@ -302,6 +380,9 @@ export default function POFormPage() {
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
+    // Don't allow changes in view mode
+    if (isViewMode) return;
+
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
     if (submitMessage) {
       setSubmitMessage("");
@@ -310,6 +391,8 @@ export default function POFormPage() {
   };
 
   const handleClientChange = (clientName: string) => {
+    if (isViewMode) return;
+
     setForm({
       client: clientName,
       project: "",
@@ -328,14 +411,20 @@ export default function POFormPage() {
   };
 
   const handleProjectChange = (projectName: string) => {
+    if (isViewMode) return;
+
     setForm((prev) => ({ ...prev, project: projectName, circle: "" }));
   };
 
   const handleCircleChange = (circleCode: string) => {
+    if (isViewMode) return;
+
     setForm((prev) => ({ ...prev, circle: circleCode }));
   };
 
   const handleAddTypeActivity = () => {
+    if (isViewMode) return;
+
     try {
       sessionStorage.setItem("poFormData", JSON.stringify(form));
       sessionStorage.setItem(
@@ -351,6 +440,8 @@ export default function POFormPage() {
       } else if (isDuplicateMode && duplicateSourcePoId) {
         sessionStorage.setItem("isDuplicateMode", "true");
         sessionStorage.setItem("duplicatePOId", duplicateSourcePoId.toString());
+      } else if (isViewMode) {
+        sessionStorage.setItem("isViewMode", "true");
       }
     } catch (err) {
       console.error("Failed to preserve PO form data:", err);
@@ -366,6 +457,7 @@ export default function POFormPage() {
     if (returnToPO) {
       const savedForm = sessionStorage.getItem("poFormData");
       const savedTypes = sessionStorage.getItem("selectedTypeActivities");
+      const viewMode = sessionStorage.getItem("isViewMode");
       const editMode = sessionStorage.getItem("isEditMode");
       const editPoId = sessionStorage.getItem("editPOId");
       const duplicateMode = sessionStorage.getItem("isDuplicateMode");
@@ -388,6 +480,10 @@ export default function POFormPage() {
         }
       }
 
+      if (viewMode === "true") {
+        setIsViewMode(true);
+      }
+
       if (editMode === "true") {
         setIsEditMode(true);
         if (editPoId) {
@@ -405,6 +501,7 @@ export default function POFormPage() {
       setShowTypeActivity(true);
       sessionStorage.removeItem("returnToPOForm");
       sessionStorage.removeItem("poFormData");
+      sessionStorage.removeItem("isViewMode");
       sessionStorage.removeItem("editPOId");
       sessionStorage.removeItem("duplicatePOId");
     }
@@ -413,6 +510,13 @@ export default function POFormPage() {
   // ------------------- SUBMIT HANDLER (UPDATED) -------------------
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Don't allow submission in view mode
+    if (isViewMode) {
+      router.push("/admin/po/PoTable");
+      return;
+    }
+
     setSubmitMessage("");
     setSubmitStatus("");
     setIsSubmitting(true);
@@ -513,6 +617,8 @@ export default function POFormPage() {
 
   // ------------------- DELETE TYPE / ACTIVITY -------------------
   const onDeleteType = (type: string) => {
+    if (isViewMode) return;
+
     setSelectedTypeActivities((prev) => {
       const updated = { ...prev };
       delete updated[type];
@@ -521,6 +627,8 @@ export default function POFormPage() {
   };
 
   const onRemoveActivity = (type: string, activityName: string) => {
+    if (isViewMode) return;
+
     setSelectedTypeActivities((prev) => {
       const typeData = prev[type];
       if (!typeData) return prev;
@@ -545,6 +653,14 @@ export default function POFormPage() {
     });
   };
 
+  // ------------------- GET PAGE TITLE -------------------
+  const getPageTitle = () => {
+    if (isViewMode) return "View PO";
+    if (isEditMode) return "Edit PO";
+    if (isDuplicateMode) return "Duplicate PO";
+    return "PO Form";
+  };
+
   // ------------------- AUTH STATES -------------------
   if (sessionStatus === "loading") {
     return (
@@ -566,9 +682,7 @@ export default function POFormPage() {
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-12">
       <Header
-        title={
-          isEditMode ? "Edit PO" : isDuplicateMode ? "Duplicate PO" : "PO Form"
-        }
+        title={getPageTitle()}
         buttonLabel="Work Done Submission"
         breadcrumbHref={poFormHref}
       />
@@ -598,6 +712,7 @@ export default function POFormPage() {
         handleAddTypeActivity={handleAddTypeActivity}
         handleSubmit={handleSubmit}
         showTypeActivity={showTypeActivity}
+        isViewMode={isViewMode}
         isEditMode={isEditMode}
         isDuplicateMode={isDuplicateMode}
       />
@@ -610,6 +725,7 @@ export default function POFormPage() {
           router={router}
           onDeleteType={onDeleteType}
           onRemoveActivity={onRemoveActivity}
+          isViewMode={isViewMode}
           isEditMode={isEditMode}
           isDuplicateMode={isDuplicateMode}
         />
