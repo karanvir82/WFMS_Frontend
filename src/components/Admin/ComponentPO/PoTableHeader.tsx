@@ -165,11 +165,22 @@ export default function Table() {
       className="px-2 text-left text-sm 2xl:text-base  font-normal text-[#2D2D2D] dark:text-[#e3e3e3] "
       onClick={() => handleSort(field)}
     >
-      <div className="flex cursor-pointer items-center space-x-1">
-        <span>{children}</span>
-        <div className="text-[#2D2D2D] text-xs  hover:text-black">
-          <span className="font-medium text-[10px] ml-[1px] ">&#8597;</span>{" "}
-        </div>
+      <div className="flex cursor-pointer items-center space-x-0.5">
+        <span className="align-middle ">{children}</span>
+        <span className="flex items-center">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="text-[#2d2d2d] hover:text-black text-[10px] font-medium 2xl:text-xs"
+          >
+            <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
+          </svg>
+        </span>
       </div>
     </th>
   );

@@ -1206,13 +1206,22 @@ const Users = () => {
                   className="px-2 cursor-pointer text-left text-sm 2xl:text-base font-normal text-[#2d2d2d] dark:text-gray-300"
                   onClick={() => handleSort("name")}
                 >
-                  <div className="flex items-center relative">
-                    <span>Name</span>
-                    <div className="flex flex-col ml-1">
-                      <span className="font-medium text-[10px]">
-                        {getSortIcon("name")}
-                      </span>
-                    </div>
+                  <div className="flex cursor-pointer items-center space-x-0.5 relative">
+                    <span className=" align-middle">Name</span>
+                    <span className="flex items-center">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        className="text-[#2d2d2d] hover:text-black text-[10px] font-normal 2xl:text-xs"
+                      >
+                        <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
+                      </svg>
+                    </span>
                   </div>
                 </th>
 
@@ -1222,15 +1231,26 @@ const Users = () => {
                   onClick={() => handleSort("circle")}
                 >
                   <div
-                    className="flex items-center relative"
+                    className="flex cursor-pointer items-center space-x-0.5"
                     ref={circleFilterRef}
                   >
-                    <span>Circle</span>
-                    <div className="flex flex-col ml-1">
-                      <span className="font-medium text-[10px]">
-                        {getSortIcon("circle")}
+                    <span className=" align-middle">Circle</span>
+                    <span className="flex items-center">
+                      <span className="font-medium text-[10px] 2xl:text-xs">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="13"
+                          height="13"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          className="text-[#2d2d2d] hover:text-black text-[10px] font-normal 2xl:text-xs"
+                        >
+                          <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
+                        </svg>
                       </span>
-                    </div>
+                    </span>
                     {showFilter.circle && (
                       <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
                         {[
@@ -1258,15 +1278,26 @@ const Users = () => {
                   onClick={() => handleSort("designation")}
                 >
                   <div
-                    className="flex items-center relative"
+                    className="flex cursor-pointer items-center space-x-0.5"
                     ref={designationFilterRef}
                   >
-                    <span>Designation</span>
-                    <div className="flex flex-col ml-1">
-                      <span className="font-medium text-[10px]">
-                        {getSortIcon("designation")}
+                    <span className=" align-middle">Designation</span>
+                    <span className="flex items-center">
+                      <span className="font-medium text-[10px] 2xl:text-xs">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="13"
+                          height="13"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          className="text-[#2d2d2d] hover:text-black text-[10px] font-normal 2xl:text-xs"
+                        >
+                          <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
+                        </svg>
                       </span>
-                    </div>
+                    </span>
                     {showFilter.designation && (
                       <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
                         {[
@@ -1296,15 +1327,26 @@ const Users = () => {
                   onClick={() => handleSort("roles")}
                 >
                   <div
-                    className="flex items-center relative"
+                    className="flex cursor-pointer items-center space-x-0.5 relative"
                     ref={rolesFilterRef}
                   >
-                    <span>Roles</span>
-                    <div className="flex flex-col ml-1">
-                      <span className="font-medium text-[10px]">
-                        {getSortIcon("roles")}
+                    <span className=" align-middle">Roles</span>
+                    <span className="flex items-center">
+                      <span className="font-medium text-[10px] 2xl:text-xs">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="13"
+                          height="13"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          className="text-[#2d2d2d] hover:text-black text-[10px] font-normal 2xl:text-xs"
+                        >
+                          <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
+                        </svg>
                       </span>
-                    </div>
+                    </span>
                     {showFilter.roles && (
                       <div className="absolute top-full mt-1 text-[#2d2d2d] bg-white border shadow rounded z-10 p-3 text-sm min-w-[120px]">
                         {[
