@@ -170,7 +170,6 @@ const StatusDropdown = ({
 
   const options = ["Completed", "Pending", "WIP", "Access Issue"];
 
-  // Color logic based on status
   const getColorClass = (val: string) => {
     const norm = val.toLowerCase();
     if (norm === "completed") return "border-[#4BAF47] text-[#4BAF47]";
@@ -278,11 +277,9 @@ const HistoryPopover = ({ history }: { history: any[] }) => {
   const formatDate = (dateStr: string) => {
     if (!dateStr) return "-";
     
-    // FIX: Remove the space before T if it exists (e.g., "2025-11-27 T10..." -> "2025-11-27T10...")
     const cleanDateStr = dateStr.replace(" T", "T");
     const d = new Date(cleanDateStr);
 
-    // Safety check if date is still invalid
     if (isNaN(d.getTime())) return dateStr; 
 
     return (
@@ -452,8 +449,10 @@ const AttendanceDetail: React.FC = () => {
   const [isActionLoading, setIsActionLoading] = useState(false);
 
   const isPM = userRole === pm || userRole === "PM" ;
-  const isDH = userRole === ops || userRole === "OOPS" || userRole === "DH" || userRole === "Admin";
-  const isHR = userRole === "hr" || userRole === "HR" ;
+  const isDH = userRole === ops || userRole === "OOPS" || userRole === "DH" ;
+  const isHR = userRole === "hr" || userRole === "HR" || userRole === "Admin";
+
+  const [checkedRows, setCheckedRows] = useState<number[]>([]);
 
                       
 
@@ -797,27 +796,9 @@ const AttendanceDetail: React.FC = () => {
       return true;
     }
 
-    // Add other role checks as needed
-
     return false;
   };
 
-  // Get current status text for display
-  const getStatusText = () => {
-    if (isApprovedByPM && (userRole === pm || userRole === admin)) {
-      return "Approved by PM";
-    }
-    if (isApprovedByOps && (userRole === ops || userRole === admin)) {
-      return "Approved by Ops";
-    }
-    if (isApprovedByPM && isApprovedByOps) {
-      return "Approved";
-    }
-    if (statusText) {
-      return statusText;
-    }
-    return "-";
-  };
 
   if (sessionStatus === "loading" || isLoading) {
     return (
@@ -1415,12 +1396,43 @@ const AttendanceDetail: React.FC = () => {
           </div>
         ) : (
           <div>
-            <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1 border border-[#E5EDF9] ">
-              <thead className=" border-b border-[#E5EDF9]">
-                <tr>
-                  <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50] ">
-                    <input type="checkbox"></input>
-                  </th>
+            {/* Select All/Row Checkbox Logic */}
+            {(() => {
+              // --- Checkbox State ---
+              
+              const workProgress = workSiteProgressData?.data?.work_progress || [];
+              const allIds = workProgress.map((item) => item.id);
+              const allChecked = allIds.length > 0 && checkedRows.length === allIds.length;
+
+              // --- Handlers ---
+              const handleHeaderCheck = (e: React.ChangeEvent<HTMLInputElement>) => {
+                if (e.target.checked) {
+                  setCheckedRows(allIds);
+                } else {
+                  setCheckedRows([]);
+                }
+              };
+              const handleRowCheck = (id: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
+                if (e.target.checked) {
+                  setCheckedRows((prev) => [...prev, id]);
+                } else {
+                  setCheckedRows((prev) => prev.filter((rowId) => rowId !== id));
+                }
+              };
+
+              // --- Table Render ---
+              return (
+                <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1 border border-[#E5EDF9] ">
+                  <thead className=" border-b border-[#E5EDF9]">
+                    <tr>
+                      <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50] ">
+                        <input
+                          type="checkbox"
+                          checked={allChecked}
+                          onChange={handleHeaderCheck}
+                          aria-label="Select all rows"
+                        />
+                      </th>
                   <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50] ">
                     Sr.No.
                   </th>
@@ -1455,10 +1467,9 @@ const AttendanceDetail: React.FC = () => {
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                {workSiteProgressData?.data?.work_progress?.length ? (
-                  workSiteProgressData.data.work_progress.map(
-                    (progressItem, index) => {
+                  <tbody>
+                    {workProgress.length ? (
+                      workProgress.map((progressItem, index) => {
                       const pmStatus = progressItem.Pm?.status;
                       const pmApproved = pmStatus === "Approved" || pmStatus === "Completed";
                       const pmHasActed = pmStatus && pmStatus !== "Pending";
@@ -1468,7 +1479,15 @@ const AttendanceDetail: React.FC = () => {
                       
                       return (
                         <tr key={progressItem.id} className="bg-white border-b border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200">
-                          <td className="px-2 py-3 text-center"><input type="checkbox" className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" /></td>
+                          <td className="px-2 py-3 text-center">
+                            <input
+                              type="checkbox"
+                              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                              checked={checkedRows.includes(progressItem.id)}
+                              onChange={handleRowCheck(progressItem.id)}
+                              aria-label={`Select row ${index + 1}`}
+                            />
+                          </td>
                           <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-semibold">{index + 1}</td>
                           <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">{progressItem.type_name || "-"}</td>
                           <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50 max-w-[200px]">{progressItem.activities?.map((a) => a.name).join(", ") || "-"}</td>
@@ -1532,13 +1551,14 @@ const AttendanceDetail: React.FC = () => {
                           <td className="px-2 py-3 text-center relative"><HistoryPopover history={progressItem.history || []} /></td>
                         </tr>
                       );
-                    }
-                  )
-                ) : (
-                  <tr><td colSpan={11} className="text-center text-gray-400 text-sm py-6">No activities available</td></tr>
-                )}
-              </tbody>
-            </table>
+                    })
+                    ) : (
+                      <tr><td colSpan={11} className="text-center text-gray-400 text-sm py-6">No activities available</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              );
+            })()}
           </div>
         )}
       </div>
