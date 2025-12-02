@@ -28,7 +28,10 @@ export function useClient(
   });
 }
 
-export function useCreateClient(closeSideForm: () => void) {
+export function useCreateClient(
+  closeSideForm: () => void,
+  resetSorting?: () => void
+) {
   const queryClient = useQueryClient();
 
   return useMutation<ClientResponse, Error, any>({
@@ -47,6 +50,10 @@ export function useCreateClient(closeSideForm: () => void) {
       //  Normal success flow
       await queryClient.invalidateQueries({ queryKey: ["clients"] });
       closeSideForm();
+      // Call reset callback if provided
+      if (resetSorting) {
+        resetSorting();
+      }
 
       toast.success(data?.message || "Client created successfully");
     },

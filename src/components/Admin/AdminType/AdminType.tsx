@@ -7,6 +7,7 @@ import { useSitesByProject } from "@/hooks/useSite";
 import { useCreateWorkAssignment, useTypesByPO } from "@/hooks/useType";
 import { useActivitiesByPoType } from "@/hooks/useActivity";
 import { usePurchaseOrdersByProjectId } from "@/hooks/usePO";
+import { PurchaseOrder } from "@/types/purchaseOrder";
 import { useEmployeesByCircle } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
 import { useAuthSession } from "@/hooks/useAuthSession";
@@ -241,12 +242,17 @@ const TypeActivityCreation: React.FC = () => {
     setMasterActivitiesByType(activitiesByType); // Use activitiesByType instead of activities
   }
 
+  // Replace line 196 with:
   const {
     data: poData,
     isLoading: isLoadingPOs,
     error: poError,
   } = usePurchaseOrdersByProjectId(selectedProjectId || undefined);
-  const purchaseOrders = poData?.data || [];
+
+  // Extract purchase_orders array from the response data
+  const purchaseOrders =
+    (poData?.data as { purchase_orders: PurchaseOrder[] })?.purchase_orders ||
+    [];
 
   // Handle form changes
   const handleClientChange = (clientName: string) => {
@@ -1142,7 +1148,7 @@ const TypeActivityCreation: React.FC = () => {
       />
 
       <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
-        <div className="flex justify-between items-center mb-1 mt-[-2px] ">
+        <div className="flex justify-between items-center mb-1 mt-[-10px] ">
           {/* Dropdown */}
           <div className="flex items-center space-x-2">
             <div className="relative task-dropdown">
@@ -1151,7 +1157,7 @@ const TypeActivityCreation: React.FC = () => {
                 className="flex items-center space-x-2 text-xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
               >
                 <span>{selectedTask}</span>
-                <svg
+                {/* <svg
                   className={`w-4 h-4 text-gray-600 transform transition-transform ${
                     isTaskDropdownOpen ? "rotate-180" : ""
                   }`}
@@ -1165,10 +1171,10 @@ const TypeActivityCreation: React.FC = () => {
                     strokeWidth="2"
                     d="M19 9l-7 7-7-7"
                   />
-                </svg>
+                </svg> */}
               </button>
 
-              {isTaskDropdownOpen && (
+              {/* {isTaskDropdownOpen && (
                 <div className="absolute left-0 mt-[4px] w-30 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
                   <div className="py-1">
                     {["Assign Task", "Attendance", "Tasks"].map((option) => (
@@ -1189,7 +1195,7 @@ const TypeActivityCreation: React.FC = () => {
                     ))}
                   </div>
                 </div>
-              )}
+              )} */}
             </div>
           </div>
           <div className="flex items-center space-x-1">
@@ -1199,7 +1205,7 @@ const TypeActivityCreation: React.FC = () => {
                 { label: addTaskLabel, href: addTaskHref },
               ]}
             />
-            <button className="pl-2 pr-1.5 py-0.5 border border-[#E5E5E5] bg-[#fafafa] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-sm gap-1">
+            {/* <button className="pl-2 pr-1.5 py-0.5 border border-[#E5E5E5] bg-[#fafafa] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-sm gap-1">
               <span>Add Filter</span>
               <span className=" bg-[#fafafa] text-[#5C5C5C] dark:bg-gray-600 text-[10px] w-3 h-3 flex items-center justify-center rounded-sm">
                 +
@@ -1210,7 +1216,7 @@ const TypeActivityCreation: React.FC = () => {
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
               </svg>
-            </button>
+            </button> */}
           </div>
         </div>
 
@@ -1241,7 +1247,7 @@ const TypeActivityCreation: React.FC = () => {
                   type="button"
                   disabled={isLoadingClients}
                   onClick={() => setIsClientDropdownOpen(!isClientDropdownOpen)}
-                  className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] border border-[#e3e3e3] rounded px-2 text-[13px] font-normal 
+                  className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] border border-[#e3e3e3]  px-2 text-[13px] font-normal 
         ${selectedClient ? "text-black" : "text-[#b1b1b1]"}
         ${isLoadingClients ? "cursor-not-allowed" : "cursor-pointer"}
       `}
@@ -1263,7 +1269,7 @@ const TypeActivityCreation: React.FC = () => {
                 </button>
 
                 {isClientDropdownOpen && !isLoadingClients && (
-                  <div className="absolute left-0 mt-[4px] w-full bg-white rounded-md shadow-lg border border-[#e3e3e3] z-50">
+                  <div className="absolute left-0 mt-[4px] w-full bg-white  shadow-lg border border-[#e3e3e3] z-50">
                     <div className="py-1 max-h-56 overflow-y-auto">
                       {clients.map((client) => (
                         <button
@@ -1297,7 +1303,7 @@ const TypeActivityCreation: React.FC = () => {
                   onClick={() =>
                     setIsProjectDropdownOpen(!isProjectDropdownOpen)
                   }
-                  className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] border border-[#e3e3e3] rounded px-2 text-[13px] font-normal 
+                  className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] border border-[#e3e3e3]  px-2 text-[13px] font-normal 
         ${selectedProject ? "text-black" : "text-[#b1b1b1]"}
         ${isLoadingProjects || !selectedClient ? "cursor-not-allowed" : "cursor-pointer"}
       `}
@@ -1321,7 +1327,7 @@ const TypeActivityCreation: React.FC = () => {
                 {isProjectDropdownOpen &&
                   !isLoadingProjects &&
                   selectedClient && (
-                    <div className="absolute left-0 mt-[4px] w-full bg-white rounded-md shadow-lg border border-[#e3e3e3] z-50">
+                    <div className="absolute left-0 mt-[4px] w-full bg-white  shadow-lg border border-[#e3e3e3] z-50">
                       <div className="py-1 max-h-56 overflow-y-auto">
                         {projects.length === 0 ? (
                           <div className="px-4 py-1 text-sm text-gray-500">
@@ -1359,7 +1365,7 @@ const TypeActivityCreation: React.FC = () => {
                   type="button"
                   disabled={isLoadingPOs || !selectedProject}
                   onClick={() => setIsPODropdownOpen(!isPODropdownOpen)}
-                  className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] border border-[#e3e3e3] rounded px-2 text-[13px] font-normal 
+                  className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] border border-[#e3e3e3]  px-2 text-[13px] font-normal 
         ${selectedPO ? "text-black" : "text-[#b1b1b1]"}
         ${isLoadingPOs || !selectedProject ? "cursor-not-allowed" : "cursor-pointer"}
       `}
@@ -1381,7 +1387,7 @@ const TypeActivityCreation: React.FC = () => {
                 </button>
 
                 {isPODropdownOpen && !isLoadingPOs && selectedProject && (
-                  <div className="absolute left-0 mt-[4px] w-full bg-white rounded-md shadow-lg border border-[#e3e3e3] z-50">
+                  <div className="absolute left-0 mt-[4px] w-full bg-white  shadow-lg border border-[#e3e3e3] z-50">
                     <div className="py-1 max-h-56 overflow-y-auto">
                       {purchaseOrders.length === 0 ? (
                         <div className="px-4 py-2 text-black text-[13px]">
@@ -1419,7 +1425,7 @@ const TypeActivityCreation: React.FC = () => {
                   type="button"
                   disabled={isLoadingCircles}
                   onClick={() => setIsCircleDropdownOpen(!isCircleDropdownOpen)}
-                  className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] border border-[#e3e3e3] rounded px-2 text-[13px font-normal 
+                  className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] border border-[#e3e3e3]  px-2 text-[13px font-normal 
         ${selectedCircle ? "text-black" : "text-[#b1b1b1]"}
         ${isLoadingCircles ? "cursor-not-allowed" : "cursor-pointer"}
       `}
@@ -1439,7 +1445,7 @@ const TypeActivityCreation: React.FC = () => {
                 </button>
 
                 {isCircleDropdownOpen && !isLoadingCircles && (
-                  <div className="absolute left-0 mt-[4px] w-full bg-white rounded-md shadow-lg border border-[#e3e3e3] z-50">
+                  <div className="absolute left-0 mt-[4px] w-full bg-white  shadow-lg border border-[#e3e3e3] z-50">
                     <div className="py-2 max-h-56 overflow-y-auto">
                       {getFilteredCircles().map((circle) => (
                         <button
@@ -1496,7 +1502,7 @@ const TypeActivityCreation: React.FC = () => {
                       placeholder="Search Types..."
                       value={typeActivitySearch}
                       onChange={(e) => setTypeActivitySearch(e.target.value)}
-                      className="w-full p-2 border border-[#E3E3E3] rounded outline-none text-[14px]"
+                      className="w-full p-2 border border-[#E3E3E3]  outline-none text-[14px]"
                     />
                   </div>
                   <div style={{ padding: "4px" }}>
@@ -1524,7 +1530,7 @@ const TypeActivityCreation: React.FC = () => {
                               onMouseEnter={(e) =>
                                 toggleTypeExpansion(type.id, e, true)
                               }
-                              className={`flex font-normal items-center justify-between px-1 py-0.5 rounded cursor-pointer text-[13px] text-black`}
+                              className={`flex font-normal items-center justify-between px-1 py-0.5  cursor-pointer text-[13px] text-black`}
                             >
                               <div className="flex items-center gap-2">
                                 <input
@@ -1549,7 +1555,7 @@ const TypeActivityCreation: React.FC = () => {
 
                             {expandedTypeId === type.id && (
                               <div
-                                className="absolute top-0 left-full w-[260px] bg-white border border-gray-200 rounded shadow-lg z-[2000] p-2"
+                                className="absolute top-0 left-full w-[260px] bg-white border border-gray-200  shadow-lg z-[2000] p-2"
                                 style={{
                                   top: submenuPosition.top,
                                   left: submenuPosition.left,
@@ -1557,7 +1563,7 @@ const TypeActivityCreation: React.FC = () => {
                                 }}
                               >
                                 <div className="text-[12px] font-semibold text-gray-600 mb-2 border-b pb-1">
-                                  Select Activities (Multiple):
+                                  Activities (Multiple):
                                 </div>
                                 {isLoadingActivities ? (
                                   <div
@@ -1746,7 +1752,7 @@ const TypeActivityCreation: React.FC = () => {
                                     <path d="M14 5l5 7-5 7" />
                                   </svg>
                                   <div className="flex-1">
-                                    <div className="font-medium text-[#1d4ed8]">
+                                    <div className="font-semibold text-[#1d4ed8] text-xs">
                                       {employee.name}
                                     </div>
                                     <div className="text-[10px] text-gray-600">
@@ -1885,15 +1891,13 @@ const TypeActivityCreation: React.FC = () => {
                                 fontFamily: "Inter",
                               }}
                             >
-                              <div
-                                style={{ fontWeight: "500", color: "#1d4ed8" }}
-                              >
+                              <div className="font-semibold text-[#1d4ed8] text-xs">
                                 {site.site_id}
                               </div>
-                              <div style={{ fontSize: "11px", color: "#666" }}>
+                              <div className="text-[10px] text-gray-600">
                                 {site.name}
                               </div>
-                              <div style={{ fontSize: "10px", color: "#999" }}>
+                              <div className="text-[10px] text-gray-500">
                                 {site.address || "No address"}
                               </div>
                             </div>

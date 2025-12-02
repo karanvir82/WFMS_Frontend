@@ -62,7 +62,10 @@ export function useSitesByProject(projectId?: number, enabled: boolean = true) {
   });
 }
 
-export function useCreateSite(closeSideForm: () => void) {
+export function useCreateSite(
+  closeSideForm: () => void,
+  resetSorting?: () => void
+) {
   const queryClient = useQueryClient();
 
   return useMutation<SiteResponse, Error, any>({
@@ -81,6 +84,10 @@ export function useCreateSite(closeSideForm: () => void) {
       // Normal success flow
       await queryClient.invalidateQueries({ queryKey: ["sites"] });
       closeSideForm();
+      // Call reset callback if provided
+      if (resetSorting) {
+        resetSorting();
+      }
 
       toast.success(data?.message || "Site created successfully");
     },

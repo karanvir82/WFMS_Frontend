@@ -1,8 +1,23 @@
 import { PurchaseOrderResponse } from "@/types/purchaseOrder";
 import httpClient from "./httpClient";
+export async function getPurchaseOrders(params?: {
+  page?: number;
+  limit?: number;
+}): Promise<PurchaseOrderResponse> {
+  const searchParams = new URLSearchParams();
 
-export async function getPurchaseOrders(): Promise<PurchaseOrderResponse> {
-  const response = await httpClient.get<PurchaseOrderResponse>("/po/all");
+  if (params?.page !== undefined) {
+    searchParams.append("page", params.page.toString());
+  }
+
+  if (params?.limit !== undefined) {
+    searchParams.append("page_size", params.limit.toString());
+  }
+
+  const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
+  const response = await httpClient.get<PurchaseOrderResponse>(
+    `/po/all${query}`
+  );
   return response.data;
 }
 

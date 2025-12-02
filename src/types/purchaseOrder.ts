@@ -9,7 +9,6 @@ export interface Type {
   activities: Activity[];
 }
 
-
 export interface Circle {
   id: number;
   name: string;
@@ -44,6 +43,16 @@ export interface PurchaseOrder {
 export interface PurchaseOrderResponse {
   code: number;
   message: string;
-  data: PurchaseOrder[];
+  data: {
+    page: number;
+    page_size: number;
+    total_count: number;
+    total_records: number;
+    total_pages: number;
+    columns: string[];
+    total_columns: number;
+    default_columns: string[];
+    purchase_orders: PurchaseOrder[];
+  };
   success: boolean;
 }

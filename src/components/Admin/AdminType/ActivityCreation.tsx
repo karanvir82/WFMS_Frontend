@@ -384,7 +384,7 @@ const TypeActivityCreation: React.FC = () => {
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
       />
       <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
-        <div className="flex justify-between items-center mb-1 mt-[-2px]">
+        <div className="flex justify-between items-center mb-1 mt-[-10px]">
           {/* Header */}
           <div className="flex items-center space-x-2">
             <div className="relative type-dropdown">
@@ -444,11 +444,11 @@ const TypeActivityCreation: React.FC = () => {
               ]}
             />
 
-            <button className="px-1.5 py-1 flex items-center bg-[#fafafa] justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
+            {/* <button className="px-1.5 py-1 flex items-center bg-[#fafafa] justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
               </svg>
-            </button>
+            </button> */}
           </div>
         </div>
         <div>

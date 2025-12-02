@@ -1,6 +1,6 @@
 "use client";
-import React, { useState, useMemo } from "react";
-import Pagination from "./Pagination";
+import React, { useState, useMemo, useEffect } from "react";
+import Pagination from "../../TableComponent/pagination";
 import { usePurchaseOrders } from "@/hooks/usePO";
 import { useRouter } from "next/navigation";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -16,8 +16,24 @@ interface TableRow {
   circle: string;
   poDate: string;
   quantity: number;
+  validFrom: string | null;
+  validTo: string | null;
+  location: string | null;
   originalData?: any;
 }
+
+type SortField =
+  | "date"
+  | "poNumber"
+  | "project"
+  | "client"
+  | "circle"
+  | "poDate"
+  | "quantity"
+  | "validFrom"
+  | "validTo"
+  | "location";
+type SortDirection = "asc" | "desc";
 
 export default function Table() {
   const router = useRouter();
@@ -28,7 +44,7 @@ export default function Table() {
   const canView = hasPermission(PO, view);
   const canCreate = hasPermission(PO, create);
 
-  // Define all available columns
+  // Define all available columns based on API response
   const allColumns = [
     { key: "date", label: "Date" },
     { key: "poNumber", label: "PO Number" },
@@ -37,55 +53,210 @@ export default function Table() {
     { key: "circle", label: "Circle" },
     { key: "poDate", label: "PO Date" },
     { key: "quantity", label: "Quantity" },
+    { key: "validFrom", label: "Valid From" },
+    { key: "validTo", label: "Valid To" },
+    { key: "location", label: "Location" },
   ];
 
-  // State for selected columns
-  const [selectedColumns, setSelectedColumns] = useState<string[]>(
-    allColumns.map((col) => col.key)
-  );
+  // State for selected columns - start with default columns from API
+  const [selectedColumns, setSelectedColumns] = useState<string[]>([
+    "date",
+    "poNumber",
+    "project",
+    "client",
+    "circle",
+    "poDate",
+    "quantity",
+  ]);
   const [showColumnModal, setShowColumnModal] = useState(false);
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  // Sorting state
+  const [sortField, setSortField] = useState<SortField | null>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
 
-  // Use React Query hook
-  const { data: poData, isLoading, error } = usePurchaseOrders();
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  // Use React Query hook with pagination
+  const {
+    data: poData,
+    isLoading,
+    error,
+  } = usePurchaseOrders({
+    page: currentPage,
+    limit: pageSize,
+    enabled: canView,
+  });
+
+  // Extract data from API response
+  const apiData = poData?.data;
+  const purchaseOrders = apiData?.purchase_orders || [];
+  const defaultColumns = apiData?.default_columns || [];
+  const totalRecords = apiData?.total_records || 0;
+  const totalPages = apiData?.total_pages || 1;
+  const serverPage = apiData?.page || 1;
+  const serverPageSize = apiData?.page_size || 10;
+
+  // Initialize selectedColumns with default columns from API if available
+  useEffect(() => {
+    if (defaultColumns.length > 0) {
+      // Map API default columns to our column keys
+      const mappedColumns = defaultColumns.map((col) => {
+        switch (col) {
+          case "po_number":
+            return "poNumber";
+          case "valid_from":
+            return "validFrom";
+          case "valid_to":
+            return "validTo";
+          default:
+            return col;
+        }
+      });
+      setSelectedColumns(mappedColumns);
+    }
+  }, [defaultColumns]);
 
   // Map API data to TableRow[]
-  const tableData: TableRow[] = Array.isArray(poData?.data)
-    ? poData.data.map((item: any) => ({
-        date: item.created_at?.split("T")[0] || "",
-        poNumber: item.po_number || "",
-        project: item.project?.name || "N/A",
-        client: item.client?.name || "N/A",
-        circle: item.circle?.name || "N/A",
-        poDate: item.po_date || "",
-        quantity: item.quantity || 0,
-        originalData: item,
-      }))
-    : [];
+  const tableData: TableRow[] = purchaseOrders.map((item: any) => ({
+    date: item.created_at?.split("T")[0] || "",
+    poNumber: item.po_number || "",
+    project: item.project?.name || "N/A",
+    client: item.client?.name || "N/A",
+    circle: item.circle?.name || "N/A",
+    poDate: item.po_date || "",
+    quantity: item.quantity || 0,
+    validFrom: item.valid_from || null,
+    validTo: item.valid_to || null,
+    location: item.location || null,
+    originalData: item,
+  }));
 
-  // Apply search filter
-  const filteredData = useMemo(() => {
-    if (!searchQuery) return tableData;
+  // Handle sorting
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      // Toggle direction if same field
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      // New field, default to ascending
+      setSortField(field);
+      setSortDirection("asc");
+    }
+  };
 
-    const query = searchQuery.toLowerCase();
-    return tableData.filter((row) =>
-      Object.values(row).some((value) =>
-        String(value).toLowerCase().includes(query)
-      )
-    );
-  }, [tableData, searchQuery]);
+  // Get sort icon
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return "↕"; // Neutral icon
+    }
+    return sortDirection === "asc" ? "↕" : "↕";
+  };
 
-  const totalEntries = filteredData.length;
-  const totalPages = Math.ceil(totalEntries / itemsPerPage);
+  // Sortable header component
+  const SortableHeader: React.FC<{
+    field: SortField;
+    children: React.ReactNode;
+  }> = ({ field, children }) => (
+    <th
+      className="px-2 text-left text-sm 2xl:text-base  font-normal text-[#2D2D2D] dark:text-[#e3e3e3] "
+      onClick={() => handleSort(field)}
+    >
+      <div className="flex cursor-pointer items-center space-x-1">
+        <span>{children}</span>
+        <div className="text-[#2D2D2D] text-xs  hover:text-black">
+          <span className="font-medium text-[10px] ml-[1px] ">&#8597;</span>{" "}
+        </div>
+      </div>
+    </th>
+  );
 
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = Math.min(startIndex + itemsPerPage, totalEntries);
-  const currentData = filteredData.slice(startIndex, endIndex);
+  // Apply client-side search filter and sorting (on already paginated data)
+  const filteredAndSortedData = useMemo(() => {
+    // First apply search filter
+    let filtered = tableData;
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = tableData.filter((row) =>
+        Object.values(row).some((value) =>
+          String(value).toLowerCase().includes(query)
+        )
+      );
+    }
+
+    // Then apply sorting if sortField is set
+    if (!sortField) return filtered;
+
+    const sorted = [...filtered];
+    const dir = sortDirection === "asc" ? 1 : -1;
+
+    sorted.sort((a, b) => {
+      let aVal, bVal;
+
+      switch (sortField) {
+        case "date":
+          aVal = a.date || "";
+          bVal = b.date || "";
+          break;
+        case "poNumber":
+          aVal = a.poNumber || "";
+          bVal = b.poNumber || "";
+          break;
+        case "project":
+          aVal = a.project || "";
+          bVal = b.project || "";
+          break;
+        case "client":
+          aVal = a.client || "";
+          bVal = b.client || "";
+          break;
+        case "circle":
+          aVal = a.circle || "";
+          bVal = b.circle || "";
+          break;
+        case "poDate":
+          aVal = a.poDate || "";
+          bVal = b.poDate || "";
+          break;
+        case "quantity":
+          aVal = a.quantity || 0;
+          bVal = b.quantity || 0;
+          break;
+        case "validFrom":
+          aVal = a.validFrom || "";
+          bVal = b.validFrom || "";
+          break;
+        case "validTo":
+          aVal = a.validTo || "";
+          bVal = b.validTo || "";
+          break;
+        case "location":
+          aVal = a.location || "";
+          bVal = b.location || "";
+          break;
+        default:
+          aVal = "";
+          bVal = "";
+      }
+
+      // Handle string comparison
+      if (typeof aVal === "string" && typeof bVal === "string") {
+        return aVal.localeCompare(bVal) * dir;
+      }
+
+      // Handle number comparison
+      if (typeof aVal === "number" && typeof bVal === "number") {
+        return (aVal - bVal) * dir;
+      }
+
+      return String(aVal).localeCompare(String(bVal)) * dir;
+    });
+
+    return sorted;
+  }, [tableData, searchQuery, sortField, sortDirection]);
 
   // Filter displayed columns based on selection
   const displayedColumns = allColumns.filter((col) =>
@@ -151,14 +322,20 @@ export default function Table() {
     );
   };
 
+  // Handle page size change
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize);
+    setCurrentPage(1); // Reset to first page when changing page size
+  };
+
   return (
     <>
-      <div className="border border-[#e3e3e3] overflow-x-auto">
-        <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
+      <div className="border border-[#f1f1f1] ">
+        <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
           <thead className="bg-[#Eaeaea]/60">
             <tr>
               {/* Customize column button */}
-              <th className="pl-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300">
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
                 <button onClick={() => setShowColumnModal(true)}>
                   <img
                     src="/images/icon/customize-icon.svg"
@@ -170,28 +347,20 @@ export default function Table() {
 
               {/* Dynamic column headers */}
               {displayedColumns.map((col) => (
-                <th
-                  key={col.key}
-                  className="px-2 text-left text-base font-normal text-[#2d2d2d] dark:text-gray-300 cursor-pointer"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>{col.label}</span>
-                    <span className="text-[12px] text-[#2d2d2d] hover:text-black">
-                      &#8597;
-                    </span>
-                  </div>
-                </th>
+                <SortableHeader key={col.key} field={col.key as SortField}>
+                  {col.label}
+                </SortableHeader>
               ))}
 
               {/* Action column header */}
               {(canEdit || canCreate || hasFullAccess) && (
-                <th className="pl-2 text-left text-base font-normal text-[#2d2d2d] dark:text-gray-300">
+                <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
                   Action
                 </th>
               )}
 
               {/* Search column header */}
-              <th className="px-2 w-20 text-left text-base font-normal text-[#2D2D2D]">
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
                 <SearchHeader
                   searchQuery={searchQuery}
                   setSearchQuery={setSearchQuery}
@@ -237,12 +406,12 @@ export default function Table() {
                   }
                   className="text-center py-8"
                 >
-                  <span className="text-base text-[#5c5c5c">
+                  <span className="text-base text-[#5c5c5c]">
                     Loading table data...
                   </span>
                 </td>
               </tr>
-            ) : currentData.length === 0 ? (
+            ) : filteredAndSortedData.length === 0 ? (
               <tr>
                 <td
                   colSpan={
@@ -264,7 +433,7 @@ export default function Table() {
                         d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                       />
                     </svg>
-                    <p className="text-base font-medium text-gray-500">
+                    <p className="text-sm 2xl:text-base font-medium text-gray-500">
                       {searchQuery
                         ? "No purchase orders found matching your search"
                         : "No purchase orders found"}
@@ -273,7 +442,7 @@ export default function Table() {
                 </td>
               </tr>
             ) : (
-              tableData.map((row, index) => (
+              filteredAndSortedData.map((row, index) => (
                 <tr
                   key={index}
                   className={`border-b border-[#f1f1f1] ${canEdit || hasFullAccess ? "hover:bg-gray-50 cursor-pointer" : ""}`}
@@ -285,7 +454,7 @@ export default function Table() {
                   {displayedColumns.map((col) => (
                     <td
                       key={col.key}
-                      className="px-2 text-base text-[#5c5c5c] font-normal"
+                      className="px-2 text-sm 2xl:text-base text-[#5c5c5c] font-normal"
                     >
                       {highlightMatch(String(row[col.key as keyof TableRow]))}
                     </td>
@@ -294,7 +463,7 @@ export default function Table() {
                   <td className="pl-2 flex items-center gap-2">
                     {(canEdit || hasFullAccess) && (
                       <button
-                        className="text-[#5c5c5c] dark:text-slate-400 text-base font-normal hover:underline transition-colors duration-200"
+                        className="text-[#5c5c5c] dark:text-slate-400 text-sm 2xl:text-base font-normal hover:underline transition-colors duration-200"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleEditClick(row);
@@ -308,7 +477,7 @@ export default function Table() {
                     )}
                     {(canCreate || hasFullAccess) && (
                       <button
-                        className="text-[#5c5c5c] dark:text-slate-400 text-base font-normal hover:underline transition-colors duration-200"
+                        className="text-[#5c5c5c] dark:text-slate-400 text-sm 2xl:text-base font-normal hover:underline transition-colors duration-200"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleDuplicateClick(row);
@@ -328,20 +497,17 @@ export default function Table() {
           </tbody>
         </table>
 
-        {/* {currentData.length > 0 && canView && (
+        {filteredAndSortedData.length > 0 && canView && (
           <Pagination
-            currentPage={currentPage}
-            totalCount={totalEntries}
-            pageSize={itemsPerPage}
+            currentPage={serverPage}
+            totalCount={totalRecords}
+            pageSize={serverPageSize}
             totalPages={totalPages}
             isLoading={isLoading}
             onPageChange={setCurrentPage}
-            onPageSizeChange={(newSize) => {
-              setItemsPerPage(newSize);
-              setCurrentPage(1);
-            }}
+            onPageSizeChange={handlePageSizeChange}
           />
-        )} */}
+        )}
       </div>
 
       {/* Column Customization Modal */}

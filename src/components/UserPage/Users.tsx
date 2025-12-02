@@ -81,16 +81,18 @@ type User = {
   employeeJobDetail: EmployeeJobDetail;
 };
 
+// Define sorting types
+type SortField = "name" | "circle" | "designation" | "roles";
+type SortDirection = "asc" | "desc";
+
 const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
 
 const Users = () => {
   const { token, userInfo, status: sessionStatus } = useAuthSession();
   const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
-  const [sortAsc, setSortAsc] = useState(true);
   const [selectedUser, setSelectedUser] = useState<Employee | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  0
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(
@@ -119,7 +121,7 @@ const Users = () => {
 
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirmAction, setConfirmAction] = useState<() => void>(
-    () => () => { }
+    () => () => {}
   );
   const [confirmMessage, setConfirmMessage] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -140,6 +142,10 @@ const Users = () => {
   );
   const userModalRef = useRef<HTMLDivElement>(null);
   const pageSizeDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Sorting state
+  const [sortField, setSortField] = useState<SortField | null>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
 
   // Permission checks
   const { hasPermission } = usePermissions();
@@ -185,6 +191,36 @@ const Users = () => {
       )}
     </tr>
   );
+
+  // Get sort icon for a column
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return "↕"; // Neutral icon
+    }
+
+    return sortDirection === "asc" ? "↕" : "↕";
+  };
+
+  // Handle sort click
+  const handleSort = (field: SortField) => {
+    if (!canView && !hasFullAccess) {
+      toast.error("You don't have permission to sort users");
+      return;
+    }
+
+    const newDirection: SortDirection =
+      sortField === field && sortDirection === "asc" ? "desc" : "asc";
+
+    setSortField(field);
+    setSortDirection(newDirection);
+  };
+
+  // Reset sorting
+  const resetSorting = () => {
+    setSortField(null);
+    setSortDirection("asc");
+    setCurrentPage(1); // Go back to first page
+  };
 
   // Click outside functionality
   useEffect(() => {
@@ -379,14 +415,14 @@ const Users = () => {
         reported_to: emp.reported_to,
         official_location: emp.official_location
           ? {
-            latitude: emp.official_location.latitude?.toString() || "",
-            longitude: emp.official_location.longitude?.toString() || "",
-          }
+              latitude: emp.official_location.latitude?.toString() || "",
+              longitude: emp.official_location.longitude?.toString() || "",
+            }
           : emp.latitude && emp.longitude
             ? {
-              latitude: emp.latitude.toString(),
-              longitude: emp.longitude.toString(),
-            }
+                latitude: emp.latitude.toString(),
+                longitude: emp.longitude.toString(),
+              }
             : undefined,
         employeeAddresses:
           emp.addresses?.map((addr: any) => ({
@@ -528,7 +564,7 @@ const Users = () => {
     if (
       file &&
       file.type ===
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     ) {
       setSelectedFile(file);
     } else {
@@ -719,6 +755,7 @@ const Users = () => {
         setSelectedUser(null);
         setCurrentPage(1);
         refetch();
+        resetSorting(); // Reset sorting after delete
       },
       onError: (error: any) => {
         console.error("Error deleting user:", error);
@@ -741,7 +778,7 @@ const Users = () => {
 
   const closeConfirmModal = () => {
     setShowConfirmModal(false);
-    setConfirmAction(() => () => { });
+    setConfirmAction(() => () => {});
     setConfirmMessage("");
   };
 
@@ -759,7 +796,6 @@ const Users = () => {
     setShowFilter((prev) => ({ ...prev, [key]: false }));
     setCurrentPage(1); // Reset to first page when filter changes
   };
- 
 
   const toggleRoleDropdown = (id: number) => {
     if (!canEdit && !hasFullAccess) {
@@ -791,10 +827,26 @@ const Users = () => {
     return users;
   }, [users, filters]);
 
-  const sortedUsers = [...filteredUsers].sort((a, b) => {
-    if (sortAsc) return a.name.localeCompare(b.name);
-    return b.name.localeCompare(a.name);
-  });
+  // Apply client-side sorting
+  const sortedUsers = useMemo(() => {
+    if (!sortField) return filteredUsers;
+
+    const sorted = [...filteredUsers];
+    const dir = sortDirection === "asc" ? 1 : -1;
+
+    sorted.sort((a, b) => {
+      const aVal = a[sortField];
+      const bVal = b[sortField];
+
+      if (typeof aVal === "string" && typeof bVal === "string") {
+        return aVal.localeCompare(bVal) * dir;
+      }
+
+      return String(aVal).localeCompare(String(bVal)) * dir;
+    });
+
+    return sorted;
+  }, [filteredUsers, sortField, sortDirection]);
 
   const toggleDropdown = (id: number) => {
     setOpenDropdownId(openDropdownId === id ? null : id);
@@ -1053,10 +1105,10 @@ const Users = () => {
         )}
 
         {/* Header Section */}
-        <div className="flex justify-between items-center mb-1 mt-[-2px]">
+        <div className="flex justify-between items-center mb-1 mt-[-10px]">
           <div className="flex items-center space-x-2">
             <div className="relative status-dropdown">
-              <button className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-black hover:text-black dark:hover:text-black">
+              <button className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-black hover:text-black dark:hover:text-black">
                 <span>Employee List</span>
               </button>
             </div>
@@ -1076,7 +1128,11 @@ const Users = () => {
                   onClick={toggleMenu}
                   className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
                 >
-                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                  <svg
+                    className="w-4 h-4"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
                     <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
                   </svg>
                 </button>
@@ -1141,38 +1197,40 @@ const Users = () => {
         </div>
 
         {/* Table Container */}
-
-        <div className="border border-[#f1f1f1] overflow-x-auto">
-          <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-1">
+        <div className="border border-[#f1f1f1] ">
+          <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
             <thead className="bg-[#Eaeaea]/60">
               <tr>
-                <th className="px-2 cursor-pointer text-left text-base  font-normal text-[#2d2d2d] dark:text-gray-300 ">
-                  <div className="flex items-center ">
-                    Name
-                    <button
-                      onClick={() => setSortAsc(!sortAsc)}
-                      className="text-[#2d2d2d] text-base mt-[-2px] hover:text-black"
-                    >
-                      <span className="font-normal text-[12px] ml-[3px] ">
-                        &#8597;
+                {/* Name column with sorting */}
+                <th
+                  className="px-2 cursor-pointer text-left text-sm 2xl:text-base font-normal text-[#2d2d2d] dark:text-gray-300"
+                  onClick={() => handleSort("name")}
+                >
+                  <div className="flex items-center relative">
+                    <span>Name</span>
+                    <div className="flex flex-col ml-1">
+                      <span className="font-medium text-[10px]">
+                        {getSortIcon("name")}
                       </span>
-                    </button>
+                    </div>
                   </div>
                 </th>
-                <th className="px-2 cursor-pointer text-left text-base  font-normal text-[#2d2d2d] dark:text-gray-300 ">
+
+                {/* Circle column with sorting and filter */}
+                <th
+                  className="px-2 cursor-pointer text-left text-sm 2xl:text-base font-normal text-[#2d2d2d] dark:text-gray-300"
+                  onClick={() => handleSort("circle")}
+                >
                   <div
-                    className="flex items-center  relative"
+                    className="flex items-center relative"
                     ref={circleFilterRef}
                   >
-                    Circle
-                    <button
-                      onClick={() => setSortAsc(!sortAsc)}
-                      className="text-[#2d2d2d] text-base mt-[-2px] hover:text-black"
-                    >
-                      <span className="font-normal text-[12px] ml-[3px] ">
-                        &#8597;
+                    <span>Circle</span>
+                    <div className="flex flex-col ml-1">
+                      <span className="font-medium text-[10px]">
+                        {getSortIcon("circle")}
                       </span>
-                    </button>
+                    </div>
                     {showFilter.circle && (
                       <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
                         {[
@@ -1193,20 +1251,22 @@ const Users = () => {
                     )}
                   </div>
                 </th>
-                <th className="px-2 cursor-pointer text-left text-base  font-normal text-[#2d2d2d] dark:text-gray-300 ">
+
+                {/* Designation column with sorting and filter */}
+                <th
+                  className="px-2 cursor-pointer text-left text-sm 2xl:text-base font-normal text-[#2d2d2d] dark:text-gray-300"
+                  onClick={() => handleSort("designation")}
+                >
                   <div
-                    className="flex items-center  relative"
+                    className="flex items-center relative"
                     ref={designationFilterRef}
                   >
-                    Designation
-                    <button
-                      onClick={() => setSortAsc(!sortAsc)}
-                      className="text-[#2d2d2d] text-base mt-[-2px] hover:text-black"
-                    >
-                      <span className="font-normal text-[12px] ml-[3px] ">
-                        &#8597;
+                    <span>Designation</span>
+                    <div className="flex flex-col ml-1">
+                      <span className="font-medium text-[10px]">
+                        {getSortIcon("designation")}
                       </span>
-                    </button>
+                    </div>
                     {showFilter.designation && (
                       <div className="absolute top-full mt-1 text-gray-500 bg-white border shadow rounded z-10 p-3 text-xs min-w-[120px]">
                         {[
@@ -1229,20 +1289,22 @@ const Users = () => {
                     )}
                   </div>
                 </th>
-                <th className="px-2 cursor-pointer text-left text-base  font-normal text-[#2d2d2d] dark:text-gray-300 ">
+
+                {/* Roles column with sorting and filter */}
+                <th
+                  className="px-2 cursor-pointer text-left text-sm 2xl:text-base font-normal text-[#2d2d2d] dark:text-gray-300"
+                  onClick={() => handleSort("roles")}
+                >
                   <div
-                    className="flex items-center  relative"
+                    className="flex items-center relative"
                     ref={rolesFilterRef}
                   >
-                    Roles
-                    <button
-                      onClick={() => toggleFilter("roles")}
-                      className="text-gray-400 text-xs mt-[-2px] hover:text-black"
-                    >
-                      <span className="font-medium text-[10px] ml-[1px] ">
-                        &#8597;
+                    <span>Roles</span>
+                    <div className="flex flex-col ml-1">
+                      <span className="font-medium text-[10px]">
+                        {getSortIcon("roles")}
                       </span>
-                    </button>
+                    </div>
                     {showFilter.roles && (
                       <div className="absolute top-full mt-1 text-[#2d2d2d] bg-white border shadow rounded z-10 p-3 text-sm min-w-[120px]">
                         {[
@@ -1263,8 +1325,9 @@ const Users = () => {
                     )}
                   </div>
                 </th>
+
                 {(canView || canEdit || canDelete) && (
-                  <th className="px-2 cursor-pointer text-left text-base  font-normal text-[#2d2d2d] dark:text-gray-300 ">
+                  <th className="px-2 cursor-pointer text-left text-sm 2xl:text-base font-normal text-[#2d2d2d] dark:text-gray-300">
                     Action
                   </th>
                 )}
@@ -1311,7 +1374,7 @@ const Users = () => {
                     key={user.id}
                     className="bg-white dark:bg-gray-900 border-b border-[#f1f1f1] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-base transition-colors duration-200"
                   >
-                    <td className="px-2 text-base font-normal text-[#5c5c5c]">
+                    <td className="px-2 text-sm 2xl:text-base font-normal text-[#5c5c5c]">
                       {" "}
                       <div className="flex items-center gap-2">
                         <div
@@ -1338,13 +1401,13 @@ const Users = () => {
                         </div>
                       </div>
                     </td>
-                    <td className="px-2 text-base text-[#5C5C5C] font-normal">
+                    <td className="px-2 text-sm 2xl:text-base text-[#5C5C5C] font-normal">
                       {user.circle}
                     </td>
-                    <td className="px-2 text-base text-[#5C5C5C] font-normal">
+                    <td className="px-2 text-sm 2xl:text-base text-[#5C5C5C] font-normal">
                       {user.designation}
                     </td>
-                    <td className="px-2 text-base text-[#5C5C5C] font-normal relative">
+                    <td className="px-2 text-sm 2xl:text-base text-[#5C5C5C] font-normal relative">
                       {canEdit || hasFullAccess ? (
                         <div
                           className="flex items-center gap-x-2 min-w-[100px]"
@@ -1414,8 +1477,8 @@ const Users = () => {
                               title="View Details"
                             >
                               <svg
-                                width="20"
-                                height="20"
+                                width="16"
+                                height="16"
                                 viewBox="0 0 24 25"
                                 fill="none"
                                 xmlns="http://www.w3.org/2000/svg"
@@ -1467,168 +1530,194 @@ const Users = () => {
           </div>
         </div>
 
-          {/* User Detail Modal */}
-          {selectedUser && (
-            <>
-              <div
-                className={`fixed inset-0 bg-black transition-opacity duration-300 z-40 ${isUserModalAnimating ? "opacity-30" : "opacity-0"}`}
-              />
-              <div
-                ref={userModalRef}
-                className={`fixed top-0 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${isUserModalAnimating
+        {/* User Detail Modal */}
+        {selectedUser && (
+          <>
+            <div
+              className={`fixed inset-0 bg-black transition-opacity duration-300 z-40 ${isUserModalAnimating ? "opacity-30" : "opacity-0"}`}
+            />
+            <div
+              ref={userModalRef}
+              className={`fixed top-0 right-0 h-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto z-50 transform transition-all duration-300 ease-in-out ${
+                isUserModalAnimating
                   ? "translate-x-0 opacity-100"
                   : "translate-x-full opacity-0"
-                  }`}
-                style={{ width: "100%", maxWidth: "500px" }}
-              >
-                <div className="py-6 h-full">
-                  <div className="flex">
-                    <div className="w-full">
-                      <div className="flex items-center justify-between px-3 pt-9">
-                        <div className="flex items-center gap-4">
-                          <div
-                            className="w-8 h-8 rounded-full flex items-center justify-center text-white text-lg font-medium"
-                            style={{
-                              backgroundColor: pastelColorFromName(
-                                selectedUser?.core?.first_name
-                              ),
-                            }}
-                          >
-                            {selectedUser?.core?.first_name
-                              .charAt(0)
-                              .toUpperCase()}
-                          </div>
-                          <div className="items-start justify-items-start">
-                            <div className="flex  items-center gap-1">
-                              <h3 className="text-md font-medium text-black dark:text-white">
-                                {`${selectedUser?.core?.first_name} ${selectedUser?.core?.middle_name || ""} ${selectedUser?.core?.last_name || ""}`.trim()}
-                              </h3>
-                              <p className="text-xs mt-0.5">|</p>
-                              <p className="text-xs mt-0.5">
-                                <strong>Role:</strong>{" "}
-                                {selectedUser?.core?.role?.role_name}
-                              </p>
-                            </div>
-                            <p className="text-xs  text-black opacity-50">
-                              {selectedUser?.core?.email}
+              }`}
+              style={{ width: "100%", maxWidth: "500px" }}
+            >
+              <div className="py-6 h-full">
+                <div className="flex">
+                  <div className="w-full">
+                    <div className="flex items-center justify-between px-3 pt-9">
+                      <div className="flex items-center gap-4">
+                        <div
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-white text-lg font-medium"
+                          style={{
+                            backgroundColor: pastelColorFromName(
+                              selectedUser?.core?.first_name
+                            ),
+                          }}
+                        >
+                          {selectedUser?.core?.first_name
+                            .charAt(0)
+                            .toUpperCase()}
+                        </div>
+                        <div className="items-start justify-items-start">
+                          <div className="flex  items-center gap-1">
+                            <h3 className="text-md font-medium text-black dark:text-white">
+                              {`${selectedUser?.core?.first_name} ${selectedUser?.core?.middle_name || ""} ${selectedUser?.core?.last_name || ""}`.trim()}
+                            </h3>
+                            <p className="text-xs mt-0.5">|</p>
+                            <p className="text-xs mt-0.5">
+                              <strong>Role:</strong>{" "}
+                              {selectedUser?.core?.role?.role_name}
                             </p>
                           </div>
+                          <p className="text-xs  text-black opacity-50">
+                            {selectedUser?.core?.email}
+                          </p>
                         </div>
-                        <div className="flex items-center gap-1 mt-[-20px]">
-                          {(canEdit || hasFullAccess) && (
-                            <button
-                              onClick={handleEditClick}
-                              className="flex items-center text-white bg-[#1763D0] text-xs py-1 px-3 rounded hover:bg-red-700"
+                      </div>
+                      <div className="flex items-center gap-1 mt-[-20px]">
+                        {(canEdit || hasFullAccess) && (
+                          <button
+                            onClick={handleEditClick}
+                            className="flex items-center text-white bg-[#1763D0] border border-[#1763D0] text-xs py-1 px-3 rounded hover:bg-red-700"
+                          >
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              xmlns="http://www.w3.org/2000/svg"
                             >
-                              <svg
-                                width="14"
-                                height="14"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
-                                <path
-                                  fillRule="evenodd"
-                                  clipRule="evenodd"
-                                  d="M19.3028 3.7801C18.4241 2.90142 16.9995 2.90142 16.1208 7.15833L6.89439 15.1278C6.80735 15.2149 6.74306 15.322 6.70722 15.4398L5.8965 18.1036L8.56029 17.2928C8.67806 17.257 8.7852 17.1927 8.87225 17.1057L16.8417 9.13619L14.8639 7.15833ZM17.9024 8.07553L19.1593 6.81862C19.4522 6.52572 19.4522 6.05085 19.1593 5.75796L18.2421 4.84076C17.9492 4.54787 17.4743 4.54787 17.1814 4.84076L15.9245 6.09767L17.9024 8.07553Z"
-                                  fill="#FFFFFF"
-                                />
-                              </svg>
-                              <span className="ml-1">Edit</span>
-                            </button>
-                          )}
-                          {(canEdit || canDelete) && (
-                            <>
+                              <path
+                                fillRule="evenodd"
+                                clipRule="evenodd"
+                                d="M19.3028 3.7801C18.4241 2.90142 16.9995 2.90142 16.1208 7.15833L6.89439 15.1278C6.80735 15.2149 6.74306 15.322 6.70722 15.4398L5.8965 18.1036L8.56029 17.2928C8.67806 17.257 8.7852 17.1927 8.87225 17.1057L16.8417 9.13619L14.8639 7.15833ZM17.9024 8.07553L19.1593 6.81862C19.4522 6.52572 19.4522 6.05085 19.1593 5.75796L18.2421 4.84076C17.9492 4.54787 17.4743 4.54787 17.1814 4.84076L15.9245 6.09767L17.9024 8.07553Z"
+                                fill="#FFFFFF"
+                              />
+                            </svg>
+                            <span className="ml-1">Edit</span>
+                          </button>
+                        )}
+                        {(canEdit || canDelete) && (
+                          <>
+                            {(canDelete || hasFullAccess) && (
                               <button
                                 onClick={() =>
-                                  toggleDropdown(
+                                  confirmDeleteUser(
                                     selectedUser?.core?.employee_id
                                   )
                                 }
-                                className="px-3 py-1 bg-[#fafafa] border-[#e3e3e3] text-black rounded dark:bg-gray-800 text-xs  dark:text-white font-extrabold"
+                                className="flex items-center gap-1 text-[#F44336] border border-[#F44336] text-xs py-1 px-2 rounded hover:bg-red-700"
                               >
-                                ⋮
-                              </button>
-                              {openDropdownId ===
-                                selectedUser?.core?.employee_id && (
-                                  <div
-                                    ref={(el) =>
-                                    (actionDropdownRefs.current[
-                                      selectedUser?.core?.employee_id
-                                    ] = el)
-                                    }
-                                    className="absolute right-11 top-17 z-10 bg-white border border-[#e3e3e3] dark:bg-gray-800 dark:border-[#e5e5e5] rounded shadow-md text-sm"
+                                <div>
+                                  <svg
+                                    width="8"
+                                    height="8"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    className="w-3 h-3"
+                                    xmlns="http://www.w3.org/2000/svg"
                                   >
-                                    <button className="block w-full text-left px-4 py-2 text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700">
-                                      Inactive
-                                    </button>
-                                    {(canDelete || hasFullAccess) && (
-                                      <button
-                                        onClick={() =>
-                                          confirmDeleteUser(
-                                            selectedUser?.core?.employee_id
-                                          )
-                                        }
-                                        className="block w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                      >
-                                        Delete
-                                      </button>
-                                    )}
-                                  </div>
+                                    <path
+                                      d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.4981 17.3152L14.7223 12.7585Z"
+                                      fill="#F44336"
+                                    />
+                                    <path
+                                      d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z"
+                                      fill="#F44336"
+                                    />
+                                    <path
+                                      fillRule="evenodd"
+                                      clipRule="evenodd"
+                                      d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.00736 14.9917 2 13.749 2H10.249ZM14.499 5V4.25C14.499 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.191 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.191 7.03807 19.7949L6.42037 9.5Z"
+                                      fill="#F44336"
+                                    />
+                                  </svg>
+                                </div>
+                                <span> Delete</span>
+                              </button>
+                            )}
+                            {/* {openDropdownId ===
+                              selectedUser?.core?.employee_id && (
+                              <div
+                                ref={(el) =>
+                                  (actionDropdownRefs.current[
+                                    selectedUser?.core?.employee_id
+                                  ] = el)
+                                }
+                                className="absolute right-11 top-17 z-10 bg-white border border-[#e3e3e3] dark:bg-gray-800 dark:border-[#e5e5e5] rounded shadow-md text-sm"
+                              >
+                                <button className="block w-full text-left px-4 py-2 text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                  Inactive
+                                </button>
+                                {(canDelete || hasFullAccess) && (
+                                  <button
+                                    onClick={() =>
+                                      confirmDeleteUser(
+                                        selectedUser?.core?.employee_id
+                                      )
+                                    }
+                                    className="block w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                  >
+                                    Delete
+                                  </button>
                                 )}
-                            </>
-                          )}
-                          <button
-                            onClick={closeUserModal}
-                            className="text-md font-normal text-black bg-[#fafafa] rounded dark:text-gray-100 hover:text-gray-700 dark:hover:text-[#e3e3e3] px-2  hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200"
-                            aria-label="Close modal"
-                          >
-                            ×
-                          </button>
-                        </div>
+                              </div>
+                            )} */}
+                          </>
+                        )}
+                        <button
+                          onClick={closeUserModal}
+                          className="text-md font-normal text-black bg-[#fafafa] rounded dark:text-gray-100 hover:text-gray-700 dark:hover:text-[#e3e3e3] px-2  hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200"
+                          aria-label="Close modal"
+                        >
+                          ×
+                        </button>
                       </div>
-                      <div className="text-sm flex  px-3 pt-4 pb-2  gap-5 relative border-b border-[#e3e3e3] ">
-                        <div className="font-semibold text-sm text-blck">
-                          Overview
-                        </div>
-                        <div className="font-semibold text-sm text-blck">
-                          About
-                        </div>
-                        <div className="font-semibold text-sm text-blck">
-                          Details
-                        </div>
+                    </div>
+                    <div className="text-sm flex  px-3 pt-4 pb-2  gap-5 relative border-b border-[#e3e3e3] ">
+                      <div className="font-semibold text-sm text-blck">
+                        Overview
                       </div>
-                      <div className="px-3 space-y-3 text-xs mt-2">
-                        <div className="border-b border-[#e3e3e3]   overflow-hidden">
-                          <div className=" px-4 py-1 text-sm font-medium text-black">
-                            Employee Information
+                      <div className="font-semibold text-sm text-blck">
+                        About
+                      </div>
+                      <div className="font-semibold text-sm text-blck">
+                        Details
+                      </div>
+                    </div>
+                    <div className="px-3 space-y-3 text-xs mt-2">
+                      <div className="border-b border-[#e3e3e3]   overflow-hidden">
+                        <div className=" px-4 py-1 text-sm font-medium text-black">
+                          Employee Information
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-white">
+                          <div className="flex items-center gap-2">
+                            <span className="font-normal text-sm">
+                              Employee Code:
+                            </span>{" "}
+                            <span className="font-normal text-sm text-black">
+                              {" "}
+                              {selectedUser?.core?.employee_code}
+                            </span>
                           </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-white">
-                            <div className="flex items-center gap-2">
-                              <span className="font-normal text-sm">
-                                Employee Code:
-                              </span>{" "}
-                              <span className="font-normal text-sm text-black">
-                                {" "}
-                                {selectedUser?.core?.employee_code}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-normal text-sm">Name:</span>{" "}
-                              <span className="font-normal text-sm text-black">
-                                {" "}
-                                {`${selectedUser?.core?.first_name} ${selectedUser?.core?.middle_name || ""} ${selectedUser?.core?.last_name || ""}`.trim()}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-normal text-sm">
-                                Email:
-                              </span>{" "}
-                              <span className="font-normal text-sm text-black">
-                                {" "}
-                                {selectedUser?.core?.email}
-                              </span>
-                            </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-normal text-sm">Name:</span>{" "}
+                            <span className="font-normal text-sm text-black">
+                              {" "}
+                              {`${selectedUser?.core?.first_name} ${selectedUser?.core?.middle_name || ""} ${selectedUser?.core?.last_name || ""}`.trim()}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-normal text-sm">Email:</span>{" "}
+                            <span className="font-normal text-sm text-black">
+                              {" "}
+                              {selectedUser?.core?.email}
+                            </span>
+                          </div>
 
                           <div className="flex items-center gap-2">
                             <span className="font-normal text-sm">Phone:</span>{" "}

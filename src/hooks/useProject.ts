@@ -65,7 +65,10 @@ export function useProjectsByClient(clientId?: number) {
   });
 }
 
-export function useCreateProject(closeSideForm: () => void) {
+export function useCreateProject(
+  closeSideForm: () => void,
+  resetSorting?: () => void
+) {
   const queryClient = useQueryClient();
 
   return useMutation<ProjectResponse, Error, any>({
@@ -84,7 +87,10 @@ export function useCreateProject(closeSideForm: () => void) {
       // Normal success flow
       await queryClient.invalidateQueries({ queryKey: ["projects"] });
       closeSideForm();
-
+      // Call reset callback if provided
+      if (resetSorting) {
+        resetSorting();
+      }
       toast.success(data?.message || "Project created successfully");
     },
 

@@ -65,7 +65,10 @@ export function useCirclesByProject(projectId?: number) {
   });
 }
 
-export function useCreateCircle(closeSideForm: () => void) {
+export function useCreateCircle(
+  closeSideForm: () => void,
+  resetSorting?: () => void // Add optional reset sorting callback
+) {
   const queryClient = useQueryClient();
 
   return useMutation<CircleResponse, Error, any>({
@@ -85,12 +88,16 @@ export function useCreateCircle(closeSideForm: () => void) {
       await queryClient.invalidateQueries({ queryKey: ["circles"] });
       closeSideForm();
 
+      // Reset sorting if callback provided
+      if (resetSorting) {
+        resetSorting();
+      }
+
       toast.success(data?.message || "Circle created successfully");
     },
 
     onError: (error: any) => {
       console.error("Create circle error:", error);
-
       toast.error(error?.message || "Failed to create circle");
     },
   });

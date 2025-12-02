@@ -113,7 +113,7 @@ const ProjectList: React.FC = () => {
   const [projectError, setProjectError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [sortField, setSortField] = useState<SortField>("id");
+  const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
   const [isSideFormLoading, setIsSideFormLoading] = useState(false);
@@ -169,6 +169,11 @@ const ProjectList: React.FC = () => {
     setIsModalOpen(!isModalOpen);
   };
 
+  const resetSorting = () => {
+    setSortField(null); // Reset to no sorting
+    setSortDirection("asc");
+    setCurrentPage(1); // Go back to first page
+  };
   const openSideForm = async (mode: FormMode, project?: Project) => {
     if (sessionStatus !== "authenticated") {
       setProjectError("Please log in to perform this action.");
@@ -314,71 +319,10 @@ const ProjectList: React.FC = () => {
     setIsMenuOpen(false);
   };
 
-  const handleCancel = () => {
-    // Clear any saved data from sessionStorage
-    sessionStorage.removeItem("projectFormData");
-    sessionStorage.removeItem("selectedTypeActivities");
-    sessionStorage.removeItem("preserveTypeActivities");
-    sessionStorage.removeItem("returnToProject");
-
-    // Reset form state
-    setSelectedTypeActivities({});
-    setFormData({ client_name: "", project_name: "", circle: "" });
-    setSelectedClientId(null);
-    setProjectName("");
-    setSelectedCircleId(null);
-
-    // Close the modal
-    closeSideForm();
-  };
-
-  const handleAddTypeActivity = () => {
-    // Save current form data to sessionStorage
-    const currentFormData = {
-      client_id: selectedClientId,
-      project_name: projectName,
-      circle_id: selectedCircleId,
-      client_name:
-        clients.find((c) => c.id.toString() === selectedClientId)
-          ?.company_name || "",
-      circle_name: circles.find((c) => c.id === selectedCircleId)?.name || "",
-    };
-
-    sessionStorage.setItem("projectFormData", JSON.stringify(currentFormData));
-    sessionStorage.setItem(
-      "selectedTypeActivities",
-      JSON.stringify(selectedTypeActivities)
-    );
-    sessionStorage.setItem("returnToProject", "true");
-
-    // Navigate to type/activity page
-    router.push("/admin/type");
-  };
-
-  const updateTypeName = (oldKey: string, newName: string) => {
-    setSelectedTypeActivities((prev) => {
-      const newState = { ...prev };
-      const activities = newState[oldKey] || [];
-      delete newState[oldKey];
-      newState[newName] = activities;
-      return newState;
-    });
-  };
-
-  const addActivity = (typeKey: string, activity: string) => {
-    setSelectedTypeActivities((prev) => ({
-      ...prev,
-      [typeKey]: [...(prev[typeKey] || []), activity],
-    }));
-  };
-
-  const removeActivity = (typeKey: string, activityIndex: number) => {
-    setSelectedTypeActivities((prev) => ({
-      ...prev,
-      [typeKey]: prev[typeKey].filter((_, index) => index !== activityIndex),
-    }));
-  };
-  const { mutateAsync: createProjectAsync } = useCreateProject(closeSideForm);
+  const { mutateAsync: createProjectAsync } = useCreateProject(
+    closeSideForm,
+    resetSorting
+  );
 
   const handleCreateProject = async () => {
     if (sessionStatus !== "authenticated") {
@@ -562,75 +506,119 @@ const ProjectList: React.FC = () => {
     });
   }, [projects, filterStatus]);
 
-  type SortDirection = "asc" | "desc" | "ascending" | "descending";
+  // function sortProjects(
+  //   projectsToSort: Project[],
+  //   sortField: string,
+  //   sortDirection: SortDirection = "asc"
+  // ): Project[] {
+  //   const dir = String(sortDirection).toLowerCase().startsWith("a") ? 1 : -1;
 
-  function sortProjects(
-    projectsToSort: Project[],
-    sortField: string,
-    sortDirection: SortDirection = "asc"
-  ): Project[] {
-    const dir = String(sortDirection).toLowerCase().startsWith("a") ? 1 : -1;
+  //   const getVal = (p: Project): string | number => {
+  //     switch (sortField) {
+  //       case "id":
+  //       case "project_id":
+  //         return Number(p.id ?? 0);
 
-    const getVal = (p: Project): string | number => {
+  //       case "client_name":
+  //       case "client":
+  //         return (p.client?.company_name ?? "").toString().toLowerCase();
+
+  //       case "project_name":
+  //       case "name":
+  //         return (p.name ?? "").toString().toLowerCase();
+
+  //       case "circle":
+  //       case "circles":
+  //         return (
+  //           p.circle?.map((c) => c.code ?? "").join(", ") ?? ""
+  //         ).toString();
+
+  //       case "type":
+  //         return (p.type?.map((t) => t.name ?? "").join(", ") ?? "")
+  //           .toString()
+  //           .toLowerCase();
+
+  //       case "activity":
+  //         // flatten activities safely
+  //         return (
+  //           p.type
+  //             ?.flatMap((t) => (t.activity ?? []).map((a) => a.name ?? ""))
+  //             .join(", ") ?? ""
+  //         )
+  //           .toString()
+  //           .toLowerCase();
+
+  //       default:
+  //         // Fall back to name if unknown field (helps if UI uses different keys)
+  //         return (p.name ?? "").toString().toLowerCase();
+  //     }
+  //   };
+
+  //   return [...projectsToSort].sort((a, b) => {
+  //     const aVal = getVal(a);
+  //     const bVal = getVal(b);
+
+  //     // numeric comparison when both are numbers
+  //     if (typeof aVal === "number" && typeof bVal === "number") {
+  //       return (aVal - bVal) * dir;
+  //     }
+
+  //     // fallback to string compare (locale-aware)
+  //     const aStr = String(aVal ?? "");
+  //     const bStr = String(bVal ?? "");
+  //     return aStr.localeCompare(bStr) * dir;
+  //   });
+  // }
+
+  const sortedProjects = useMemo(() => {
+    if (!sortField) return filteredProjects;
+
+    const sorted = [...filteredProjects];
+    const dir = sortDirection === "asc" ? 1 : -1;
+
+    sorted.sort((a, b) => {
+      // Handle nested properties
+      let aVal, bVal;
+
       switch (sortField) {
         case "id":
-        case "project_id":
-          return Number(p.id ?? 0);
+          aVal = a.id || 0;
+          bVal = b.id || 0;
+          break;
 
         case "client_name":
-        case "client":
-          return (p.client?.company_name ?? "").toString().toLowerCase();
+          aVal = a.client?.company_name || "";
+          bVal = b.client?.company_name || "";
+          break;
 
         case "project_name":
-        case "name":
-          return (p.name ?? "").toString().toLowerCase();
+          aVal = a.name || "";
+          bVal = b.name || "";
+          break;
 
         case "circle":
-        case "circles":
-          return (
-            p.circle?.map((c) => c.code ?? "").join(", ") ?? ""
-          ).toString();
-
-        case "type":
-          return (p.type?.map((t) => t.name ?? "").join(", ") ?? "")
-            .toString()
-            .toLowerCase();
-
-        case "activity":
-          // flatten activities safely
-          return (
-            p.type
-              ?.flatMap((t) => (t.activity ?? []).map((a) => a.name ?? ""))
-              .join(", ") ?? ""
-          )
-            .toString()
-            .toLowerCase();
+          // Handle array of circles - join all circle codes
+          aVal = a.circle?.map((c: Circle) => c.code).join(", ") || "";
+          bVal = b.circle?.map((c: Circle) => c.code).join(", ") || "";
+          break;
 
         default:
-          // Fall back to name if unknown field (helps if UI uses different keys)
-          return (p.name ?? "").toString().toLowerCase();
+          aVal = "";
+          bVal = "";
       }
-    };
 
-    return [...projectsToSort].sort((a, b) => {
-      const aVal = getVal(a);
-      const bVal = getVal(b);
-
-      // numeric comparison when both are numbers
+      if (typeof aVal === "string" && typeof bVal === "string") {
+        return aVal.localeCompare(bVal) * dir;
+      }
       if (typeof aVal === "number" && typeof bVal === "number") {
         return (aVal - bVal) * dir;
       }
 
-      // fallback to string compare (locale-aware)
-      const aStr = String(aVal ?? "");
-      const bStr = String(bVal ?? "");
-      return aStr.localeCompare(bStr) * dir;
+      return String(aVal).localeCompare(String(bVal)) * dir;
     });
-  }
-  const sortedProjects = useMemo(
-    () => sortProjects(filteredProjects, sortField, sortDirection),
-    [filteredProjects, sortField, sortDirection]
-  );
+
+    return sorted;
+  }, [filteredProjects, sortField, sortDirection]);
 
   useEffect(() => {
     const checkReturnFromTypeActivity = async () => {
@@ -724,14 +712,16 @@ const ProjectList: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-2 text-left text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3] "
+      className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3] "
       onClick={() => handleSort(field)}
     >
       <div className="flex cursor-pointer items-center space-x-1">
         <span>{children}</span>
         <div className="flex flex-col">
-          <div className="text-[#2d2d2d]  mt-[-2px] hover:text-black">
-            <span className="font-normal text-[12px] ml-[1px] ">&#8597;</span>
+          <div className="text-[#2d2d2d]   hover:text-black">
+            <span className="font-medium text-[10px] 2xl:text-xs ml-[1px] ">
+              &#8597;
+            </span>
           </div>
         </div>
       </div>
@@ -854,15 +844,15 @@ const ProjectList: React.FC = () => {
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
-      <div className="flex justify-between items-center mb-1 mt-[-2px]">
+      <div className="flex justify-between items-center mb-1 mt-[-10px] ">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
             <button
               onClick={toggleStatusDropdown}
-              className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
+              className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>Project List</span>
-              <svg
+              {/* <svg
                 className="w-5 h-5 text-black"
                 fill="none"
                 stroke="currentColor"
@@ -874,9 +864,9 @@ const ProjectList: React.FC = () => {
                   strokeWidth="2"
                   d="M19 9l-7 7-7-7"
                 />
-              </svg>
+              </svg> */}
             </button>
-
+            {/* 
             {isStatusDropdownOpen && (
               <div className="absolute left-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
@@ -912,7 +902,7 @@ const ProjectList: React.FC = () => {
                   </button>
                 </div>
               </div>
-            )}
+            )} */}
           </div>
         </div>
         <div className="flex space-x-1">
@@ -935,7 +925,7 @@ const ProjectList: React.FC = () => {
               </span>
             </button>
           )}
-          <div className="relative bg-[#fafafa] main-menu">
+          {/* <div className="relative bg-[#fafafa] main-menu">
             <button
               onClick={toggleMenu}
               className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -945,7 +935,7 @@ const ProjectList: React.FC = () => {
               </svg>
             </button>
 
-            {isMenuOpen && (
+            {/* {isMenuOpen && (
               <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
                   <button
@@ -998,17 +988,17 @@ const ProjectList: React.FC = () => {
                   </button>
                 </div>
               </div>
-            )}
-          </div>
+            )} */}
+          {/* </div> */}
         </div>
       </div>
 
-      <div className="border border-[#f1f1f1] overflow-x-auto">
-        <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-1.5">
+      <div className="border border-[#f1f1f1] ">
+        <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
           <thead className="bg-[#Eaeaea]/60">
             <tr>
               {/* First column: Customize button */}
-              <th className="px-2 text-left text-base font-normal text-[#2D2D2D]">
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
                 <button onClick={() => setShowColumnModal(true)}>
                   <img
                     src="/images/icon/customize-icon.svg"
@@ -1029,12 +1019,12 @@ const ProjectList: React.FC = () => {
               })}
 
               {/* Action column header */}
-              <th className="px-2 text-left text-base font-normal text-[#2D2D2D]">
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
                 Action
               </th>
 
               {/* Search column header */}
-              <th className="px-2 w-20 text-left text-base font-normal text-[#2D2D2D] relative">
+              <th className="px-2 w-20 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] relative">
                 <div className="flex items-center gap-1">
                   <svg
                     onClick={() => setIsSearchOpen(!isSearchOpen)}
@@ -1134,7 +1124,7 @@ const ProjectList: React.FC = () => {
                     return (
                       <td
                         key={colKey}
-                        className="px-2 text-base text-[#5C5C5C] font-normal"
+                        className="px-2 text-sm 2xl:text-base font-normal text-[#5C5C5C]"
                       >
                         {col?.render
                           ? col.render(project, index)
@@ -1143,7 +1133,7 @@ const ProjectList: React.FC = () => {
                     );
                   })}
                   <td
-                    className="px-2 text-base text-[#5C5C5C] font-normal"
+                    className="px-2 text-sm 2xl:text-base font-normal text-[#5C5C5C]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {/* Only show action menu if user has any permissions */}
@@ -1177,7 +1167,7 @@ const ProjectList: React.FC = () => {
                                   onClick={() =>
                                     handleProjectAction("View", project.id)
                                   }
-                                  className="w-full text-left px-4 py-1 text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                  className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
                                   disabled={isProcessing}
                                 >
                                   View
@@ -1190,7 +1180,7 @@ const ProjectList: React.FC = () => {
                                   onClick={() =>
                                     handleProjectAction("Edit", project.id)
                                   }
-                                  className="w-full text-left px-4 py-1 text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                  className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
                                   disabled={isProcessing}
                                 >
                                   Edit
@@ -1203,7 +1193,7 @@ const ProjectList: React.FC = () => {
                                   onClick={() =>
                                     handleProjectAction("Delete", project.id)
                                   }
-                                  className="w-full text-left px-4 py-1 text-sm text-red-600 hover:bg-gray-100"
+                                  className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-red-600 hover:bg-gray-100"
                                   disabled={isProcessing}
                                 >
                                   Delete
