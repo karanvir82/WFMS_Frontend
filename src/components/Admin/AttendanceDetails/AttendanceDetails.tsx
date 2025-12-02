@@ -14,6 +14,7 @@ import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { admin, ops, pm } from "@/utils/constants";
 import { toast } from "sonner";
+import Breadcrumbs from "@/components/common/Breadcrumbs";
 
 interface MaterialItem {
   id: number;
@@ -524,7 +525,15 @@ const AttendanceDetail: React.FC = () => {
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 ">
+         <Breadcrumbs
+        items={[
+          { label: "Attendance", href: "/admin/attendance" },
+          { label: "Attendance Details" },
+        ]}
+        className="mb-6 mt-2"
+      /> 
       <div className="flex justify-between items-center mb-1 mt-[-6px]">
+        
         <div className="flex items-center space-x-2">
           <button className="flex items-center text-xl font-medium bg-transparent border-none outline-none appearance-none cursor-pointer text-black">
             <span>Attendance Record</span>
@@ -552,6 +561,7 @@ const AttendanceDetail: React.FC = () => {
           </button>
         </div>
       </div>
+   
       <div className="border border-[#e3e3e3]  mb-1 ">
         <div className="flex justify-between px-2">
           <div className="flex flex-col py-2">
