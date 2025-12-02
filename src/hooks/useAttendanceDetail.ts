@@ -27,7 +27,7 @@ export function useWorkSitesByEmployeeAndDate(
       }
       return getWorkSitesByEmployeeAndDate(employeeId, date);
     },
-    enabled: !!employeeId && !!date, // Only run query when both values are provided
+    enabled: !!employeeId && !!date, 
   });
 }
 
@@ -61,7 +61,7 @@ export function useWorkSiteProgressByEmployeeAndDate(
 
       return getWorkSiteProgressByEmployeeAndDate(workSiteId, employeeId, date);
     },
-    enabled: !!workSiteId && !!employeeId && !!date, // Run only when all params are present
+    enabled: !!workSiteId && !!employeeId && !!date,
   });
 }
 

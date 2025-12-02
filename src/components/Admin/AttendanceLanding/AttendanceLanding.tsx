@@ -26,9 +26,11 @@ import {
 } from "@/utils/routerConstant ";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import { AttendanceHref, attendanceLabel } from "@/utils/breadCrumbsConstant";
+import {formatTime} from "@/utils/helper";
+import { format } from "path";
 
 interface AttendanceRecord {
-  id: number;
+  id: number; 
   date: string;
   employee_name: string;
   employee_id: number;
@@ -107,7 +109,7 @@ const AttendanceStatus: React.FC = () => {
   }>({});
   const [remarks, setRemarks] = useState<{ [key: number]: string }>({});
   const [isAnimationReady, setIsAnimationReady] = useState(false);
-  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
 
   const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -790,12 +792,12 @@ const AttendanceStatus: React.FC = () => {
       {
         key: "clock_in" as SortField,
         label: "Clock In",
-        render: (record: AttendanceRecord) => highlightMatch(record.clock_in),
+        render: (record: AttendanceRecord) => highlightMatch(formatTime(record.clock_in)),
       },
       {
         key: "clock_out" as SortField,
         label: "Clock Out",
-        render: (record: AttendanceRecord) => highlightMatch(record.clock_out),
+        render: (record: AttendanceRecord) => highlightMatch(formatTime(record.clock_out) ),
       },
       {
         key: "working_hours" as SortField,
@@ -1230,13 +1232,13 @@ const AttendanceStatus: React.FC = () => {
               )}
             </button>
           )}
-          <div className="relative main-menu">
+          {/* <div className="relative main-menu">
             <button className="px-1.5 py-1 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
               </svg>
             </button>
-          </div>
+          </div> */}
         </div>
       </div>
 

@@ -15,7 +15,6 @@ import { useAuthSession } from "@/hooks/useAuthSession";
 import { admin, ops, pm } from "@/utils/constants";
 import { toast } from "sonner";
 
-// Interfaces based on API response and existing structure
 interface MaterialItem {
   id: number;
   materialName: string;
@@ -162,9 +161,7 @@ const AttendanceDetail: React.FC = () => {
     circle: "Circle-HP",
   });
 
-  // Convert date to YYYY-MM-DD format
-  //  Convert any valid date input into YYYY-MM-DD
-  // Convert any valid date input into YYYY-MM-DD
+
   const formatDateForAPI = (dateString: string | null) => {
     if (!dateString) {
       // If no date provided, use today's date
@@ -228,7 +225,6 @@ const AttendanceDetail: React.FC = () => {
       lng: item.longitude,
     })) ?? [];
 
-  // Derived data
   const users = apiData?.data?.employee;
   const workSites = apiData?.data?.work_sites ?? [];
 
@@ -573,12 +569,12 @@ const AttendanceDetail: React.FC = () => {
               </div>
             </div>
             <div className="flex gap-4 mt-2">
-              <a
+              {/* <a
                 href="#"
                 className="text-[#7d9be7] font-semibold text-sm underline"
               >
                 Edit
-              </a>
+              </a> */}
               <a href="#" className="text-[#7d9be7] font-semibold text-sm">
                 {users?.circle?.name}
               </a>
@@ -695,7 +691,6 @@ const AttendanceDetail: React.FC = () => {
             </div>
 
             <div className="border border-[#e3e3e3] px-2 py-3">
-              {/* Tabs */}
               <div className="flex space-x-6">
                 <button
                   onClick={() => setActiveTab("type")}
@@ -925,10 +920,10 @@ const AttendanceDetail: React.FC = () => {
                         {timeSummary?.visitNumber || ""}
                       </span>
                     </div>
-                    <div className="flex justify-between text-[11px]">
+                    {/* <div className="flex justify-between text-[11px]">
                       <span className="text-black">Status</span>
                       <span className="text-black">-</span>
-                    </div>
+                    </div> */}
                   </div>
                 </div>
 
