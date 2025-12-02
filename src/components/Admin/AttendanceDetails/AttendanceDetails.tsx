@@ -247,7 +247,7 @@ const SmallToggle = ({
     disabled={disabled}
     type="button"
     className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors duration-200 focus:outline-none ${
-      value ? "bg-[#57A566]" : "bg-gray-300"
+      value ? "bg-[#57A566]" : "bg-[#FF4242]"
     } ${disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
   >
     <span
@@ -452,8 +452,8 @@ const AttendanceDetail: React.FC = () => {
   const [isActionLoading, setIsActionLoading] = useState(false);
 
   const isPM = userRole === pm || userRole === "PM" ;
-  const isDH = userRole === ops || userRole === "OOPS" || userRole === "DH" ;
-  const isHR = userRole === "hr" || userRole === "HR" || userRole === "Admin";
+  const isDH = userRole === ops || userRole === "OOPS" || userRole === "DH" || userRole === "Admin";
+  const isHR = userRole === "hr" || userRole === "HR" ;
 
                       
 
@@ -1463,14 +1463,15 @@ const AttendanceDetail: React.FC = () => {
                       const pmApproved = pmStatus === "Approved" || pmStatus === "Completed";
                       const pmHasActed = pmStatus && pmStatus !== "Pending";
 
-                      const dhStatus = progressItem.oops?.approved_by_oops; // Boolean likely
+                      const dhStatus = progressItem.oops?.status;
+                      const dhApproved = dhStatus === "Approved" || dhStatus === "Completed";
                       
                       return (
                         <tr key={progressItem.id} className="bg-white border-b border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200">
                           <td className="px-2 py-3 text-center"><input type="checkbox" className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" /></td>
-                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-semibold">{index + 1}</td>
-                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-70">{progressItem.type_name || "-"}</td>
-                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-70 max-w-[200px]">{progressItem.activities?.map((a) => a.name).join(", ") || "-"}</td>
+                          <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-semibold">{index + 1}</td>
+                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">{progressItem.type_name || "-"}</td>
+                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50 max-w-[200px]">{progressItem.activities?.map((a) => a.name).join(", ") || "-"}</td>
 
                           <td className="px-1 py-2 text-center">
                             <div className="flex justify-center">
@@ -1497,7 +1498,7 @@ const AttendanceDetail: React.FC = () => {
                           </td>
 
                           {/* --- PM REMARKS COLUMN --- */}
-                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
+                          <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
                              {isPM && !pmHasActed ? (
                                 <input type="text" placeholder="PM Remarks" className="border border-gray-300 rounded px-2 py-1 text-xs w-full focus:outline-none" />
                              ) : (
@@ -1508,12 +1509,12 @@ const AttendanceDetail: React.FC = () => {
                           <td className="px-2 py-3 text-center">
                             <div className="flex justify-center items-center">
                               {isHR ? (
-                                 <span className={`text-[14px] font-medium ${dhStatus ? "text-[#57A566]" : "text-[#E74242]"}`}>
-                                   {dhStatus ? "Approved" : "Pending"}
+                                 <span className={`text-[14px] font-medium ${dhApproved ? "text-[#57A566]" : "text-[#E74242]"}`}>
+                                   {dhStatus || "Pending"}
                                  </span>
                               ) : (
                                  <SmallToggle 
-                                    value={!!dhStatus} 
+                                    value={!!dhApproved} 
                                     onChange={(v) => console.log('DH Toggle', v)}
                                     disabled={isPM || (isDH && !pmApproved)}
                                  />
@@ -1521,7 +1522,7 @@ const AttendanceDetail: React.FC = () => {
                             </div>
                           </td>
                           {/* --- DH REMARKS COLUMN --- */}
-                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
+                          <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
                              {isDH && pmApproved && !dhStatus ? (
                                 <input type="text" placeholder="DH Remarks" className="border border-gray-300 rounded px-2 py-1 text-xs w-full focus:outline-none" />
                              ) : (
