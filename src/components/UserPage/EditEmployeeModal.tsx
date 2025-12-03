@@ -160,7 +160,7 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   onCloseUserModal,
 }) => {
   const router = useRouter();
-    const { token, userInfo, status: sessionStatus } = useAuthSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
 
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -179,7 +179,7 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
     error: circleError,
   } = useCircle(
     {
-      fetchAll: true,
+      is_all: true,
     },
     {
       onError: (err) => {
@@ -198,8 +198,7 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
     error: queryError,
   } = useRole(
     {
-      fetchAll: true,
-      isActive: 1,
+      is_all: true,
     },
     {
       onError: (err) => {

@@ -45,8 +45,8 @@ const ConfigureStep: React.FC = () => {
     setLoading(true);
 
     const [projectsRes, circlesRes] = await Promise.all([
-      getProject({ fetchAll: true }),
-      getCircle({ fetchAll: true }),
+      getProject({ is_all: true }),
+      getCircle({ is_all: true }),
     ]);
 
     const sampleCsv = await fetch("/samples/sample_site_data_file.csv").then(

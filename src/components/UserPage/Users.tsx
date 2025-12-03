@@ -338,9 +338,7 @@ const Users = () => {
     error: rolesError,
     isLoading: rolesLoading,
   } = useRole({
-    page: currentPage,
-    limit: pageSize,
-    isActive: 1,
+    is_all: true,
   });
 
   useEffect(() => {

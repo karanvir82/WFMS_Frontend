@@ -16,7 +16,7 @@ export function useSite(
   options?: {
     page?: number;
     limit?: number;
-    fetchAll?: boolean;
+    is_all?: boolean; // Changed from fetchAll to is_all
     enabled?: boolean;
   },
   callbacks: {
@@ -24,13 +24,13 @@ export function useSite(
     onSuccess?: (data: SiteResponse) => void;
   } = {}
 ) {
-  const { page, limit, fetchAll = false, enabled = true } = options || {};
+  const { page, limit, is_all = false, enabled = true } = options || {};
 
   return useQuery<SiteResponse, Error>({
-    queryKey: ["sites", page, limit, fetchAll],
+    queryKey: ["sites", page, limit, is_all],
     queryFn: async () => {
       try {
-        return await getSite({ page, limit, fetchAll });
+        return await getSite({ page, limit, is_all });
       } catch (error: any) {
         console.error("Error fetching sites:", error.message || error);
         throw error;

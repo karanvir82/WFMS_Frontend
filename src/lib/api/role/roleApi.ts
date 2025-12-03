@@ -1,26 +1,33 @@
 import httpClient from "../httpClient";
 import { DeleteRoleResponse, RoleResponse, Role } from "@/types/role";
 
-export async function getRoles(params: {
+export async function getRoles(params?: {
   page?: number;
   limit?: number;
-  isActive?: number;
-  fetchAll?: boolean;
+  is_all?: boolean; // Changed from fetchAll to is_all
+  // isActive is now implicit - always 1 (active)
 }): Promise<RoleResponse> {
   const searchParams = new URLSearchParams();
 
-  if (!params.fetchAll) {
-    if (params.page !== undefined)
-      searchParams.append("page", params.page.toString());
-    if (params.limit !== undefined)
-      searchParams.append("page_size", params.limit.toString());
+  // Always fetch active roles (is_active = 1)
+  searchParams.append("is_active", "1");
+
+  // Only add is_all parameter when fetching all roles
+  if (params?.is_all === true) {
+    searchParams.append("is_all", "true");
   }
 
-  if (params.isActive !== undefined) {
-    searchParams.append("is_active", params.isActive.toString());
+  // For pagination mode (is_all is false or undefined)
+  // We should still send page and limit parameters
+  if (params?.page !== undefined) {
+    searchParams.append("page", params.page.toString());
   }
 
-  const query = searchParams.toString() ? `?${searchParams}` : "";
+  if (params?.limit !== undefined) {
+    searchParams.append("page_size", params.limit.toString());
+  }
+
+  const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
   const response = await httpClient.get<RoleResponse>(
     `/roles/get-roles${query}`
   );

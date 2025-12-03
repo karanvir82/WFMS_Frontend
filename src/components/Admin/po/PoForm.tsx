@@ -106,7 +106,7 @@ export default function POFormPage() {
     data: clientData,
     isLoading: isLoadingClient,
     error: clientError,
-  } = useClient();
+  } = useClient({ is_all: true });
   const clients: Client[] = clientData?.data?.clients || [];
 
   const selectedClientObj = clients.find((c) => c.company_name === form.client);

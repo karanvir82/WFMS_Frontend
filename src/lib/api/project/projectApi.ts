@@ -6,17 +6,24 @@ import { Project } from "@/types/project";
 export async function getProject(params?: {
   page?: number;
   limit?: number;
-  fetchAll?: boolean;
+  is_all?: boolean; // Changed from fetchAll to is_all
 }): Promise<ProjectResponse> {
   const searchParams = new URLSearchParams();
 
-  if (!params?.fetchAll) {
-    if (params?.page !== undefined) {
-      searchParams.append("page", params.page.toString());
-    }
-    if (params?.limit !== undefined) {
-      searchParams.append("page_size", params.limit.toString());
-    }
+  // Only add is_active parameter when is_all is true
+  if (params?.is_all === true) {
+    searchParams.append("is_all", "true");
+    searchParams.append("is_active", "1"); // Only active projects when fetching all
+  }
+
+  // For pagination mode (is_all is false or undefined)
+  // We should still send page and limit parameters
+  if (params?.page !== undefined) {
+    searchParams.append("page", params.page.toString());
+  }
+
+  if (params?.limit !== undefined) {
+    searchParams.append("page_size", params.limit.toString());
   }
 
   const query = searchParams.toString() ? `?${searchParams.toString()}` : "";

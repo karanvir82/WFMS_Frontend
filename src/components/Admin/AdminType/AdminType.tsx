@@ -177,7 +177,7 @@ const TypeActivityCreation: React.FC = () => {
   const [apiError, setApiError] = useState<string | null>(null);
 
   const { data: clientData, isLoading: isLoadingClients } = useClient({
-    fetchAll: true,
+    is_all: true,
   });
   const clients: Client[] = clientData?.data?.clients ?? [];
 

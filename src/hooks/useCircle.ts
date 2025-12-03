@@ -15,7 +15,7 @@ export function useCircle(
   options?: {
     page?: number;
     limit?: number;
-    fetchAll?: boolean;
+    is_all?: boolean;
     enabled?: boolean;
   },
   callbacks: {
@@ -23,11 +23,11 @@ export function useCircle(
     onSuccess?: (data: CircleResponse) => void;
   } = {}
 ) {
-  const { page, limit, fetchAll = false, enabled = true } = options || {};
+  const { page, limit, is_all = false, enabled = true } = options || {};
 
   return useQuery<CircleResponse, Error>({
-    queryKey: ["circles", page, limit, fetchAll],
-    queryFn: () => getCircle({ page, limit, fetchAll }),
+    queryKey: ["circles", page, limit, is_all],
+    queryFn: () => getCircle({ page, limit, is_all }),
     enabled,
     meta: callbacks,
   });

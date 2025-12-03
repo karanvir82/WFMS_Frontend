@@ -624,8 +624,7 @@ const EmployeeInput: React.FC = () => {
     error: queryError,
   } = useRole(
     {
-      fetchAll: true,
-      isActive: 1,
+      is_all: true,
     },
     {
       onError: (err) => {
@@ -673,7 +672,7 @@ const EmployeeInput: React.FC = () => {
     error: circleError,
   } = useCircle(
     {
-      fetchAll: true,
+      is_all: true,
     },
     {
       onError: (err) => {

@@ -28,6 +28,7 @@ import {
 } from "@/utils/routerConstant ";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import { projectHref, projectLabel } from "@/utils/breadCrumbsConstant";
+import { toast } from "sonner";
 
 interface Project {
   id: number;
@@ -151,14 +152,14 @@ const ProjectList: React.FC = () => {
     isLoading: isLoadingCircles,
     error: circlesError,
     refetch: circleRefetch,
-  } = useCircle({ fetchAll: true });
+  } = useCircle({ is_all: true });
   const circles: Circle[] = circleData?.data?.circles || [];
   const {
     data: clientData,
     isLoading: isLoadingClient,
     error: clientError,
     refetch: clientRefetch,
-  } = useClient({ fetchAll: true });
+  } = useClient({ is_all: true });
   const clients: Client[] = clientData?.data?.clients || [];
 
   const handleRowClick = (projectId: number) => {
@@ -480,11 +481,21 @@ const ProjectList: React.FC = () => {
     }
   };
 
-  const { data, isLoading, error, refetch, isFetching } = useProject({
-    page: currentPage,
-    limit: pageSize,
-    enabled: sessionStatus === "authenticated" && canView,
-  });
+  const { data, isLoading, error, refetch, isFetching } = useProject(
+    {
+      page: currentPage,
+      limit: pageSize,
+      is_all: false,
+      enabled: sessionStatus === "authenticated" && canView,
+    },
+    {
+      onError: (err) =>
+        toast.error(
+          `Error fetching projects: ${err.message || "Unknown error"}`
+        ),
+      onSuccess: (res) => console.log("Fetched projects:", res),
+    }
+  );
 
   const projects = useMemo(() => {
     if (data?.success && data.data) {

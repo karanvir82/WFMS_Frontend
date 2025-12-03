@@ -13,7 +13,7 @@ export function useClient(
   options?: {
     page?: number;
     limit?: number;
-    fetchAll?: boolean;
+    is_all?: boolean; // Changed from fetchAll to is_all
     enabled?: boolean;
   },
   callbacks: {
@@ -21,18 +21,11 @@ export function useClient(
     onSuccess?: (data: ClientResponse) => void;
   } = {}
 ) {
-  const { page, limit, fetchAll = false, enabled = true } = options || {};
+  const { page, limit, is_all = false, enabled = true } = options || {};
 
   return useQuery<ClientResponse, Error>({
-    queryKey: ["clients", page, limit, fetchAll],
-    queryFn: async () => {
-      try {
-        return await getClient({ page, limit, fetchAll });
-      } catch (error: any) {
-        console.error("Error fetching clients:", error.message || error);
-        throw error;
-      }
-    },
+    queryKey: ["clients", page, limit, is_all],
+    queryFn: () => getClient({ page, limit, is_all }),
     enabled,
     meta: callbacks,
   });

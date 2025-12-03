@@ -15,7 +15,7 @@ export function useProject(
   options?: {
     page?: number;
     limit?: number;
-    fetchAll?: boolean;
+    is_all?: boolean; // Changed from fetchAll to is_all
     enabled?: boolean;
   },
   callbacks: {
@@ -23,13 +23,13 @@ export function useProject(
     onSuccess?: (data: ProjectResponse) => void;
   } = {}
 ) {
-  const { page, limit, fetchAll = false, enabled = true } = options || {};
+  const { page, limit, is_all = false, enabled = true } = options || {};
 
   return useQuery<ProjectResponse, Error>({
-    queryKey: ["projects", page, limit, fetchAll],
+    queryKey: ["projects", page, limit, is_all], // Changed to is_all
     queryFn: async () => {
       try {
-        return await getProject({ page, limit, fetchAll });
+        return await getProject({ page, limit, is_all }); // Changed to is_all
       } catch (error: any) {
         console.error("Error fetching projects:", error.message || error);
         throw error;

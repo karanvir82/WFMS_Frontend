@@ -236,7 +236,6 @@ const RolesTable = () => {
   const { data, error, isLoading, isFetching } = useRole({
     page: currentPage,
     limit: pageSize,
-    isActive: 1,
   });
 
   // derive values directly (no useEffect)

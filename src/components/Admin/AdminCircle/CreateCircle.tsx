@@ -25,6 +25,7 @@ import {
 } from "@/utils/routerConstant ";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import { circleHref, circleLabel } from "@/utils/breadCrumbsConstant";
+import { toast } from "sonner";
 
 interface Circle {
   id: number;
@@ -328,11 +329,14 @@ const CircleList: React.FC = () => {
     {
       page: currentPage,
       limit: pageSize,
-      fetchAll: false, // or true if you want all circles
+      is_all: false, // or true if you want all circles
       enabled: sessionStatus === "authenticated" && canView,
     },
     {
-      onError: (err) => console.error("Error fetching circles:", err),
+      onError: (err) =>
+        toast.error(
+          `Error fetching circles: ${err.message || "Unknown error"}`
+        ),
       onSuccess: (res) => console.log("Fetched circles:", res),
     }
   );

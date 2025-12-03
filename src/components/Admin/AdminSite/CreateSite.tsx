@@ -27,6 +27,7 @@ import {
 } from "@/utils/routerConstant ";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import { siteHref, siteLabel } from "@/utils/breadCrumbsConstant";
+import { toast } from "sonner";
 
 interface Site {
   id: number;
@@ -440,11 +441,17 @@ const SiteList: React.FC = () => {
     setManualLongitude(lng.toString());
   };
 
-  const { data, isLoading, error, refetch, isFetching } = useSite({
-    page: currentPage,
-    limit: pageSize,
-    enabled: sessionStatus === "authenticated" && canView,
-  });
+  const { data, isLoading, error, refetch, isFetching } = useSite(
+    {
+      page: currentPage,
+      limit: pageSize,
+      enabled: sessionStatus === "authenticated" && canView,
+    },
+    {
+      onError: (err) =>
+        toast.error(`Error fetching Sites: ${err.message || "Unknown error"}`),
+    }
+  );
 
   //   const loading = Boolean(isLoading || isFetching);
 
@@ -540,14 +547,14 @@ const SiteList: React.FC = () => {
     isLoading: isLoadingProjects,
     isError: isErrorProjects,
     error: projectError,
-  } = useProject({ fetchAll: true });
+  } = useProject({ is_all: true });
 
   const {
     data: circlesData,
     isLoading: isLoadingCircless,
     isError: isErrorCircles,
     error: circleError,
-  } = useCircle({ fetchAll: true });
+  } = useCircle({ is_all: true });
 
   const projects =
     projectsData?.data?.projects?.map((p) => ({

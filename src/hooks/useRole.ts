@@ -22,19 +22,20 @@ export function useRole(
   options?: {
     page?: number;
     limit?: number;
-    isActive?: number;
-    fetchAll?: boolean; // Explicit flag for all roles
+    is_all?: boolean; // Changed from fetchAll to is_all
+    enabled?: boolean; // Added enabled parameter for consistency
   },
   callbacks: {
     onError?: (error: Error) => void;
     onSuccess?: (data: RoleResponse) => void;
   } = {}
 ) {
-  const { page, limit, isActive, fetchAll = false } = options || {};
+  const { page, limit, is_all = false, enabled = true } = options || {};
 
   return useQuery<RoleResponse, Error>({
-    queryKey: ["roles", page, limit, isActive, fetchAll],
-    queryFn: () => getRoles({ page, limit, isActive, fetchAll }),
+    queryKey: ["roles", page, limit, is_all],
+    queryFn: () => getRoles({ page, limit, is_all }),
+    enabled,
     meta: callbacks,
   });
 }

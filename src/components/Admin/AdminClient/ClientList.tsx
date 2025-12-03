@@ -26,6 +26,7 @@ import {
 } from "@/utils/routerConstant ";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import { clientHref, ClientLabel } from "@/utils/breadCrumbsConstant";
+import { toast } from "sonner";
 interface Client {
   id: number;
   company_name: string;
@@ -376,11 +377,20 @@ const ClientList: React.FC = () => {
     }
   };
 
-  const { data, isLoading, isFetching, error } = useClient({
-    page: currentPage,
-    limit: pageSize,
-    enabled: sessionStatus === "authenticated" && canView,
-  });
+  const { data, isLoading, isFetching, error } = useClient(
+    {
+      page: currentPage,
+      limit: pageSize,
+      is_all: false,
+      enabled: sessionStatus === "authenticated" && canView,
+    },
+    {
+      onError: (err) =>
+        toast.error(
+          `Error fetching clients: ${err.message || "Unknown error"}`
+        ),
+    }
+  );
 
   const clients: Client[] = useMemo(() => {
     if (data?.success && data.data) {
