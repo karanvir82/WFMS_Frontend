@@ -308,7 +308,7 @@ const TaskDashboard: React.FC = () => {
                     {isFilterDropdownOpen && (
                       <div className="absolute top-full left-0 mt-1 w-32 bg-white border border-gray-200 shadow-lg rounded z-10">
                         {["All", "Employee Name", "Vendor"].map(opt => (
-                           <div key={opt} className="px-3 py-1.5 text-sm hover:bg-gray-100 cursor-pointer text-gray-700" onClick={() => { setFilterColumnLabel(opt); setIsFilterDropdownOpen(false); }}>
+                           <div key={opt} className="px-3 py-1.5 text-sm hover:bg-gray-100 cursor-pointer text-[#2D2D2D] font-normal" onClick={() => { setFilterColumnLabel(opt); setIsFilterDropdownOpen(false); }}>
                              {opt}
                            </div>
                         ))}
