@@ -2,17 +2,24 @@ import { BulkUploadResponse } from "@/types/BulkUpload";
 import httpClient from "../httpClient";
 import { SiteResponse } from "@/types/site";
 
-export async function getSite(
-  page: number = 0,
-  limit: number = 10
-): Promise<SiteResponse> {
-  const params = new URLSearchParams({
-    page: page.toString(),
-    limit: limit.toString(),
-  });
-  const response = await httpClient.get<SiteResponse>(
-    `/site/all?${params.toString()}`
-  );
+export async function getSite(params?: {
+  page?: number;
+  limit?: number;
+  fetchAll?: boolean;
+}): Promise<SiteResponse> {
+  const searchParams = new URLSearchParams();
+
+  if (!params?.fetchAll) {
+    if (params?.page !== undefined) {
+      searchParams.append("page", params.page.toString());
+    }
+    if (params?.limit !== undefined) {
+      searchParams.append("page_size", params.limit.toString());
+    }
+  }
+
+  const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
+  const response = await httpClient.get<SiteResponse>(`/site/all${query}`);
   return response.data;
 }
 
@@ -65,7 +72,9 @@ export async function updateSite(
   );
   return response.data;
 }
-export const uploadSitesFile = async (file: File): Promise<BulkUploadResponse> => {
+export const uploadSitesFile = async (
+  file: File
+): Promise<BulkUploadResponse> => {
   const formData = new FormData();
   formData.append("file", file);
 

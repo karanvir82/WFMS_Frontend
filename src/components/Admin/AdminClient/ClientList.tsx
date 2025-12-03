@@ -376,11 +376,11 @@ const ClientList: React.FC = () => {
     }
   };
 
-  const { data, isLoading, isFetching, error } = useClient(
-    sessionStatus === "authenticated" && canView,
-    currentPage,
-    pageSize
-  );
+  const { data, isLoading, isFetching, error } = useClient({
+    page: currentPage,
+    limit: pageSize,
+    enabled: sessionStatus === "authenticated" && canView,
+  });
 
   const clients: Client[] = useMemo(() => {
     if (data?.success && data.data) {
@@ -464,7 +464,7 @@ const ClientList: React.FC = () => {
   // Server-side pagination: use the server-returned page data and totals
   const pageFromServer = data?.data?.page ?? currentPage;
   const pageSizeFromServer = data?.data?.page_size ?? pageSize;
-  const totalEntries = data?.data?.total_records ?? sortedClients.length;
+  const totalEntries = data?.data?.total_count ?? 0;
   const startIndex = (pageFromServer - 1) * pageSizeFromServer;
   const endIndex = Math.min(startIndex + pageSizeFromServer, totalEntries);
   const displayedClients = sortedClients;
@@ -817,7 +817,7 @@ const ClientList: React.FC = () => {
               displayedClients.map((client, index) => (
                 <tr
                   key={client.id}
-                  className="border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer"
+                  className={`border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer text-[#5C5C5C] `}
                   onClick={() => canView && handleRowClick(client.id)}
                 >
                   <td className="pl-2"></td>
@@ -826,7 +826,11 @@ const ClientList: React.FC = () => {
                     return (
                       <td
                         key={colKey}
-                        className="px-2 text-sm 2xl:text-base font-normal text-[#5C5C5C]"
+                        className={`px-2 text-sm 2xl:text-base font-normal text-[#5C5C5C] ${
+                          client.is_active === 0
+                            ? "text-[#5C5C5C] opacity-40"
+                            : "text-[#5C5C5C]"
+                        }`}
                       >
                         {col?.render
                           ? col.render(client, index)
@@ -852,7 +856,11 @@ const ClientList: React.FC = () => {
                             <img
                               src="/images/icon/action-icon.svg"
                               alt="More actions"
-                              className="w-4 h-4"
+                              className={`w-4 h-4 ${
+                                client.is_active === 0
+                                  ? "text-[#5C5C5C] opacity-40"
+                                  : "text-[#5C5C5C]"
+                              } `}
                             />
                           )}
                         </button>

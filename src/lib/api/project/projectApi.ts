@@ -3,19 +3,26 @@ import { ProjectResponse } from "@/types/project";
 import { Project } from "@/types/project";
 
 // ✅ projectApi.ts
-export async function getProject(
-  page: number = 0,
-  limit: number = 10
-): Promise<ProjectResponse> {
-  const params = new URLSearchParams({
-    page: page.toString(),
-    limit: limit.toString(),
-  });
+export async function getProject(params?: {
+  page?: number;
+  limit?: number;
+  fetchAll?: boolean;
+}): Promise<ProjectResponse> {
+  const searchParams = new URLSearchParams();
 
+  if (!params?.fetchAll) {
+    if (params?.page !== undefined) {
+      searchParams.append("page", params.page.toString());
+    }
+    if (params?.limit !== undefined) {
+      searchParams.append("page_size", params.limit.toString());
+    }
+  }
+
+  const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
   const response = await httpClient.get<ProjectResponse>(
-    `/project/all?${params.toString()}`
+    `/project/all${query}`
   );
-
   return response.data;
 }
 
@@ -52,7 +59,7 @@ export async function createProject(payload: {
 
 export async function updateProject(
   projectId: number,
-  payload: Partial<Pick<Project, "name" | "circle" | "type" | "client">>
+  payload: Partial<Pick<Project, "name" | "circle" | "client">>
 ): Promise<ProjectResponse> {
   const response = await httpClient.put<ProjectResponse>(
     `/project/${projectId}`,

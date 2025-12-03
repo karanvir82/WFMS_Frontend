@@ -455,7 +455,7 @@ const TaskDashboard: React.FC = () => {
                       : "border-gray-300 text-gray-600 hover:bg-gray-50"
                   }`}
                 >
-                  Open Task ({wipTasks + pendingTasks})
+                  Open Task ({pendingTasks})
                 </button>
                 <button
                   onClick={() => setOpenTaskTab("all")}
@@ -465,7 +465,7 @@ const TaskDashboard: React.FC = () => {
                       : "border-gray-300 text-gray-600 hover:bg-gray-50"
                   }`}
                 >
-                  All Task ({totalTasks})
+                  All Task ({pendingTasks + completedTasks + wipTasks})
                 </button>
               </div>
             </div>

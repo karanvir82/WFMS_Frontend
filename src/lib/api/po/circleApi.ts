@@ -14,7 +14,7 @@ export async function getCircle(params?: {
     if (params?.page !== undefined)
       searchParams.append("page", params.page.toString());
     if (params?.limit !== undefined)
-      searchParams.append("limit", params.limit.toString());
+      searchParams.append("page_size", params.limit.toString());
   }
 
   const query = searchParams.toString() ? `?${searchParams.toString()}` : "";

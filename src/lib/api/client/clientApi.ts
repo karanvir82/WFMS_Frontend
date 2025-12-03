@@ -2,17 +2,23 @@ import httpClient from "../httpClient";
 import { ClientResponse } from "@/types/client";
 import { Client } from "@/types/client";
 
-export async function getClient(
-  page: number = 0,
-  limit: number = 10
-): Promise<ClientResponse> {
-  const params = new URLSearchParams({
-    page: page.toString(),
-    limit: limit.toString(),
-  });
-  const response = await httpClient.get<ClientResponse>(
-    `/client/all?${params.toString()}`
-  );
+export async function getClient(params?: {
+  page?: number;
+  limit?: number;
+  fetchAll?: boolean;
+}): Promise<ClientResponse> {
+  const searchParams = new URLSearchParams();
+
+  if (!params?.fetchAll) {
+    if (params?.page !== undefined) {
+      searchParams.append("page", params.page.toString());
+    }
+    if (params?.limit !== undefined) {
+      searchParams.append("page_size", params.limit.toString());
+    }
+  }
+  const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
+  const response = await httpClient.get<ClientResponse>(`/client/all${query}`);
   return response.data;
 }
 

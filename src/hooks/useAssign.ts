@@ -77,11 +77,11 @@ export function useTasks(
       // Return paginated response structure
       return {
         records: mappedTasks,
-        totalCount: data.data.total_records || data.data.total_count || 0,
+        totalCount: data.data.total_count || 0,
         currentPage: data.data.page || page,
         totalPages:
           data.data.total_pages ||
-          Math.ceil((data.data.total_records || 0) / page_size),
+          Math.ceil((data.data.total_count || 0) / page_size),
         pageSize: data.data.page_size || page_size,
       };
     },

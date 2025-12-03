@@ -355,12 +355,12 @@ const ReimbursementList: React.FC = () => {
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
       {/* Header */}
-      <div className="flex justify-between items-center mb-1 mt-[-2px]">
+      <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
           <div className="relative reimbursement-dropdown">
             <button
               onClick={toggleReimbursementDropdown}
-              className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
+              className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>{selectedReimbursement}</span>
               <svg
@@ -560,7 +560,7 @@ const ReimbursementList: React.FC = () => {
         <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-1.5">
           <thead className="bg-[#Eaeaea]/60">
             <tr>
-              <th className="px-2 text-left text-base font-normal text-[#2D2D2D]">
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
                 <button onClick={() => setShowColumnModal(true)}>
                   <img
                     src="/images/icon/customize-icon.svg"
@@ -574,20 +574,31 @@ const ReimbursementList: React.FC = () => {
                 return (
                   <th
                     key={colKey}
-                    className="px-2 text-left text-base font-normal text-[#2d2d2d] dark:text-gray-300 cursor-pointer"
+                    className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2d2d2d] dark:text-gray-300 cursor-pointer"
                     onClick={() => handleSort(colKey)}
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex cursor-pointer items-center space-x-0.5">
                       <span>{col?.label}</span>
-                      <span className="text-[12px] text-[#2d2d2d]">
-                        &#8597;
+                      <span className="flex items-center">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="13"
+                          height="13"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          className="text-[#2d2d2d] hover:text-black text-[10px] font-medium 2xl:text-xs"
+                        >
+                          <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
+                        </svg>
                       </span>
                     </div>
                   </th>
                 );
               })}
 
-              <th className="px-2 w-20 text-left text-base font-normal text-[#2D2D2D] relative">
+              <th className="px-2 w-20 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] relative">
                 <div className="flex items-center gap-1">
                   <svg
                     onClick={() => setIsSearchOpen(!isSearchOpen)}
@@ -629,7 +640,7 @@ const ReimbursementList: React.FC = () => {
                   return (
                     <td
                       key={colKey}
-                      className="px-2 text-base text-[#5c5c5c] font-normal"
+                      className="px-2 text-sm 2xl:text-base text-[#5c5c5c] font-normal"
                     >
                       {col?.render
                         ? col.render(record)

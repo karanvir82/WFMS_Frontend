@@ -18,7 +18,7 @@ const ConfigureStep: React.FC = () => {
   const setSelectedFile = useSiteUploadStore((s) => s.setSelectedFile);
 
   const handleFileSelect = (file: File) => {
-    setSelectedFile(file);  // store globally
+    setSelectedFile(file); // store globally
   };
 
   const handleDrag = (e: React.DragEvent<HTMLDivElement>) => {
@@ -45,16 +45,21 @@ const ConfigureStep: React.FC = () => {
     setLoading(true);
 
     const [projectsRes, circlesRes] = await Promise.all([
-      getProject(0, 1000), 
+      getProject({ fetchAll: true }),
       getCircle({ fetchAll: true }),
     ]);
 
-    const sampleCsv = await fetch("/samples/sample_site_data_file.csv").then(res => res.text());
+    const sampleCsv = await fetch("/samples/sample_site_data_file.csv").then(
+      (res) => res.text()
+    );
 
-      const projects = (projectsRes.data?.projects || []).map((p: any) => ({ name: p.name }));
-      const circles = (circlesRes.data?.circles || []).map((c: any) => ({ code: c.code, name: c.name }));
-
-    
+    const projects = (projectsRes.data?.projects || []).map((p: any) => ({
+      name: p.name,
+    }));
+    const circles = (circlesRes.data?.circles || []).map((c: any) => ({
+      code: c.code,
+      name: c.name,
+    }));
 
     const wb = XLSX.utils.book_new();
 
@@ -62,8 +67,16 @@ const ConfigureStep: React.FC = () => {
     const sampleSheet = workbook.Sheets[workbook.SheetNames[0]];
     XLSX.utils.book_append_sheet(wb, sampleSheet, "Sample Sites");
 
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(projects), "Projects");
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(circles), "Circles");
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.json_to_sheet(projects),
+      "Projects"
+    );
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.json_to_sheet(circles),
+      "Circles"
+    );
 
     XLSX.writeFile(wb, "site_bulk_upload_with_data.xlsx");
     setLoading(false);
@@ -76,10 +89,11 @@ const ConfigureStep: React.FC = () => {
         onDragLeave={handleDrag}
         onDragOver={handleDrag}
         onDrop={handleDrop}
-        className={`w-full max-w-xl border-2 ${dragActive
-          ? "border-[#1763D0] bg-[#E6F0FB]"
-          : "border-dashed border-[#1763D0]"
-          } rounded-xl p-6 sm:p-10 transition-all font-light`}
+        className={`w-full max-w-xl border-2 ${
+          dragActive
+            ? "border-[#1763D0] bg-[#E6F0FB]"
+            : "border-dashed border-[#1763D0]"
+        } rounded-xl p-6 sm:p-10 transition-all font-light`}
       >
         <div className="flex flex-col items-center gap-3 w-full">
           <img
@@ -133,7 +147,9 @@ const ConfigureStep: React.FC = () => {
               </svg>
 
               {/* File Name */}
-              <span className="truncate max-w-[180px]">{selectedFile.name}</span>
+              <span className="truncate max-w-[180px]">
+                {selectedFile.name}
+              </span>
 
               <button
                 onClick={() => {
@@ -147,10 +163,8 @@ const ConfigureStep: React.FC = () => {
               >
                 ✕
               </button>
-
             </div>
           )}
-
 
           <p className="text-xs text-[#8E8E8E] mt-2 leading-snug">
             Maximum file size: 25 MB <br />
@@ -162,18 +176,18 @@ const ConfigureStep: React.FC = () => {
       <p className="text-[#8E8E8E] text-left text-xs sm:text-sm mt-6 max-w-xl leading-relaxed">
         Download a{" "}
         <a
-    href="/samples/sample_site_data_file.csv"
-    download
-    className="text-[#1763D0] hover:underline"
-  >
+          href="/samples/sample_site_data_file.csv"
+          download
+          className="text-[#1763D0] hover:underline"
+        >
           sample CSV file
         </a>{" "}
         or{" "}
-          <a
-    href="/samples/sample_site_data_file.xlsx"
-    download
-    className="text-[#1763D0] hover:underline"
-  >
+        <a
+          href="/samples/sample_site_data_file.xlsx"
+          download
+          className="text-[#1763D0] hover:underline"
+        >
           sample XLS file
         </a>{" "}
         and compare it to your import file to ensure the structure is correct
@@ -186,7 +200,9 @@ const ConfigureStep: React.FC = () => {
         disabled={loading}
         className="mt-4 bg-[#1763D0] hover:bg-[#1454b0] text-white px-4 py-2 rounded-md text-sm font-medium"
       >
-        {loading ? "Preparing..." : "Download Site Import Reference File with Data"}
+        {loading
+          ? "Preparing..."
+          : "Download Site Import Reference File with Data"}
       </button>
     </div>
   );

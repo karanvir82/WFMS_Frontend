@@ -151,14 +151,14 @@ const ProjectList: React.FC = () => {
     isLoading: isLoadingCircles,
     error: circlesError,
     refetch: circleRefetch,
-  } = useCircle();
+  } = useCircle({ fetchAll: true });
   const circles: Circle[] = circleData?.data?.circles || [];
   const {
     data: clientData,
     isLoading: isLoadingClient,
     error: clientError,
     refetch: clientRefetch,
-  } = useClient();
+  } = useClient({ fetchAll: true });
   const clients: Client[] = clientData?.data?.clients || [];
 
   const handleRowClick = (projectId: number) => {
@@ -480,11 +480,11 @@ const ProjectList: React.FC = () => {
     }
   };
 
-  const { data, isLoading, error, refetch, isFetching } = useProject(
-    sessionStatus === "authenticated" && canView,
-    currentPage,
-    pageSize
-  );
+  const { data, isLoading, error, refetch, isFetching } = useProject({
+    page: currentPage,
+    limit: pageSize,
+    enabled: sessionStatus === "authenticated" && canView,
+  });
 
   const projects = useMemo(() => {
     if (data?.success && data.data) {
@@ -696,7 +696,7 @@ const ProjectList: React.FC = () => {
   // Server-side pagination: use the server-returned page data and totals
   const pageFromServer = data?.data?.page ?? currentPage;
   const pageSizeFromServer = data?.data?.page_size ?? pageSize;
-  const totalEntries = data?.data?.total_records ?? sortedProjects.length;
+  const totalEntries = data?.data?.total_count ?? 0;
   const startIndex = (pageFromServer - 1) * pageSizeFromServer;
   const endIndex = Math.min(startIndex + pageSizeFromServer, totalEntries);
 
@@ -859,7 +859,7 @@ const ProjectList: React.FC = () => {
               className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>Project List</span>
-              {/* <svg
+              <svg
                 className="w-5 h-5 text-black"
                 fill="none"
                 stroke="currentColor"
@@ -871,9 +871,9 @@ const ProjectList: React.FC = () => {
                   strokeWidth="2"
                   d="M19 9l-7 7-7-7"
                 />
-              </svg> */}
+              </svg>
             </button>
-            {/* 
+
             {isStatusDropdownOpen && (
               <div className="absolute left-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
@@ -909,7 +909,7 @@ const ProjectList: React.FC = () => {
                   </button>
                 </div>
               </div>
-            )} */}
+            )}
           </div>
         </div>
         <div className="flex space-x-1">
@@ -1118,11 +1118,7 @@ const ProjectList: React.FC = () => {
               displayedProjects.map((project, index) => (
                 <tr
                   key={project.id}
-                  className={`border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer ${
-                    project.client.is_active === 0
-                      ? "text-[#5C5C5C] opacity-70"
-                      : "text-[#5C5C5C]"
-                  }`}
+                  className={`border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer`}
                   onClick={() => canView && handleRowClick(project.id)}
                 >
                   <td className="pl-2"></td>
@@ -1131,7 +1127,11 @@ const ProjectList: React.FC = () => {
                     return (
                       <td
                         key={colKey}
-                        className="px-2 text-sm 2xl:text-base font-normal text-[#5C5C5C]"
+                        className={`px-2 text-sm 2xl:text-base font-normal text-[#5C5C5C] ${
+                          project.is_active === 0
+                            ? "text-[#5C5C5C] opacity-40"
+                            : "text-[#5C5C5C]"
+                        }`}
                       >
                         {col?.render
                           ? col.render(project, index)
@@ -1157,7 +1157,11 @@ const ProjectList: React.FC = () => {
                             <img
                               src="/images/icon/action-icon.svg"
                               alt="More actions"
-                              className="w-4 h-4"
+                              className={`w-4 h-4 ${
+                                project.is_active === 0
+                                  ? "text-[#5C5C5C] opacity-40"
+                                  : "text-[#5C5C5C]"
+                              } `}
                             />
                           )}
                         </button>
@@ -1182,29 +1186,36 @@ const ProjectList: React.FC = () => {
                               )}
 
                               {/* Conditionally show Edit action */}
-                              {canEdit && (
-                                <button
-                                  onClick={() =>
-                                    handleProjectAction("Edit", project.id)
-                                  }
-                                  className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
-                                  disabled={isProcessing}
-                                >
-                                  Edit
-                                </button>
-                              )}
+                              {project.is_active === 1 && (
+                                <>
+                                  {canEdit && (
+                                    <button
+                                      onClick={() =>
+                                        handleProjectAction("Edit", project.id)
+                                      }
+                                      className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                      disabled={isProcessing}
+                                    >
+                                      Edit
+                                    </button>
+                                  )}
 
-                              {/* Conditionally show Delete action */}
-                              {canDelete && (
-                                <button
-                                  onClick={() =>
-                                    handleProjectAction("Delete", project.id)
-                                  }
-                                  className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-red-600 hover:bg-gray-100"
-                                  disabled={isProcessing}
-                                >
-                                  Delete
-                                </button>
+                                  {/* Conditionally show Delete action */}
+                                  {canDelete && (
+                                    <button
+                                      onClick={() =>
+                                        handleProjectAction(
+                                          "Delete",
+                                          project.id
+                                        )
+                                      }
+                                      className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-red-600 hover:bg-gray-100"
+                                      disabled={isProcessing}
+                                    >
+                                      Delete
+                                    </button>
+                                  )}
+                                </>
                               )}
                             </div>
                           </div>

@@ -30,10 +30,10 @@ const Pagination: React.FC<PaginationProps> = ({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-2 py-2 bg-white dark:bg-gray-800 dark:text-white text-base gap-4">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-2 py-2 bg-white dark:bg-gray-800 dark:text-white text-sm 2xl:text-base gap-4">
       {/* Entries Info + Page Size */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="text-[#5C5C5C] font-light text-[14px] ">
+        <div className="text-[#5C5C5C] font-light text-[13px] 2xl:text-[15px]">
           Showing {(currentPage - 1) * pageSize + 1}–
           {Math.min(currentPage * pageSize, totalCount)} of {totalCount} entries
         </div>
@@ -41,7 +41,7 @@ const Pagination: React.FC<PaginationProps> = ({
         <div className="flex items-center space-x-2">
           <label
             htmlFor="entriesPerPage"
-            className="text-[14px] text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
+            className="text-[13px] 2xl:text-[15px] text-[#5C5C5C] dark:text-[#5C5C5C] font-light pl-3"
           >
             Entries per page:
           </label>
@@ -49,7 +49,7 @@ const Pagination: React.FC<PaginationProps> = ({
           <div className="relative" ref={pageSizeDropdownRef}>
             <button
               onClick={() => setShowPageSizeDropdown(!showPageSizeDropdown)}
-              className="flex items-center cursor-pointer gap-1 px-2 py-0.5 bg-[#F4F8FB] rounded text-[14px] text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
+              className="flex items-center cursor-pointer gap-1 px-2 py-0.5 bg-[#F4F8FB] rounded 2xl:text-[15px] text-[13px] text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
             >
               <span>{pageSize}</span>
               <svg
@@ -97,7 +97,7 @@ const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1 || isLoading}
-          className="flex items-center gap-1 px-3 py-0.5 bg-[#F4F8FB] font-light  cursor-pointer   rounded text-[14px] text-[#000000] dark:text-gray-300  dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+          className="flex items-center gap-1 px-3 py-0.5 bg-[#F4F8FB] font-light  cursor-pointer 2xl:text-[15px] rounded text-[13px] text-[#000000] dark:text-gray-300  dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
         >
           {isLoading && currentPage > 1 ? (
             <>
@@ -113,14 +113,14 @@ const Pagination: React.FC<PaginationProps> = ({
           )}
         </button>
 
-        <span className="px-2 text-[14px] text-gray-700 dark:text-gray-300 whitespace-nowrap">
+        <span className="px-2 text-[13px] 2xl:text-[15px] text-gray-700 dark:text-gray-300 whitespace-nowrap">
           {currentPage} of {totalPages}
         </span>
 
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages || isLoading}
-          className="flex items-center gap-1 px-3 py-0.5 bg-[#F4F8FB] font-light  cursor-pointer border-[#e3e3e3] dark:border-[#e5e5e5] rounded text-[14px] text-[#000000] dark:text-gray-300  dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+          className="flex items-center gap-1 px-3 py-0.5 bg-[#F4F8FB] font-light  cursor-pointer border-[#e3e3e3] dark:border-[#e5e5e5] rounded 2xl:text-[15px] text-[13px] text-[#000000] dark:text-gray-300  dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
         >
           {isLoading && currentPage < totalPages ? (
             <>

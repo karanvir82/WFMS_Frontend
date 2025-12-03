@@ -415,13 +415,14 @@ const CircleList: React.FC = () => {
 
   const pageFromServer = data?.data?.page ?? currentPage;
   const pageSizeFromServer = data?.data?.page_size ?? pageSize;
-  const totalEntries = data?.data?.total_records ?? sortedCircles.length;
+  const totalEntries = data?.data?.total_count ?? 0; // Use 0 as fallback
   const startIndex = (pageFromServer - 1) * pageSizeFromServer;
   const endIndex = Math.min(startIndex + pageSizeFromServer, totalEntries);
 
   // Apply client-side filtering/sorting/search on the server-provided page
   const displayedCircles = sortedCircles;
 
+  // Make sure totalPages uses total_count
   const totalPagesServer =
     data?.data?.total_pages ??
     Math.max(1, Math.ceil(totalEntries / pageSizeFromServer));
@@ -789,11 +790,7 @@ const CircleList: React.FC = () => {
               displayedCircles.map((circle, index) => (
                 <tr
                   key={circle.id}
-                  className={`border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer ${
-                    circle.is_active === 0
-                      ? "text-[#5C5C5C] opacity-70"
-                      : "text-[#5C5C5C]"
-                  }`}
+                  className={`border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer `}
                   onClick={() => canView && handleRowClick(circle.id)}
                 >
                   <td className="pl-2"></td>
@@ -802,7 +799,11 @@ const CircleList: React.FC = () => {
                     return (
                       <td
                         key={colKey}
-                        className="px-2 text-sm 2xl:text-base text-[#5C5C5C] font-normal"
+                        className={`px-2 text-sm 2xl:text-base font-normal text-[#5C5C5C] ${
+                          circle.is_active === 0
+                            ? "text-[#5C5C5C] opacity-40"
+                            : "text-[#5C5C5C]"
+                        }`}
                       >
                         {col?.render
                           ? col.render(circle, index)
@@ -828,7 +829,11 @@ const CircleList: React.FC = () => {
                             <img
                               src="/images/icon/action-icon.svg"
                               alt="More actions"
-                              className="w-4 h-4"
+                              className={`w-4 h-4 ${
+                                circle.is_active === 0
+                                  ? "text-[#5C5C5C] opacity-40"
+                                  : "text-[#5C5C5C]"
+                              } `}
                             />
                           )}
                         </button>
@@ -1035,7 +1040,7 @@ const CircleList: React.FC = () => {
         {displayedCircles.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
-            totalCount={totalEntries}
+            totalCount={totalEntries} // This should be 17, not 10
             pageSize={pageSizeFromServer}
             totalPages={totalPagesServer}
             isLoading={isFetching}
@@ -1192,7 +1197,7 @@ const CircleList: React.FC = () => {
                   )}
                 </div>
               )}
-              <div>
+              <div className="pb-3">
                 <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
                   Publish By
                 </div>

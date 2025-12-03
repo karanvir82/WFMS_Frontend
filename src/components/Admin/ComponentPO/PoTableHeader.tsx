@@ -96,7 +96,7 @@ export default function Table() {
   const apiData = poData?.data;
   const purchaseOrders = apiData?.purchase_orders || [];
   const defaultColumns = apiData?.default_columns || [];
-  const totalRecords = apiData?.total_records || 0;
+  const totalRecords = apiData?.total_count || 0;
   const totalPages = apiData?.total_pages || 1;
   const serverPage = apiData?.page || 1;
   const serverPageSize = apiData?.page_size || 10;
@@ -183,6 +183,31 @@ export default function Table() {
         </span>
       </div>
     </th>
+  );
+  const ShimmerTable = () => (
+    <tr>
+      <td className="px-6 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/4"></div>
+      </td>
+      <td className="px-6 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4"></div>
+      </td>
+      <td className="px-6 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/2"></div>
+      </td>
+      <td className="px-6 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/2"></div>
+      </td>
+      <td className="px-6 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4"></div>
+      </td>
+      <td className="px-6 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/4"></div>
+      </td>
+      <td className="px-6 py-2">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-1/4"></div>
+      </td>
+    </tr>
   );
 
   // Apply client-side search filter and sorting (on already paginated data)
@@ -410,18 +435,9 @@ export default function Table() {
                 </td>
               </tr>
             ) : isLoading ? (
-              <tr>
-                <td
-                  colSpan={
-                    displayedColumns.length + (canEdit || hasFullAccess ? 2 : 1)
-                  }
-                  className="text-center py-8"
-                >
-                  <span className="text-base text-[#5c5c5c]">
-                    Loading table data...
-                  </span>
-                </td>
-              </tr>
+              Array.from({ length: 15 }).map((_, index) => (
+                <ShimmerTable key={index} />
+              ))
             ) : filteredAndSortedData.length === 0 ? (
               <tr>
                 <td

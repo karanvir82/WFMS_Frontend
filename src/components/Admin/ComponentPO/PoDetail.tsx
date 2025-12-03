@@ -57,6 +57,7 @@ interface Props {
   isViewMode?: boolean; // Add view mode
   isEditMode?: boolean;
   isDuplicateMode?: boolean;
+  hasTypeActivities?: boolean;
 }
 
 const POFormFields: React.FC<Props> = ({
@@ -81,6 +82,7 @@ const POFormFields: React.FC<Props> = ({
   isViewMode = false, // Default to false
   isEditMode = false,
   isDuplicateMode = false,
+  hasTypeActivities = false,
 }) => {
   // required fields: client, project, poDate, poNumber, poQuantity
   const isValid = Boolean(
@@ -362,7 +364,7 @@ const POFormFields: React.FC<Props> = ({
           <input
             type="text"
             name="poNumber"
-            placeholder="143KJO-8"
+            placeholder="Enter PO Number"
             value={form.poNumber}
             onChange={handleChange}
             required
@@ -382,7 +384,7 @@ const POFormFields: React.FC<Props> = ({
           <input
             type="number"
             name="poQuantity"
-            placeholder="2"
+            placeholder="Enter Quantity"
             value={form.poQuantity}
             onChange={handleChange}
             required
@@ -414,7 +416,7 @@ const POFormFields: React.FC<Props> = ({
           <input
             type="text"
             name="location"
-            placeholder="Himachal Pradesh"
+            placeholder="Enter Location"
             value={form.location}
             onChange={handleChange}
             required
@@ -491,7 +493,9 @@ const POFormFields: React.FC<Props> = ({
         <button
           type="submit"
           onClick={handleSubmit}
-          disabled={!isValid || isSubmitting || isViewMode}
+          disabled={
+            !isValid || isSubmitting || isViewMode || !hasTypeActivities
+          }
           className={`px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${!isValid || isSubmitting || isViewMode ? "cursor-not-allowed" : ""}`}
         >
           {isSubmitting

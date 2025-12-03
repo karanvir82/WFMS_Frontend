@@ -381,7 +381,7 @@ const Users = () => {
         : [];
 
       // Get pagination info from API response
-      const total = payload.total_records || 0;
+      const total = payload.total_count || 0;
       const currentPage = payload.current_page || 1;
       const totalPages = payload.total_pages || Math.ceil(total / pageSize);
 
@@ -750,9 +750,9 @@ const Users = () => {
 
     deleteUser(employeeId, {
       onSuccess: (result: any) => {
-        toast.success(result.message || "User deleted successfully.");
         setOpenDropdownId(null);
-        setSelectedUser(null);
+        setSelectedUser(null); // This already closes the modal
+        setSelectedEmployeeId(null); // This already closes the modal
         setCurrentPage(1);
         refetch();
         resetSorting(); // Reset sorting after delete
@@ -768,7 +768,11 @@ const Users = () => {
     setConfirmMessage(
       "Are you sure you want to delete this employee? This action cannot be undone."
     );
-    setConfirmAction(() => () => handleDeleteUser(employeeId));
+    setConfirmAction(() => () => {
+      handleDeleteUser(employeeId);
+      // Close the user modal when delete is confirmed
+    });
+    setIsUserModalAnimating(false);
     setShowConfirmModal(true);
   };
 
@@ -1624,7 +1628,7 @@ const Users = () => {
                         {(canEdit || hasFullAccess) && (
                           <button
                             onClick={handleEditClick}
-                            className="flex items-center text-white bg-[#1763D0] border border-[#1763D0] text-xs py-1 px-3 rounded hover:bg-red-700"
+                            className="flex items-center text-white bg-[#1763D0] border border-[#1763D0] text-xs py-1 px-3 rounded hover:bg-blue-700"
                           >
                             <svg
                               width="14"
@@ -1652,7 +1656,7 @@ const Users = () => {
                                     selectedUser?.core?.employee_id
                                   )
                                 }
-                                className="flex items-center gap-1 text-[#F44336] border border-[#F44336] text-xs py-1 px-2 rounded hover:bg-red-700"
+                                className="flex items-center gap-1 text-[#F44336] border border-[#F44336] text-xs py-1 px-2 rounded hover:bg-[#f1f1f1]"
                               >
                                 <div>
                                   <svg

@@ -440,11 +440,11 @@ const SiteList: React.FC = () => {
     setManualLongitude(lng.toString());
   };
 
-  const { data, isLoading, error, refetch, isFetching } = useSite(
-    sessionStatus === "authenticated" && canView,
-    currentPage,
-    pageSize
-  );
+  const { data, isLoading, error, refetch, isFetching } = useSite({
+    page: currentPage,
+    limit: pageSize,
+    enabled: sessionStatus === "authenticated" && canView,
+  });
 
   //   const loading = Boolean(isLoading || isFetching);
 
@@ -524,7 +524,7 @@ const SiteList: React.FC = () => {
   //  Pagination
   const pageFromServer = data?.data?.page ?? currentPage;
   const pageSizeFromServer = data?.data?.page_size ?? pageSize;
-  const totalEntries = data?.data?.total_records ?? sortedSites.length;
+  const totalEntries = data?.data?.total_count ?? 0;
   const startIndex = (pageFromServer - 1) * pageSizeFromServer;
   const endIndex = Math.min(startIndex + pageSizeFromServer, totalEntries);
 
@@ -540,7 +540,7 @@ const SiteList: React.FC = () => {
     isLoading: isLoadingProjects,
     isError: isErrorProjects,
     error: projectError,
-  } = useProject(sessionStatus === "authenticated");
+  } = useProject({ fetchAll: true });
 
   const {
     data: circlesData,
@@ -1005,11 +1005,7 @@ const SiteList: React.FC = () => {
               displayedProjects.map((site, index) => (
                 <tr
                   key={site.id}
-                  className={`border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer ${
-                    site.is_active === 0
-                      ? "text-[#5C5C5C] opacity-70"
-                      : "text-[#5C5C5C]"
-                  }`}
+                  className={`border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer `}
                   onClick={() => canView && handleRowClick(site.id)}
                 >
                   <td className="pl-2"></td>
@@ -1018,7 +1014,11 @@ const SiteList: React.FC = () => {
                     return (
                       <td
                         key={colKey}
-                        className="px-2 text-sm 2xl:text-base text-[#5C5C5C] font-normal"
+                        className={`px-2 text-sm 2xl:text-base font-normal text-[#5C5C5C] ${
+                          site.is_active === 0
+                            ? "text-[#5C5C5C] opacity-40"
+                            : "text-[#5C5C5C]"
+                        }`}
                       >
                         {col?.render
                           ? col.render(site, index)
@@ -1044,7 +1044,11 @@ const SiteList: React.FC = () => {
                             <img
                               src="/images/icon/action-icon.svg"
                               alt="More actions"
-                              className="w-4 h-4"
+                              className={`w-4 h-4 ${
+                                site.is_active === 0
+                                  ? "text-[#5C5C5C] opacity-40"
+                                  : "text-[#5C5C5C]"
+                              } `}
                             />
                           )}
                         </button>
@@ -1251,7 +1255,7 @@ const SiteList: React.FC = () => {
         {displayedProjects.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
-            totalCount={totalEntries}
+            totalCount={totalEntries} // This should be 17, not 10
             pageSize={pageSizeFromServer}
             totalPages={totalPagesServer}
             isLoading={isFetching}
@@ -1280,7 +1284,7 @@ const SiteList: React.FC = () => {
         <div
           className={`fixed right-0 top-14 bottom-0 h-[calc(100vh-3.5rem)]  w-full sm:w-[400px] md:w-[480px] max-w-[90vw]  bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${
             isSideFormOpen ? "translate-x-0" : "translate-x-full"
-          }`}
+          } `}
         >
           <div className="flex flex-col h-full">
             <div className="flex items-center justify-between px-3 py-2.5 border-b border-[#e3e3e3] dark:border-[#e5e5e5] bg-white dark:bg-gray-800">
@@ -1307,7 +1311,7 @@ const SiteList: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex-1 px-3 py-1 overflow-y-auto">
+            <div className="flex-1 px-3 py-1 overflow-y-auto ">
               {isSideFormLoading ? (
                 <div className="flex justify-center items-center h-full">
                   <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
@@ -1387,7 +1391,7 @@ const SiteList: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                  <div>
+                  <div className="pb-3">
                     <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
                       Publish By
                     </div>
@@ -1551,48 +1555,6 @@ const SiteList: React.FC = () => {
                             />
                           </div>
                         </div>
-
-                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                          Or Select Location on Map
-                        </span>
-
-                        <div
-                          className="w-full h-20 bg-gray-100 dark:bg-gray-700 rounded-md border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-600"
-                          onClick={() => {
-                            const mockLat =
-                              28.4595 + (Math.random() - 0.5) * 0.1;
-                            const mockLng =
-                              77.0266 + (Math.random() - 0.5) * 0.1;
-                            handleMapClick(mockLat, mockLng);
-                          }}
-                        >
-                          <div className="text-center">
-                            <svg
-                              className="w-8 h-8 text-gray-400 mx-auto mb-2"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                            <p className="text-sm text-[#b1b1b1] dark:text-[#b1b1b1]">
-                              {selectedLocation
-                                ? `Lat: ${selectedLocation.lat.toFixed(6)}, Lng: ${selectedLocation.lng.toFixed(6)}`
-                                : "Click to select location on map"}
-                            </p>
-                          </div>
-                        </div>
-
-                        {selectedLocation && (
-                          <div className="mt-2 text-xs text-gray-600 dark:text-gray-400">
-                            Selected coordinates:{" "}
-                            {selectedLocation.lat.toFixed(6)},{" "}
-                            {selectedLocation.lng.toFixed(6)}
-                          </div>
-                        )}
                       </div>
                     </div>
 
@@ -1617,7 +1579,7 @@ const SiteList: React.FC = () => {
                       </div>
                     )}
                     <div>
-                      <div>
+                      <div className="pb-3">
                         <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
                           Publish By
                         </div>

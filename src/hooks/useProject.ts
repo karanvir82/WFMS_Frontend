@@ -12,22 +12,31 @@ import { ProjectResponse } from "@/types/project";
 import { toast } from "sonner";
 
 export function useProject(
-  enabled = true,
-  page: number = 0,
-  limit: number = 10
+  options?: {
+    page?: number;
+    limit?: number;
+    fetchAll?: boolean;
+    enabled?: boolean;
+  },
+  callbacks: {
+    onError?: (error: Error) => void;
+    onSuccess?: (data: ProjectResponse) => void;
+  } = {}
 ) {
+  const { page, limit, fetchAll = false, enabled = true } = options || {};
+
   return useQuery<ProjectResponse, Error>({
-    queryKey: ["projects", page, limit],
+    queryKey: ["projects", page, limit, fetchAll],
     queryFn: async () => {
       try {
-        return await getProject(page, limit);
+        return await getProject({ page, limit, fetchAll });
       } catch (error: any) {
         console.error("Error fetching projects:", error.message || error);
         throw error;
       }
     },
     enabled,
-    // smooth pagination experience
+    meta: callbacks,
   });
 }
 
@@ -120,8 +129,6 @@ export function useUpdateProject({
     mutationFn: ({ projectId, payload }) => updateProject(projectId, payload),
 
     onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["projects"] });
-      closeSideForm();
       // Check for no changes detected based on your API response
       if (
         data?.code === 400 &&
@@ -130,6 +137,8 @@ export function useUpdateProject({
         toast.info(data.message || "No changes detected");
       } else if (data?.success) {
         toast.success(data?.message || "Project updated successfully");
+        await queryClient.invalidateQueries({ queryKey: ["projects"] });
+        closeSideForm();
       } else {
         toast.error(data?.message || "Failed to update Project.");
       }
