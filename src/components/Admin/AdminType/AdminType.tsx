@@ -1,3 +1,4 @@
+"use client";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useClient } from "@/hooks/useClient";
 import { useProjectsByClient } from "@/hooks/useProject";
