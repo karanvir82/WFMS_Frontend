@@ -942,7 +942,7 @@ const AttendanceStatus: React.FC = () => {
   }, [showColumnModal, selectedColumns]);
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
+    <div className="container bg-white dark:bg-gray-900 pb-1.5">
       <link
         rel="preload"
         href="/animations/loading-spinner.json"

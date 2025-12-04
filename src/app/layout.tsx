@@ -14,6 +14,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { Toaster } from "sonner";
 import { getToken } from "@/lib/utils/cookies";
+import { SidebarProvider } from "@/components/Sidebar/SideBarContext";
 
 export default function RootLayout({
   children,
@@ -51,7 +52,7 @@ export default function RootLayout({
           <Loader />
         ) : (
           <QueryClientProvider client={queryClient}>
-            {children}
+            <SidebarProvider>{children}</SidebarProvider>
           </QueryClientProvider>
         )}
         <UnauthorizedModal open={unauthorizedOpen} onLogin={handleLogin} />

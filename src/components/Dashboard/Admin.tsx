@@ -14,7 +14,7 @@ import { toast } from "sonner";
 const ECommerce: React.FC = () => {
   return (
     <>
-      <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
+      <div className="container  bg-white dark:bg-gray-900 pb-1.5">
         <div className="flex justify-between items-center mb-1 mt-[-10px]">
           <div className="flex items-center space-x-2">
             <button className="flex items-center text-xl 2xl:text-2xl font-medium bg-transparent border-none outline-none appearance-none cursor-pointer text-black">

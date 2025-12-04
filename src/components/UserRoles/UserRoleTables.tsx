@@ -355,7 +355,7 @@ const EditRole: React.FC = () => {
   }
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
+    <div className="container bg-white dark:bg-gray-900 pb-1.5">
       <div className="flex items-center justify-between mt-[-10px]">
         <h2 className="relative inline-block text-xl 2xl:text-2xl text-[#000] font-medium  dark:text-gray-100 mb-2 ">
           {isEditing ? "Edit Role" : "Create Role"}

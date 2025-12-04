@@ -522,7 +522,7 @@ const RolesTable = () => {
   }
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
+    <div className="container bg-white dark:bg-gray-900 pb-1.5 ">
       <div className="w-full ">
         {/* Confirmation Modal */}
         {showConfirmModal && (
