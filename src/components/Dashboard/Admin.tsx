@@ -1,5 +1,7 @@
 "use client";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import useAuth from "@/hooks/useAuth";
+import UnauthorizedModal from "@/components/UnauthorizedModal";
 import ChartThree from "../Charts/ChartThree";
 import ChartTwo from "../Charts/ChartTwo";
 import ChatCard from "../Chat/ChatCard";
@@ -12,8 +14,24 @@ import ProjectStatusOverview from "../Charts/ChartTwo";
 import { toast } from "sonner";
 
 const ECommerce: React.FC = () => {
+  const { isAuthenticated, isLoading } = useAuth({ redirectTo: undefined });
+  const [showUnauthorized, setShowUnauthorized] = useState(false);
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      setShowUnauthorized(true);
+    } else {
+      setShowUnauthorized(false);
+    }
+  }, [isAuthenticated, isLoading]);
+
+  const handleLogin = () => {
+    window.location.href = "/admin/auth";
+  };
+
   return (
     <>
+      <UnauthorizedModal open={showUnauthorized} onLogin={handleLogin} />
       <div className="container  bg-white dark:bg-gray-900 pb-1.5">
         <div className="flex justify-between items-center mb-1 mt-[-10px]">
           <div className="flex items-center space-x-2">
