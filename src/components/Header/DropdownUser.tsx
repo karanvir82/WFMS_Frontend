@@ -5,7 +5,12 @@ import Image from "next/image";
 import ClickOutside from "@/components/ClickOutside";
 import { useRouter } from "next/navigation";
 import { useEmployeeDetails } from "@/hooks/useUser";
-import { clearUserInfo, getToken, getUserInfo, removeToken } from "@/lib/utils/cookies";
+import {
+  clearUserInfo,
+  getToken,
+  getUserInfo,
+  removeToken,
+} from "@/lib/utils/cookies";
 import httpClient from "@/lib/api/httpClient";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
@@ -39,11 +44,9 @@ const DropdownUser = () => {
   const userInfo = getUserInfo();
   const { data, isLoading, isError } = useEmployeeDetails(!!token);
   const userData = data?.data;
-  console.log("userData", userData)
-
+  console.log("userData", userData);
 
   const handleLogout = async () => {
-
     try {
       setLoading(true);
 
@@ -74,7 +77,7 @@ const DropdownUser = () => {
         className="flex items-center gap-4"
         href="#"
       >
-        <span className="h-8 w-8 rounded-full">
+        {/* <span className="h-8 w-8 rounded-full">
           <Image
             width={50}
             height={50}
@@ -86,7 +89,7 @@ const DropdownUser = () => {
             alt="User"
             className="overflow-hidden rounded-full"
           />
-        </span>
+        </span> */}
 
         <span className="flex items-center gap-2 font-medium text-white dark:white">
           <span className="hidden lg:block">{displayName}</span>
@@ -147,11 +150,14 @@ const DropdownUser = () => {
               className="flex w-full items-center gap-2.5 rounded-[7px] p-2.5 text-sm font-medium text-dark-4 duration-300 ease-in-out hover:bg-gray-2 hover:text-dark dark:text-dark-6 dark:hover:bg-dark-3 dark:hover:text-white lg:text-base"
             >
               <LogOut />
-              {
-                loading ? (<>
-                  <span className="text-dark">Processing</span>  <PulseLoader size={8} color="#111928" />
-                </>) : ("Logout")
-              }
+              {loading ? (
+                <>
+                  <span className="text-dark">Processing</span>{" "}
+                  <PulseLoader size={8} color="#111928" />
+                </>
+              ) : (
+                "Logout"
+              )}
             </button>
           </div>
         </div>

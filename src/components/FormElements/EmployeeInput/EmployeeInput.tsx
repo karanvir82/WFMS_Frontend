@@ -624,8 +624,7 @@ const EmployeeInput: React.FC = () => {
     error: queryError,
   } = useRole(
     {
-      fetchAll: true,
-      isActive: 1,
+      is_all: true,
     },
     {
       onError: (err) => {
@@ -673,7 +672,7 @@ const EmployeeInput: React.FC = () => {
     error: circleError,
   } = useCircle(
     {
-      fetchAll: true,
+      is_all: true,
     },
     {
       onError: (err) => {
@@ -955,8 +954,8 @@ const EmployeeInput: React.FC = () => {
   return (
     <div className="flex relative">
       <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
-        <div className="flex justify-between items-center mb-1 mt-[-2px]">
-          <div className="flex items-center space-x-1 text-2xl font-medium text-gray-900 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300">
+        <div className="flex justify-between items-center mb-1 mt-[-10px]">
+          <div className="flex items-center space-x-1 text-xl 2xl:text-2xl font-medium text-gray-900 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300">
             Add Employee
           </div>
           {step === 1 && (

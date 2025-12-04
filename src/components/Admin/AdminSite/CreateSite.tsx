@@ -27,6 +27,7 @@ import {
 } from "@/utils/routerConstant ";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import { siteHref, siteLabel } from "@/utils/breadCrumbsConstant";
+import { toast } from "sonner";
 
 interface Site {
   id: number;
@@ -78,7 +79,7 @@ const SiteList: React.FC = () => {
   const [siteError, setSiteError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [sortField, setSortField] = useState<SortField>("id");
+  const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
 
@@ -134,6 +135,11 @@ const SiteList: React.FC = () => {
   //       name: circle.name,
   //     }))
   //   : [];
+  const resetSorting = () => {
+    setSortField(null); // Reset to no sorting
+    setSortDirection("asc");
+    setCurrentPage(1); // Go back to first page
+  };
 
   const handleProjectChange = (projectValue: string) => {
     const selectedProject = projects.find((p) => p.name === projectValue);
@@ -320,8 +326,10 @@ const SiteList: React.FC = () => {
     }
   };
 
-  const { mutateAsync: createSiteAsync, isPending } =
-    useCreateSite(closeSideForm);
+  const { mutateAsync: createSiteAsync, isPending } = useCreateSite(
+    closeSideForm,
+    resetSorting
+  );
 
   const handleCreateSite = async () => {
     if (sessionStatus !== "authenticated") {
@@ -434,9 +442,15 @@ const SiteList: React.FC = () => {
   };
 
   const { data, isLoading, error, refetch, isFetching } = useSite(
-    sessionStatus === "authenticated" && canView,
-    currentPage,
-    pageSize
+    {
+      page: currentPage,
+      limit: pageSize,
+      enabled: sessionStatus === "authenticated" && canView,
+    },
+    {
+      onError: (err) =>
+        toast.error(`Error fetching Sites: ${err.message || "Unknown error"}`),
+    }
   );
 
   //   const loading = Boolean(isLoading || isFetching);
@@ -464,14 +478,42 @@ const SiteList: React.FC = () => {
   }, [sites, filterStatus]);
 
   //  Sorting logic
-  const sortedSites = useMemo(() => {
-    const sorted = [...filteredSites];
-    sorted.sort((a, b) => {
-      const field = sortField;
-      const dir = sortDirection === "asc" ? 1 : -1;
 
-      const aVal = (a as any)[field];
-      const bVal = (b as any)[field];
+  const sortedSites = useMemo(() => {
+    if (!sortField) return filteredSites;
+
+    const sorted = [...filteredSites];
+    const dir = sortDirection === "asc" ? 1 : -1;
+
+    sorted.sort((a, b) => {
+      // Handle nested properties
+      let aVal, bVal;
+
+      switch (sortField) {
+        case "circle":
+          aVal = a.circle?.code || "";
+          bVal = b.circle?.code || "";
+          break;
+        case "project":
+          aVal = a.project?.name || "";
+          bVal = b.project?.name || "";
+          break;
+        case "site_id":
+          aVal = a.site_id || "";
+          bVal = b.site_id || "";
+          break;
+        case "name":
+          aVal = a.name || "";
+          bVal = b.name || "";
+          break;
+        case "id":
+          aVal = a.id || 0;
+          bVal = b.id || 0;
+          break;
+        default:
+          aVal = "";
+          bVal = "";
+      }
 
       if (typeof aVal === "string" && typeof bVal === "string") {
         return aVal.localeCompare(bVal) * dir;
@@ -479,15 +521,17 @@ const SiteList: React.FC = () => {
       if (typeof aVal === "number" && typeof bVal === "number") {
         return (aVal - bVal) * dir;
       }
-      return 0;
+
+      return String(aVal).localeCompare(String(bVal)) * dir;
     });
+
     return sorted;
   }, [filteredSites, sortField, sortDirection]);
 
   //  Pagination
   const pageFromServer = data?.data?.page ?? currentPage;
   const pageSizeFromServer = data?.data?.page_size ?? pageSize;
-  const totalEntries = data?.data?.total_records ?? sortedSites.length;
+  const totalEntries = data?.data?.total_count ?? 0;
   const startIndex = (pageFromServer - 1) * pageSizeFromServer;
   const endIndex = Math.min(startIndex + pageSizeFromServer, totalEntries);
 
@@ -503,14 +547,14 @@ const SiteList: React.FC = () => {
     isLoading: isLoadingProjects,
     isError: isErrorProjects,
     error: projectError,
-  } = useProject(sessionStatus === "authenticated");
+  } = useProject({ is_all: true });
 
   const {
     data: circlesData,
     isLoading: isLoadingCircless,
     isError: isErrorCircles,
     error: circleError,
-  } = useCircle({ fetchAll: true });
+  } = useCircle({ is_all: true });
 
   const projects =
     projectsData?.data?.projects?.map((p) => ({
@@ -564,14 +608,25 @@ const SiteList: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-2 text-left text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3]"
+      className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3]"
       onClick={() => handleSort(field)}
     >
-      <div className="flex cursor-pointer items-center space-x-1">
-        <span>{children}</span>
-        <div className="text-[#2d2d2d]  mt-[-2px] hover:text-black">
-          <span className="font-normal text-[12px] ml-[1px] ">&#8597;</span>{" "}
-        </div>
+      <div className="flex cursor-pointer items-center space-x-0.5">
+        <span className="align-middle">{children}</span>
+        <span className="flex items-center">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="text-[#2d2d2d] hover:text-black text-[10px] font-medium 2xl:text-xs"
+          >
+            <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
+          </svg>
+        </span>
       </div>
     </th>
   );
@@ -697,12 +752,12 @@ const SiteList: React.FC = () => {
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
-      <div className="flex justify-between items-center mb-1 mt-[-2px]">
+      <div className="flex justify-between items-center mb-1 mt-[-10px] ">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
             <button
               onClick={toggleStatusDropdown}
-              className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
+              className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>Site List</span>
               <svg
@@ -839,12 +894,12 @@ const SiteList: React.FC = () => {
         </div>
       </div>
 
-      <div className="border border-[#f1f1f1] overflow-x-auto">
-        <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-1.5">
+      <div className="border border-[#f1f1f1] ">
+        <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
           <thead className="bg-[#Eaeaea]/60">
             <tr>
               {/* First column: Customize button */}
-              <th className="px-2 text-left text-base font-normal text-[#2D2D2D]">
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
                 <button onClick={() => setShowColumnModal(true)}>
                   <img
                     src="/images/icon/customize-icon.svg"
@@ -865,12 +920,12 @@ const SiteList: React.FC = () => {
               })}
 
               {/* Action column header */}
-              <th className="px-2 text-left text-base font-normal text-[#2D2D2D]">
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
                 Action
               </th>
 
               {/* Search column header */}
-              <th className="px-2 w-20 text-left text-base font-normal text-[#2D2D2D] relative">
+              <th className="px-2 w-20 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] relative">
                 <div className="flex items-center gap-1">
                   <svg
                     onClick={() => setIsSearchOpen(!isSearchOpen)}
@@ -957,11 +1012,7 @@ const SiteList: React.FC = () => {
               displayedProjects.map((site, index) => (
                 <tr
                   key={site.id}
-                  className={`border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer ${
-                    site.is_active === 0
-                      ? "text-[#5C5C5C] opacity-70"
-                      : "text-[#5C5C5C]"
-                  }`}
+                  className={`border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer `}
                   onClick={() => canView && handleRowClick(site.id)}
                 >
                   <td className="pl-2"></td>
@@ -970,7 +1021,11 @@ const SiteList: React.FC = () => {
                     return (
                       <td
                         key={colKey}
-                        className="px-2 text-base text-[#5C5C5C] font-normal"
+                        className={`px-2 text-sm 2xl:text-base font-normal text-[#5C5C5C] ${
+                          site.is_active === 0
+                            ? "text-[#5C5C5C] opacity-40"
+                            : "text-[#5C5C5C]"
+                        }`}
                       >
                         {col?.render
                           ? col.render(site, index)
@@ -979,7 +1034,7 @@ const SiteList: React.FC = () => {
                     );
                   })}
                   <td
-                    className="px-2 text-base text-[#5C5C5C] font-normal"
+                    className="px-2 text-sm 2xl:text-base text-[#5C5C5C] font-normal"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {/* Only show action menu if user has any permissions */}
@@ -996,7 +1051,11 @@ const SiteList: React.FC = () => {
                             <img
                               src="/images/icon/action-icon.svg"
                               alt="More actions"
-                              className="w-4 h-4"
+                              className={`w-4 h-4 ${
+                                site.is_active === 0
+                                  ? "text-[#5C5C5C] opacity-40"
+                                  : "text-[#5C5C5C]"
+                              } `}
                             />
                           )}
                         </button>
@@ -1013,7 +1072,7 @@ const SiteList: React.FC = () => {
                                   onClick={() =>
                                     handleSiteAction("View", site.id)
                                   }
-                                  className="w-full text-left px-4 py-1 text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                  className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
                                   disabled={isProcessing}
                                 >
                                   View
@@ -1028,7 +1087,7 @@ const SiteList: React.FC = () => {
                                       onClick={() =>
                                         handleSiteAction("Edit", site.id)
                                       }
-                                      className="w-full text-left px-4 py-1 text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                      className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
                                       disabled={isProcessing}
                                     >
                                       Edit
@@ -1040,7 +1099,7 @@ const SiteList: React.FC = () => {
                                       onClick={() =>
                                         handleSiteAction("Delete", site.id)
                                       }
-                                      className="w-full text-left px-4 py-1 text-sm text-red-600 hover:bg-gray-100"
+                                      className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-red-600 hover:bg-gray-100"
                                       disabled={isProcessing}
                                     >
                                       Delete
@@ -1203,7 +1262,7 @@ const SiteList: React.FC = () => {
         {displayedProjects.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
-            totalCount={totalEntries}
+            totalCount={totalEntries} // This should be 17, not 10
             pageSize={pageSizeFromServer}
             totalPages={totalPagesServer}
             isLoading={isFetching}
@@ -1232,7 +1291,7 @@ const SiteList: React.FC = () => {
         <div
           className={`fixed right-0 top-14 bottom-0 h-[calc(100vh-3.5rem)]  w-full sm:w-[400px] md:w-[480px] max-w-[90vw]  bg-white dark:bg-gray-800 shadow-xl transform transition-all duration-500 ease-out ${
             isSideFormOpen ? "translate-x-0" : "translate-x-full"
-          }`}
+          } `}
         >
           <div className="flex flex-col h-full">
             <div className="flex items-center justify-between px-3 py-2.5 border-b border-[#e3e3e3] dark:border-[#e5e5e5] bg-white dark:bg-gray-800">
@@ -1259,7 +1318,7 @@ const SiteList: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex-1 px-3 py-1 overflow-y-auto">
+            <div className="flex-1 px-3 py-1 overflow-y-auto ">
               {isSideFormLoading ? (
                 <div className="flex justify-center items-center h-full">
                   <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
@@ -1339,7 +1398,7 @@ const SiteList: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                  <div>
+                  <div className="pb-3">
                     <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
                       Publish By
                     </div>
@@ -1503,48 +1562,6 @@ const SiteList: React.FC = () => {
                             />
                           </div>
                         </div>
-
-                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                          Or Select Location on Map
-                        </span>
-
-                        <div
-                          className="w-full h-20 bg-gray-100 dark:bg-gray-700 rounded-md border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-600"
-                          onClick={() => {
-                            const mockLat =
-                              28.4595 + (Math.random() - 0.5) * 0.1;
-                            const mockLng =
-                              77.0266 + (Math.random() - 0.5) * 0.1;
-                            handleMapClick(mockLat, mockLng);
-                          }}
-                        >
-                          <div className="text-center">
-                            <svg
-                              className="w-8 h-8 text-gray-400 mx-auto mb-2"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                            <p className="text-sm text-[#b1b1b1] dark:text-[#b1b1b1]">
-                              {selectedLocation
-                                ? `Lat: ${selectedLocation.lat.toFixed(6)}, Lng: ${selectedLocation.lng.toFixed(6)}`
-                                : "Click to select location on map"}
-                            </p>
-                          </div>
-                        </div>
-
-                        {selectedLocation && (
-                          <div className="mt-2 text-xs text-gray-600 dark:text-gray-400">
-                            Selected coordinates:{" "}
-                            {selectedLocation.lat.toFixed(6)},{" "}
-                            {selectedLocation.lng.toFixed(6)}
-                          </div>
-                        )}
                       </div>
                     </div>
 
@@ -1569,7 +1586,7 @@ const SiteList: React.FC = () => {
                       </div>
                     )}
                     <div>
-                      <div>
+                      <div className="pb-3">
                         <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
                           Publish By
                         </div>

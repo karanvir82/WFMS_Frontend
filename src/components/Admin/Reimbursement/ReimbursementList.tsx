@@ -6,6 +6,7 @@ import {
   reimbursementLabel,
 } from "@/utils/breadCrumbsConstant";
 import React, { useState, useEffect } from "react";
+import { toast } from "sonner";
 
 interface ReimbursementRecord {
   id: number;
@@ -41,182 +42,182 @@ const ReimbursementList: React.FC = () => {
 
   useEffect(() => {
     const mockData: ReimbursementRecord[] = [
-      {
-        id: 1,
-        date: "06-07-2025",
-        employee_name: "Akshay",
-        site_id: "NOKIA-HR-JIO-RF",
-        expense_type: "Traveling",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 100,
-        approved_amount: 100,
-      },
-      {
-        id: 2,
-        date: "06-07-2025",
-        employee_name: "Akhil",
-        site_id: "ERIC-HP-AIR-5G",
-        expense_type: "Food",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 250,
-        approved_amount: 250,
-      },
-      {
-        id: 3,
-        date: "06-07-2025",
-        employee_name: "Jaspal",
-        site_id: "NOKIA-HR-JIO-RF",
-        expense_type: "Hotel",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 300,
-        approved_amount: 250,
-      },
-      {
-        id: 4,
-        date: "06-07-2025",
-        employee_name: "Aashish",
-        site_id: "ERIC-HP-AIR-5G",
-        expense_type: "Food",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 150,
-        approved_amount: 120,
-      },
-      {
-        id: 5,
-        date: "06-07-2025",
-        employee_name: "Simar",
-        site_id: "NOKIA-HR-JIO-RF",
-        expense_type: "Traveling",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 100,
-        approved_amount: 100,
-      },
-      {
-        id: 6,
-        date: "06-07-2025",
-        employee_name: "Samit",
-        site_id: "ERIC-HP-AIR-5G",
-        expense_type: "Food",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 165,
-        approved_amount: 150,
-      },
-      {
-        id: 7,
-        date: "06-07-2025",
-        employee_name: "Amit",
-        site_id: "NOKIA-HR-JIO-RF",
-        expense_type: "Traveling",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 400,
-        approved_amount: 350,
-      },
-      {
-        id: 8,
-        date: "06-07-2025",
-        employee_name: "Rohan",
-        site_id: "ERIC-HP-AIR-5G",
-        expense_type: "Hotel",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 500,
-        approved_amount: 400,
-      },
-      {
-        id: 9,
-        date: "06-07-2025",
-        employee_name: "Akshay",
-        site_id: "NOKIA-HR-JIO-RF",
-        expense_type: "Traveling",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 100,
-        approved_amount: 100,
-      },
-      {
-        id: 10,
-        date: "06-07-2025",
-        employee_name: "Akhil",
-        site_id: "ERIC-HP-AIR-5G",
-        expense_type: "Food",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 250,
-        approved_amount: 250,
-      },
-      {
-        id: 11,
-        date: "06-07-2025",
-        employee_name: "Jaspal",
-        site_id: "NOKIA-HR-JIO-RF",
-        expense_type: "Hotel",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 300,
-        approved_amount: 250,
-      },
-      {
-        id: 12,
-        date: "06-07-2025",
-        employee_name: "Aashish",
-        site_id: "ERIC-HP-AIR-5G",
-        expense_type: "Food",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 150,
-        approved_amount: 120,
-      },
-      {
-        id: 13,
-        date: "06-07-2025",
-        employee_name: "Simar",
-        site_id: "NOKIA-HR-JIO-RF",
-        expense_type: "Traveling",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 100,
-        approved_amount: 100,
-      },
-      {
-        id: 14,
-        date: "06-07-2025",
-        employee_name: "Samit",
-        site_id: "ERIC-HP-AIR-5G",
-        expense_type: "Food",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 165,
-        approved_amount: 150,
-      },
-      {
-        id: 15,
-        date: "06-07-2025",
-        employee_name: "Amit",
-        site_id: "NOKIA-HR-JIO-RF",
-        expense_type: "Traveling",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 400,
-        approved_amount: 350,
-      },
-      {
-        id: 16,
-        date: "06-07-2025",
-        employee_name: "Rohan",
-        site_id: "ERIC-HP-AIR-5G",
-        expense_type: "Hotel",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 500,
-        approved_amount: 400,
-      },
+      // {
+      //   id: 1,
+      //   date: "06-07-2025",
+      //   employee_name: "Akshay",
+      //   site_id: "NOKIA-HR-JIO-RF",
+      //   expense_type: "Traveling",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 100,
+      //   approved_amount: 100,
+      // },
+      // {
+      //   id: 2,
+      //   date: "06-07-2025",
+      //   employee_name: "Akhil",
+      //   site_id: "ERIC-HP-AIR-5G",
+      //   expense_type: "Food",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 250,
+      //   approved_amount: 250,
+      // },
+      // {
+      //   id: 3,
+      //   date: "06-07-2025",
+      //   employee_name: "Jaspal",
+      //   site_id: "NOKIA-HR-JIO-RF",
+      //   expense_type: "Hotel",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 300,
+      //   approved_amount: 250,
+      // },
+      // {
+      //   id: 4,
+      //   date: "06-07-2025",
+      //   employee_name: "Aashish",
+      //   site_id: "ERIC-HP-AIR-5G",
+      //   expense_type: "Food",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 150,
+      //   approved_amount: 120,
+      // },
+      // {
+      //   id: 5,
+      //   date: "06-07-2025",
+      //   employee_name: "Simar",
+      //   site_id: "NOKIA-HR-JIO-RF",
+      //   expense_type: "Traveling",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 100,
+      //   approved_amount: 100,
+      // },
+      // {
+      //   id: 6,
+      //   date: "06-07-2025",
+      //   employee_name: "Samit",
+      //   site_id: "ERIC-HP-AIR-5G",
+      //   expense_type: "Food",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 165,
+      //   approved_amount: 150,
+      // },
+      // {
+      //   id: 7,
+      //   date: "06-07-2025",
+      //   employee_name: "Amit",
+      //   site_id: "NOKIA-HR-JIO-RF",
+      //   expense_type: "Traveling",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 400,
+      //   approved_amount: 350,
+      // },
+      // {
+      //   id: 8,
+      //   date: "06-07-2025",
+      //   employee_name: "Rohan",
+      //   site_id: "ERIC-HP-AIR-5G",
+      //   expense_type: "Hotel",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 500,
+      //   approved_amount: 400,
+      // },
+      // {
+      //   id: 9,
+      //   date: "06-07-2025",
+      //   employee_name: "Akshay",
+      //   site_id: "NOKIA-HR-JIO-RF",
+      //   expense_type: "Traveling",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 100,
+      //   approved_amount: 100,
+      // },
+      // {
+      //   id: 10,
+      //   date: "06-07-2025",
+      //   employee_name: "Akhil",
+      //   site_id: "ERIC-HP-AIR-5G",
+      //   expense_type: "Food",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 250,
+      //   approved_amount: 250,
+      // },
+      // {
+      //   id: 11,
+      //   date: "06-07-2025",
+      //   employee_name: "Jaspal",
+      //   site_id: "NOKIA-HR-JIO-RF",
+      //   expense_type: "Hotel",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 300,
+      //   approved_amount: 250,
+      // },
+      // {
+      //   id: 12,
+      //   date: "06-07-2025",
+      //   employee_name: "Aashish",
+      //   site_id: "ERIC-HP-AIR-5G",
+      //   expense_type: "Food",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 150,
+      //   approved_amount: 120,
+      // },
+      // {
+      //   id: 13,
+      //   date: "06-07-2025",
+      //   employee_name: "Simar",
+      //   site_id: "NOKIA-HR-JIO-RF",
+      //   expense_type: "Traveling",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 100,
+      //   approved_amount: 100,
+      // },
+      // {
+      //   id: 14,
+      //   date: "06-07-2025",
+      //   employee_name: "Samit",
+      //   site_id: "ERIC-HP-AIR-5G",
+      //   expense_type: "Food",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 165,
+      //   approved_amount: 150,
+      // },
+      // {
+      //   id: 15,
+      //   date: "06-07-2025",
+      //   employee_name: "Amit",
+      //   site_id: "NOKIA-HR-JIO-RF",
+      //   expense_type: "Traveling",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 400,
+      //   approved_amount: 350,
+      // },
+      // {
+      //   id: 16,
+      //   date: "06-07-2025",
+      //   employee_name: "Rohan",
+      //   site_id: "ERIC-HP-AIR-5G",
+      //   expense_type: "Hotel",
+      //   from: "Panchkula",
+      //   to: "Ambala",
+      //   amount: 500,
+      //   approved_amount: 400,
+      // },
     ];
     setReimbursementRecords(mockData);
   }, []);
@@ -355,15 +356,15 @@ const ReimbursementList: React.FC = () => {
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
       {/* Header */}
-      <div className="flex justify-between items-center mb-1 mt-[-2px]">
+      <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
           <div className="relative reimbursement-dropdown">
             <button
               onClick={toggleReimbursementDropdown}
-              className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
+              className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>{selectedReimbursement}</span>
-              <svg
+              {/* <svg
                 className={`w-4 h-4 text-gray-600 transform transition-transform ${
                   isReimbursementDropdownOpen ? "rotate-180" : ""
                 }`}
@@ -377,10 +378,10 @@ const ReimbursementList: React.FC = () => {
                   strokeWidth="2"
                   d="M19 9l-7 7-7-7"
                 />
-              </svg>
+              </svg> */}
             </button>
 
-            {isReimbursementDropdownOpen && (
+            {/* {isReimbursementDropdownOpen && (
               <div className="absolute left-0 mt-[4px] w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
                 <div className="py-1">
                   <button
@@ -407,7 +408,7 @@ const ReimbursementList: React.FC = () => {
                   </button>
                 </div>
               </div>
-            )}
+            )} */}
           </div>
         </div>
         <div className="flex items-center space-x-1">
@@ -415,7 +416,12 @@ const ReimbursementList: React.FC = () => {
             items={[{ label: reimbursementLabel, href: reburismentHref }]}
           />
           {/* Add New Claim Button */}
-          <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-sm ">
+          <button
+            onClick={() =>
+              toast.info("We’re working on this feature. Available soon.")
+            }
+            className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-sm "
+          >
             {" "}
             <span>Add New Claim</span>
             <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
@@ -425,13 +431,13 @@ const ReimbursementList: React.FC = () => {
 
           {/* Menu Button */}
 
-          <div className="relative main-menu">
+          {/* <div className="relative main-menu">
             <button className="px-1.5 py-1 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
               </svg>
             </button>
-          </div>
+          </div> */}
         </div>
       </div>
 
@@ -560,7 +566,7 @@ const ReimbursementList: React.FC = () => {
         <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-1.5">
           <thead className="bg-[#Eaeaea]/60">
             <tr>
-              <th className="px-2 text-left text-base font-normal text-[#2D2D2D]">
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
                 <button onClick={() => setShowColumnModal(true)}>
                   <img
                     src="/images/icon/customize-icon.svg"
@@ -574,20 +580,31 @@ const ReimbursementList: React.FC = () => {
                 return (
                   <th
                     key={colKey}
-                    className="px-2 text-left text-base font-normal text-[#2d2d2d] dark:text-gray-300 cursor-pointer"
+                    className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2d2d2d] dark:text-gray-300 cursor-pointer"
                     onClick={() => handleSort(colKey)}
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex cursor-pointer items-center space-x-0.5">
                       <span>{col?.label}</span>
-                      <span className="text-[12px] text-[#2d2d2d]">
-                        &#8597;
+                      <span className="flex items-center">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="13"
+                          height="13"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          className="text-[#2d2d2d] hover:text-black text-[10px] font-medium 2xl:text-xs"
+                        >
+                          <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
+                        </svg>
                       </span>
                     </div>
                   </th>
                 );
               })}
 
-              <th className="px-2 w-20 text-left text-base font-normal text-[#2D2D2D] relative">
+              <th className="px-2 w-20 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] relative">
                 <div className="flex items-center gap-1">
                   <svg
                     onClick={() => setIsSearchOpen(!isSearchOpen)}
@@ -618,28 +635,43 @@ const ReimbursementList: React.FC = () => {
             </tr>
           </thead>
           <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-            {currentRecords.map((record) => (
-              <tr
-                key={record.id}
-                className="hover:bg-gray-50 dark:hover:bg-gray-700"
-              >
-                <td className="pl-2"></td>
-                {selectedColumns.map((colKey) => {
-                  const col = allColumns.find((c) => c.key === colKey);
-                  return (
-                    <td
-                      key={colKey}
-                      className="px-2 text-base text-[#5c5c5c] font-normal"
-                    >
-                      {col?.render
-                        ? col.render(record)
-                        : (record as any)[colKey]}
-                    </td>
-                  );
-                })}
-                <td className="px-2"></td>
+            {currentRecords.length === 0 ? (
+              // Show "No records found" message when array is empty
+              <tr>
+                <td
+                  colSpan={selectedColumns.length + 2} // +2 for the first and last empty td
+                  className="px-6 py-8 text-center text-gray-500 dark:text-gray-400"
+                >
+                  <div className="flex flex-col items-center justify-center">
+                    <p className="text-lg font-medium">No records found</p>
+                  </div>
+                </td>
               </tr>
-            ))}
+            ) : (
+              // Render records when array has items
+              currentRecords.map((record) => (
+                <tr
+                  key={record.id}
+                  className="hover:bg-gray-50 dark:hover:bg-gray-700"
+                >
+                  <td className="pl-2"></td>
+                  {selectedColumns.map((colKey) => {
+                    const col = allColumns.find((c) => c.key === colKey);
+                    return (
+                      <td
+                        key={colKey}
+                        className="px-2 text-sm 2xl:text-base text-[#5c5c5c] font-normal"
+                      >
+                        {col?.render
+                          ? col.render(record)
+                          : (record as any)[colKey]}
+                      </td>
+                    );
+                  })}
+                  <td className="px-2"></td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
         {showColumnModal && (
@@ -877,14 +909,16 @@ const ReimbursementList: React.FC = () => {
         )}
 
         {/* Pagination Component */}
-        <Pagination
-          currentPage={currentPage}
-          totalCount={reimbursementRecords.length}
-          pageSize={itemsPerPage}
-          totalPages={totalPages}
-          onPageChange={setCurrentPage}
-          onPageSizeChange={setItemsPerPage}
-        />
+        {currentRecords.length !== 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalCount={reimbursementRecords.length}
+            pageSize={itemsPerPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setItemsPerPage}
+          />
+        )}
       </div>
     </div>
   );

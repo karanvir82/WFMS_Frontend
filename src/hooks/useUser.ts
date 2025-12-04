@@ -79,6 +79,7 @@ export function useDeleteUser({
 
     onSuccess: async () => {
       // Refetch all user lists
+      toast.success("User deleted successfully.");
       await queryClient.invalidateQueries({ queryKey: ["users"] });
       onSuccess?.();
     },

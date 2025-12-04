@@ -26,7 +26,7 @@ export async function getUsers(params?: {
   }
 
   if (limit !== undefined) {
-    queryParams.append("limit", limit.toString());
+    queryParams.append("page_size", limit.toString());
   }
 
   if (isActive !== undefined) {
@@ -106,7 +106,7 @@ export async function getTeam(): Promise<TeamResponse> {
 
 export async function getReportedTo(): Promise<ReportedToResponse> {
   const response = await httpClient.get<ReportedToResponse>(
-    "employee/management/emp" 
+    "employee/management/emp"
   );
   return response.data;
 }
@@ -137,8 +137,9 @@ export async function updateEmployeeManual(
   return response.data;
 }
 
-
-export const uploadUsersFile = async (file: File): Promise<BulkUploadResponse> => {
+export const uploadUsersFile = async (
+  file: File
+): Promise<BulkUploadResponse> => {
   const formData = new FormData();
   formData.append("file", file);
 

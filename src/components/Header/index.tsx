@@ -59,14 +59,14 @@ const Header = (props: {
             className="p-1 hover:bg-white/10 rounded transition-colors"
           ></button>
 
-          <button className="p-1 hover:bg-white/10 rounded transition-colors">
+          {/* <button className="p-1 hover:bg-white/10 rounded transition-colors">
             <img
               src="/images/icon/3dots.svg"
               alt="More options"
               width={18}
               height={18}
             />
-          </button>
+          </button> */}
 
           {/* Notification */}
           {/* <div className="p-1">

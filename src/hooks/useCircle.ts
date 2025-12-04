@@ -15,7 +15,7 @@ export function useCircle(
   options?: {
     page?: number;
     limit?: number;
-    fetchAll?: boolean;
+    is_all?: boolean;
     enabled?: boolean;
   },
   callbacks: {
@@ -23,11 +23,11 @@ export function useCircle(
     onSuccess?: (data: CircleResponse) => void;
   } = {}
 ) {
-  const { page, limit, fetchAll = false, enabled = true } = options || {};
+  const { page, limit, is_all = false, enabled = true } = options || {};
 
   return useQuery<CircleResponse, Error>({
-    queryKey: ["circles", page, limit, fetchAll],
-    queryFn: () => getCircle({ page, limit, fetchAll }),
+    queryKey: ["circles", page, limit, is_all],
+    queryFn: () => getCircle({ page, limit, is_all }),
     enabled,
     meta: callbacks,
   });
@@ -65,7 +65,10 @@ export function useCirclesByProject(projectId?: number) {
   });
 }
 
-export function useCreateCircle(closeSideForm: () => void) {
+export function useCreateCircle(
+  closeSideForm: () => void,
+  resetSorting?: () => void // Add optional reset sorting callback
+) {
   const queryClient = useQueryClient();
 
   return useMutation<CircleResponse, Error, any>({
@@ -85,12 +88,16 @@ export function useCreateCircle(closeSideForm: () => void) {
       await queryClient.invalidateQueries({ queryKey: ["circles"] });
       closeSideForm();
 
+      // Reset sorting if callback provided
+      if (resetSorting) {
+        resetSorting();
+      }
+
       toast.success(data?.message || "Circle created successfully");
     },
 
     onError: (error: any) => {
       console.error("Create circle error:", error);
-
       toast.error(error?.message || "Failed to create circle");
     },
   });
@@ -139,9 +146,6 @@ export function useUpdateCircle({ closeSideForm }: UseUpdateCircleProps) {
       mutationFn: ({ circleId, payload }) => updateCircle(circleId, payload),
 
       onSuccess: async (data) => {
-        await queryClient.invalidateQueries({ queryKey: ["circles"] });
-        closeSideForm();
-
         if (
           data?.code === 400 &&
           data?.message?.includes("No changes detected")
@@ -149,6 +153,8 @@ export function useUpdateCircle({ closeSideForm }: UseUpdateCircleProps) {
           toast.info(data.message || "No changes detected");
         } else if (data?.success) {
           toast.success(data?.message || "Circle updated successfully");
+          await queryClient.invalidateQueries({ queryKey: ["circles"] });
+          closeSideForm();
         } else {
           toast.error(data?.message || "Failed to update Circle.");
         }

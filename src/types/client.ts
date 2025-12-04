@@ -7,6 +7,7 @@ export interface Client {
   address: string;
   alternate_address: string | null;
   is_active: number;
+  is_all: boolean;
   added_by: {
     id: number;
     name: string;

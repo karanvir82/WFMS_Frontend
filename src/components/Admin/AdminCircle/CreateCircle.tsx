@@ -25,6 +25,7 @@ import {
 } from "@/utils/routerConstant ";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import { circleHref, circleLabel } from "@/utils/breadCrumbsConstant";
+import { toast } from "sonner";
 
 interface Circle {
   id: number;
@@ -79,7 +80,7 @@ const CircleList: React.FC = () => {
   const [circleError, setCircleError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [sortField, setSortField] = useState<SortField>("id");
+  const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
   // Form states
@@ -158,6 +159,11 @@ const CircleList: React.FC = () => {
   const toggleStatusDropdown = () => {
     setIsStatusDropdownOpen(!isStatusDropdownOpen);
   };
+  const resetSorting = () => {
+    setSortField(null); // Reset to no sorting
+    setSortDirection("asc");
+    setCurrentPage(1); // Go back to first page
+  };
 
   const handleStatusFilter = (status: FilterStatus) => {
     setFilterStatus(status);
@@ -186,8 +192,10 @@ const CircleList: React.FC = () => {
     setIsMenuOpen(false);
   };
 
-  const { mutateAsync: createCircleAsync, isPending } =
-    useCreateCircle(closeSideForm);
+  const { mutateAsync: createCircleAsync, isPending } = useCreateCircle(
+    closeSideForm,
+    resetSorting
+  );
 
   const handleCreateCircle = async () => {
     if (sessionStatus !== "authenticated") {
@@ -321,11 +329,14 @@ const CircleList: React.FC = () => {
     {
       page: currentPage,
       limit: pageSize,
-      fetchAll: false, // or true if you want all circles
+      is_all: false, // or true if you want all circles
       enabled: sessionStatus === "authenticated" && canView,
     },
     {
-      onError: (err) => console.error("Error fetching circles:", err),
+      onError: (err) =>
+        toast.error(
+          `Error fetching circles: ${err.message || "Unknown error"}`
+        ),
       onSuccess: (res) => console.log("Fetched circles:", res),
     }
   );
@@ -350,13 +361,14 @@ const CircleList: React.FC = () => {
   }, [circles, filterStatus]);
 
   const sortedCircles = useMemo(() => {
-    const sorted = [...filteredCircles];
-    sorted.sort((a, b) => {
-      const field = sortField;
-      const dir = sortDirection === "asc" ? 1 : -1;
+    if (!sortField) return filteredCircles;
 
-      const aVal = (a as any)[field];
-      const bVal = (b as any)[field];
+    const sorted = [...filteredCircles];
+    const dir = sortDirection === "asc" ? 1 : -1;
+
+    sorted.sort((a, b) => {
+      const aVal = a[sortField as keyof Circle];
+      const bVal = b[sortField as keyof Circle];
 
       if (typeof aVal === "string" && typeof bVal === "string") {
         return aVal.localeCompare(bVal) * dir;
@@ -364,8 +376,10 @@ const CircleList: React.FC = () => {
       if (typeof aVal === "number" && typeof bVal === "number") {
         return (aVal - bVal) * dir;
       }
-      return 0;
+
+      return String(aVal).localeCompare(String(bVal)) * dir;
     });
+
     return sorted;
   }, [filteredCircles, sortField, sortDirection]);
 
@@ -405,13 +419,14 @@ const CircleList: React.FC = () => {
 
   const pageFromServer = data?.data?.page ?? currentPage;
   const pageSizeFromServer = data?.data?.page_size ?? pageSize;
-  const totalEntries = data?.data?.total_records ?? sortedCircles.length;
+  const totalEntries = data?.data?.total_count ?? 0; // Use 0 as fallback
   const startIndex = (pageFromServer - 1) * pageSizeFromServer;
   const endIndex = Math.min(startIndex + pageSizeFromServer, totalEntries);
 
   // Apply client-side filtering/sorting/search on the server-provided page
   const displayedCircles = sortedCircles;
 
+  // Make sure totalPages uses total_count
   const totalPagesServer =
     data?.data?.total_pages ??
     Math.max(1, Math.ceil(totalEntries / pageSizeFromServer));
@@ -421,16 +436,25 @@ const CircleList: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-2 text-left text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3] "
+      className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3] "
       onClick={() => handleSort(field)}
     >
-      <div className="flex cursor-pointer items-center space-x-1">
-        <span>{children}</span>
-        <div className="flex flex-col">
-          <div className="text-[#2d2d2d]  mt-[-2px] hover:text-black">
-            <span className="font-normal text-[12px] ml-[1px] ">&#8597;</span>
-          </div>
-        </div>
+      <div className="flex cursor-pointer items-center space-x-0.5">
+        <span className="align-middle ">{children}</span>
+        <span className="flex items-center">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="text-[#2d2d2d] hover:text-black text-[10px] font-medium 2xl:text-xs"
+          >
+            <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
+          </svg>
+        </span>
       </div>
     </th>
   );
@@ -510,12 +534,12 @@ const CircleList: React.FC = () => {
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
-      <div className="flex justify-between items-center mb-1 mt-[-2px] ">
+      <div className="flex justify-between items-center mb-1 mt-[-10px] ">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
             <button
               onClick={toggleStatusDropdown}
-              className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
+              className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>Circle List</span>
               <svg
@@ -586,7 +610,7 @@ const CircleList: React.FC = () => {
             </button>
           )}
 
-          <div className="relative bg-[#fafafa] main-menu">
+          {/* <div className="relative bg-[#fafafa] main-menu">
             <button
               onClick={toggleMenu}
               className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -649,15 +673,15 @@ const CircleList: React.FC = () => {
                 </div>
               </div>
             )}
-          </div>
+          </div> */}
         </div>
       </div>
-      <div className="border border-[#f1f1f1] overflow-x-auto">
-        <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-1.5">
+      <div className="border border-[#f1f1f1] ">
+        <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
           <thead className="bg-[#Eaeaea]/60">
             <tr>
               {/* First column: Customize button */}
-              <th className="px-2 text-left text-base font-normal text-[#2D2D2D]">
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
                 <button onClick={() => setShowColumnModal(true)}>
                   <img
                     src="/images/icon/customize-icon.svg"
@@ -678,12 +702,12 @@ const CircleList: React.FC = () => {
               })}
 
               {/* Action column header */}
-              <th className="px-2 text-left text-base font-normal text-[#2D2D2D]">
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
                 Action
               </th>
 
               {/* Search column header */}
-              <th className="px-2 w-20 text-left text-base font-normal text-[#2D2D2D] relative">
+              <th className="px-2 w-20 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] relative">
                 <div className="flex items-center gap-1">
                   <svg
                     onClick={() => setIsSearchOpen(!isSearchOpen)}
@@ -770,11 +794,7 @@ const CircleList: React.FC = () => {
               displayedCircles.map((circle, index) => (
                 <tr
                   key={circle.id}
-                  className={`border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer ${
-                    circle.is_active === 0
-                      ? "text-[#5C5C5C] opacity-70"
-                      : "text-[#5C5C5C]"
-                  }`}
+                  className={`border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer `}
                   onClick={() => canView && handleRowClick(circle.id)}
                 >
                   <td className="pl-2"></td>
@@ -783,7 +803,11 @@ const CircleList: React.FC = () => {
                     return (
                       <td
                         key={colKey}
-                        className="px-2 text-base text-[#5C5C5C] font-normal"
+                        className={`px-2 text-sm 2xl:text-base font-normal text-[#5C5C5C] ${
+                          circle.is_active === 0
+                            ? "text-[#5C5C5C] opacity-40"
+                            : "text-[#5C5C5C]"
+                        }`}
                       >
                         {col?.render
                           ? col.render(circle, index)
@@ -792,7 +816,7 @@ const CircleList: React.FC = () => {
                     );
                   })}
                   <td
-                    className="px-2 text-base text-[#5C5C5C] font-normal"
+                    className="px-2 text-sm 2xl:text-base text-[#5C5C5C] font-normal"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {/* Only show action menu if user has any permissions */}
@@ -809,7 +833,11 @@ const CircleList: React.FC = () => {
                             <img
                               src="/images/icon/action-icon.svg"
                               alt="More actions"
-                              className="w-4 h-4"
+                              className={`w-4 h-4 ${
+                                circle.is_active === 0
+                                  ? "text-[#5C5C5C] opacity-40"
+                                  : "text-[#5C5C5C]"
+                              } `}
                             />
                           )}
                         </button>
@@ -826,7 +854,7 @@ const CircleList: React.FC = () => {
                                   onClick={() =>
                                     handleCircleAction("View", circle.id)
                                   }
-                                  className="w-full text-left px-4 py-1 text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                  className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
                                   disabled={isProcessing}
                                 >
                                   View
@@ -841,7 +869,7 @@ const CircleList: React.FC = () => {
                                       onClick={() =>
                                         handleCircleAction("Edit", circle.id)
                                       }
-                                      className="w-full text-left px-4 py-1 text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                      className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
                                       disabled={isProcessing}
                                     >
                                       Edit
@@ -853,7 +881,7 @@ const CircleList: React.FC = () => {
                                       onClick={() =>
                                         handleCircleAction("Delete", circle.id)
                                       }
-                                      className="w-full text-left px-4 py-1 text-sm text-red-600 hover:bg-gray-100"
+                                      className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-red-600 hover:bg-gray-100"
                                       disabled={isProcessing}
                                     >
                                       Delete
@@ -1016,7 +1044,7 @@ const CircleList: React.FC = () => {
         {displayedCircles.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
-            totalCount={totalEntries}
+            totalCount={totalEntries} // This should be 17, not 10
             pageSize={pageSizeFromServer}
             totalPages={totalPagesServer}
             isLoading={isFetching}
@@ -1173,7 +1201,7 @@ const CircleList: React.FC = () => {
                   )}
                 </div>
               )}
-              <div>
+              <div className="pb-3">
                 <div className="text-[#071C50] font-semibold text-base mb-5 mt-8">
                   Publish By
                 </div>

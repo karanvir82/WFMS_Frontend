@@ -2,17 +2,30 @@ import { BulkUploadResponse } from "@/types/BulkUpload";
 import httpClient from "../httpClient";
 import { SiteResponse } from "@/types/site";
 
-export async function getSite(
-  page: number = 0,
-  limit: number = 10
-): Promise<SiteResponse> {
-  const params = new URLSearchParams({
-    page: page.toString(),
-    limit: limit.toString(),
-  });
-  const response = await httpClient.get<SiteResponse>(
-    `/site/all?${params.toString()}`
-  );
+export async function getSite(params?: {
+  page?: number;
+  limit?: number;
+  is_all?: boolean;
+}): Promise<SiteResponse> {
+  const searchParams = new URLSearchParams();
+
+  if (params?.is_all === true) {
+    searchParams.append("is_all", "true");
+    searchParams.append("is_active", "1"); // Only active circles when fetching all
+  }
+
+  // For pagination mode (is_all is false or undefined)
+  // We should still send page and limit parameters
+  if (params?.page !== undefined) {
+    searchParams.append("page", params.page.toString());
+  }
+
+  if (params?.limit !== undefined) {
+    searchParams.append("page_size", params.limit.toString());
+  }
+
+  const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
+  const response = await httpClient.get<SiteResponse>(`/site/all${query}`);
   return response.data;
 }
 
@@ -65,7 +78,9 @@ export async function updateSite(
   );
   return response.data;
 }
-export const uploadSitesFile = async (file: File): Promise<BulkUploadResponse> => {
+export const uploadSitesFile = async (
+  file: File
+): Promise<BulkUploadResponse> => {
   const formData = new FormData();
   formData.append("file", file);
 

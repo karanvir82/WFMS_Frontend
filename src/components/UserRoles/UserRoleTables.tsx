@@ -13,6 +13,7 @@ import Breadcrumbs from "../Breadcrumbs/Breadcrumb";
 import {
   createRoleHref,
   createRoleLabel,
+  editRoleHref,
   editRoleLabel,
   roleHref,
   roleLabel,
@@ -355,8 +356,8 @@ const EditRole: React.FC = () => {
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
-      <div className="flex items-center justify-between">
-        <h2 className="relative inline-block text-2xl text-[#000] font-medium mt-[-2px] dark:text-gray-100 mb-2 ">
+      <div className="flex items-center justify-between mt-[-10px]">
+        <h2 className="relative inline-block text-xl 2xl:text-2xl text-[#000] font-medium  dark:text-gray-100 mb-2 ">
           {isEditing ? "Edit Role" : "Create Role"}
         </h2>
         <div className="flex space-x-1">
@@ -366,19 +367,17 @@ const EditRole: React.FC = () => {
                 { label: roleLabel, href: roleHref },
                 {
                   label: editRoleLabel,
-                  href: `/admin/createroles?role=${encodeURIComponent(
-                    JSON.stringify({
-                      id: roleId,
-                      role_name: roleName,
-                      description: description,
-                      features: roleSections.map((section) => ({
-                        feature_name: section.title,
-                        access_levels: Object.entries(section.permissions)
-                          .filter(([_, value]) => value)
-                          .map(([access]) => ({ access })),
-                      })),
-                    })
-                  )}`,
+                  href: editRoleHref({
+                    id: roleId,
+                    role_name: roleName,
+                    description: description,
+                    features: roleSections.map((section) => ({
+                      feature_name: section.title,
+                      access_levels: Object.entries(section.permissions)
+                        .filter(([_, value]) => value)
+                        .map(([access]) => ({ access })),
+                    })),
+                  }),
                 },
               ]}
             />

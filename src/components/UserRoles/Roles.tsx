@@ -19,6 +19,11 @@ import {
 } from "@/utils/routerConstant ";
 import Breadcrumbs from "../Breadcrumbs/Breadcrumb";
 import { roleHref, roleLabel } from "@/utils/breadCrumbsConstant";
+
+// Define sorting types
+type SortField = "role_name" | "description";
+type SortDirection = "asc" | "desc";
+
 const RolesTable = () => {
   const { token, userInfo, status: sessionStatus } = useAuthSession();
 
@@ -35,6 +40,10 @@ const RolesTable = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [showPageSizeDropdown, setShowPageSizeDropdown] = useState(false);
+
+  // Sorting state
+  const [sortField, setSortField] = useState<SortField | null>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
 
   const router = useRouter();
   const LoadingOverlay: React.FC = () => <Loader isLoading={true} />;
@@ -84,6 +93,58 @@ const RolesTable = () => {
       )}
     </tr>
   );
+
+  // Sortable Header Component
+  const SortableHeader: React.FC<{
+    field: SortField;
+    children: React.ReactNode;
+  }> = ({ field, children }) => (
+    <th
+      className="px-2 cursor-pointer text-left text-sm 2xl:text-base font-normal text-[#2d2d2d] dark:text-gray-300"
+      onClick={() => handleSort(field)}
+    >
+      <div className="flex cursor-pointer items-center space-x-0.5">
+        <span className="align-middle mt-[1px]">{children}</span>
+        <span className="flex items-center">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="text-[#2d2d2d] hover:text-black  text-[10px] font-medium 2xl:text-xs"
+          >
+            <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
+          </svg>
+        </span>
+      </div>
+    </th>
+  );
+
+  // Get sort icon for a column
+
+  // Handle sort click
+  const handleSort = (field: SortField) => {
+    if (!canView && !hasFullAccess) {
+      toast.error("You don't have permission to sort roles");
+      return;
+    }
+
+    const newDirection: SortDirection =
+      sortField === field && sortDirection === "asc" ? "desc" : "asc";
+
+    setSortField(field);
+    setSortDirection(newDirection);
+  };
+
+  // Reset sorting
+  const resetSorting = () => {
+    setSortField(null);
+    setSortDirection("asc");
+    setCurrentPage(1); // Go back to first page
+  };
 
   // Click outside functionality
   useEffect(() => {
@@ -172,32 +233,9 @@ const RolesTable = () => {
     setShowPageSizeDropdown(false);
   };
 
-  const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-    if (sessionStatus === "loading" || !token) {
-      throw new Error("Authentication required");
-    }
-
-    const headers = {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      ...options.headers,
-    };
-
-    const response = await fetch(url, { ...options, headers });
-
-    if (response.status === 401) {
-      toast.error("Session expired. Please log in again.");
-      setTimeout(() => router.push("/"), 2000);
-      throw new Error("Unauthorized");
-    }
-
-    return response;
-  };
-
   const { data, error, isLoading, isFetching } = useRole({
     page: currentPage,
     limit: pageSize,
-    isActive: 1,
   });
 
   // derive values directly (no useEffect)
@@ -206,8 +244,28 @@ const RolesTable = () => {
   const totalCount = payload?.total_records || 0;
   const totalPages = payload?.total_pages || 1;
 
-  // Remove client-side filtering - use server data directly
-  const displayedRoles = rolesArray;
+  // Apply client-side sorting
+  const sortedRoles = useMemo(() => {
+    if (!sortField) return rolesArray;
+
+    const sorted = [...rolesArray];
+    const dir = sortDirection === "asc" ? 1 : -1;
+
+    sorted.sort((a, b) => {
+      const aVal = a[sortField];
+      const bVal = b[sortField];
+
+      if (typeof aVal === "string" && typeof bVal === "string") {
+        return aVal.localeCompare(bVal) * dir;
+      }
+
+      return String(aVal).localeCompare(String(bVal)) * dir;
+    });
+
+    return sorted;
+  }, [rolesArray, sortField, sortDirection]);
+
+  const displayedRoles = sortedRoles;
   const [selectedRoleId, setSelectedRoleId] = useState<number | null>(null);
   const [selectedRoleName, setSelectedRoleName] = useState<string>("");
 
@@ -282,6 +340,7 @@ const RolesTable = () => {
         if (router && typeof router.refresh === "function") {
           router.refresh();
         }
+        resetSorting(); // Reset sorting after delete
       },
       onError: (error: any) => {
         console.error("Delete role error:", error);
@@ -661,10 +720,10 @@ const RolesTable = () => {
         )}
 
         {/* Header Section */}
-        <div className="flex justify-between items-center mb-1 mt-[-2px] ">
+        <div className="flex justify-between items-center mb-1 mt-[-10px] ">
           <div className="flex items-center space-x-2">
             <div className="relative status-dropdown">
-              <button className="flex items-center space-x-2 text-2xl font-medium text-black dark:textgray-100 hover:text-black dark:hover:text-black">
+              <button className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:textgray-100 hover:text-black dark:hover:text-black">
                 <span>Roles</span>
               </button>
             </div>
@@ -688,35 +747,19 @@ const RolesTable = () => {
         </div>
 
         {/* Table Container */}
-
-        <div className="border border-[#f1f1f1] overflow-x-auto">
-          <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-1.5">
+        <div className="border border-[#f1f1f1] ">
+          <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
             <thead className="bg-[#Eaeaea]/60">
-              {" "}
               <tr>
-                <th className="px-2 cursor-pointer text-left text-base  font-normal text-[#2d2d2d] dark:text-gray-300 ">
-                  <div className="flex items-center ">
-                    Role Name
-                    <button className="text-[#2d2d2d] text-base hover:text-black">
-                      <span className="font-normal text-[12px]  mt-[-1px] ml-[3px] ">
-                        &#8597;
-                      </span>
-                    </button>
-                  </div>
-                </th>
-                <th className="px-2 cursor-pointer text-left text-base  font-normal text-[#2d2d2d] dark:text-gray-300 ">
-                  <div className="flex items-center ">
-                    Description
-                    <button className="text-[#2d2d2d] text-base hover:text-black">
-                      <span className="font-normal text-[12px] mt-[-1px] ml-[3px] ">
-                        &#8597;
-                      </span>
-                    </button>
-                  </div>
-                </th>
+                {/* Role Name column with sorting */}
+                <SortableHeader field="role_name">Role Name</SortableHeader>
+
+                {/* Description column with sorting */}
+                <SortableHeader field="description">Description</SortableHeader>
+
                 {(canEdit || canDelete || canView) && (
-                  <th className="px-2  text-left text-base font-normal text-[#2d2d2d] dark:text-gray-300 ">
-                    <div className="flex items-center ">Action</div>
+                  <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2d2d2d] dark:text-gray-300">
+                    <div className="flex items-center">Action</div>
                   </th>
                 )}
               </tr>
@@ -743,11 +786,9 @@ const RolesTable = () => {
                         />
                       </svg>
                       <p className="text-base font-medium text-[#5C5C5C]">
-                        {" "}
-                        You don't have permission to view sites data
+                        You don't have permission to view roles data
                       </p>
                       <p className="text-sm text-[#5C5C5C] mt-1">
-                        {" "}
                         Contact your administrator for access
                       </p>
                     </div>
@@ -764,8 +805,7 @@ const RolesTable = () => {
                     key={role.id}
                     className="bg-white dark:bg-gray-900 border-b border-[#f1f1f1] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-base transition-colors duration-200"
                   >
-                    <td className="px-2 text-base font-normal text-[#5c5c5c]">
-                      {" "}
+                    <td className="px-2 text-sm 2xl:text-base font-normal text-[#5c5c5c]">
                       <div className="min-w-0 flex-1">
                         {canView || hasFullAccess ? (
                           <button
@@ -777,27 +817,22 @@ const RolesTable = () => {
                             {role.role_name}
                           </button>
                         ) : (
-                          <span className="font-normal text-[#5c5c5c] text-base dark:text-white">
+                          <span className="font-normal text-[#5c5c5c] text-sm 2xl:text-base dark:text-white">
                             {role.role_name}
                           </span>
                         )}
-                        {/* Mobile view additional info */}
-                        {/* <div className="sm:hidden mt-1 text-xs text-gray-600 dark:text-gray-400">
-                            {role.description || "No description"}
-                          </div> */}
                       </div>
                     </td>
-                    <td className="px-2 text-base text-[#5c5c5c] font-normal">
-                      {" "}
+                    <td className="px-2 text-sm 2xl:text-base text-[#5c5c5c] font-normal">
                       {role.description || "No description"}
                     </td>
                     {(canEdit || canDelete || canView) && (
-                      <td className="px-2 text-base font-normal text-[#5c5c5c]">
+                      <td className="px-2 text-sm 2xl:text-base font-normal text-[#5c5c5c]">
                         <div className="flex space-x-2 justify-start text-blue-600 dark:text-blue-500">
                           {(canEdit || hasFullAccess) && (
                             <>
                               <button
-                                className="flex items-center gap-1 text-[#5c5c5c] font-normal text-base dark:text-slate-400  hover:underline transition-colors duration-200"
+                                className="flex items-center gap-1 text-[#5c5c5c] font-normal text-sm 2xl:text-base dark:text-slate-400 hover:underline transition-colors duration-200"
                                 onClick={() => handleEditRole(role)}
                               >
                                 Edit
@@ -810,15 +845,15 @@ const RolesTable = () => {
                           {(canDelete || hasFullAccess) && (
                             <button
                               onClick={() => openConfirmModal(role.id)}
-                              className="flex items-center gap-1 text-[#5c5c5c] font-normal text-base dark:text-slate-400  hover:underline transition-colors duration-200"
+                              className="flex items-center gap-1 text-[#5c5c5c] font-normal text-sm 2xl:text-base dark:text-slate-400 hover:underline transition-colors duration-200"
                               title="Delete Role"
                             >
                               <svg
-                                width="14"
-                                height="14"
+                                width="10"
+                                height="10"
                                 viewBox="0 0 24 24"
                                 fill="none"
-                                className="w-5 h-5"
+                                className="w-4 h-4"
                                 xmlns="http://www.w3.org/2000/svg"
                               >
                                 <path
@@ -867,8 +902,6 @@ const RolesTable = () => {
             />
           )}
         </div>
-
-        {/* Footer with Pagination and Page Size Selector */}
       </div>
     </div>
   );

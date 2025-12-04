@@ -176,14 +176,25 @@ const TaskDashboard: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-2 text-left text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3] "
+      className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3] "
       onClick={() => handleSort(field)}
     >
-      <div className="flex cursor-pointer items-center space-x-1">
-        <span>{children}</span>
-        <div className="text-[#2D2D2D] text-sm mt-[-2px] hover:text-black">
-          <span className="font-normal text-[12px] ml-[1px] ">&#8597;</span>{" "}
-        </div>
+      <div className="flex cursor-pointer items-center space-x-0.5">
+        <span className="align-middle ">{children}</span>
+        <span className="flex items-center">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="text-[#2d2d2d] hover:text-black text-[10px] font-medium 2xl:text-xs"
+          >
+            <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
+          </svg>
+        </span>
       </div>
     </th>
   );
@@ -275,15 +286,15 @@ const TaskDashboard: React.FC = () => {
     <>
       <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
         {/* Header */}
-        <div className="flex justify-between items-center mb-1 mt-[-2px]">
+        <div className="flex justify-between items-center mb-1 mt-[-10px] ">
           <div className="flex items-center space-x-2">
             <div className="relative task-dropdown">
               <button
                 onClick={() => setIsTaskDropdownOpen(!isTaskDropdownOpen)}
-                className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
+                className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
               >
                 <span>{selectedTask}</span>
-                <svg
+                {/* <svg
                   className={`w-5 h-5 text-black transform transition-transform ${
                     isTaskDropdownOpen ? "rotate-180" : ""
                   }`}
@@ -297,10 +308,10 @@ const TaskDashboard: React.FC = () => {
                     strokeWidth="2"
                     d="M19 9l-7 7-7-7"
                   />
-                </svg>
+                </svg> */}
               </button>
 
-              {isTaskDropdownOpen && (
+              {/* {isTaskDropdownOpen && (
                 <div className="absolute left-0 mt-[4px] w-30 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
                   <div className="py-1">
                     {["Assign Task", "Attendance", "Tasks"].map((option) => (
@@ -321,7 +332,7 @@ const TaskDashboard: React.FC = () => {
                     ))}
                   </div>
                 </div>
-              )}
+              )} */}
             </div>
           </div>
 
@@ -356,7 +367,7 @@ const TaskDashboard: React.FC = () => {
 
         {/* Task Summary Section */}
         <div className="bg-white rounded-lg border border-gray-200 p-2 mb-1">
-          <h3 className="text-xl font-medium text-black mb-2 mt-[2px]">
+          <h3 className="text-[18px] font-medium text-black mb-2 mt-[2px]">
             Task Summary
           </h3>
 
@@ -425,7 +436,7 @@ const TaskDashboard: React.FC = () => {
 
         {/* Task List Section */}
         <div className="bg-white rounded-lg border border-gray-200 p-2">
-          <h3 className="text-xl font-medium text-black mb-2 mt-[2px]">
+          <h3 className="text-[18px] font-medium text-black mb-2 mt-[2px]">
             Task List
           </h3>
           {error && (
@@ -444,7 +455,7 @@ const TaskDashboard: React.FC = () => {
                       : "border-gray-300 text-gray-600 hover:bg-gray-50"
                   }`}
                 >
-                  Open Task ({wipTasks + pendingTasks})
+                  Open Task ({pendingTasks})
                 </button>
                 <button
                   onClick={() => setOpenTaskTab("all")}
@@ -454,16 +465,16 @@ const TaskDashboard: React.FC = () => {
                       : "border-gray-300 text-gray-600 hover:bg-gray-50"
                   }`}
                 >
-                  All Task ({totalTasks})
+                  All Task ({pendingTasks + completedTasks + wipTasks})
                 </button>
               </div>
             </div>
 
-            <div className="border border-[#f1f1f1] overflow-x-auto">
-              <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-1.5">
+            <div className="border border-[#f1f1f1] ">
+              <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
                 <thead className="bg-[#Eaeaea]/60">
                   <tr>
-                    <th className="pl-2 w-10   text-right text-base font-normal text-[#2d2d2d] dark:text-gray-300 ">
+                    <th className="pl-2 w-10   text-right text-sm 2xl:text-base font-normal text-[#2d2d2d] dark:text-gray-300 ">
                       <img
                         src="/images/icon/customize-icon.svg"
                         alt="customize-icon"
@@ -479,7 +490,7 @@ const TaskDashboard: React.FC = () => {
                         </SortableHeader>
                       );
                     })}{" "}
-                    <th className="px-2 cursor-pointer text-left text-base  font-normal text-[#2d2d2d] dark:text-gray-300 ">
+                    <th className="px-2 cursor-pointer text-left text-sm 2xl:text-base  font-normal text-[#2d2d2d] dark:text-gray-300 ">
                       <div className="flex items-center gap-1">
                         <svg
                           onClick={() => setIsSearchOpen(!isSearchOpen)}
@@ -547,7 +558,7 @@ const TaskDashboard: React.FC = () => {
                     filteredTasks.map((task) => (
                       <tr
                         key={task.id}
-                        className="bg-white dark:bg-gray-900 border-b border-[#f1f1f1] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-base transition-colors duration-200"
+                        className="bg-white dark:bg-gray-900 border-b border-[#f1f1f1] dark:border-[#e5e5e5] hover:bg-gray-50 dark:hover:bg-gray-800 text-sm 2xl:text-base transition-colors duration-200"
                       >
                         <td className="pl-2"></td>
                         {selectedColumns.map((colKey) => {
@@ -555,7 +566,7 @@ const TaskDashboard: React.FC = () => {
                           return (
                             <td
                               key={colKey}
-                              className="px-2 text-base text-[#5c5c5c] font-normal"
+                              className="px-2 text-sm 2xl:text-base text-[#5c5c5c] font-normal"
                             >
                               {col?.render
                                 ? col.render(task)

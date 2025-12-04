@@ -23,10 +23,10 @@ export default function Header({
   breadcrumbHref,
 }: HeaderProps) {
   return (
-    <div className="flex justify-between items-center mb-1 mt-[-2px]">
+    <div className="flex justify-between items-center mb-1 mt-[-10px] ">
       <div className="flex items-center space-x-2">
         <div className="relative task-dropdown">
-          <button className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300">
+          <button className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300">
             <span>{title}</span>
           </button>
         </div>
@@ -49,7 +49,7 @@ export default function Header({
             <FilterButton>{buttonLabel}</FilterButton>
           </Link>
         )}
-        <MenuButton onClick={() => setSidebarOpen?.((prev) => !prev)} />
+        {/* <MenuButton onClick={() => setSidebarOpen?.((prev) => !prev)} /> */}
       </div>
     </div>
   );

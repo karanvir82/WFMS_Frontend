@@ -5,6 +5,7 @@ export interface Circle {
   code: string;
   name: string;
   is_active: number;
+  is_all?: boolean;
   created_by: {
     id: number;
     name: string;
