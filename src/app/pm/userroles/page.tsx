@@ -5,9 +5,11 @@ import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import UserRoleTables from "@/components/UserRoles/UserRoleTables";
 
 export const metadata: Metadata = {
-  title: "Atvantiq WFMS",
+  title: "Onaqt WFMS",
 
-  description: "Users Roles and Permissions",
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 export default function Home() {

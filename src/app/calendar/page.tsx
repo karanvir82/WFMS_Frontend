@@ -4,11 +4,11 @@ import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import CalendarBox from "@/components/CalenderBox";
 
 export const metadata: Metadata = {
-  title: "Atvantiq WFMS",
+  title: "Onaqt WFMS",
 
-  description:
-    "This is Next.js Calender page for NextAdmin  Tailwind CSS Admin Dashboard Kit",
-  // other metadata
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 const CalendarPage = () => {
