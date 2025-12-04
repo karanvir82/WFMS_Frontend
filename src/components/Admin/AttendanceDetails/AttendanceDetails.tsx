@@ -15,6 +15,7 @@ import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
 import { formatWorkingHours } from "@/utils/helper";
+import { useMemo } from "react";
 
 interface MaterialItem {
   id: number;
@@ -223,11 +224,12 @@ const AttendanceDetail: React.FC = () => {
     formattedDate
   );
 
-  const geoTrackingCoords =
-    geoData?.data?.map((item) => ({
+  const geoTrackingCoords = useMemo(() => {
+    return geoData?.data?.map((item) => ({
       lat: item.latitude,
       lng: item.longitude,
     })) ?? [];
+  }, [geoData]);
 
   const users = apiData?.data?.employee;
   console.log("userrr", users)
@@ -385,7 +387,7 @@ const AttendanceDetail: React.FC = () => {
     approveWork({
       work_site_id: selectedId,
       employee_id: employeeId,
-      status: 0,
+      status: 2, 
       remarks:
         userRole === "PM"
           ? remark

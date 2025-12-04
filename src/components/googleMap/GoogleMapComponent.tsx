@@ -12,7 +12,7 @@ interface GoogleMapComponentProps {
   className?: string;
 }
 
-export default function GoogleMapComponent(props: GoogleMapComponentProps) {
+const GoogleMapComponent = React.memo((props: GoogleMapComponentProps) => {
   const { coords, zoom = 14, className = "" } = props;
   const { isLoaded } = useLoadScript({
     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY!,
@@ -103,4 +103,6 @@ export default function GoogleMapComponent(props: GoogleMapComponentProps) {
       </GoogleMap>
     </div>
   );
-}
+})
+
+export default GoogleMapComponent;
