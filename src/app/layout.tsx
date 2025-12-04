@@ -36,12 +36,9 @@ export default function RootLayout({
   }, []);
 
   const handleLogin = async () => {
-    // You can show a login form/modal here, for now just reload
-
+    // You can show a login form/modal here, for now just redirect to root
     setUnauthorizedOpen(false);
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "/";
-
-    window.location.href = baseUrl;
+    window.location.href = "/";
   };
 
   return (
