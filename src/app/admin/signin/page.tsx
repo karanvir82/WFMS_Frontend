@@ -7,10 +7,11 @@ import DefaultLayout from "@/components/Layouts/DefaultLaout";
 import Signin from "@/components/Auth/Signin";
 
 export const metadata: Metadata = {
-  title:
-    'Atvantiq WFMS',
+  title: "Onaqt WFMS",
 
-  description: "This is Next.js Login Page NextAdmin Dashboard Kit",
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 const SignIn: React.FC = () => {
@@ -38,8 +39,9 @@ const SignIn: React.FC = () => {
                     width={176}
                     height={32}
                   />
-                  <span className="font-bold ml-2 text-dark-4 dark:text-dark-6">ATQ</span>
-
+                  <span className="font-bold ml-2 text-dark-4 dark:text-dark-6">
+                    ATQ
+                  </span>
                 </Link>
                 <p className="mb-3 text-xl font-medium text-dark dark:text-white">
                   Sign in to your account
@@ -69,7 +71,6 @@ const SignIn: React.FC = () => {
 
           <div className="hidden w-full p-7.5 xl:block xl:w-1/2">
             <Signin />
-
           </div>
         </div>
       </div>

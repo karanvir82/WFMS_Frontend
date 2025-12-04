@@ -7,8 +7,11 @@ import LoginPage from "@/components/FormElements/LoginPage/LoginPage";
 export const metadata: Metadata = {
   title:
     // "Next.js E-commerce Dashboard Page | NextAdmin - Next.js Dashboard Kit",
-    'Atvantiq WFMS',
+    "Onaqt WFMS",
   description: "This is Next.js Home page for NextAdmin Dashboard Kit",
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 export default function Home() {
@@ -18,5 +21,3 @@ export default function Home() {
     </>
   );
 }
-
-

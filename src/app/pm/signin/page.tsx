@@ -7,9 +7,11 @@ import DefaultLayout from "@/components/Layouts/DefaultLaout";
 import Signin from "@/components/Auth/Signin";
 
 export const metadata: Metadata = {
-  title: "Atvantiq WFMS",
+  title: "Onaqt WFMS",
 
-  description: "This is Next.js Login Page NextAdmin Dashboard Kit",
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 const SignIn: React.FC = () => {

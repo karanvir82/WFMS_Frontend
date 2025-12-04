@@ -21,14 +21,15 @@ const Header = (props: {
       <div className="flex w-full items-center justify-between px-3 py-0 shadow-md md:px-4 2xl:px-6">
         {/* Left - Logo and Brand */}
         <div className="flex items-center gap-16">
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2 -ml-3">
             <img
-              src="/images/icon/wfmslogo.svg"
+              src="/images/icon/Onaqt(1).png"
               alt="WFMS Logo"
-              width={32}
-              height={32}
+              width={90}
+              height={40}
+              className="font-Bold "
             />
-            <span className="text-white text-xl font-bold">Wfms</span>
+            {/* <span className="text-white text-xl font-bold">Wfms</span> */}
           </Link>
 
           {/* Center - Search Bar */}
@@ -37,7 +38,7 @@ const Header = (props: {
 
             <SearchForm />
           </div> */}
-          <div className="flex items-center gap-6 max-w-md mx-1 -ml-5">
+          <div className="flex items-center gap-6 max-w-md mx-1 -ml-0.5">
             <button
               onClick={handleMenuToggle}
               className="p-1 hover:bg-white/10 rounded transition-colors"
