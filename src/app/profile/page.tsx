@@ -12,7 +12,7 @@ const Profile = () => {
   return (
     <DefaultLayout>
       <div className="mx-auto w-full max-w-[970px]">
-        <Breadcrumb pageName="Profile" userRole="admin" />
+        {/* <Breadcrumb pageName="Profile" userRole="admin" /> */}
 
         <ProfileBox />
       </div>

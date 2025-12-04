@@ -5,20 +5,19 @@ import EmployeeInput from "@/components/FormElements/EmployeeInput/EmployeeInput
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 
 export const metadata: Metadata = {
-    title:
-        'Atvantiq WFMS',
+  title: "Atvantiq WFMS",
 
-    description: "This is Next.js Home page for NextAdmin Dashboard Kit",
+  description: "This is Next.js Home page for NextAdmin Dashboard Kit",
 };
 
 export default function Home() {
-    return (
-        <>
-            <DefaultLayout>
-                <Breadcrumb pageName="Add New Employee" userRole="sub-admin" />
+  return (
+    <>
+      <DefaultLayout>
+        {/* <Breadcrumb pageName="Add New Employee" userRole="sub-admin" /> */}
 
-                <EmployeeInput />
-            </DefaultLayout>
-        </>
-    );
+        <EmployeeInput />
+      </DefaultLayout>
+    </>
+  );
 }
