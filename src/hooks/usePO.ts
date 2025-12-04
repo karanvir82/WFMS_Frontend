@@ -7,10 +7,24 @@ import {
   updatePurchaseOrder,
 } from "@/lib/api/poApi";
 
-export function usePurchaseOrders() {
+export function usePurchaseOrders(
+  options?: {
+    page?: number;
+    limit?: number;
+    enabled?: boolean;
+  },
+  callbacks: {
+    onError?: (error: Error) => void;
+    onSuccess?: (data: PurchaseOrderResponse) => void;
+  } = {}
+) {
+  const { page = 1, limit = 10, enabled = true } = options || {};
+
   return useQuery<PurchaseOrderResponse, Error>({
-    queryKey: ["purchaseOrders"],
-    queryFn: getPurchaseOrders,
+    queryKey: ["purchaseOrders", page, limit],
+    queryFn: () => getPurchaseOrders({ page, limit }),
+    enabled,
+    meta: callbacks,
   });
 }
 
@@ -20,12 +34,56 @@ export function useCreatePurchaseOrder() {
     mutationFn: createPurchaseOrder,
   });
 }
-
 export function usePurchaseOrdersByProjectId(projectId?: number) {
   return useQuery<PurchaseOrderResponse, Error>({
     queryKey: ["purchaseOrders", projectId],
-    queryFn: () => getPurchaseOrdersByProjectId(projectId!),
-    enabled: !!projectId, // only run if projectId is defined
+
+    queryFn: async () => {
+      if (!projectId) throw new Error("Project ID is required");
+
+      const res = await getPurchaseOrdersByProjectId(projectId);
+
+      // 🧠 Normalize response shape
+      const normalized: PurchaseOrderResponse = {
+        code: res.code ?? 200,
+        message: res.message ?? "Purchase orders fetched successfully.",
+        success: res.success ?? true,
+        data: Array.isArray(res.data)
+          ? {
+              page: 1,
+              page_size: res.data.length,
+              total_count: res.data.length,
+              total_records: res.data.length,
+              total_pages: 1,
+              columns: [
+                "po_number",
+                "project",
+                "client",
+                "circle",
+                "po_date",
+                "quantity",
+                "valid_from",
+                "valid_to",
+                "location",
+              ],
+              total_columns: 9,
+              default_columns: [
+                "po_number",
+                "project",
+                "client",
+                "circle",
+                "po_date",
+                "quantity",
+              ],
+              purchase_orders: res.data,
+            }
+          : res.data, // if already matches expected structure
+      };
+
+      return normalized;
+    },
+
+    enabled: !!projectId, // only runs if projectId is defined
   });
 }
 

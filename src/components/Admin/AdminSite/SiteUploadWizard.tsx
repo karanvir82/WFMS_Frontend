@@ -1,19 +1,109 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import ConfigureStep from "./steps/ConfigureStep";
 import MapViewsStep from "./steps/MapViewsStep";
 import PreviewStep from "./steps/PreviewStep";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { useBulkUpload } from "@/hooks/useBulkUpload";
+import { usePreviewBulkUpload } from "@/hooks/usePreviewBulkUpload";
+import { useImportSites } from "@/hooks/useImportSites";
+import { useSiteUploadStore } from "@/store/useSiteUploadStore";
 
 const SiteUploadWizard = () => {
-  const [step, setStep] = useState(1);
   const router = useRouter();
+  const {
+    step,
+    selectedFile,
+    uploadResponse,
+    mappedColumns,
+    previewData,
+    previewResponse,
+    setStep,
+    setSelectedFile,
+    setUploadResponse,
+    setMappedColumns,
+    setPreviewData,
+    setPreviewResponse,
+    resetAll
+  } = useSiteUploadStore();
 
-  const nextStep = () => setStep((prev) => Math.min(prev + 1, 3));
-  const prevStep = () => setStep((prev) => Math.max(prev - 1, 1));
+  const previewMutation = usePreviewBulkUpload();
+  const importMutation = useImportSites();
+  const uploadMutation = useBulkUpload();
+  const mapStepRef = useRef<any>(null);
+
+  useEffect(() => {
+    router.replace(`/admin/site/SiteUploadWizard?step=${step}`);
+  }, [step]);
+const handleMappings = (mapped: Record<string, string>) => {
+  setMappedColumns(mapped);  
+}; 
+ const nextStep = () => {
+  if (step === 1) {
+    if (!selectedFile) {
+      toast.error("Please upload a file before continuing.");
+      return;
+    }
+
+    uploadMutation.mutate(selectedFile, {
+      onSuccess: (response) => {
+        toast.success(response.message || "File uploaded successfully!");
+        setUploadResponse(response.data);
+        setStep(2);
+      },
+      onError: (error: any) => {
+        toast.error(error?.response?.data?.message || "File upload failed");
+      },
+    });
+
+  } else if (step === 2) {
+    const missing = mapStepRef.current?.validate();
+
+    if (missing.length > 0) {
+      toast.error(`Please fill all required fields: ${missing.join(", ")}`);
+      return;
+    }
+
+    const finalMapped = mapStepRef.current?.getMappedColumns();
+    setMappedColumns(finalMapped);
+
+    previewMutation.mutate(
+      {
+        file_id: uploadResponse.file_id,
+        mapped_columns: finalMapped,
+      },
+      {
+        onSuccess: (res) => {
+          setPreviewData(res);
+          setPreviewResponse(res);
+          setStep(3);
+        },
+        onError: (error: any) => {
+          toast.error(error?.response?.data?.message || "Preview failed");
+        },
+      }
+    );
+
+  } else {
+    setStep(3);
+  }
+};
+
+  const prevStep = () => setStep(Math.max(step - 1, 1));
+
+  const handleImport = (payload: any) => {
+    importMutation.mutate(payload, {
+      onSuccess: () => toast.success("Import successful!"),
+      onError: () => toast.error("Import failed"),
+    });
+  };
+
   const cancel = () => {
+    resetAll();
     router.push("/admin/site");
   };
+
 
   const renderStep = () => {
     switch (step) {
@@ -24,21 +114,29 @@ const SiteUploadWizard = () => {
           </div>
         );
       case 2:
+
         return (
           <div className="w-full">
-            <MapViewsStep />
+            <MapViewsStep ref={mapStepRef} apiData={uploadResponse}
+              selectedFile={selectedFile}
+              onMappingsReady={handleMappings}
+            />
           </div>
         );
       case 3:
         return (
           <div className="w-full">
-            <PreviewStep />
+            <PreviewStep
+              previewData={previewData?.data}
+              onImport={handleImport}
+            />
           </div>
         );
       default:
         return null;
     }
   };
+
 
   const steps = [
     { id: 1, label: "Configure" },
@@ -48,33 +146,27 @@ const SiteUploadWizard = () => {
 
   return (
     <div className="flex flex-col min-h-[calc(100vh-64px)]">
-      {/* Title */}
-      {/* Dynamic Title */}
       <div className="text-center text-black font-medium text-[18px] mb-6 mt-3 mx-1">
         {step === 1 && "Site Upload"}
         {step === 2 && "Map Views"}
         {step === 3 && "Preview"}
       </div>
 
-      {/* Step Progress - Fixed with centered lines */}
       <div className="flex justify-center mb-10 mx-1">
-        <div className="flex items-center w-full max-w-xl  justify-between">
+        <div className="flex items-center w-full max-w-xl justify-between">
           {steps.map((s, index) => (
             <React.Fragment key={s.id}>
-              {/* Step + label (responsive layout) */}
-              <div className="flex flex-col sm:flex-row items-center sm:items-center gap-1 sm:gap-2 relative text-center sm:text-left">
+              <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
                 <div
                   className={`w-8 h-8 rounded-md flex items-center justify-center text-sm font-semibold border
-            ${
-              s.id < step
-                ? "bg-[#1763D0] text-white border-[#1763D0]"
-                : s.id === step
-                  ? "bg-[#1763D0] text-white border-[#1763D0]"
-                  : "bg-transparent text-[#C4C4C4] border-[#C4C4C4]"
-            }`}
+                    ${s.id < step
+                      ? "bg-[#1763D0] text-white border-[#1763D0]"
+                      : s.id === step
+                        ? "bg-[#1763D0] text-white border-[#1763D0]"
+                        : "bg-transparent text-[#C4C4C4] border-[#C4C4C4]"
+                    }`}
                 >
                   {s.id < step ? (
-                    // ✅ Tick icon for completed steps
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       className="w-4 h-4 text-white"
@@ -83,33 +175,24 @@ const SiteUploadWizard = () => {
                       stroke="currentColor"
                       strokeWidth={3}
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M5 13l4 4L19 7"
-                      />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
                   ) : (
                     s.id
                   )}
                 </div>
 
-                {/* Label (responsive positioning) */}
                 <div
-                  className={`text-[14px] sm:text-[16px] font-normal ${
-                    s.id <= step ? "text-black" : "text-[#C4C4C4]"
-                  }`}
+                  className={`text-[14px] sm:text-[16px] font-normal ${s.id <= step ? "text-black" : "text-[#C4C4C4]"
+                    }`}
                 >
                   {s.label}
                 </div>
               </div>
 
-              {/* Connector line - perfectly centered */}
               {index < steps.length - 1 && (
                 <div className="flex-1 flex items-center justify-center">
-                  <div
-                    className={`h-[1px] w-full max-w-[5rem] bg-[#C4C4C4] sm:mt-0 mt-[-24px] `}
-                  />
+                  <div className="h-[1px] w-full max-w-[5rem] bg-[#C4C4C4] sm:mt-0 mt-[-24px]" />
                 </div>
               )}
             </React.Fragment>
@@ -117,26 +200,23 @@ const SiteUploadWizard = () => {
         </div>
       </div>
 
-      <div className=" shadow-[0_4px_4px_0_#DCDCDC40] mx-[-8px] w-full h-[1px] border-t border-[#eeeeee] mb-3"></div>
-      {/* Step Content */}
-      <div className="flex-grow  mb-auto">{renderStep()}</div>
+      <div className="shadow-[0_4px_4px_0_#DCDCDC40] mx-[-8px] w-full h-[1px] border-t border-[#eeeeee] mb-3"></div>
 
-      {/* Footer Buttons */}
-      {/* Footer Buttons - fixed to bottom of content area */}
-      <div className="sticky bottom-0 left-0 mb-[-8px] mx-[-8px] right-0 bg-[#F3F3F3]  py-2 px-2 flex justify-between z-10">
-        {/* Left side buttons */}
+      <div className="flex-grow mb-auto">{renderStep()}</div>
+
+      <div className="sticky bottom-0 left-0 mb-[-8px] mx-[-8px] right-0 bg-[#F3F3F3] py-2 px-2 flex justify-between z-10">
         <div className="flex gap-2">
           {step === 2 && (
             <>
               <button
                 onClick={prevStep}
-                className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] rounded-md hover:bg-[#1454b0]"
+                className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] rounded-md"
               >
                 Previous
               </button>
               <button
                 onClick={nextStep}
-                className="px-6 py-1 text-sm font-medium text-white bg-[#1763D0] rounded-md hover:bg-[#1454b0]"
+                className="px-6 py-1 text-sm font-medium text-white bg-[#1763D0] rounded-md"
               >
                 Next
               </button>
@@ -147,30 +227,54 @@ const SiteUploadWizard = () => {
             <>
               <button
                 onClick={prevStep}
-                className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] rounded-md hover:bg-[#1454b0]"
+                className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] rounded-md"
               >
                 Previous
               </button>
-              <button className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] rounded-md hover:bg-[#1454b0]">
-                Import
+              <button
+                onClick={() => {
+                  if (previewData?.data) {
+                    importMutation.mutate(
+                      {
+                        file_id: previewData.data.file_id,
+                        mapped_columns: previewData.data.mapped_columns,
+                      },
+                      {
+                        onSuccess: () => {
+                          toast.success("Import successful!");
+                          resetAll();
+                          setTimeout(() => {
+                            router.push("/admin/site");
+                          }, 0);
+                        },
+                        onError: () => toast.error("Import failed"),
+                      }
+                    );
+                  }
+                }}
+                className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] rounded-md"
+                disabled={importMutation.isPending}
+              >
+                {importMutation.isPending ? "Importing..." : "Import"}
               </button>
             </>
           )}
         </div>
 
-        {/* Right side buttons */}
         <div className="flex gap-2">
           {step === 1 && (
             <>
               <button
                 onClick={nextStep}
-                className="px-6 py-1 text-sm font-medium text-white bg-[#1763D0] rounded-md hover:bg-[#1454b0]"
+                disabled={!selectedFile || uploadMutation.isPending}
+                className="px-6 py-1 text-sm font-medium text-white bg-[#1763D0] rounded-md disabled:bg-gray-400"
               >
-                Next
+                {uploadMutation.isPending ? "Uploading..." : "Next"}
               </button>
+
               <button
                 onClick={cancel}
-                className="px-4 py-1 text-sm font-medium text-black bg-white border border-[#e3e3e3] rounded-md hover:bg-gray-50"
+                className="px-4 py-1 text-sm font-medium text-black bg-white border border-[#e3e3e3] rounded-md"
               >
                 Cancel
               </button>
@@ -180,7 +284,7 @@ const SiteUploadWizard = () => {
           {step >= 2 && (
             <button
               onClick={cancel}
-              className="px-4 py-1 text-sm font-medium text-black bg-white border border-[#e3e3e3] rounded-md hover:bg-gray-50"
+              className="px-4 py-1 text-sm font-medium text-black bg-white border border-[#e3e3e3] rounded-md"
             >
               Cancel
             </button>

@@ -131,9 +131,8 @@ const StatusModal = ({
 };
 
 const AttendanceDetail: React.FC = () => {
-
-  const { token, userInfo, status: sessionStatus } = useAuthSession()
-   const router = useRouter();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
+  const router = useRouter();
   const params = useParams();
   const employeeId = Number(params?.id);
   const userRole = userInfo?.role;
@@ -367,17 +366,17 @@ const AttendanceDetail: React.FC = () => {
   };
 
   useEffect(() => {
-  const fetchData = async () => {
-    setIsLoading(true);
-    fetchMaterialData();
-    fetchTypeActivityData();
-    setIsLoading(false);
-  };
+    const fetchData = async () => {
+      setIsLoading(true);
+      fetchMaterialData();
+      fetchTypeActivityData();
+      setIsLoading(false);
+    };
 
-  if (sessionStatus === "authenticated" && employeeId) {
-    fetchData();
-  }
-}, [sessionStatus, employeeId]);
+    if (sessionStatus === "authenticated" && employeeId) {
+      fetchData();
+    }
+  }, [sessionStatus, employeeId]);
 
   const selectedSite = workSites.find((site) => site.id === selectedId);
 
@@ -519,7 +518,7 @@ const AttendanceDetail: React.FC = () => {
     );
   }
 
- if (sessionStatus !== "authenticated") {
+  if (sessionStatus !== "authenticated") {
     return (
       <div className="flex items-center justify-center h-screen">
         Please log in.
@@ -528,7 +527,7 @@ const AttendanceDetail: React.FC = () => {
   }
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 ">
+    <div className="container  bg-white dark:bg-gray-900 ">
       <div className="flex justify-between items-center mb-1 mt-[-6px]">
         <div className="flex items-center space-x-2">
           <button className="flex items-center text-xl font-medium bg-transparent border-none outline-none appearance-none cursor-pointer text-black">
@@ -1050,7 +1049,7 @@ const AttendanceDetail: React.FC = () => {
           </div>
         </div>
       </div>
- 
+
       <div className="container mx-auto bg-white dark:bg-gray-900 ">
         {/* ... all your existing JSX ... */}
 

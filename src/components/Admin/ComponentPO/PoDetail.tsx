@@ -54,8 +54,10 @@ interface Props {
   handleSubmit: (e: React.FormEvent) => void;
   isSubmitting?: boolean;
   showTypeActivity?: boolean;
-  isEditMode?: boolean; // Add this
+  isViewMode?: boolean; // Add view mode
+  isEditMode?: boolean;
   isDuplicateMode?: boolean;
+  hasTypeActivities?: boolean;
 }
 
 const POFormFields: React.FC<Props> = ({
@@ -77,8 +79,10 @@ const POFormFields: React.FC<Props> = ({
   handleSubmit,
   isSubmitting = false,
   showTypeActivity = false,
+  isViewMode = false, // Default to false
   isEditMode = false,
   isDuplicateMode = false,
+  hasTypeActivities = false,
 }) => {
   // required fields: client, project, poDate, poNumber, poQuantity
   const isValid = Boolean(
@@ -94,6 +98,145 @@ const POFormFields: React.FC<Props> = ({
       form.poQuantity.trim() !== ""
   );
   const router = useRouter();
+
+  // If in view mode, show read-only display
+  if (isViewMode) {
+    return (
+      <div className="bg-white overflow-visible py-1 h-auto overflow-y-auto">
+        {/* Success/Error Message */}
+        {submitMessage && (
+          <div
+            className={`mb-4 p-3 rounded-sm text-sm ${
+              submitStatus === "success"
+                ? "bg-green-100 text-green-700 border border-green-300"
+                : "bg-red-100 text-red-700 border border-red-300"
+            }`}
+          >
+            {submitMessage}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 bg-white py-2 border-none">
+          {/* Client - Read Only */}
+          <div>
+            <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+              Client
+            </label>
+            <div className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm  text-black dark:text-white text-xs">
+              {form.client || "-"}
+            </div>
+          </div>
+
+          {/* Project - Read Only */}
+          <div>
+            <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+              Project
+            </label>
+            <div className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm  text-black dark:text-white text-xs">
+              {form.project || "-"}
+            </div>
+          </div>
+
+          {/* Circle - Read Only */}
+          <div>
+            <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+              Circle
+            </label>
+            <div className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm  text-black dark:text-white text-xs">
+              {form.circle || "-"}
+            </div>
+          </div>
+
+          {/* PO Date - Read Only */}
+          <div>
+            <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+              PO Date
+            </label>
+            <div className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm  text-black dark:text-white text-xs">
+              {form.poDate || "-"}
+            </div>
+          </div>
+
+          {/* PO Number - Read Only */}
+          <div>
+            <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+              PO Number
+            </label>
+            <div className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm  text-black dark:text-white text-xs">
+              {form.poNumber || "-"}
+            </div>
+          </div>
+
+          {/* Quantity - Read Only */}
+          <div>
+            <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+              Quantity
+            </label>
+            <div className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm  text-black dark:text-white text-xs">
+              {form.poQuantity || "-"}
+            </div>
+          </div>
+
+          {/* Location - Read Only */}
+          <div>
+            <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+              Location
+            </label>
+            <div className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm  text-black dark:text-white text-xs">
+              {form.location || "-"}
+            </div>
+          </div>
+
+          {/* Valid From - Read Only */}
+          <div>
+            <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+              Valid From
+            </label>
+            <div className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm  text-black dark:text-white text-xs">
+              {form.validFrom || "-"}
+            </div>
+          </div>
+
+          {/* Valid To - Read Only */}
+          <div>
+            <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+              Valid To
+            </label>
+            <div className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm  text-black dark:text-white text-xs">
+              {form.validTo || "-"}
+            </div>
+          </div>
+
+          {/* Status - Read Only */}
+          <div>
+            <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+              Status
+            </label>
+            <div className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm  text-black dark:text-white text-xs">
+              {form.status || "-"}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer button - Only Close in view mode */}
+        <div className="fixed bottom-0 right-0 left-[180px] bg-[#f3f3f3] flex justify-end gap-3 border-t border-gray-200 dark:border-gray-600 dark:bg-gray-800 px-4 py-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              router.push("/admin/po/PoTable");
+            }}
+            className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+          >
+            CLOSE
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Original form for edit/create/duplicate modes
   return (
     <div className="bg-white overflow-visible py-1 h-auto overflow-y-auto ">
       {/* Success/Error Message */}
@@ -221,7 +364,7 @@ const POFormFields: React.FC<Props> = ({
           <input
             type="text"
             name="poNumber"
-            placeholder="143KJO-8"
+            placeholder="Enter PO Number"
             value={form.poNumber}
             onChange={handleChange}
             required
@@ -241,7 +384,7 @@ const POFormFields: React.FC<Props> = ({
           <input
             type="number"
             name="poQuantity"
-            placeholder="2"
+            placeholder="Enter Quantity"
             value={form.poQuantity}
             onChange={handleChange}
             required
@@ -273,7 +416,7 @@ const POFormFields: React.FC<Props> = ({
           <input
             type="text"
             name="location"
-            placeholder="Himachal Pradesh"
+            placeholder="Enter Location"
             value={form.location}
             onChange={handleChange}
             required
@@ -332,13 +475,13 @@ const POFormFields: React.FC<Props> = ({
           </select>
         </div>
 
-        {!showTypeActivity && (
+        {!showTypeActivity && !isViewMode && (
           <div className="flex mt-7.5 gap-2 mb-1">
             <button
               className="px-15 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               type="button"
               onClick={handleAddTypeActivity}
-              disabled={!isValid || isSubmitting}
+              disabled={!isValid || isSubmitting || isViewMode}
             >
               Add Type/Activity
             </button>
@@ -350,8 +493,10 @@ const POFormFields: React.FC<Props> = ({
         <button
           type="submit"
           onClick={handleSubmit}
-          disabled={!isValid || isSubmitting}
-          className={`px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${!isValid || isSubmitting ? "cursor-not-allowed" : ""}`}
+          disabled={
+            !isValid || isSubmitting || isViewMode || !hasTypeActivities
+          }
+          className={`px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${!isValid || isSubmitting || isViewMode ? "cursor-not-allowed" : ""}`}
         >
           {isSubmitting
             ? isEditMode
@@ -360,10 +505,10 @@ const POFormFields: React.FC<Props> = ({
                 ? "Creating Duplicate..."
                 : "Creating..."
             : isEditMode
-              ? "Update PO"
+              ? "UPDATE PO"
               : isDuplicateMode
-                ? "Create Duplicate PO"
-                : "Submit"}
+                ? "CREATE DUPLICATE PO"
+                : "SUBMIT"}
         </button>
         <button
           type="button"
@@ -374,7 +519,7 @@ const POFormFields: React.FC<Props> = ({
           }}
           className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
         >
-          Cancel
+          {isViewMode ? "CLOSE" : "CANCEL"}
         </button>
       </div>
     </div>

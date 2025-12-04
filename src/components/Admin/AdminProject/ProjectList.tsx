@@ -26,6 +26,9 @@ import {
   full_access,
   view,
 } from "@/utils/routerConstant ";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import { projectHref, projectLabel } from "@/utils/breadCrumbsConstant";
+import { toast } from "sonner";
 
 interface Project {
   id: number;
@@ -111,7 +114,7 @@ const ProjectList: React.FC = () => {
   const [projectError, setProjectError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [sortField, setSortField] = useState<SortField>("id");
+  const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
   const [isSideFormLoading, setIsSideFormLoading] = useState(false);
@@ -149,14 +152,14 @@ const ProjectList: React.FC = () => {
     isLoading: isLoadingCircles,
     error: circlesError,
     refetch: circleRefetch,
-  } = useCircle();
+  } = useCircle({ is_all: true });
   const circles: Circle[] = circleData?.data?.circles || [];
   const {
     data: clientData,
     isLoading: isLoadingClient,
     error: clientError,
     refetch: clientRefetch,
-  } = useClient();
+  } = useClient({ is_all: true });
   const clients: Client[] = clientData?.data?.clients || [];
 
   const handleRowClick = (projectId: number) => {
@@ -167,6 +170,11 @@ const ProjectList: React.FC = () => {
     setIsModalOpen(!isModalOpen);
   };
 
+  const resetSorting = () => {
+    setSortField(null); // Reset to no sorting
+    setSortDirection("asc");
+    setCurrentPage(1); // Go back to first page
+  };
   const openSideForm = async (mode: FormMode, project?: Project) => {
     if (sessionStatus !== "authenticated") {
       setProjectError("Please log in to perform this action.");
@@ -312,71 +320,10 @@ const ProjectList: React.FC = () => {
     setIsMenuOpen(false);
   };
 
-  const handleCancel = () => {
-    // Clear any saved data from sessionStorage
-    sessionStorage.removeItem("projectFormData");
-    sessionStorage.removeItem("selectedTypeActivities");
-    sessionStorage.removeItem("preserveTypeActivities");
-    sessionStorage.removeItem("returnToProject");
-
-    // Reset form state
-    setSelectedTypeActivities({});
-    setFormData({ client_name: "", project_name: "", circle: "" });
-    setSelectedClientId(null);
-    setProjectName("");
-    setSelectedCircleId(null);
-
-    // Close the modal
-    closeSideForm();
-  };
-
-  const handleAddTypeActivity = () => {
-    // Save current form data to sessionStorage
-    const currentFormData = {
-      client_id: selectedClientId,
-      project_name: projectName,
-      circle_id: selectedCircleId,
-      client_name:
-        clients.find((c) => c.id.toString() === selectedClientId)
-          ?.company_name || "",
-      circle_name: circles.find((c) => c.id === selectedCircleId)?.name || "",
-    };
-
-    sessionStorage.setItem("projectFormData", JSON.stringify(currentFormData));
-    sessionStorage.setItem(
-      "selectedTypeActivities",
-      JSON.stringify(selectedTypeActivities)
-    );
-    sessionStorage.setItem("returnToProject", "true");
-
-    // Navigate to type/activity page
-    router.push("/admin/type");
-  };
-
-  const updateTypeName = (oldKey: string, newName: string) => {
-    setSelectedTypeActivities((prev) => {
-      const newState = { ...prev };
-      const activities = newState[oldKey] || [];
-      delete newState[oldKey];
-      newState[newName] = activities;
-      return newState;
-    });
-  };
-
-  const addActivity = (typeKey: string, activity: string) => {
-    setSelectedTypeActivities((prev) => ({
-      ...prev,
-      [typeKey]: [...(prev[typeKey] || []), activity],
-    }));
-  };
-
-  const removeActivity = (typeKey: string, activityIndex: number) => {
-    setSelectedTypeActivities((prev) => ({
-      ...prev,
-      [typeKey]: prev[typeKey].filter((_, index) => index !== activityIndex),
-    }));
-  };
-  const { mutateAsync: createProjectAsync } = useCreateProject(closeSideForm);
+  const { mutateAsync: createProjectAsync } = useCreateProject(
+    closeSideForm,
+    resetSorting
+  );
 
   const handleCreateProject = async () => {
     if (sessionStatus !== "authenticated") {
@@ -535,9 +482,19 @@ const ProjectList: React.FC = () => {
   };
 
   const { data, isLoading, error, refetch, isFetching } = useProject(
-    sessionStatus === "authenticated" && canView,
-    currentPage,
-    pageSize
+    {
+      page: currentPage,
+      limit: pageSize,
+      is_all: false,
+      enabled: sessionStatus === "authenticated" && canView,
+    },
+    {
+      onError: (err) =>
+        toast.error(
+          `Error fetching projects: ${err.message || "Unknown error"}`
+        ),
+      onSuccess: (res) => console.log("Fetched projects:", res),
+    }
   );
 
   const projects = useMemo(() => {
@@ -560,75 +517,119 @@ const ProjectList: React.FC = () => {
     });
   }, [projects, filterStatus]);
 
-  type SortDirection = "asc" | "desc" | "ascending" | "descending";
+  // function sortProjects(
+  //   projectsToSort: Project[],
+  //   sortField: string,
+  //   sortDirection: SortDirection = "asc"
+  // ): Project[] {
+  //   const dir = String(sortDirection).toLowerCase().startsWith("a") ? 1 : -1;
 
-  function sortProjects(
-    projectsToSort: Project[],
-    sortField: string,
-    sortDirection: SortDirection = "asc"
-  ): Project[] {
-    const dir = String(sortDirection).toLowerCase().startsWith("a") ? 1 : -1;
+  //   const getVal = (p: Project): string | number => {
+  //     switch (sortField) {
+  //       case "id":
+  //       case "project_id":
+  //         return Number(p.id ?? 0);
 
-    const getVal = (p: Project): string | number => {
+  //       case "client_name":
+  //       case "client":
+  //         return (p.client?.company_name ?? "").toString().toLowerCase();
+
+  //       case "project_name":
+  //       case "name":
+  //         return (p.name ?? "").toString().toLowerCase();
+
+  //       case "circle":
+  //       case "circles":
+  //         return (
+  //           p.circle?.map((c) => c.code ?? "").join(", ") ?? ""
+  //         ).toString();
+
+  //       case "type":
+  //         return (p.type?.map((t) => t.name ?? "").join(", ") ?? "")
+  //           .toString()
+  //           .toLowerCase();
+
+  //       case "activity":
+  //         // flatten activities safely
+  //         return (
+  //           p.type
+  //             ?.flatMap((t) => (t.activity ?? []).map((a) => a.name ?? ""))
+  //             .join(", ") ?? ""
+  //         )
+  //           .toString()
+  //           .toLowerCase();
+
+  //       default:
+  //         // Fall back to name if unknown field (helps if UI uses different keys)
+  //         return (p.name ?? "").toString().toLowerCase();
+  //     }
+  //   };
+
+  //   return [...projectsToSort].sort((a, b) => {
+  //     const aVal = getVal(a);
+  //     const bVal = getVal(b);
+
+  //     // numeric comparison when both are numbers
+  //     if (typeof aVal === "number" && typeof bVal === "number") {
+  //       return (aVal - bVal) * dir;
+  //     }
+
+  //     // fallback to string compare (locale-aware)
+  //     const aStr = String(aVal ?? "");
+  //     const bStr = String(bVal ?? "");
+  //     return aStr.localeCompare(bStr) * dir;
+  //   });
+  // }
+
+  const sortedProjects = useMemo(() => {
+    if (!sortField) return filteredProjects;
+
+    const sorted = [...filteredProjects];
+    const dir = sortDirection === "asc" ? 1 : -1;
+
+    sorted.sort((a, b) => {
+      // Handle nested properties
+      let aVal, bVal;
+
       switch (sortField) {
         case "id":
-        case "project_id":
-          return Number(p.id ?? 0);
+          aVal = a.id || 0;
+          bVal = b.id || 0;
+          break;
 
         case "client_name":
-        case "client":
-          return (p.client?.company_name ?? "").toString().toLowerCase();
+          aVal = a.client?.company_name || "";
+          bVal = b.client?.company_name || "";
+          break;
 
         case "project_name":
-        case "name":
-          return (p.name ?? "").toString().toLowerCase();
+          aVal = a.name || "";
+          bVal = b.name || "";
+          break;
 
         case "circle":
-        case "circles":
-          return (
-            p.circle?.map((c) => c.code ?? "").join(", ") ?? ""
-          ).toString();
-
-        case "type":
-          return (p.type?.map((t) => t.name ?? "").join(", ") ?? "")
-            .toString()
-            .toLowerCase();
-
-        case "activity":
-          // flatten activities safely
-          return (
-            p.type
-              ?.flatMap((t) => (t.activity ?? []).map((a) => a.name ?? ""))
-              .join(", ") ?? ""
-          )
-            .toString()
-            .toLowerCase();
+          // Handle array of circles - join all circle codes
+          aVal = a.circle?.map((c: Circle) => c.code).join(", ") || "";
+          bVal = b.circle?.map((c: Circle) => c.code).join(", ") || "";
+          break;
 
         default:
-          // Fall back to name if unknown field (helps if UI uses different keys)
-          return (p.name ?? "").toString().toLowerCase();
+          aVal = "";
+          bVal = "";
       }
-    };
 
-    return [...projectsToSort].sort((a, b) => {
-      const aVal = getVal(a);
-      const bVal = getVal(b);
-
-      // numeric comparison when both are numbers
+      if (typeof aVal === "string" && typeof bVal === "string") {
+        return aVal.localeCompare(bVal) * dir;
+      }
       if (typeof aVal === "number" && typeof bVal === "number") {
         return (aVal - bVal) * dir;
       }
 
-      // fallback to string compare (locale-aware)
-      const aStr = String(aVal ?? "");
-      const bStr = String(bVal ?? "");
-      return aStr.localeCompare(bStr) * dir;
+      return String(aVal).localeCompare(String(bVal)) * dir;
     });
-  }
-  const sortedProjects = useMemo(
-    () => sortProjects(filteredProjects, sortField, sortDirection),
-    [filteredProjects, sortField, sortDirection]
-  );
+
+    return sorted;
+  }, [filteredProjects, sortField, sortDirection]);
 
   useEffect(() => {
     const checkReturnFromTypeActivity = async () => {
@@ -706,7 +707,7 @@ const ProjectList: React.FC = () => {
   // Server-side pagination: use the server-returned page data and totals
   const pageFromServer = data?.data?.page ?? currentPage;
   const pageSizeFromServer = data?.data?.page_size ?? pageSize;
-  const totalEntries = data?.data?.total_records ?? sortedProjects.length;
+  const totalEntries = data?.data?.total_count ?? 0;
   const startIndex = (pageFromServer - 1) * pageSizeFromServer;
   const endIndex = Math.min(startIndex + pageSizeFromServer, totalEntries);
 
@@ -722,14 +723,25 @@ const ProjectList: React.FC = () => {
     children: React.ReactNode;
   }> = ({ field, children }) => (
     <th
-      className="px-2  text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] "
+      className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3] "
       onClick={() => handleSort(field)}
     >
-      <div className="flex items-center cursor-pointer space-x-1">
-        <span>{children}</span>
-        <div className="text-gray-400 text-sm mt-[-2px] hover:text-black">
-          <span className="font-medium text-[10px] ml-[1px] ">&#8597;</span>{" "}
-        </div>
+      <div className="flex cursor-pointer items-center space-x-0.5">
+        <span className="align-middle">{children}</span>
+        <span className="flex items-center">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="text-[#2d2d2d] hover:text-black text-[10px] font-medium 2xl:text-xs"
+          >
+            <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
+          </svg>
+        </span>
       </div>
     </th>
   );
@@ -849,17 +861,17 @@ const ProjectList: React.FC = () => {
   const [isCircleDropdownOpen, setIsCircleDropdownOpen] = useState(false);
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 ">
-      <div className="flex justify-between items-center mb-1 mt-[-6px]">
+    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
+      <div className="flex justify-between items-center mb-1 mt-[-10px] ">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
             <button
               onClick={toggleStatusDropdown}
-              className="flex items-center space-x-2 text-xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
+              className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>Project List</span>
               <svg
-                className="w-4 h-4 text-gray-600"
+                className="w-5 h-5 text-black"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -912,6 +924,8 @@ const ProjectList: React.FC = () => {
           </div>
         </div>
         <div className="flex space-x-1">
+          <Breadcrumbs items={[{ label: projectLabel, href: projectHref }]} />
+
           {/* <button className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-1 text-sm">
                         <span>Add Filter</span>
                         <span className="bg-white dark:bg-gray-600 text-xs px-1 rounded">
@@ -921,7 +935,7 @@ const ProjectList: React.FC = () => {
           {canCreate && (
             <button
               onClick={() => openSideForm("create")}
-              className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-xs "
+              className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-sm "
             >
               <span>New</span>
               <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
@@ -929,17 +943,17 @@ const ProjectList: React.FC = () => {
               </span>
             </button>
           )}
-          <div className="relative bg-[#fafafa] main-menu">
+          {/* <div className="relative bg-[#fafafa] main-menu">
             <button
               onClick={toggleMenu}
               className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
             >
-              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
               </svg>
             </button>
 
-            {isMenuOpen && (
+            {/* {isMenuOpen && (
               <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
                   <button
@@ -992,230 +1006,245 @@ const ProjectList: React.FC = () => {
                   </button>
                 </div>
               </div>
-            )}
-          </div>
+            )} */}
+          {/* </div> */}
         </div>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow ">
-        <div className="">
-          <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
-            <thead className="bg-[#F4F8FB] dark:bg-gray-700">
-              <tr>
-                <th className="pl-2 w-10  text-right text-xs font-medium text-gray-500 dark:text-gray-300">
+      <div className="border border-[#f1f1f1] ">
+        <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
+          <thead className="bg-[#Eaeaea]/60">
+            <tr>
+              {/* First column: Customize button */}
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
+                <button onClick={() => setShowColumnModal(true)}>
                   <img
                     src="/images/icon/customize-icon.svg"
                     alt="customize-icon"
-                    className="w-3 h-3 cursor-pointer"
-                    onClick={() => setShowColumnModal(true)}
+                    className="w-3.5 h-3.5 mx-auto"
                   />
-                </th>
+                </button>
+              </th>
 
-                {selectedColumns.map((colKey) => {
-                  const col = allColumns.find((c) => c.key === colKey);
-                  return (
-                    <SortableHeader key={colKey} field={col?.key as SortField}>
-                      {col?.label}
-                    </SortableHeader>
-                  );
-                })}
-                <th className="px-2 text-left text-xs font-medium text-gray-500 dark:text-[#e3e3e3] ">
-                  Action
-                </th>
-                <th
-                  ref={searchRef}
-                  className="px-2 w-20 text-right text-xs font-medium text-gray-500 dark:text-gray-300 relative"
+              {/* Dynamic column headers */}
+              {selectedColumns.map((colKey) => {
+                const col = allColumns.find((c) => c.key === colKey);
+                return (
+                  <SortableHeader key={colKey} field={col?.key as SortField}>
+                    {col?.label}
+                  </SortableHeader>
+                );
+              })}
+
+              {/* Action column header */}
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
+                Action
+              </th>
+
+              {/* Search column header */}
+              <th className="px-2 w-20 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] relative">
+                <div className="flex items-center gap-1">
+                  <svg
+                    onClick={() => setIsSearchOpen(!isSearchOpen)}
+                    className="w-4 h-4 text-[#2D2D2D] cursor-pointer hover:text-gray-800"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+
+                  {isSearchOpen && (
+                    <>
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search..."
+                        className="ml-1 px-2 py-0.5 text-sm border border-[#e3e3e3] rounded focus:outline-none"
+                      />
+                    </>
+                  )}
+                </div>
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {!canView && !hasFullAccess ? (
+              <tr>
+                <td
+                  colSpan={selectedColumns.length + 3}
+                  className="px-4 py-8 text-center text-[#5C5C5C]"
                 >
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-col items-center justify-center">
                     <svg
-                      onClick={() => setIsSearchOpen(!isSearchOpen)}
-                      className="w-3 h-3 text-gray-600 cursor-pointer hover:text-gray-800"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
+                      className="w-12 h-12 text-[#5C5C5C] mb-2"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
                     >
                       <path
-                        fillRule="evenodd"
-                        d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                        clipRule="evenodd"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
                       />
                     </svg>
-
-                    {isSearchOpen && (
-                      <>
-                        <input
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Search..."
-                          className="ml-1 px-2 py-0.5 text-xs border border-[#e3e3e3] rounded focus:outline-none"
-                        />
-                      </>
-                    )}
+                    <p className="text-base font-medium text-[#5C5C5C]">
+                      You don't have permission to view projects data
+                    </p>
+                    <p className="text-sm text-[#5C5C5C] mt-1">
+                      Contact your administrator for access
+                    </p>
                   </div>
-                </th>
+                </td>
               </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {!canView ? (
-                <tr>
-                  <td
-                    colSpan={selectedColumns.length + 3}
-                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
-                  >
-                    <div className="flex flex-col items-center justify-center">
-                      <svg
-                        className="w-12 h-12 text-gray-400 mb-2"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
+            ) : isLoading ? (
+              Array.from({ length: 15 }).map((_, index) => (
+                <ShimmerRow key={index} />
+              ))
+            ) : projectError ? (
+              <tr>
+                <td
+                  colSpan={selectedColumns.length + 3}
+                  className="px-2 py-4 text-center text-red-500"
+                >
+                  Error: {projectError}
+                </td>
+              </tr>
+            ) : displayedProjects.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={selectedColumns.length + 3}
+                  className="px-4 py-8 text-center text-[#5c5c5c]"
+                >
+                  No projects found. Please refresh or try again later.
+                </td>
+              </tr>
+            ) : (
+              displayedProjects.map((project, index) => (
+                <tr
+                  key={project.id}
+                  className={`border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer`}
+                  onClick={() => canView && handleRowClick(project.id)}
+                >
+                  <td className="pl-2"></td>
+                  {selectedColumns.map((colKey) => {
+                    const col = allColumns.find((c) => c.key === colKey);
+                    return (
+                      <td
+                        key={colKey}
+                        className={`px-2 text-sm 2xl:text-base font-normal text-[#5C5C5C] ${
+                          project.is_active === 0
+                            ? "text-[#5C5C5C] opacity-40"
+                            : "text-[#5C5C5C]"
+                        }`}
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                        />
-                      </svg>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
-                        You don't have permission to view projects data
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Contact your administrator for access
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              ) : isLoading ? (
-                Array.from({ length: 15 }).map((_, index) => (
-                  <ShimmerRow key={index} />
-                ))
-              ) : projectError ? (
-                <tr>
+                        {col?.render
+                          ? col.render(project, index)
+                          : (project as any)[colKey]}
+                      </td>
+                    );
+                  })}
                   <td
-                    colSpan={selectedColumns.length + 3}
-                    className="px-2 py-4 text-center text-red-500 dark:text-red-400"
+                    className="px-2 text-sm 2xl:text-base font-normal text-[#5C5C5C]"
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    Error: {projectError}
-                  </td>
-                </tr>
-              ) : displayedProjects.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={selectedColumns.length + 3}
-                    className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
-                  >
-                    No projects found. Please refresh or try again later.
-                  </td>
-                </tr>
-              ) : (
-                displayedProjects.map((project, index) => (
-                  <tr
-                    key={project.id}
-                    className={`bg-white dark:bg-gray-900 border-b border-[#e3e3e3] dark:border-[#e5e5e5] text-xs transition-colors duration-200 ${
-                      project.client.is_active === 0
-                        ? "text-gray-400 dark:text-gray-500"
-                        : "text-gray-900 dark:text-gray-100"
-                    } ${
-                      canView
-                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
-                        : "cursor-not-allowed"
-                    }`}
-                    onClick={() => canView && handleRowClick(project.id)}
-                  >
-                    <td className="pl-2"></td>
-                    {selectedColumns.map((colKey) => {
-                      const col = allColumns.find((c) => c.key === colKey);
-                      return (
-                        <td key={colKey} className="px-2 text-xs text-gray-600">
-                          {col?.render
-                            ? col.render(project, index)
-                            : (project as any)[colKey]}
-                        </td>
-                      );
-                    })}
-                    <td
-                      className="px-2 text-xs text-gray-600"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {/* Only show action menu if user has any permissions */}
-                      {(canView || canEdit || canDelete) && (
-                        <div className="relative action-menu">
-                          <button
-                            onClick={() => toggleActionMenu(project.id)}
-                            className="p-1 text-gray-400 bg-[#F4F8FB] hover:text-gray-600 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700 relative"
-                            disabled={isProcessing}
-                          >
-                            {isProcessing && actionMenuOpen === project.id ? (
-                              <div className="px-2 animate-spin rounded-full border-t-1 border-b-1 border-[#e3e3e3]"></div>
-                            ) : (
-                              <img
-                                src="/images/icon/action-icon.svg"
-                                alt="More actions"
-                                className="w-4 h-4"
-                              />
-                            )}
-                          </button>
-
-                          {actionMenuOpen === project.id && (
-                            <div
-                              className="absolute w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 z-50"
-                              style={{ top: "100%" }}
-                            >
-                              <div className="py-1 flex flex-col">
-                                {/* Conditionally show View action */}
-                                {canView && (
-                                  <button
-                                    onClick={() =>
-                                      handleProjectAction("View", project.id)
-                                    }
-                                    className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                    disabled={isProcessing}
-                                  >
-                                    View
-                                  </button>
-                                )}
-
-                                {/* Conditionally show Edit action */}
-                                {canEdit && (
-                                  <button
-                                    onClick={() =>
-                                      handleProjectAction("Edit", project.id)
-                                    }
-                                    className="w-full text-left px-4 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                    disabled={isProcessing}
-                                  >
-                                    Edit
-                                  </button>
-                                )}
-
-                                {/* Conditionally show Delete action */}
-                                {canDelete && (
-                                  <button
-                                    onClick={() =>
-                                      handleProjectAction("Delete", project.id)
-                                    }
-                                    className="w-full text-left px-4 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                                    disabled={isProcessing}
-                                  >
-                                    Delete
-                                  </button>
-                                )}
-                              </div>
-                            </div>
+                    {/* Only show action menu if user has any permissions */}
+                    {(canView || canEdit || canDelete) && (
+                      <div className="relative action-menu">
+                        <button
+                          onClick={() => toggleActionMenu(project.id)}
+                          className="p-1 text-[#5C5C5C] bg-[#F4F8FB] hover:text-gray-600 border border-gray-300 rounded hover:bg-gray-100 relative"
+                          disabled={isProcessing}
+                        >
+                          {isProcessing && actionMenuOpen === project.id ? (
+                            <div className="px-2 animate-spin rounded-full border-t-1 border-b-1 border-[#f1f1f1]"></div>
+                          ) : (
+                            <img
+                              src="/images/icon/action-icon.svg"
+                              alt="More actions"
+                              className={`w-4 h-4 ${
+                                project.is_active === 0
+                                  ? "text-[#5C5C5C] opacity-40"
+                                  : "text-[#5C5C5C]"
+                              } `}
+                            />
                           )}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-2"></td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                        </button>
+
+                        {actionMenuOpen === project.id && (
+                          <div
+                            className="absolute w-32 py-1 bg-white rounded-md shadow-lg border text-[#5C5C5C] z-50"
+                            style={{ top: "100%" }}
+                          >
+                            <div className="flex flex-col">
+                              {/* Conditionally show View action */}
+                              {canView && (
+                                <button
+                                  onClick={() =>
+                                    handleProjectAction("View", project.id)
+                                  }
+                                  className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                  disabled={isProcessing}
+                                >
+                                  View
+                                </button>
+                              )}
+
+                              {/* Conditionally show Edit action */}
+                              {project.is_active === 1 && (
+                                <>
+                                  {canEdit && (
+                                    <button
+                                      onClick={() =>
+                                        handleProjectAction("Edit", project.id)
+                                      }
+                                      className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                      disabled={isProcessing}
+                                    >
+                                      Edit
+                                    </button>
+                                  )}
+
+                                  {/* Conditionally show Delete action */}
+                                  {canDelete && (
+                                    <button
+                                      onClick={() =>
+                                        handleProjectAction(
+                                          "Delete",
+                                          project.id
+                                        )
+                                      }
+                                      className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-red-600 hover:bg-gray-100"
+                                      disabled={isProcessing}
+                                    >
+                                      Delete
+                                    </button>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-2"></td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+
+        {/* Column Customization Modal */}
         {showColumnModal && (
           <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
-            <div className="bg-white rounded-lg shadow-lg w-[550px] h-[80vh] pt-4  flex flex-col">
+            <div className="bg-white rounded-lg shadow-lg w-[550px] h-[80vh] pt-4 flex flex-col">
               {/* Header */}
               <div className="flex justify-between items-center mb-1 mx-4">
                 <h2 className="text-[18px] text-[#1763D0] font-medium">
@@ -1240,11 +1269,11 @@ const ProjectList: React.FC = () => {
                     Available Columns
                   </h3>
 
-                  <div className="space-y-1 max-h-64 overflow-y-auto  p-2 ">
+                  <div className="space-y-1 max-h-64 overflow-y-auto p-2">
                     {allColumns.map((col) => (
                       <label
                         key={col.key}
-                        className="flex items-center space-x-2 text-[14px]  text-black font-normal"
+                        className="flex items-center space-x-2 text-[14px] text-black font-normal"
                       >
                         <input
                           type="checkbox"
@@ -1260,7 +1289,6 @@ const ProjectList: React.FC = () => {
                           }}
                           className="border border-[#B5B5B5] shadow-[0px_4px_4px_0px_#BBBBBB]"
                         />
-
                         <span>{col.label}</span>
                       </label>
                     ))}
@@ -1275,10 +1303,10 @@ const ProjectList: React.FC = () => {
                   <h3 className="font-normal text-black text-[16px] mb-0">
                     Selected Columns
                   </h3>
-                  <div className="text-[10px] text-black font-ligh mb-1.5 mt-[-6px]">
-                    {"(Drag to Reorder)"}
+                  <div className="text-[10px] text-black font-light mb-1.5 mt-[-6px]">
+                    Drag to Reorder
                   </div>
-                  <div className="space-y-1 max-h-64 overflow-y-auto  ">
+                  <div className="space-y-1 max-h-64 overflow-y-auto">
                     {tempColumns.map((colKey, idx) => {
                       const col = allColumns.find((c) => c.key === colKey);
                       return (
@@ -1333,7 +1361,7 @@ const ProjectList: React.FC = () => {
               {/* Footer Buttons */}
               <div className="flex justify-end gap-2 mt-4 px-4 pb-2">
                 <button
-                  className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-[#e5e5e5] border border-[#e3e3e3] dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                  className="px-4 py-1 text-sm font-medium text-black bg-white border border-[#e3e3e3] rounded-md hover:bg-gray-50 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
                   onClick={() => setShowColumnModal(false)}
                 >
                   Cancel
@@ -1351,7 +1379,8 @@ const ProjectList: React.FC = () => {
             </div>
           </div>
         )}
-        {sortedProjects.length > 0 && canView && (
+
+        {displayedProjects.length > 0 && canView && (
           <Pagination
             currentPage={pageFromServer}
             totalCount={totalEntries}

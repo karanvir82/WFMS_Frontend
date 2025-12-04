@@ -8,7 +8,14 @@ import SearchForm from "@/components/Header/SearchForm";
 const Header = (props: {
   sidebarOpen: string | boolean | undefined;
   setSidebarOpen: (arg0: boolean) => void;
+  isCollapsed: boolean;
+  setIsCollapsed: (arg0: boolean) => void;
 }) => {
+  const handleMenuToggle = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    props.setIsCollapsed(!props.isCollapsed);
+  };
+
   return (
     <header className="sticky top-0 z-999 flex w-full border-b border-stroke bg-gradient-to-r from-[#196ADF] to-[#0E3A79] dark:border-stroke-dark dark:bg-gray-dark h-12">
       <div className="flex w-full items-center justify-between px-3 py-0 shadow-md md:px-4 2xl:px-6">
@@ -30,12 +37,9 @@ const Header = (props: {
 
             <SearchForm />
           </div> */}
-          <div className="flex items-center gap-6 max-w-md mx-4">
+          <div className="flex items-center gap-6 max-w-md mx-1 -ml-5">
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                props.setSidebarOpen(!props.sidebarOpen);
-              }}
+              onClick={handleMenuToggle}
               className="p-1 hover:bg-white/10 rounded transition-colors"
             >
               <img
@@ -58,20 +62,6 @@ const Header = (props: {
             }}
             className="p-1 hover:bg-white/10 rounded transition-colors"
           ></button>
-
-          <button className="p-1 hover:bg-white/10 rounded transition-colors">
-            <img
-              src="/images/icon/3dots.svg"
-              alt="More options"
-              width={18}
-              height={18}
-            />
-          </button>
-
-          {/* Notification */}
-          {/* <div className="p-1">
-            <DropdownNotification />
-          </div> */}
 
           {/* User Dropdown */}
           <DropdownUser />

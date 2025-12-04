@@ -13,21 +13,31 @@ import { createSite } from "@/lib/api/Site/siteApi";
 import { toast } from "sonner";
 
 export function useSite(
-  enabled: boolean,
-  page: number = 0,
-  limit: number = 10
+  options?: {
+    page?: number;
+    limit?: number;
+    is_all?: boolean; // Changed from fetchAll to is_all
+    enabled?: boolean;
+  },
+  callbacks: {
+    onError?: (error: Error) => void;
+    onSuccess?: (data: SiteResponse) => void;
+  } = {}
 ) {
+  const { page, limit, is_all = false, enabled = true } = options || {};
+
   return useQuery<SiteResponse, Error>({
-    queryKey: ["sites", page, limit],
+    queryKey: ["sites", page, limit, is_all],
     queryFn: async () => {
       try {
-        return await getSite(page, limit);
+        return await getSite({ page, limit, is_all });
       } catch (error: any) {
-        console.error(" Error fetching sites:", error.message || error);
+        console.error("Error fetching sites:", error.message || error);
         throw error;
       }
     },
     enabled,
+    meta: callbacks,
   });
 }
 
@@ -62,7 +72,10 @@ export function useSitesByProject(projectId?: number, enabled: boolean = true) {
   });
 }
 
-export function useCreateSite(closeSideForm: () => void) {
+export function useCreateSite(
+  closeSideForm: () => void,
+  resetSorting?: () => void
+) {
   const queryClient = useQueryClient();
 
   return useMutation<SiteResponse, Error, any>({
@@ -81,6 +94,10 @@ export function useCreateSite(closeSideForm: () => void) {
       // Normal success flow
       await queryClient.invalidateQueries({ queryKey: ["sites"] });
       closeSideForm();
+      // Call reset callback if provided
+      if (resetSorting) {
+        resetSorting();
+      }
 
       toast.success(data?.message || "Site created successfully");
     },
@@ -134,10 +151,6 @@ export function useUpdateSite({ closeSideForm }: UseUpdateSiteProps) {
     mutationFn: ({ siteId, payload }) => updateSite(siteId, payload),
 
     onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["sites"] });
-
-      closeSideForm();
-
       // Check for no changes detected based on your API response
       if (
         data?.code === 400 &&
@@ -146,6 +159,9 @@ export function useUpdateSite({ closeSideForm }: UseUpdateSiteProps) {
         toast.info(data.message || "No changes detected");
       } else if (data?.success) {
         toast.success(data?.message || "Site updated successfully");
+        await queryClient.invalidateQueries({ queryKey: ["sites"] });
+
+        closeSideForm();
       } else {
         toast.error(data?.message || "Failed to update Site.");
       }

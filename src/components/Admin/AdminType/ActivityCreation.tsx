@@ -6,6 +6,15 @@ import { useCreateType } from "@/hooks/useType";
 import { useActivity, useCreateActivity } from "@/hooks/useActivity";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import {
+  poFormHref,
+  poFormLabel,
+  poTabelHref,
+  poTabelLabel,
+  projectCreationHref,
+  projectCreationLabel,
+} from "@/utils/breadCrumbsConstant";
 
 // TypeScript interfaces
 interface TaskCard {
@@ -366,17 +375,16 @@ const TypeActivityCreation: React.FC = () => {
     );
   };
 
-  const [selectedtypeActivity, setSelectedTypeActivity] = useState(
-    "Type/Activity Creation"
-  );
+  const [selectedtypeActivity, setSelectedTypeActivity] =
+    useState("Project Creation");
   return (
     <>
       <link
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
       />
-      <div className="container mx-auto bg-white dark:bg-gray-900 ">
-        <div className="flex justify-between items-center mb-1 mt-[-6px]">
+      <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
+        <div className="flex justify-between items-center mb-1 mt-[-10px]">
           {/* Header */}
           <div className="flex items-center space-x-2">
             <div className="relative type-dropdown">
@@ -405,7 +413,7 @@ const TypeActivityCreation: React.FC = () => {
               {isTypeDropdownOpen && (
                 <div className="absolute left-0 mt-[4px] w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
                   <div className="py-1">
-                    {["Type/Activity Creation", "Task"].map((option) => (
+                    {["Project Creation", "Task"].map((option) => (
                       <button
                         key={option}
                         onClick={() => {
@@ -428,32 +436,26 @@ const TypeActivityCreation: React.FC = () => {
           </div>
 
           <div className="flex items-center space-x-1">
-            <button className="pl-2 pr-1.5 py-0.5 border bg-[#fafafa]  border-[#E5E5E5] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-xs gap-1">
-              <span>Add Filter</span>
-              <span className="bg-white text-[#5C5C5C] dark:bg-gray-600 text-[10px] w-3 h-3 flex items-center justify-center rounded-sm">
-                +
-              </span>
-            </button>
+            <Breadcrumbs
+              items={[
+                { label: poTabelLabel, href: poTabelHref },
+                { label: poFormLabel, href: poFormHref },
+                { label: projectCreationLabel, href: projectCreationHref },
+              ]}
+            />
 
-            <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-xs">
-              <span>New</span>
-              <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
-                +
-              </span>
-            </button>
-
-            <button className="px-1.5 py-1 flex items-center bg-[#fafafa] justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
-              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+            {/* <button className="px-1.5 py-1 flex items-center bg-[#fafafa] justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
               </svg>
-            </button>
+            </button> */}
           </div>
         </div>
         <div>
           {/* Container Header */}
-          <div className="w-full max-w-full h-auto  mx-2 ">
+          <div className="w-full max-w-full h-auto   mx-2 ">
             {/* Form Header */}
-            <div className="grid [grid-template-columns:9fr_9fr_1fr_9fr] gap-2 mt-2 mr-2 ">
+            <div className="grid grid-cols-3 gap-2 mt-2 mr-2 ">
               <div className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative">
                 <label>Client Name</label>
                 <input
@@ -475,6 +477,20 @@ const TypeActivityCreation: React.FC = () => {
                   value={
                     JSON.parse(sessionStorage.getItem("poFormData") || "{}")
                       .project || ""
+                  }
+                  className="`w-full min-h-[34px] sm:min-h-[38px] border border-[#e3e3e3] outline-none appearance-none px-1 placeholder-[#b1b1b1]"
+                  readOnly
+                />
+              </div>
+
+              <div className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative">
+                <label>Circle</label>
+                <input
+                  type="text"
+                  placeholder="select circle"
+                  value={
+                    JSON.parse(sessionStorage.getItem("poFormData") || "{}")
+                      .circle || ""
                   }
                   className="`w-full min-h-[34px] sm:min-h-[38px] border border-[#e3e3e3] outline-none appearance-none px-1 placeholder-[#b1b1b1]"
                   readOnly
@@ -1015,13 +1031,13 @@ const TypeActivityCreation: React.FC = () => {
                           : ""
                       }`}
                     >
-                      Submit
+                      SUBMIT
                     </button>
                     <button
                       onClick={handleCancel}
                       className="px-4 py-1.5 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
                     >
-                      Cancel
+                      CANCEL
                     </button>
                   </div>
                 </div>

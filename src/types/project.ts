@@ -19,14 +19,7 @@ export interface Project {
     name: string;
   }>;
   site?: any;
-  type: Array<{
-    id: number;
-    name: string;
-    activity: Array<{
-      id: number;
-      name: string;
-    }>;
-  }>;
+  is_active?: number;
   created_by?: {
     id: number;
     name: string;

@@ -10,25 +10,31 @@ import { ClientResponse } from "@/types/client";
 import { toast } from "sonner";
 
 export function useClient(
-  enabled = true,
-  page: number = 0,
-  limit: number = 10
+  options?: {
+    page?: number;
+    limit?: number;
+    is_all?: boolean; // Changed from fetchAll to is_all
+    enabled?: boolean;
+  },
+  callbacks: {
+    onError?: (error: Error) => void;
+    onSuccess?: (data: ClientResponse) => void;
+  } = {}
 ) {
+  const { page, limit, is_all = false, enabled = true } = options || {};
+
   return useQuery<ClientResponse, Error>({
-    queryKey: ["clients", page, limit],
-    queryFn: async () => {
-      try {
-        return await getClient(page, limit);
-      } catch (error: any) {
-        console.error("Error fetching clients:", error.message || error);
-        throw error;
-      }
-    },
+    queryKey: ["clients", page, limit, is_all],
+    queryFn: () => getClient({ page, limit, is_all }),
     enabled,
+    meta: callbacks,
   });
 }
 
-export function useCreateClient(closeSideForm: () => void) {
+export function useCreateClient(
+  closeSideForm: () => void,
+  resetSorting?: () => void
+) {
   const queryClient = useQueryClient();
 
   return useMutation<ClientResponse, Error, any>({
@@ -36,25 +42,29 @@ export function useCreateClient(closeSideForm: () => void) {
     mutationFn: createClient,
 
     onSuccess: async (data) => {
-      //  Handle logical error from backend even when HTTP status = 200
+      // Handle logical error from backend even when HTTP status = 200
       if (data?.code === 400 || data?.success === false) {
         toast.error(
           data?.message || "Failed to create client. Please check input fields."
         );
-        return; //  Don’t close form or refresh table
+        return; // Don't close form or refresh table when there's an error
       }
 
-      //  Normal success flow
+      // Normal success flow
       await queryClient.invalidateQueries({ queryKey: ["clients"] });
       closeSideForm();
+      // Call reset callback if provided
+      if (resetSorting) {
+        resetSorting();
+      }
 
       toast.success(data?.message || "Client created successfully");
     },
 
     onError: (error: any) => {
       console.error("Create client error:", error);
-
       toast.error("Failed to create client. Please try again.");
+      // Don't close form on error - form stays open for user to correct
     },
   });
 }
@@ -91,6 +101,10 @@ interface UseUpdateClientProps {
   closeSideForm: () => void;
 }
 
+interface UseUpdateClientProps {
+  closeSideForm: () => void;
+}
+
 export function useUpdateClient({ closeSideForm }: UseUpdateClientProps) {
   const queryClient = useQueryClient();
 
@@ -100,9 +114,9 @@ export function useUpdateClient({ closeSideForm }: UseUpdateClientProps) {
       mutationFn: ({ clientId, payload }) => updateClient(clientId, payload),
 
       onSuccess: async (data) => {
-        await queryClient.invalidateQueries({ queryKey: ["clients"] });
-        closeSideForm();
+        // Check for backend validation errors
 
+        // Handle "No changes detected" case
         if (
           data?.code === 400 &&
           data?.message?.includes("No changes detected")
@@ -110,15 +124,16 @@ export function useUpdateClient({ closeSideForm }: UseUpdateClientProps) {
           toast.info(data.message || "No changes detected");
         } else if (data?.success) {
           toast.success(data?.message || "Client updated successfully");
+          await queryClient.invalidateQueries({ queryKey: ["clients"] });
+          closeSideForm();
         } else {
           toast.error(data?.message || "Failed to update Client.");
         }
       },
-
       onError: (error) => {
         console.error("Update client error:", error);
-
         toast.error("Failed to update client. Please try again.");
+        // Don't close form on error
       },
     }
   );

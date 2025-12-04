@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useCreatePurchaseOrder, useUpdatePurchaseOrder } from "@/hooks/usePO";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
+import { poFormHref } from "@/utils/breadCrumbsConstant";
 
 interface POForm {
   client: string;
@@ -87,6 +88,9 @@ export default function POFormPage() {
   const [showTypeActivity, setShowTypeActivity] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
+  // View mode state
+  const [isViewMode, setIsViewMode] = useState(false);
+
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
   const [editingPoId, setEditingPoId] = useState<number | null>(null);
@@ -102,7 +106,7 @@ export default function POFormPage() {
     data: clientData,
     isLoading: isLoadingClient,
     error: clientError,
-  } = useClient();
+  } = useClient({ is_all: true });
   const clients: Client[] = clientData?.data?.clients || [];
 
   const selectedClientObj = clients.find((c) => c.company_name === form.client);
@@ -132,22 +136,98 @@ export default function POFormPage() {
   const { mutateAsync: createPurchaseOrderAsync } = useCreatePurchaseOrder();
   const { mutateAsync: updatePurchaseOrderAsync } = useUpdatePurchaseOrder();
 
-  // ------------------- INITIALIZE EDIT AND DUPLICATE MODES -------------------
+  // ------------------- INITIALIZE VIEW, EDIT AND DUPLICATE MODES -------------------
+  // ------------------- INITIALIZE VIEW, EDIT AND DUPLICATE MODES -------------------
   useEffect(() => {
+    const viewData = sessionStorage.getItem("viewPOData");
+    const viewMode = sessionStorage.getItem("isViewMode");
     const editData = sessionStorage.getItem("editPOData");
     const editMode = sessionStorage.getItem("isEditMode");
     const duplicateData = sessionStorage.getItem("duplicatePOData");
     const duplicateMode = sessionStorage.getItem("isDuplicateMode");
 
     console.log("Form Mode Initialization:", {
+      viewMode,
       editMode,
       duplicateMode,
-      hasEditData: !!editData,
-      hasDuplicateData: !!duplicateData,
     });
 
+    // Handle View Mode (highest priority - should not be editable)
+    if (viewMode === "true" && viewData) {
+      try {
+        const poData = JSON.parse(viewData);
+        console.log("Parsed PO Data for viewing:", poData);
+
+        setIsViewMode(true);
+        setShowTypeActivity(true);
+
+        // Pre-fill form with existing PO data
+        setForm({
+          client: poData.client?.company_name || poData.client?.name || "",
+          circle: poData.circle?.code || poData.circle?.name || "",
+          project: poData.project?.name || "",
+          poDate: poData.po_date || "",
+          poNumber: poData.po_number || "",
+          poQuantity: poData.quantity?.toString() || "",
+          poValue: poData.po_value || "",
+          location: poData.location || "",
+          validFrom: poData.valid_from || "",
+          validTo: poData.valid_to || "",
+          siteId: poData.site_id || "",
+          status: poData.status || "",
+        });
+
+        // Pre-fill type activities with proper structure
+        if (poData.types && Array.isArray(poData.types)) {
+          console.log("Processing types for view:", poData.types);
+          const typesData: Record<string, TypeActivityData> = {};
+
+          poData.types.forEach((type: any, index: number) => {
+            console.log(`Type ${index}:`, type);
+
+            const typeId = type.id || type.type_id || index;
+            const typeName = type.name || type.type_name || `Type-${typeId}`;
+
+            let activities = [];
+            if (Array.isArray(type.activities)) {
+              activities = type.activities.map(
+                (act: any, actIndex: number) => ({
+                  id: act.id || act.activity_id || actIndex,
+                  name: act.name || act.activity_name || `Activity-${actIndex}`,
+                  amount: act.amount || act.value || 0,
+                })
+              );
+            }
+
+            typesData[typeName] = {
+              typeId: typeId,
+              typeName: typeName,
+              activities: activities,
+              totalAmount: activities.reduce(
+                (sum: number, act: any) => sum + (act.amount || 0),
+                0
+              ),
+            };
+
+            console.log(
+              `Added type "${typeName}" with ${activities.length} activities for view`
+            );
+          });
+
+          console.log("Final typesData for view:", typesData);
+          setSelectedTypeActivities(typesData);
+        }
+
+        // Clean up session storage - BUT KEEP THE MODE FLAG!
+        sessionStorage.removeItem("viewPOData");
+        // DO NOT remove isViewMode here - it's needed for restoration
+      } catch (error) {
+        console.error("Error parsing view PO data:", error);
+        toast.error(`${error} - Failed to load PO data for viewing`);
+      }
+    }
     // Handle Edit Mode
-    if (editMode === "true" && editData) {
+    else if (editMode === "true" && editData) {
       try {
         const poData = JSON.parse(editData);
         console.log("Parsed PO Data for editing:", poData);
@@ -213,9 +293,9 @@ export default function POFormPage() {
           setSelectedTypeActivities(typesData);
         }
 
-        // Clean up session storage
+        // Clean up session storage - BUT KEEP THE MODE FLAG!
         sessionStorage.removeItem("editPOData");
-        sessionStorage.removeItem("isEditMode");
+        // DO NOT remove isEditMode here - it's needed for restoration
       } catch (error) {
         console.error("Error parsing edit PO data:", error);
         toast.error(`${error} - Failed to load PO data for editing`);
@@ -223,7 +303,7 @@ export default function POFormPage() {
     }
 
     // Handle Duplicate Mode
-    if (duplicateMode === "true" && duplicateData) {
+    else if (duplicateMode === "true" && duplicateData) {
       try {
         const poData = JSON.parse(duplicateData);
         console.log("Parsed PO Data for duplication:", poData);
@@ -287,9 +367,9 @@ export default function POFormPage() {
           setSelectedTypeActivities(typesData);
         }
 
-        // Clean up session storage
+        // Clean up session storage - BUT KEEP THE MODE FLAG!
         sessionStorage.removeItem("duplicatePOData");
-        sessionStorage.removeItem("isDuplicateMode");
+        // DO NOT remove isDuplicateMode here - it's needed for restoration
       } catch (error) {
         console.error("Error parsing duplicate PO data:", error);
         toast.error(`${error} - Failed to load PO data for duplication`);
@@ -301,6 +381,9 @@ export default function POFormPage() {
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
+    // Don't allow changes in view mode
+    if (isViewMode) return;
+
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
     if (submitMessage) {
       setSubmitMessage("");
@@ -309,6 +392,8 @@ export default function POFormPage() {
   };
 
   const handleClientChange = (clientName: string) => {
+    if (isViewMode) return;
+
     setForm({
       client: clientName,
       project: "",
@@ -327,15 +412,22 @@ export default function POFormPage() {
   };
 
   const handleProjectChange = (projectName: string) => {
+    if (isViewMode) return;
+
     setForm((prev) => ({ ...prev, project: projectName, circle: "" }));
   };
 
   const handleCircleChange = (circleCode: string) => {
+    if (isViewMode) return;
+
     setForm((prev) => ({ ...prev, circle: circleCode }));
   };
 
   const handleAddTypeActivity = () => {
+    if (isViewMode) return;
+
     try {
+      // Save form data
       sessionStorage.setItem("poFormData", JSON.stringify(form));
       sessionStorage.setItem(
         "selectedTypeActivities",
@@ -343,13 +435,62 @@ export default function POFormPage() {
       );
       sessionStorage.setItem("returnToPOForm", "true");
 
-      // Preserve mode when navigating to type/activity page
+      // DEBUG: Log what we're saving
+      console.log("Saving to sessionStorage:", {
+        isViewMode,
+        isEditMode,
+        isDuplicateMode,
+        duplicateSourcePoId,
+        editingPoId,
+      });
+
+      // Clear all previous mode flags
+      sessionStorage.removeItem("isEditMode");
+      sessionStorage.removeItem("editPOId");
+      sessionStorage.removeItem("editPOData");
+      sessionStorage.removeItem("isDuplicateMode");
+      sessionStorage.removeItem("duplicatePOId");
+      sessionStorage.removeItem("duplicatePOData");
+      sessionStorage.removeItem("isViewMode");
+      sessionStorage.removeItem("viewPOData");
+
+      // Set only the CURRENT active mode
       if (isEditMode && editingPoId) {
+        console.log("Setting EDIT mode for session storage");
         sessionStorage.setItem("isEditMode", "true");
         sessionStorage.setItem("editPOId", editingPoId.toString());
       } else if (isDuplicateMode && duplicateSourcePoId) {
+        console.log("Setting DUPLICATE mode for session storage");
         sessionStorage.setItem("isDuplicateMode", "true");
         sessionStorage.setItem("duplicatePOId", duplicateSourcePoId.toString());
+
+        // Also save the full duplicate source data for restoration
+        const duplicateSourceData = {
+          id: duplicateSourcePoId,
+          client: form.client,
+          circle: form.circle,
+          project: form.project,
+          poDate: form.poDate,
+          poNumber: "", // Empty for duplicate
+          poQuantity: form.poQuantity,
+          poValue: form.poValue,
+          location: form.location,
+          validFrom: form.validFrom,
+          validTo: form.validTo,
+          siteId: form.siteId,
+          status: form.status,
+          types: Object.values(selectedTypeActivities),
+        };
+        sessionStorage.setItem(
+          "duplicatePOData",
+          JSON.stringify(duplicateSourceData)
+        );
+      } else if (isViewMode) {
+        console.log("Setting VIEW mode for session storage");
+        sessionStorage.setItem("isViewMode", "true");
+      } else {
+        console.log("Setting CREATE mode (no flags)");
+        // For create mode, don't set any flags
       }
     } catch (err) {
       console.error("Failed to preserve PO form data:", err);
@@ -359,59 +500,123 @@ export default function POFormPage() {
   };
 
   // ------------------- RESTORE SESSION DATA -------------------
+  // ------------------- RESTORE SESSION DATA -------------------
   useEffect(() => {
     const returnToPO = sessionStorage.getItem("returnToPOForm");
 
     if (returnToPO) {
+      console.log("Restoring from TypeActivity page...");
+
       const savedForm = sessionStorage.getItem("poFormData");
       const savedTypes = sessionStorage.getItem("selectedTypeActivities");
+
+      // Check all mode flags - FIX: Also check for duplicatePOId
+      const viewMode = sessionStorage.getItem("isViewMode");
       const editMode = sessionStorage.getItem("isEditMode");
       const editPoId = sessionStorage.getItem("editPOId");
       const duplicateMode = sessionStorage.getItem("isDuplicateMode");
       const duplicatePoId = sessionStorage.getItem("duplicatePOId");
+      const duplicateData = sessionStorage.getItem("duplicatePOData");
 
+      console.log("Session storage flags found:", {
+        viewMode,
+        editMode,
+        editPoId,
+        duplicateMode,
+        duplicatePoId,
+        duplicateData: !!duplicateData,
+      });
+
+      // Restore form data
       if (savedForm) {
         try {
           const parsed = JSON.parse(savedForm);
+          console.log("Restoring form data:", parsed);
           setForm((prev) => ({ ...prev, ...parsed }));
         } catch (e) {
           console.error("Failed to parse saved PO form data", e);
         }
       }
 
+      // Restore type activities
       if (savedTypes) {
         try {
-          setSelectedTypeActivities(JSON.parse(savedTypes));
+          const parsedTypes = JSON.parse(savedTypes);
+          console.log("Restoring type activities:", parsedTypes);
+          setSelectedTypeActivities(parsedTypes);
         } catch (e) {
           console.error("Failed to parse saved selectedTypeActivities", e);
         }
       }
 
-      if (editMode === "true") {
-        setIsEditMode(true);
-        if (editPoId) {
-          setEditingPoId(parseInt(editPoId));
-        }
-      }
+      // Reset ALL local states first
+      setIsViewMode(false);
+      setIsEditMode(false);
+      setIsDuplicateMode(false);
+      setEditingPoId(null);
+      setDuplicateSourcePoId(null);
 
-      if (duplicateMode === "true") {
+      // Determine which mode to restore - FIXED: Check both duplicateMode and duplicatePoId
+      if (duplicateMode === "true" || duplicatePoId) {
+        console.log("✅ Restoring DUPLICATE mode");
         setIsDuplicateMode(true);
         if (duplicatePoId) {
           setDuplicateSourcePoId(parseInt(duplicatePoId));
         }
+        // If we have duplicate data, also restore it
+        if (duplicateData) {
+          try {
+            const parsedDuplicateData = JSON.parse(duplicateData);
+            console.log(
+              "Restoring duplicate source data:",
+              parsedDuplicateData
+            );
+          } catch (e) {
+            console.error("Failed to parse duplicatePOData", e);
+          }
+        }
+      } else if (editMode === "true") {
+        console.log("Restoring EDIT mode");
+        setIsEditMode(true);
+        if (editPoId) {
+          setEditingPoId(parseInt(editPoId));
+        }
+      } else if (viewMode === "true") {
+        console.log("Restoring VIEW mode");
+        setIsViewMode(true);
+      } else {
+        console.log("Restoring CREATE mode (no flags)");
+        // Create mode - no flags to set
       }
 
       setShowTypeActivity(true);
+
+      // IMPORTANT: Only clean temporary storage items
       sessionStorage.removeItem("returnToPOForm");
       sessionStorage.removeItem("poFormData");
-      sessionStorage.removeItem("editPOId");
-      sessionStorage.removeItem("duplicatePOId");
+      sessionStorage.removeItem("selectedTypeActivities");
+
+      // DO NOT remove mode flags yet - they're needed until final submission
+      console.log("Restoration complete. Current mode:", {
+        isViewMode,
+        isEditMode,
+        isDuplicateMode,
+        duplicateSourcePoId,
+      });
     }
   }, []);
 
   // ------------------- SUBMIT HANDLER (UPDATED) -------------------
+  // ------------------- SUBMIT HANDLER (UPDATED) -------------------
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Don't allow submission in view mode
+    if (isViewMode) {
+      router.push("/admin/po/PoTable");
+      return;
+    }
+
     setSubmitMessage("");
     setSubmitStatus("");
     setIsSubmitting(true);
@@ -458,44 +663,68 @@ export default function POFormPage() {
           poId: editingPoId,
           body: payload,
         });
-        toast.success(data.message || "PO updated successfully!");
+        if (
+          data?.code === 400 &&
+          data?.message?.includes("No changes detected")
+        ) {
+          toast.info(data.message || "No changes detected");
+          // Don't redirect immediately - let user see the info message
+          return;
+        } else if (data?.success) {
+          toast.success(data.message || "PO updated successfully!");
+          // Redirect after a short delay to show success message
+          await queryClient.invalidateQueries({ queryKey: ["purchaseOrders"] });
+
+          // Redirect after a short delay to show success message
+          setTimeout(() => {
+            router.push("/admin/po/PoTable");
+          }, 1500);
+        } else {
+          // If update failed, show error and stay on page
+          throw new Error(data?.message || "Failed to update PO");
+        }
       } else {
         // Create new PO (for both create and duplicate modes)
         data = await createPurchaseOrderAsync(payload);
 
-        const successMessage = isDuplicateMode
-          ? "PO duplicated successfully!"
-          : "PO created successfully!";
+        // Check if creation was successful
+        if (data?.success) {
+          const successMessage = isDuplicateMode
+            ? "PO duplicated successfully!"
+            : "PO created successfully!";
 
-        toast.success(data.message || successMessage);
+          toast.success(data.message || successMessage);
+          await queryClient.invalidateQueries({ queryKey: ["purchaseOrders"] });
 
-        // Reset form only for create mode (not for duplicate)
-        if (!isDuplicateMode) {
-          setForm({
-            client: "",
-            circle: "",
-            project: "",
-            poDate: "",
-            poNumber: "",
-            poQuantity: "",
-            poValue: "",
-            location: "",
-            validFrom: "",
-            validTo: "",
-            siteId: "",
-            status: "",
-          });
-          setSelectedTypeActivities({});
-          setShowTypeActivity(false);
+          // Redirect after a short delay to show success message
+          setTimeout(() => {
+            router.push("/admin/po/PoTable");
+          }, 1500);
+
+          // Reset form only for create mode (not for duplicate)
+          if (!isDuplicateMode) {
+            setForm({
+              client: "",
+              circle: "",
+              project: "",
+              poDate: "",
+              poNumber: "",
+              poQuantity: "",
+              poValue: "",
+              location: "",
+              validFrom: "",
+              validTo: "",
+              siteId: "",
+              status: "",
+            });
+            setSelectedTypeActivities({});
+            setShowTypeActivity(false);
+          }
+        } else {
+          // If creation failed (e.g., PO already exists), show error and stay on page
+          throw new Error(data?.message || "Failed to create PO");
         }
       }
-
-      await queryClient.invalidateQueries({ queryKey: ["purchaseOrders"] });
-
-      // Redirect after a short delay to show success message
-      setTimeout(() => {
-        router.push("/admin/po/PoTable");
-      }, 1500);
     } catch (error: any) {
       const errorMessage = isEditMode
         ? "Failed to update PO"
@@ -503,8 +732,33 @@ export default function POFormPage() {
           ? "Failed to duplicate PO"
           : "Failed to create PO";
 
-      toast.error(error?.message || errorMessage);
-      console.log(error?.message);
+      // Check if it's a "PO already exists" error
+      const errorMsg = error?.message || errorMessage;
+
+      if (
+        errorMsg.includes("already exists") ||
+        errorMsg.includes("duplicate") ||
+        errorMsg.includes("exist")
+      ) {
+        toast.error(
+          `PO already exists with number: ${form.poNumber}. Please use a different PO number.`
+        );
+        // Focus on PO number field
+        const poNumberInput = document.querySelector(
+          'input[name="poNumber"]'
+        ) as HTMLInputElement;
+        if (poNumberInput) {
+          poNumberInput.focus();
+          poNumberInput.select();
+        }
+      } else {
+        toast.error(errorMsg);
+      }
+
+      console.error("PO submission error:", error?.message);
+
+      // DO NOT redirect on error - stay on the form page
+      return; // Important: return here to prevent further execution
     } finally {
       setIsSubmitting(false);
     }
@@ -512,14 +766,26 @@ export default function POFormPage() {
 
   // ------------------- DELETE TYPE / ACTIVITY -------------------
   const onDeleteType = (type: string) => {
+    if (isViewMode) return;
+
     setSelectedTypeActivities((prev) => {
       const updated = { ...prev };
       delete updated[type];
       return updated;
     });
   };
+  // Add this after the existing state declarations, before the rest of the code
+  const hasTypeActivities = useMemo(() => {
+    const types = Object.values(selectedTypeActivities);
+    if (types.length === 0) return false;
 
+    return types.some(
+      (type) => Array.isArray(type.activities) && type.activities.length > 0
+    );
+  }, [selectedTypeActivities]);
   const onRemoveActivity = (type: string, activityName: string) => {
+    if (isViewMode) return;
+
     setSelectedTypeActivities((prev) => {
       const typeData = prev[type];
       if (!typeData) return prev;
@@ -544,6 +810,14 @@ export default function POFormPage() {
     });
   };
 
+  // ------------------- GET PAGE TITLE -------------------
+  const getPageTitle = () => {
+    if (isViewMode) return "View PO";
+    if (isEditMode) return "Edit PO";
+    if (isDuplicateMode) return "Duplicate PO";
+    return "PO Form";
+  };
+
   // ------------------- AUTH STATES -------------------
   if (sessionStatus === "loading") {
     return (
@@ -565,10 +839,10 @@ export default function POFormPage() {
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-12">
       <Header
-        title={
-          isEditMode ? "Edit PO" : isDuplicateMode ? "Duplicate PO" : "PO Form"
-        }
+        title={getPageTitle()}
         buttonLabel="Work Done Submission"
+        showButton={false}
+        breadcrumbHref={poFormHref}
       />
 
       {apiError && (
@@ -596,8 +870,10 @@ export default function POFormPage() {
         handleAddTypeActivity={handleAddTypeActivity}
         handleSubmit={handleSubmit}
         showTypeActivity={showTypeActivity}
+        isViewMode={isViewMode}
         isEditMode={isEditMode}
         isDuplicateMode={isDuplicateMode}
+        hasTypeActivities={hasTypeActivities}
       />
 
       {(showTypeActivity || Object.keys(selectedTypeActivities).length > 0) && (
@@ -608,6 +884,7 @@ export default function POFormPage() {
           router={router}
           onDeleteType={onDeleteType}
           onRemoveActivity={onRemoveActivity}
+          isViewMode={isViewMode}
           isEditMode={isEditMode}
           isDuplicateMode={isDuplicateMode}
         />

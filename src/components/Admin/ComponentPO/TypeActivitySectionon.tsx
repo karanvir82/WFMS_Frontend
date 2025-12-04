@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+
 interface TypeActivityData {
   typeId: number;
   typeName: string;
@@ -10,6 +11,7 @@ interface TypeActivityData {
   }[];
   totalAmount: number;
 }
+
 type TypeActivityProps = {
   selectedTypeActivities: Record<string, TypeActivityData>;
   selectedProject?: any;
@@ -17,7 +19,8 @@ type TypeActivityProps = {
   router: any;
   onDeleteType: (type: string) => void;
   onRemoveActivity: (type: string, activity: string) => void;
-  isEditMode?: boolean; // Add this
+  isViewMode?: boolean; // Add view mode
+  isEditMode?: boolean;
   isDuplicateMode?: boolean;
 };
 
@@ -28,26 +31,34 @@ const TypeActivity: React.FC<TypeActivityProps> = ({
   router,
   onDeleteType,
   onRemoveActivity,
-  isEditMode = false, // Add this with default
+  isViewMode = false, // Add with default
+  isEditMode = false,
   isDuplicateMode = false,
 }) => {
   // Track which type is in "edit mode"
   const [editModeType, setEditModeType] = useState<string | null>(null);
 
+  // Don't allow edit mode in view mode
+  const canEdit = !isViewMode;
+
   return (
     <div className="w-full py-2 border-t font-normal text-black border-[#e3e3e3] dark:border-[#e5e5e5] dark:bg-gray-700 dark:text-gray-100 text-xs overflow-y-auto">
       <div className="flex justify-between items-center mb-2">
         <h3 className="font-medium text-sm">Type/Activity</h3>
-        <button
-          type="button"
-          onClick={handleAddTypeActivity}
-          className="px-2 py-0.5 gap-1 bg-[#1763D0]  border border-[#1763D0] text-white font-medium rounded-[3px] flex items-center text-xs"
-        >
-          <span>New</span>
-          <span className="bg-[#1763D0] text-[12px] text-white w-2.5 h-2.5 flex items-center justify-center rounded">
-            +
-          </span>
-        </button>
+
+        {/* Only show "New" button if not in view mode */}
+        {!isViewMode && (
+          <button
+            type="button"
+            onClick={handleAddTypeActivity}
+            className="px-2 py-0.5 gap-1 bg-[#1763D0] border border-[#1763D0] text-white font-medium rounded-[3px] flex items-center text-xs"
+          >
+            <span>New</span>
+            <span className="bg-[#1763D0] text-[12px] text-white w-2.5 h-2.5 flex items-center justify-center rounded">
+              +
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Selected Type/Activity List */}
@@ -65,55 +76,60 @@ const TypeActivity: React.FC<TypeActivityProps> = ({
           return (
             <div
               key={type}
-              className="border border-[#e3e3e3] rounded-lg shadow-sm py-2  min-h-[120px] bg-white"
+              className={`border border-[#e3e3e3] rounded-lg shadow-sm py-2 min-h-[120px]  bg-white`}
             >
               {/* Header */}
-              <div className="flex justify-between items-center mb-1  mx-2">
+              <div className="flex justify-between items-center mb-1 mx-2">
                 <span className="font-semibold text-sm text-[#0E3A7A]">
                   {type}
                 </span>
-                <div className="flex gap-2 items-center">
-                  {/* Edit toggle */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setEditModeType(editModeType === type ? null : type)
-                    }
-                    className="text-[#0E3A7A] text-xs font-medium"
-                  >
-                    {editModeType === type ? "Done" : "Edit"}
-                  </button>
 
-                  {/* Divider */}
-                  <div className="border-l h-4 border-[#e3e3e3]" />
-
-                  {/* Delete type */}
-                  <button
-                    type="button"
-                    onClick={() => onDeleteType(type)}
-                    className="p-0"
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      strokeWidth={1.5}
-                      stroke="currentColor"
-                      className="w-4 h-4 text-red-500 cursor-pointer"
+                {/* Only show action buttons if not in view mode */}
+                {!isViewMode && (
+                  <div className="flex gap-2 items-center">
+                    {/* Edit toggle */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditModeType(editModeType === type ? null : type)
+                      }
+                      className="text-[#0E3A7A] text-xs font-medium"
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M6 7h12m-9 4v6m6-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m4 0v13a2 2 0 01-2 2H7a2 2 0 01-2-2V7h14z"
-                      />
-                    </svg>
-                  </button>
-                </div>
+                      {editModeType === type ? "Done" : "Edit"}
+                    </button>
+
+                    {/* Divider */}
+                    <div className="border-l h-4 border-[#e3e3e3]" />
+
+                    {/* Delete type */}
+                    <button
+                      type="button"
+                      onClick={() => onDeleteType(type)}
+                      className="p-0"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="w-4 h-4 text-red-500 cursor-pointer"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M6 7h12m-9 4v6m6-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m4 0v13a2 2 0 01-2 2H7a2 2 0 01-2-2V7h14z"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                )}
               </div>
+
               <div className="border-b border-[#e3e3e3] h-[1px] mt-[2px]"></div>
 
               {/* Activities */}
-              <div className=" min-h-[60px]">
+              <div className="min-h-[60px]">
                 {activities.length === 0 ? (
                   <div className="text-[13px] text-gray-400 font-light mt-1 mx-2">
                     No activities added yet
@@ -123,7 +139,7 @@ const TypeActivity: React.FC<TypeActivityProps> = ({
                     {activities.map((act: any, index: number) => (
                       <div
                         key={index}
-                        className=" mx-2 flex justify-between items-center text-[12px] text-black mt-1 "
+                        className="mx-2 flex justify-between items-center text-[12px] text-black mt-1"
                       >
                         {/* Activity Name */}
                         <span>{act.name}</span>
@@ -134,12 +150,12 @@ const TypeActivity: React.FC<TypeActivityProps> = ({
                             ₹ {act.amount?.toLocaleString() || 0}
                           </span>
 
-                          {/* Remove only in edit mode */}
-                          {editModeType === type && (
+                          {/* Remove only in edit mode and not in view mode */}
+                          {editModeType === type && !isViewMode && (
                             <button
                               type="button"
                               onClick={() => onRemoveActivity(type, act.name)}
-                              className="text-xs text-black"
+                              className="text-xs text-black hover:text-red-500"
                             >
                               ×
                             </button>
@@ -162,16 +178,26 @@ const TypeActivity: React.FC<TypeActivityProps> = ({
         })}
       </div>
 
-      {/* Predefined project types */}
-      {selectedProject?.type?.map((type: any, index: number) => (
-        <div key={index} className="mb-1">
-          <div className="font-medium">{type.name}:</div>
-          <div className="ml-1 text-black dark:text-gray-400">
-            {type.activity?.map((act: any) => act.name).join(", ") ||
-              "No activities"}
-          </div>
+      {/* Empty state message */}
+      {Object.keys(selectedTypeActivities).length === 0 && (
+        <div className="text-center py-4 text-gray-500 text-sm">
+          {isViewMode
+            ? "No type/activity data available for this PO."
+            : "No types/activities added yet. Click 'New' to add."}
         </div>
-      ))}
+      )}
+
+      {/* Predefined project types - Only show if not in view mode */}
+      {!isViewMode &&
+        selectedProject?.type?.map((type: any, index: number) => (
+          <div key={index} className="mb-1">
+            <div className="font-medium">{type.name}:</div>
+            <div className="ml-1 text-black dark:text-gray-400">
+              {type.activity?.map((act: any) => act.name).join(", ") ||
+                "No activities"}
+            </div>
+          </div>
+        ))}
     </div>
   );
 };
