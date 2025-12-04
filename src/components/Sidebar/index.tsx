@@ -9,6 +9,8 @@ import { getUserInfo } from "@/lib/utils/cookies";
 interface SidebarProps {
   sidebarOpen: boolean;
   setSidebarOpen: (arg: boolean) => void;
+  isCollapsed: boolean;
+  setIsCollapsed: (arg: boolean) => void;
 }
 
 const menuGroups = [
@@ -345,7 +347,12 @@ const menuGroups = [
   },
 ];
 
-const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
+const Sidebar: React.FC<SidebarProps> = ({
+  sidebarOpen,
+  setSidebarOpen,
+  isCollapsed,
+  setIsCollapsed,
+}) => {
   const pathname = usePathname();
   const [pageName, setPageName] = useLocalStorage("selectedMenu", "dashboard");
   const userInfo = React.useMemo(() => getUserInfo(), []);
@@ -438,9 +445,15 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   return (
     <ClickOutside onClick={() => sidebarOpen && setSidebarOpen(false)}>
       <aside
-        className={`fixed left-0 top-0 z-50 flex h-screen w-45 flex-col  border-r border-[#EAEAEA] bg-[#f9f9f9] shadow-lg transition-transform duration-300 ease-in-out dark:border-[#e5e5e5] dark:bg-gray-800 lg:static lg:translate-x-0 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed left-0 top-0 z-50 flex h-screen 
+    border-r border-[#EAEAEA] bg-[#f9f9f9] shadow-lg 
+    transition-all duration-300 ease-in-out 
+    dark:border-[#e5e5e5] dark:bg-gray-800 
+    lg:static 
+
+    ${isCollapsed ? "w-11" : "w-45"} 
+    ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+  `}
       >
         <nav className="flex-1 overflow-y-auto  py-1 px-2 mt-1 lg:px-2">
           {" "}
@@ -460,6 +473,8 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
                       item={menuItem}
                       pageName={pageName}
                       setPageName={setPageName}
+                      isCollapsed={isCollapsed}
+                      setIsCollapsed={setIsCollapsed}
                     />
                   ))}
                 </ul>

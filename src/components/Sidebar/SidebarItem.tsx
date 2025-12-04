@@ -2,11 +2,39 @@ import React from "react";
 import Link from "next/link";
 import SidebarDropdown from "@/components/Sidebar/SidebarDropdown";
 
-const SidebarItem = ({ item, pageName, setPageName }: any) => {
+const expandableMenus = ["Roles", "Create"];
+
+const SidebarItem = ({
+  item,
+  pageName,
+  setPageName,
+  isCollapsed,
+  setIsCollapsed,
+}: any) => {
   const handleClick = () => {
-    const updatedPageName =
-      pageName !== item.label.toLowerCase() ? item.label.toLowerCase() : "";
-    return setPageName(updatedPageName);
+    const newPage = item.label.toLowerCase();
+
+    // CASE 1: Sidebar is collapsed
+    if (isCollapsed) {
+      if (expandableMenus.includes(item.label)) {
+        // Expand only for "Roles" and "Create"
+        setIsCollapsed(false);
+        setPageName(newPage);
+      } else {
+        // Do NOT expand, just navigate
+        setPageName(newPage);
+      }
+      return;
+    }
+
+    // CASE 2: Sidebar is expanded
+    if (expandableMenus.includes(item.label)) {
+      // Expandable item: toggle dropdown
+      setPageName(pageName === newPage ? "" : newPage);
+    } else {
+      // Normal item: open the page, sidebar should NOT collapse
+      setPageName(newPage);
+    }
   };
 
   return (
@@ -15,7 +43,11 @@ const SidebarItem = ({ item, pageName, setPageName }: any) => {
         <Link
           href={item.route}
           onClick={handleClick}
-          className={`${pageName === item.label.toLowerCase() ? "bg-[#0763D0] text-white dark:bg-white/10 dark:text-white" : "text-[#0E3A7A] hover:bg-gray-2 hover:text-dark dark:text-gray-5 dark:hover:bg-white/10 dark:hover:text-white"} group relative flex items-center gap-3 rounded-[7px] px-2 py-2 duration-300 ease-in-out`}
+          className={`${
+            pageName === item.label.toLowerCase()
+              ? "bg-[#0763D0] text-white dark:bg-white/10 dark:text-white"
+              : "text-[#0E3A7A] hover:bg-gray-2 hover:text-dark dark:text-gray-5 dark:hover:bg-white/10 dark:hover:text-white"
+          } group relative flex items-center gap-3 rounded-[7px] ${isCollapsed ? "px-1 py-1 my-1" : "px-2 py-2"} duration-300 ease-in-out`}
         >
           <span
             className={`flex items-center transition-colors duration-200 ${
@@ -34,7 +66,7 @@ const SidebarItem = ({ item, pageName, setPageName }: any) => {
                 })
               : item.icon}
           </span>
-          {item.label}
+          {!isCollapsed && item.label}
           {item.message && (
             <span className="absolute right-11.5 top-1/2 -translate-y-1/2 rounded-full bg-red-light-6 px-1.5 py-px  leading-[100%] text-red">
               {item.message}
@@ -45,7 +77,7 @@ const SidebarItem = ({ item, pageName, setPageName }: any) => {
               Pro
             </span>
           )}
-          {item.children && (
+          {item.children && !isCollapsed && (
             <svg
               className={`absolute right-3.5 top-1/2 -translate-y-1/2 fill-current ${
                 pageName !== item.label.toLowerCase() && "rotate-180"
@@ -67,7 +99,7 @@ const SidebarItem = ({ item, pageName, setPageName }: any) => {
 
         {item.children && (
           <div
-            className={`translate  transform overflow-hidden ${
+            className={`translate transform overflow-hidden ${
               pageName !== item.label.toLowerCase() && "hidden"
             }`}
           >
