@@ -4,8 +4,7 @@ import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import CalendarBox from "@/components/CalenderBox";
 
 export const metadata: Metadata = {
-  title:
-    'Atvantiq WFMS',
+  title: "Atvantiq WFMS",
 
   description:
     "This is Next.js Calender page for NextAdmin  Tailwind CSS Admin Dashboard Kit",
@@ -16,7 +15,7 @@ const CalendarPage = () => {
   return (
     <DefaultLayout>
       <div className="mx-auto max-w-7xl">
-        <Breadcrumb pageName="Calendar" userRole="admin" />
+        {/* <Breadcrumb pageName="Calendar" userRole="admin" /> */}
 
         <CalendarBox />
       </div>

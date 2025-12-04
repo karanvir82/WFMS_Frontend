@@ -7,8 +7,7 @@ import DefaultLayout from "@/components/Layouts/DefaultLaout";
 import CreateSite from "@/components/Admin/AdminSite/CreateSite";
 
 export const metadata: Metadata = {
-  title:
-    'Atvantiq WFMS',
+  title: "Atvantiq WFMS",
 
   description: "This is Next.js Login Page NextAdmin Dashboard Kit",
 };
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
 const Create: React.FC = () => {
   return (
     <DefaultLayout>
-      <Breadcrumb pageName="Create a new site" userRole="sub-admin" />
+      {/* <Breadcrumb pageName="Create a new site" userRole="sub-admin" /> */}
 
       <CreateSite />
     </DefaultLayout>
