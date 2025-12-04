@@ -1458,9 +1458,9 @@ const Users = () => {
                           ref={(el) => (roleDropdownRefs.current[user.id] = el)}
                         >
                           <span
-                            className="cursor-pointer hover:underline"
+                            className="cursor-pointer hover:underline w-[70px]"
                             onClick={() => toggleRoleDropdown(user.id)}
-                            style={{ minWidth: "60px", textAlign: "left" }}
+                            style={{ minWidth: "65px", textAlign: "left" }}
                           >
                             {user.roles}
                           </span>
@@ -1560,7 +1560,7 @@ const Users = () => {
             </tbody>
           </table>
           <div className="border-t border-[#f1f1f1]">
-            {canView && (
+            {canView && !isTableLoading && (
               <Pagination
                 currentPage={displayCurrentPage}
                 totalCount={totalCount}
