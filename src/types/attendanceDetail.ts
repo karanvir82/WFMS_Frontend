@@ -18,6 +18,7 @@ export interface Employee {
   circle: Circle;
   reporting_manager: ReportingManager;
   date_of_joining: string;
+  total_working_hours?: string;
 }
 
 export interface Circle {
@@ -37,6 +38,15 @@ export interface WorkSite {
   site: Site;
   project: Project;
   circle: Circle;
+  total_working_hours?: string;
+  pm?: {
+    status: number | null;
+    remarks: string | null;
+  };
+  ops?: {
+    status: number | null;
+    remarks: string | null;
+  };
 }
 
 export interface Site {
@@ -80,9 +90,39 @@ export interface WorkSiteActivitiesResponse {
 export interface WorkSiteData {
   project: Project;
   circle: Circle;
+  // work_progress: WorkProgress[]; // Deprecated, replaced by activities
   activities: WorkSiteActivity[];
-  approved_by_pm: boolean;
-  approved_by_ops: boolean;
+  pm: {
+    status: number | null;
+    remarks: string | null;
+  };
+  ops: {
+    status: number | null;
+    remarks: string | null;
+  };
+}
+
+export interface WorkProgress {
+  id: number;
+  status: string;
+  type_id: number;
+  type_name: string;
+  activities: { id: number; name: string }[];
+  pm: {
+    remarks_by_pm: string;
+    status: string;
+    approved_by_pm: boolean;
+  };
+  oops: {
+    remarks_by_oops: string;
+    status: string;
+    approved_by_oops: boolean;
+  };
+  history: {
+    role: string;
+    status: string;
+    date: string;
+  }[];
 }
 
 export interface WorkSiteActivity {

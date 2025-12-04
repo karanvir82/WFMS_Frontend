@@ -29,7 +29,19 @@ export async function getClient(params?: {
   const response = await httpClient.get<ClientResponse>(`/client/all${query}`);
   return response.data;
 }
-
+export async function getAllClient(
+  
+  is_all?: boolean
+): Promise<ClientResponse> {
+  const params = new URLSearchParams();
+  if (is_all) {
+    params.append("is_all", "true");
+  }
+  const response = await httpClient.get<ClientResponse>(
+    `/client/all?${params.toString()}`
+  );
+  return response.data;
+}
 export async function getClientById(clientId: number): Promise<ClientResponse> {
   const response = await httpClient.get<ClientResponse>(`/client/${clientId}`);
   return response.data;

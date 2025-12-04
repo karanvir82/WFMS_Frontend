@@ -57,25 +57,11 @@ export function useAttendance(
               day: "2-digit",
               month: "2-digit",
               year: "2-digit",
-            }),
+            }), 
             employee_name: `${record.employee.name} / ${record.employee.code}`,
             employee_id: record.employee.id,
-            clock_in: new Date(record.checkin.time).toLocaleTimeString(
-              "en-US",
-              {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-              }
-            ),
-            clock_out: hasCheckout
-              ? new Date(record.checkout.time!).toLocaleTimeString("en-US", {
-                  // Use non-null assertion since we checked
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  hour12: true,
-                })
-              : "00:00",
+            clock_in: record.checkin.time,
+            clock_out: record.checkin.time,
             working_hours: record.work_hours || "00:00",
             apply_waiver: hasCheckout
               ? "Apply Waiver"
