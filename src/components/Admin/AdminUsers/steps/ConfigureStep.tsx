@@ -47,29 +47,29 @@ const ConfigureStep: React.FC = () => {
 
     const [managersRes, rolesRes, circlesRes] = await Promise.all([
       getReportedTo(),
-      getRoles({ fetchAll: true }),
-      getCircle({ fetchAll: true }),
+      getRoles({ is_all: true }),
+      getCircle({ is_all: true }),
     ]);
 
     const sampleCsv = await fetch(
       "/samples/employee_bulk_upload_sample.csv"
     ).then((res) => res.text());
 
-      // Flatten reporting managers: show name, email, and role
-      const managers = (managersRes.data || []).map((m: any) => ({
-        name: m.name,
-        email: m.email,
-        role: m.role
-      }));
-      // Flatten roles: only role_name as name
-      const roles = (rolesRes.data?.roles || []).map((r: any) => ({
-        name: r.role_name,
-      }));
-      // Flatten circles: code, name
-      const circles = (circlesRes.data?.circles || []).map((c: any) => ({
-        code: c.code,
-        name: c.name,
-      }));
+    // Flatten reporting managers: show name, email, and role
+    const managers = (managersRes.data || []).map((m: any) => ({
+      name: m.name,
+      email: m.email,
+      role: m.role,
+    }));
+    // Flatten roles: only role_name as name
+    const roles = (rolesRes.data?.roles || []).map((r: any) => ({
+      name: r.role_name,
+    }));
+    // Flatten circles: code, name
+    const circles = (circlesRes.data?.circles || []).map((c: any) => ({
+      code: c.code,
+      name: c.name,
+    }));
 
     const wb = XLSX.utils.book_new();
 
@@ -83,7 +83,11 @@ const ConfigureStep: React.FC = () => {
       "Reporting Managers"
     );
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(roles), "Roles");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(circles), "Circles");
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.json_to_sheet(circles),
+      "Circles"
+    );
 
     XLSX.writeFile(wb, "employee_bulk_upload_with_data.xlsx");
     setLoading(false);
@@ -151,7 +155,9 @@ const ConfigureStep: React.FC = () => {
                 />
               </svg>
 
-              <span className="truncate max-w-[180px]">{selectedFile.name}</span>
+              <span className="truncate max-w-[180px]">
+                {selectedFile.name}
+              </span>
 
               <button
                 onClick={() => {

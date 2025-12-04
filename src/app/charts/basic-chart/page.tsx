@@ -5,8 +5,7 @@ import React from "react";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 
 export const metadata: Metadata = {
-  title:
-    'Atvantiq WFMS',
+  title: "Atvantiq WFMS",
 
   description: "This is Next.js Basic Chart page for NextAdmin Dashboard Kit",
   // other metadata
@@ -15,7 +14,7 @@ export const metadata: Metadata = {
 const BasicChartPage: React.FC = () => {
   return (
     <DefaultLayout>
-      <Breadcrumb pageName="Basic Chart" userRole="admin" />
+      {/* <Breadcrumb pageName="Basic Chart" userRole="admin" /> */}
 
       <BasicChart />
     </DefaultLayout>
