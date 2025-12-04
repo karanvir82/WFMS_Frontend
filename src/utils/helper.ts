@@ -17,3 +17,19 @@ export function formatTime(isoString: string): string {
     hour12: true,
   });
 }
+
+
+export function formatWorkingHours(timeString?: string): string {
+  if (!timeString) return "-";
+  // Accepts 'HH:MM:SS' or 'H:MM:SS'
+  const parts = timeString.split(":");
+  if (parts.length < 2) return timeString;
+  const hours = parseInt(parts[0], 10);
+  const minutes = parseInt(parts[1], 10);
+  if (isNaN(hours) && isNaN(minutes)) return timeString;
+  let result = "";
+  if (!isNaN(hours) && hours > 0) result += `${hours}hr`;
+  if (!isNaN(minutes) && minutes > 0) result += (result ? " " : "") + `${minutes}m`;
+  if (!result) result = "0m";
+  return result;
+} 

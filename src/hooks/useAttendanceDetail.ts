@@ -76,6 +76,7 @@ export function useWorkApprove(
   return useMutation<WorkApproveResponse, Error, WorkApproveData>({
     mutationFn: postWorkApprove,
     onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["workSites"] });
       queryClient.invalidateQueries({ queryKey: ["workSiteProgress"] });
       callbacks.onSuccess?.(data);
     },

@@ -54,8 +54,9 @@ interface Props {
   handleSubmit: (e: React.FormEvent) => void;
   isSubmitting?: boolean;
   showTypeActivity?: boolean;
-  isEditMode?: boolean; // Add this
+  isEditMode?: boolean;
   isDuplicateMode?: boolean;
+  onCancel?: (e?: React.MouseEvent) => void;
 }
 
 const POFormFields: React.FC<Props> = ({
@@ -79,6 +80,7 @@ const POFormFields: React.FC<Props> = ({
   showTypeActivity = false,
   isEditMode = false,
   isDuplicateMode = false,
+  onCancel,
 }) => {
   // required fields: client, project, poDate, poNumber, poQuantity
   const isValid = Boolean(
@@ -367,11 +369,7 @@ const POFormFields: React.FC<Props> = ({
         </button>
         <button
           type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            router.push("/admin/po/PoTable");
-          }}
+          onClick={onCancel}
           className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
         >
           CANCEL

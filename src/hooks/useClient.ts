@@ -11,7 +11,7 @@ import { toast } from "sonner";
 
 export function useClient(
   enabled = true,
-  page: number = 0,
+  page: number = 1,
   limit: number = 10
 ) {
   return useQuery<ClientResponse, Error>({

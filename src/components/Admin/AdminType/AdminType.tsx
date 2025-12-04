@@ -1,5 +1,4 @@
-"use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useClient } from "@/hooks/useClient";
 import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
@@ -81,6 +80,25 @@ interface Employee {
 }
 
 const TypeActivityCreation: React.FC = () => {
+      // Cancel button handler for confirmation modal
+      const handleCancel = useCallback(() => {
+        setPendingAction(() => () => {
+          // Example: redirect or custom logic
+          // router.push("/admin/po/PoTable");
+        });
+        setShowConfirm(true);
+      }, []);
+    // Confirmation modal state and handlers
+    const [showConfirm, setShowConfirm] = useState(false);
+    const [pendingAction, setPendingAction] = useState<null | (() => void)>(null);
+    const handleConfirm = () => {
+      setShowConfirm(false);
+      if (pendingAction) pendingAction();
+    };
+    const handleCancelModal = () => {
+      setShowConfirm(false);
+      setPendingAction(null);
+    };
   const { token, userInfo, status: sessionStatus } = useAuthSession();
 
   const [activityItems, setActivityItems] = useState<string[]>([]);
@@ -1939,6 +1957,7 @@ const TypeActivityCreation: React.FC = () => {
                 {" "}
                 {/* Added pb-16 for button space */}
                 {taskCards.length === 0 ? (
+                 
                   <div className="text-center text-[14px] text-[#b1b1b1] p-5 font-thin">
                     No task cards created yet
                   </div>
@@ -2017,21 +2036,17 @@ const TypeActivityCreation: React.FC = () => {
                     </button>
 
                     <button
-                      onClick={() => {
-                        setSelectedClient("");
-                        setSelectedProject("");
-                        setSelectedPO("");
-                        setSelectedCircle("");
-                        setSelectedTypeActivity("");
-                        setTaskCards([]);
-                        setSiteActivityMap({});
-                        setApiError(null);
-                        router.push("/admin/assigntask");
-                      }}
+                      onClick={handleCancel}
                       className={`px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors`}
                     >
                       CANCEL
                     </button>
+                        <ConfirmModal
+                          open={showConfirm}
+                          onConfirm={handleConfirm}
+                          onCancel={handleCancelModal}
+                          message="Are you sure you want to leave? Unsaved data will be lost."
+                        />
                   </div>
                 </div>
               </div>
@@ -2044,3 +2059,18 @@ const TypeActivityCreation: React.FC = () => {
 };
 
 export default TypeActivityCreation;
+
+const ConfirmModal = ({ open, onConfirm, onCancel, message }: { open: boolean; onConfirm: () => void; onCancel: () => void; message: string }) => {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+      <div className="bg-white rounded-lg shadow-lg p-6 w-80">
+        <div className="mb-4 text-gray-900 text-base">{message}</div>
+        <div className="flex justify-end gap-2">
+          <button onClick={onCancel} className="px-4 py-1 rounded bg-gray-200 text-gray-700">No</button>
+          <button onClick={onConfirm} className="px-4 py-1 rounded bg-red-600 text-white">Yes</button>
+        </div>
+      </div>
+    </div>
+  );
+};

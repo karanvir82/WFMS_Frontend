@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useCreatePurchaseOrder, useUpdatePurchaseOrder } from "@/hooks/usePO";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -12,6 +12,7 @@ import { useCirclesByProject } from "@/hooks/useCircle";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
 import { poFormHref } from "@/utils/breadCrumbsConstant";
+import { useAllClients } from "@/hooks/useAllClients";
 
 interface POForm {
   client: string;
@@ -56,7 +57,24 @@ interface TypeActivityData {
   totalAmount: number;
 }
 
+const ConfirmModal = ({ open, onConfirm, onCancel, message }: { open: boolean, onConfirm: () => void, onCancel: () => void, message: string }) => {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+      <div className="bg-white rounded-lg shadow-lg p-6 w-90">
+        <h2 className="text-xl text-black font-medium">Unsaved Changes</h2>
+        <div className="mb-4 mt-3 text-gray-900 text-base">{message}</div>
+        <div className="flex justify-end gap-2">
+          <button onClick={onCancel} className="px-9 py-1 rounded bg-gray-200 text-gray-700">No</button>
+          <button onClick={onConfirm} className="px-9 py-1 rounded bg-red-600 text-white">Yes</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export default function POFormPage() {
+  
   const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -66,7 +84,7 @@ export default function POFormPage() {
     circle: "",
     project: "",
     poDate: "",
-    poNumber: "", // This will be empty for duplicate
+    poNumber: "", 
     poQuantity: "",
     poValue: "",
     location: "",
@@ -98,12 +116,16 @@ export default function POFormPage() {
     null
   );
 
+  // Dirty form state
+  const [isDirty, setIsDirty] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+
   // ------------------- CLIENTS -------------------
   const {
     data: clientData,
     isLoading: isLoadingClient,
     error: clientError,
-  } = useClient();
+  } = useAllClients();
   const clients: Client[] = clientData?.data?.clients || [];
 
   const selectedClientObj = clients.find((c) => c.company_name === form.client);
@@ -133,7 +155,6 @@ export default function POFormPage() {
   const { mutateAsync: createPurchaseOrderAsync } = useCreatePurchaseOrder();
   const { mutateAsync: updatePurchaseOrderAsync } = useUpdatePurchaseOrder();
 
-  // ------------------- INITIALIZE EDIT AND DUPLICATE MODES -------------------
   useEffect(() => {
     const editData = sessionStorage.getItem("editPOData");
     const editMode = sessionStorage.getItem("isEditMode");
@@ -298,6 +319,47 @@ export default function POFormPage() {
     }
   }, []);
 
+  // Track if form is dirty
+  useEffect(() => {
+    const isAnyFieldFilled = Object.values(form).some((v) => v && v !== "");
+    setIsDirty(isAnyFieldFilled);
+  }, [form]);
+
+  // Handle browser back button
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) { // isDirty: true if form has unsaved changes
+        e.preventDefault();
+        e.returnValue = ""; // Show browser's default confirmation dialog
+        return "";
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [isDirty]);
+
+  // Handle browser back/forward navigation (popstate)
+  const ignoreNextPopRef = useRef(false);
+  useEffect(() => {
+    const handlePopState = (e: PopStateEvent) => {
+      if (isDirty && !ignoreNextPopRef.current) {
+        setShowConfirmModal(true);
+        // Push current route back to prevent navigation
+        window.history.pushState(null, "", window.location.pathname + window.location.search);
+        ignoreNextPopRef.current = true;
+      } else {
+        ignoreNextPopRef.current = false;
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [isDirty]);
+
+
   // ------------------- FORM HANDLERS -------------------
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -344,7 +406,6 @@ export default function POFormPage() {
       );
       sessionStorage.setItem("returnToPOForm", "true");
 
-      // Preserve mode when navigating to type/activity page
       if (isEditMode && editingPoId) {
         sessionStorage.setItem("isEditMode", "true");
         sessionStorage.setItem("editPOId", editingPoId.toString());
@@ -562,7 +623,24 @@ export default function POFormPage() {
     );
   }
 
-  // ------------------- UI -------------------
+  const handleCancel = (e?: React.MouseEvent) => {
+    if (isDirty) {
+      if (e) e.preventDefault();
+      setShowConfirmModal(true);
+    } else {
+      router.push("/admin/po/PoTable");
+    }
+  };
+
+  const handleConfirmLeave = () => {
+    setShowConfirmModal(false);
+    router.push("/admin/po/PoTable");
+  };
+
+  const handleCancelLeave = () => {
+    setShowConfirmModal(false);
+  };
+
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-12">
       <Header
@@ -600,6 +678,7 @@ export default function POFormPage() {
         showTypeActivity={showTypeActivity}
         isEditMode={isEditMode}
         isDuplicateMode={isDuplicateMode}
+        onCancel={handleCancel}
       />
 
       {(showTypeActivity || Object.keys(selectedTypeActivities).length > 0) && (
@@ -614,6 +693,14 @@ export default function POFormPage() {
           isDuplicateMode={isDuplicateMode}
         />
       )}
+
+      <ConfirmModal
+        open={showConfirmModal}
+        onConfirm={handleConfirmLeave}
+        onCancel={handleCancelLeave}
+        message="You have unsaved changes. Are you sure you want to leave?"
+      />
+     
     </div>
   );
 }

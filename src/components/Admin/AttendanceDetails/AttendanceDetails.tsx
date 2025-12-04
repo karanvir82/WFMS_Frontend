@@ -1,3 +1,4 @@
+
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
@@ -12,9 +13,8 @@ import {
 import { useSearchParams } from "next/navigation";
 import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 import { useAuthSession } from "@/hooks/useAuthSession";
-import { admin, ops, pm } from "@/utils/constants";
 import { toast } from "sonner";
-import Breadcrumbs from "@/components/common/Breadcrumbs";
+import { formatWorkingHours } from "@/utils/helper";
 
 interface MaterialItem {
   id: number;
@@ -28,6 +28,11 @@ interface TypeActivity {
   type: string;
   activity: string;
 }
+interface Approval {
+  status: number | null;
+  remarks: string | null;
+}
+
 interface SiteVisit {
   id: number;
   circle: string;
@@ -38,6 +43,8 @@ interface SiteVisit {
   startTime: string;
   endTime: string;
   status: string;
+  pm?: Approval;
+  ops?: Approval;
 }
 
 interface User {
@@ -70,9 +77,8 @@ const StatusModal = ({
       <div className="bg-white rounded-lg p-6 w-80">
         <div className="text-center">
           <div
-            className={`mx-auto flex items-center justify-center h-12 w-12 rounded-full ${
-              status === "success" ? "bg-green-100" : "bg-red-100"
-            }`}
+            className={`mx-auto flex items-center justify-center h-12 w-12 rounded-full ${status === "success" ? "bg-green-100" : "bg-red-100"
+              }`}
           >
             {status === "success" ? (
               <svg
@@ -111,15 +117,13 @@ const StatusModal = ({
           <div className="mt-4">
             <button
               onClick={onClose}
-              className={`px-4 py-2 text-sm font-medium text-white rounded-md ${
-                status === "success"
-                  ? "bg-green-600 hover:bg-green-700"
-                  : "bg-red-600 hover:bg-red-700"
-              } focus:outline-none focus:ring-2 focus:ring-offset-2 ${
-                status === "success"
+              className={`px-4 py-2 text-sm font-medium text-white rounded-md ${status === "success"
+                ? "bg-green-600 hover:bg-green-700"
+                : "bg-red-600 hover:bg-red-700"
+                } focus:outline-none focus:ring-2 focus:ring-offset-2 ${status === "success"
                   ? "focus:ring-green-500"
                   : "focus:ring-red-500"
-              }`}
+                }`}
             >
               OK
             </button>
@@ -131,15 +135,14 @@ const StatusModal = ({
 };
 
 const AttendanceDetail: React.FC = () => {
-  const { token, userInfo, status: sessionStatus } = useAuthSession();
-  const router = useRouter();
+  const { userInfo, status: sessionStatus } = useAuthSession();
   const params = useParams();
   const employeeId = Number(params?.id);
   const userRole = userInfo?.role;
   const searchParams = useSearchParams();
   const selectedDate = searchParams.get("date") as string;
-  const [isApprovedByOps, setIsApprovedByOps] = useState(false);
-  const [isApprovedByPM, setIsApprovedByPM] = useState(false);
+  const [opsStatus, setOpsStatus] = useState<number | null>(null);
+  const [pmStatus, setPmStatus] = useState<number | null>(null);
 
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
   const [typeActivityList, setTypeActivityList] = useState<TypeActivity[]>([]);
@@ -227,6 +230,7 @@ const AttendanceDetail: React.FC = () => {
     })) ?? [];
 
   const users = apiData?.data?.employee;
+  console.log("userrr", users)
   const workSites = apiData?.data?.work_sites ?? [];
 
   const calculateHours = (start: string | null, end: string | null) => {
@@ -287,86 +291,9 @@ const AttendanceDetail: React.FC = () => {
     formattedDate
   );
 
-  const fetchMaterialData = () => {
-    const mockMaterials: MaterialItem[] = [
-      {
-        id: 1,
-        materialName: "Cable",
-        unit: "Meters",
-        materialCode: "540078681",
-        consumedQuantity: "20 meters",
-      },
-      {
-        id: 2,
-        materialName: "Fiber",
-        unit: "Meters",
-        materialCode: "540078682",
-        consumedQuantity: "15 meters",
-      },
-      {
-        id: 3,
-        materialName: "Routers",
-        unit: "Pcs.",
-        materialCode: "540078683",
-        consumedQuantity: "2 Pcs.",
-      },
-      {
-        id: 4,
-        materialName: "Cable",
-        unit: "Meters",
-        materialCode: "540078681",
-        consumedQuantity: "15 meters",
-      },
-    ];
-    setMaterialList(mockMaterials);
-  };
-
-  const fetchTypeActivityData = () => {
-    const mockTypeActivity: TypeActivity[] = [
-      {
-        id: 1,
-        type: "Survey",
-        activity: "ATP(3), RF(Radio Frequency), LOS",
-      },
-      {
-        id: 2,
-        type: "Type 2",
-        activity: "ATP(3), RF(Radio Frequency), LOS",
-      },
-      {
-        id: 3,
-        type: "Type 3",
-        activity: "ATP(3), RF(Radio Frequency), LOS",
-      },
-      {
-        id: 4,
-        type: "Type 4",
-        activity: "ATP(3), RF(Radio Frequency), LOS",
-      },
-    ];
-
-    setTypeActivityList(mockTypeActivity);
-  };
-
-  const timeSummaryMock = {
-    site: "I-HP-KLLU-ENB-0119",
-    distance: "105 Km",
-    signInTime: "09:10 am",
-    signOutTime: "05:30 pm",
-    totalWorkingHours: "08:40 Hours",
-    project: "BSNL-Tower",
-    circle: "HP",
-
-    visitNumber: 2,
-    status: "Completed",
-    note: "Description or remarks by Project Manager",
-  };
-
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
-      fetchMaterialData();
-      fetchTypeActivityData();
       setIsLoading(false);
     };
 
@@ -376,26 +303,26 @@ const AttendanceDetail: React.FC = () => {
   }, [sessionStatus, employeeId]);
 
   const selectedSite = workSites.find((site) => site.id === selectedId);
-
   const timeSummary = selectedSite
     ? {
-        site: selectedSite?.site?.site_id || "-",
-        distance: 105,
-        signInTime: formatTimeOnly(selectedSite?.start_time),
-        signOutTime: formatTimeOnly(selectedSite?.end_time),
-        totalWorkingHours: calculateHours(
-          selectedSite?.start_time,
-          selectedSite?.end_time
-        ),
-        project: selectedSite?.project?.name || "-",
-        circle: selectedSite?.circle?.name || "-",
-        visitNumber: workSites.findIndex((w) => w.id === selectedId) + 1,
-        status: "completed",
-      }
+      site: selectedSite?.site?.site_id || "-",
+      distance: 105,
+      signInTime: formatTimeOnly(selectedSite?.start_time),
+      signOutTime: formatTimeOnly(selectedSite?.end_time),
+      total_working_hours: calculateHours(
+        selectedSite?.start_time,
+        selectedSite?.end_time
+      ),
+      project: selectedSite?.project?.name || "-",
+      circle: selectedSite?.circle?.name || "-",
+      visitNumber: workSites.findIndex((w) => w.id === selectedId) + 1,
+      status: "completed",
+      totalWorkingHours: selectedSite?.total_working_hours || "-",
+    }
     : null;
-
-  const [remark, setRemark] = useState(""); // Controlled input for remarks
-  const [statusText, setStatusText] = useState(""); // For UI feedback (e.g., "Approved", "Rejected")
+  console.log("timeeee", timeSummary)
+  const [remark, setRemark] = useState("");
+  const [statusText, setStatusText] = useState("");
 
   const { mutate: approveWork, isPending } = useWorkApprove({
     onSuccess: (res) => {
@@ -403,16 +330,12 @@ const AttendanceDetail: React.FC = () => {
       const isApproved = res?.data?.status === 1;
 
       toast.success(
-        isApproved
-          ? "Work has been approved successfully!"
-          : "Work has been rejected successfully!"
-      );
+        res?.message)
       setStatusText(isApproved ? "Approved" : "Rejected");
       console.log("API Response:", res);
     },
     onError: (err) => {
       setIsActionLoading(false);
-
       toast.error(err.message || "Failed to process the request.");
       setStatusText("Failed");
     },
@@ -420,7 +343,13 @@ const AttendanceDetail: React.FC = () => {
 
   const handleApprove = () => {
     if (!selectedId || !employeeId) {
-      toast.error(" Missing work site or employee ID.");
+      toast.error("Missing work site or employee ID.");
+      return;
+    }
+
+    // For PM, remarks are required -----
+    if (userRole === "PM" && !remark.trim()) {
+      toast.error("Please enter remarks before approving.");
       return;
     }
 
@@ -430,14 +359,23 @@ const AttendanceDetail: React.FC = () => {
     approveWork({
       work_site_id: selectedId,
       employee_id: employeeId,
-      status: 1, // Approved
-      remarks: remark || "Approved by DH",
+      status: 1,
+      remarks:
+        userRole === "PM"
+          ? remark
+          : remark || "-",
     });
   };
 
   const handleReject = () => {
     if (!selectedId || !employeeId) {
-      toast.error(" Missing work site or employee ID.");
+      toast.error("Missing work site or employee ID.");
+      return;
+    }
+
+    // For PM, remarks are required
+    if (userRole === "PM" && !remark.trim()) {
+      toast.error("Please enter remarks before rejecting.");
       return;
     }
 
@@ -447,8 +385,11 @@ const AttendanceDetail: React.FC = () => {
     approveWork({
       work_site_id: selectedId,
       employee_id: employeeId,
-      status: 0, // Rejected
-      remarks: remark || "Rejected by DH",
+      status: 0,
+      remarks:
+        userRole === "PM"
+          ? remark
+          : remark || "-",
     });
   };
 
@@ -465,47 +406,34 @@ const AttendanceDetail: React.FC = () => {
 
   useEffect(() => {
     if (workSiteProgressData?.data) {
-      setIsApprovedByPM(workSiteProgressData.data.approved_by_pm || false);
-      setIsApprovedByOps(workSiteProgressData.data.approved_by_ops || false);
+      const pmStatus = selectedSite?.pm?.status ?? null;
+      const opsStatus = selectedSite?.ops?.status ?? null;
+      setPmStatus(pmStatus);
+      setOpsStatus(opsStatus);
     }
-  }, [workSiteProgressData]);
+  }, [workSiteProgressData, selectedSite]);
 
-  // Determine if buttons should be disabled based on role and approval status
+  const isStatusFinal = (status: number | null) => status === 1 || status === 2;
   const shouldDisableButtons = () => {
-    // If user is PM and already approved by PM, disable buttons
-    if ((userRole === pm || userRole === admin) && isApprovedByPM) {
+    if ((userRole === "PM" || userRole === "Admin") && isStatusFinal(pmStatus)) {
       return true;
     }
-
-    // If user is Ops and already approved by Ops, disable buttons
-    if ((userRole === ops || userRole === admin) && isApprovedByOps) {
+    if ((userRole === "ops" || userRole === "Admin") && isStatusFinal(opsStatus)) {
       return true;
     }
-    if (isApprovedByPM && isApprovedByOps) {
+    if (isStatusFinal(pmStatus) && isStatusFinal(opsStatus)) {
       return true;
     }
-
-    // Add other role checks as needed
-
     return false;
   };
 
-  // Get current status text for display
-  const getStatusText = () => {
-    if (isApprovedByPM && (userRole === pm || userRole === admin)) {
-      return "Approved by PM";
-    }
-    if (isApprovedByOps && (userRole === ops || userRole === admin)) {
-      return "Approved by Ops";
-    }
-    if (isApprovedByPM && isApprovedByOps) {
-      return "Approved";
-    }
-    if (statusText) {
-      return statusText;
-    }
+  const getStatusLabel = (status: number | null | undefined, role: string) => {
+    if (status === 1) return `Approved `;
+    if (status === 2) return `Rejected `;
+    if (status === 0 || status === null || status === undefined) return "Pending";
     return "-";
   };
+
 
   if (sessionStatus === "loading" || isLoading) {
     return (
@@ -525,15 +453,7 @@ const AttendanceDetail: React.FC = () => {
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 ">
-         <Breadcrumbs
-        items={[
-          { label: "Attendance", href: "/admin/attendance" },
-          { label: "Attendance Details" },
-        ]}
-        className="mb-6 mt-2"
-      /> 
       <div className="flex justify-between items-center mb-1 mt-[-6px]">
-        
         <div className="flex items-center space-x-2">
           <button className="flex items-center text-xl font-medium bg-transparent border-none outline-none appearance-none cursor-pointer text-black">
             <span>Attendance Record</span>
@@ -561,7 +481,6 @@ const AttendanceDetail: React.FC = () => {
           </button>
         </div>
       </div>
-   
       <div className="border border-[#e3e3e3]  mb-1 ">
         <div className="flex justify-between px-2">
           <div className="flex flex-col py-2">
@@ -607,14 +526,8 @@ const AttendanceDetail: React.FC = () => {
                   Reported to
                 </span>
                 <div className="flex items-center gap-0.5">
-                  <div className="w-5 h-5 bg-gray-300 rounded-full overflow-hidden">
-                    <img
-                      src={user.reported_to.avatar || ""}
-                      alt="Profile"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <span className="text-xs font-medium">
+                  
+                  <span className="text-xs font-medium ">
                     {users?.reporting_manager?.name || ""}
                   </span>
                 </div>
@@ -647,11 +560,10 @@ const AttendanceDetail: React.FC = () => {
                   key={visit.id}
                   onClick={() => setSelectedId(visit.id)}
                   className={`mb-3 py-3 px-2 rounded-md cursor-pointer transition-all duration-200 border border-[#e3e3e3]
-            ${
-              selectedId === visit.id
-                ? "bg-gray-50 shadow-[0px_4px_4px_0px_#5A5A5A40]"
-                : "bg-white shadow-[0px_4px_4px_0px_#5A5A5A40]"
-            }`}
+            ${selectedId === visit.id
+                      ? "bg-gray-50 shadow-[0px_4px_4px_0px_#5A5A5A40]"
+                      : "bg-white shadow-[0px_4px_4px_0px_#5A5A5A40]"
+                    }`}
                 >
                   <div className="flex items-center gap-3 mb-1">
                     <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
@@ -667,7 +579,7 @@ const AttendanceDetail: React.FC = () => {
                         Total Spend Hours
                       </div>
                       <div className="font-light text-xs whitespace-nowrap">
-                        {calculateHours(visit?.start_time, visit?.end_time)}
+                        {visit?.total_working_hours || "-"}
                       </div>
                     </div>
                     <div>
@@ -704,15 +616,14 @@ const AttendanceDetail: React.FC = () => {
               <div className="flex space-x-6">
                 <button
                   onClick={() => setActiveTab("type")}
-                  className={`relative pb-1 text-sm font-semibold transition-colors ${
-                    activeTab === "type"
-                      ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
-                      : "text-gray-500 hover:text-black"
-                  }`}
+                  className={`relative pb-1 text-sm font-semibold transition-colors ${activeTab === "type"
+                    ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
+                    : "text-gray-500 hover:text-black"
+                    }`}
                 >
                   Type/Activity
                 </button>
-                <button
+                {/* <button
                   onClick={() => setActiveTab("material")}
                   className={`relative pb-1 text-sm font-semibold transition-colors ${
                     activeTab === "material"
@@ -721,7 +632,7 @@ const AttendanceDetail: React.FC = () => {
                   }`}
                 >
                   Material List
-                </button>
+                </button> */}
               </div>
 
               {/* Description */}
@@ -789,32 +700,39 @@ const AttendanceDetail: React.FC = () => {
                         <th className="px-4 text-left text-xs font-medium text-gray-500">
                           Activity
                         </th>
+                        <th className="px-4 text-left text-xs font-medium text-gray-500">
+                          Status
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {workSiteProgressData?.data?.activities?.length ? (
-                        workSiteProgressData.data.activities.map(
-                          (act, index) => (
+                        workSiteProgressData?.data?.activities?.length ? (
+                          workSiteProgressData.data.activities.map((act, index) => (
                             <tr
                               key={act.id}
                               className="bg-white border-b border-[#e3e3e3] hover:bg-gray-50 text-xs transition-colors duration-200"
                             >
-                              <td className="px-4 text-gray-600">
-                                {index + 1}
-                              </td>
-                              <td className="px-4 text-gray-600">
-                                {act.type_name || ""}
-                              </td>
-                              <td className="px-4 text-gray-600">
-                                {act.activity_name || ""}
-                              </td>
+                              <td className="px-4 text-gray-600">{index + 1}</td>
+                              <td className="px-4 text-gray-600">{act.type_name || "-"}</td>
+                              <td className="px-4 text-gray-600">{act.activity_name || "-"}</td>
+                              <td className="px-4 text-gray-600">{act.status || "-"}</td>
                             </tr>
-                          )
+                          ))
+                        ) : (
+                          <tr>
+                            <td
+                              colSpan={4}
+                              className="text-center text-gray-400 text-xs py-3"
+                            >
+                              No activities available
+                            </td>
+                          </tr>
                         )
                       ) : (
                         <tr>
                           <td
-                            colSpan={3}
+                            colSpan={4}
                             className="text-center text-gray-400 text-xs py-3"
                           >
                             No activities available
@@ -840,7 +758,6 @@ const AttendanceDetail: React.FC = () => {
                 </div>
               </div>
             </div>
-
             {timeSummary ? (
               <div className="bg-white border border-[#e3e3e3]  py-2">
                 <div className="flex justify-between items-center mx-2">
@@ -908,7 +825,7 @@ const AttendanceDetail: React.FC = () => {
                     <div className="flex justify-between text-[11px]">
                       <span className="text-black">Total Working Hours</span>
                       <span className="text-black">
-                        {timeSummary?.totalWorkingHours || ""}
+                        {formatWorkingHours(users?.total_working_hours)}
                       </span>
                     </div>
                     <div className="flex justify-between text-[11px]">
@@ -937,109 +854,295 @@ const AttendanceDetail: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mb-1 px-2 border-b border-[#E5EDF9] pb-1 ">
-                  <p className="text-xs text-black">
-                    Remarks: {timeSummaryMock?.note || ""}
-                  </p>
-                </div>
-
-                <div className="mb-2 border-b border-[#E5EDF9] ">
-                  <div className="flex justify-between items-center text-xs mx-2 mb-1">
-                    <span className="text-black">Status</span>
-                    <span className="text-xs text-black">
-                      {getStatusText()}
-                    </span>
-                  </div>
-                  <div className="px-2">
-                    <div className="mt-2">
-                      <label className="block text-xs font-normal text-gray-700">
-                        Remarks
-                      </label>
-                      <input
-                        type="text"
-                        value={remark}
-                        onChange={(e) => setRemark(e.target.value)}
-                        placeholder="Remarks By DH"
-                        className="mt-1 w-full rounded-md border border-gray-300 px-3 py-1 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                      />
+                {/* Role-based Approval/Remarks UI */}
+                {/* Admin: Only show DH Approval Status/Remarks, hide buttons */}
+                {userRole === "Admin" && (
+                  <>
+                    <div className="mb-2 pt-2 border-t border-[#E5EDF9] ">
+                      <div className="flex justify-between items-center text-xs mx-2 mb-1">
+                        <span className="text-black font-medium">PM Approval Status:</span>
+                        <span className="text-xs text-black">
+                          {getStatusLabel(selectedSite?.pm?.status, "PM")}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center text-xs mx-2 mb-1">
+                        <span className="text-black font-medium">Remarks:</span>
+                        <span className="text-xs text-black">
+                          {selectedSite?.pm?.remarks || "-"}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </div>
-
-                <div className="flex gap-3 mx-2">
-                  <button
-                    onClick={handleApprove}
-                    disabled={isActionLoading || shouldDisableButtons()}
-                    className={`px-3 py-1 text-xs font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
-                      isActionLoading || shouldDisableButtons()
-                        ? "bg-gray-400 cursor-not-allowed opacity-50"
-                        : "bg-[#57A566] hover:bg-[#1763D0]"
-                    }`}
-                  >
-                    {isActionLoading && actionType === "approve" ? (
-                      <>
-                        <svg
-                          className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-                          fill="none"
-                          viewBox="0 0 24 24"
+                    <div className="mb-2  ">
+                      <div className="flex justify-between items-center text-xs mx-2 mb-1">
+                        <span className="text-black font-medium">DH Approval Status:</span>
+                        <span className="text-xs text-black">
+                          {getStatusLabel(selectedSite?.ops?.status, "DH")}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center text-xs mx-2 mb-1">
+                        <span className="text-black font-medium">Remarks:</span>
+                        <span className="text-xs text-black">
+                          {selectedSite?.ops?.remarks || "-"}
+                        </span>
+                      </div>
+                    </div>
+                  </>
+                )}
+                
+                {userRole === "PM" && (
+                  <>
+                    <div className="mb-2 border-b border-[#E5EDF9] ">
+                      <div className="flex justify-between items-center text-xs mx-2 mb-1">
+                        <span className="text-black font-medium">DH Approval Status:</span>
+                        <span className="text-xs text-black">
+                          {getStatusLabel(selectedSite?.ops?.status, "DH")}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center text-xs mx-2 mb-1">
+                        <span className="text-black font-medium">Remarks:</span>
+                        <span className="text-xs text-black">
+                          {selectedSite?.ops?.remarks || "-"}
+                        </span>
+                      </div>
+                    </div>
+                    {/* PM Status/Remarks */}
+                    <div className="mb-2 border-b border-[#E5EDF9] ">
+                      <div className="flex justify-between items-center text-xs mx-2 mb-1">
+                        <span className="text-black font-medium">PM Approval Status:</span>
+                        <span className="text-xs text-black">
+                          {getStatusLabel(selectedSite?.pm?.status, "PM")}
+                        </span>
+                      </div>
+                      <div className="px-2">
+                        <div className="flex justify-between items-center text-xs  mb-1">
+                          <span className="text-black font-medium">Remarks:</span>
+                          <span className="text-xs text-black">
+                            {selectedSite?.pm?.remarks || "-"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    {/* test */}
+                    {selectedSite?.pm?.status === 0 || selectedSite?.pm?.status === null || selectedSite?.pm?.status === undefined ? (
+                      <> 
+                       <div className="mt-2 mb-2 mx-2">
+                          <label className="block text-xs  text-black font-medium">
+                            Remarks by PM
+                          </label>
+                          <input
+                            type="text"
+                            // value={selectedSite?.ops?.status !== undefined && selectedSite?.ops?.status !== null ? (selectedSite?.ops?.remarks || "") : remark}
+                            onChange={e => setRemark(e.target.value)}
+                            placeholder="Enter remarks before approve/reject"
+                            className={`mt-1 w-full rounded-md border border-gray-300 px-3 py-1 text-sm focus:ring-2 text-black focus:ring-blue-500 focus:outline-none ${selectedSite?.pm?.status !== undefined && selectedSite?.pm?.status !== null ? "bg-gray-100" : ""}`}
+                            
+                          />
+                        </div> 
+                      <div className="flex gap-3 mx-2">
+                        <button
+                          onClick={handleApprove}
+                          disabled={isActionLoading || shouldDisableButtons()}
+                          className={`px-3 py-1 text-xs font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${isActionLoading || shouldDisableButtons()
+                            ? "bg-gray-400 cursor-not-allowed opacity-50"
+                            : "bg-[#57A566] hover:bg-[#1763D0]"
+                            }`}
                         >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          ></circle>
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          ></path>
-                        </svg>
-                        Approving...
-                      </>
-                    ) : (
-                      "Approve"
-                    )}
-                  </button>
-                  <button
-                    onClick={handleReject}
-                    disabled={isActionLoading || shouldDisableButtons()}
-                    className={`px-4.5 py-1 text-xs font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
-                      isActionLoading || shouldDisableButtons()
-                        ? "bg-gray-400 cursor-not-allowed opacity-50"
-                        : "bg-[#E74242] hover:bg-[#1763D0]"
-                    }`}
-                  >
-                    {isActionLoading && actionType === "reject" ? (
-                      <>
-                        <svg
-                          className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-                          fill="none"
-                          viewBox="0 0 24 24"
+                          {isActionLoading && actionType === "approve" ? (
+                            <>
+                              <svg
+                                className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                              >
+                                <circle
+                                  className="opacity-25"
+                                  cx="12"
+                                  cy="12"
+                                  r="10"
+                                  stroke="currentColor"
+                                  strokeWidth="4"
+                                ></circle>
+                                <path
+                                  className="opacity-75"
+                                  fill="currentColor"
+                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                ></path>
+                              </svg>
+                              Approving...
+                            </>
+                          ) : (
+                            "Approve"
+                          )}
+                        </button>
+                        <button
+                          onClick={handleReject}
+                          disabled={isActionLoading || shouldDisableButtons()}
+                          className={`px-4.5 py-1 text-xs font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${isActionLoading || shouldDisableButtons()
+                            ? "bg-gray-400 cursor-not-allowed opacity-50"
+                            : "bg-[#E74242] hover:bg-[#1763D0]"
+                            }`}
                         >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          ></circle>
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          ></path>
-                        </svg>
-                        Rejecting...
+                          {isActionLoading && actionType === "reject" ? (
+                            <>
+                              <svg
+                                className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                              >
+                                <circle
+                                  className="opacity-25"
+                                  cx="12"
+                                  cy="12"
+                                  r="10"
+                                  stroke="currentColor"
+                                  strokeWidth="4"
+                                ></circle>
+                                <path
+                                  className="opacity-75"
+                                  fill="currentColor"
+                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                ></path>
+                              </svg>
+                              Rejecting...
+                            </>
+                          ) : (
+                            "Reject"
+                          )}
+                        </button>
+                      </div>
                       </>
-                    ) : (
-                      "Reject"
-                    )}
-                  </button>
-                </div>
+                    ) : null}
+                  </>
+                )}
+                {/* Ops: Show PM Approval Status/Remarks, and DH Approval/Remarks input if not yet approved, else show status/remarks from API, hide buttons after action */}
+                {userRole === "ops" && (
+                  <>
+                    {/* PM Status/Remarks */}
+                    <div className="mb-2 border-b border-[#E5EDF9] ">
+                      <div className="flex justify-between items-center text-xs mx-2 mb-1">
+                        <span className="text-black font-medium">PM Approval Status:</span>
+                        <span className="text-xs text-black">
+                          {getStatusLabel(selectedSite?.pm?.status, "PM")}
+                        </span>
+                      </div>
+                      <div className="px-2">
+                        <div className="flex justify-between items-center text-xs mb-1">
+                          <span className="text-black font-medium">Remarks:</span>
+                          <span className="text-xs text-black">
+                            {selectedSite?.pm?.remarks || "-"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    {/* DH Status/Remarks */}
+                    <div className="mb-2 border-b border-[#E5EDF9] ">
+                      <div className="flex justify-between items-center text-xs mx-2 mb-1">
+                        <span className="text-black font-medium">DH Approval Status:</span>
+                        <span className="text-xs text-black">
+                          {getStatusLabel(selectedSite?.ops?.status, "DH")}
+                        </span>
+                      </div>
+                      <div className="px-2">
+                        <div className="flex justify-between items-center text-xs  mb-1">
+                          <span className="text-black font-medium">Remarks:</span>
+                          <span className="text-xs text-black">
+                            {selectedSite?.ops?.remarks || "-"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    {/* Show buttons only if not yet approved/rejected by DH */}
+                    {selectedSite?.ops?.status === 0 || selectedSite?.ops?.status === null || selectedSite?.ops?.status === undefined ? (
+                      <>
+                        <div className="mt-2 mx-2">
+                          <label className="block text-xs  text-black font-medium">
+                            Remarks by DH
+                          </label>
+                          <input
+                            type="text"
+                            // value={selectedSite?.ops?.status !== undefined && selectedSite?.ops?.status !== null ? (selectedSite?.ops?.remarks || "") : remark}
+                            onChange={e => setRemark(e.target.value)}
+                            placeholder="Enter remarks before approve/reject"
+                            className={`mt-1 w-full rounded-md border border-gray-300 px-3 py-1 text-sm focus:ring-2 text-black focus:ring-blue-500 focus:outline-none ${selectedSite?.ops?.status !== undefined && selectedSite?.ops?.status !== null ? "bg-gray-100" : ""}`}
+                            
+                          />
+                        </div>
+                        <div className="flex gap-3 mt-3 mx-2">
+                          <button
+                            onClick={handleApprove}
+                            disabled={isActionLoading || shouldDisableButtons()}
+                            className={`px-3 py-1 text-xs font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${isActionLoading || shouldDisableButtons()
+                              ? "bg-gray-400 cursor-not-allowed opacity-50"
+                              : "bg-[#57A566] hover:bg-[#1763D0]"
+                              }`}
+                          >
+                            {isActionLoading && actionType === "approve" ? (
+                              <>
+                                <svg
+                                  className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <circle
+                                    className="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    strokeWidth="4"
+                                  ></circle>
+                                  <path
+                                    className="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                  ></path>
+                                </svg>
+                                Approving...
+                              </>
+                            ) : (
+                              "Approve"
+                            )}
+                          </button>
+                          <button
+                            onClick={handleReject}
+                            disabled={isActionLoading || shouldDisableButtons()}
+                            className={`px-4.5 py-1 text-xs font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${isActionLoading || shouldDisableButtons()
+                              ? "bg-gray-400 cursor-not-allowed opacity-50"
+                              : "bg-[#E74242] hover:bg-[#1763D0]"
+                              }`}
+                          >
+                            {isActionLoading && actionType === "reject" ? (
+                              <>
+                                <svg
+                                  className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <circle
+                                    className="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    strokeWidth="4"
+                                  ></circle>
+                                  <path
+                                    className="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                  ></path>
+                                </svg>
+                                Rejecting...
+                              </>
+                            ) : (
+                              "Reject"
+                            )}
+                          </button>
+                        </div>
+                      </>
+                    ) : null}
+                  </>
+                )}
               </div>
             ) : (
               <div className="bg-white border border-gray-200 rounded-lg p-4">
