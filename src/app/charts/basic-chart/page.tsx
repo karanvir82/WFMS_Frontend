@@ -5,10 +5,11 @@ import React from "react";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 
 export const metadata: Metadata = {
-  title: "Atvantiq WFMS",
+  title: "Onaqt WFMS",
 
-  description: "This is Next.js Basic Chart page for NextAdmin Dashboard Kit",
-  // other metadata
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 const BasicChartPage: React.FC = () => {

@@ -5,18 +5,22 @@ import React from "react";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 
 export const metadata: Metadata = {
-    title:
-        'Atvantiq WFMS',
-    description: "This is Next.js Home page for NextAdmin Dashboard Kit",
+  title:
+    // "Next.js E-commerce Dashboard Page | NextAdmin - Next.js Dashboard Kit",
+    "Onaqt WFMS",
+
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 export default function Home() {
-    return (
-        <>
-            <DefaultLayout>
-                {/* <Breadcrumb pageName="Admin Dashboard" userRole="admin" /> */}
-                <Dashboard />
-            </DefaultLayout>
-        </>
-    );
+  return (
+    <>
+      <DefaultLayout>
+        {/* <Breadcrumb pageName="Admin Dashboard" userRole="admin" /> */}
+        <Dashboard />
+      </DefaultLayout>
+    </>
+  );
 }

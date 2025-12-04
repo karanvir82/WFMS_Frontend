@@ -1,16 +1,16 @@
-'use client';
-import Image from 'next/image';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { setToken, setUserInfo } from '@/lib/utils/cookies';
-import { useMutation } from '@tanstack/react-query';
-import { Formik, Form, Field, ErrorMessage } from 'formik';
-import { LoginFormValues, LoginPayload, LoginResponse } from '@/types/userauth';
-import { LoginSchema } from '@/schemas/authSchemas';
-import { loginUser } from '@/lib/api/auth/authApi';
-import { toast } from 'sonner';
-import { BeatLoader, PulseLoader } from 'react-spinners';
+"use client";
+import Image from "next/image";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { setToken, setUserInfo } from "@/lib/utils/cookies";
+import { useMutation } from "@tanstack/react-query";
+import { Formik, Form, Field, ErrorMessage } from "formik";
+import { LoginFormValues, LoginPayload, LoginResponse } from "@/types/userauth";
+import { LoginSchema } from "@/schemas/authSchemas";
+import { loginUser } from "@/lib/api/auth/authApi";
+import { toast } from "sonner";
+import { BeatLoader, PulseLoader } from "react-spinners";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,8 +23,7 @@ export default function LoginPage() {
   >({
     mutationFn: loginUser,
     onError: (error: any) => {
-      const errorMessage =
-        error?.response?.data?.message || 'Login failed!';
+      const errorMessage = error?.response?.data?.message || "Login failed!";
       toast.error(errorMessage);
     },
   });
@@ -35,10 +34,10 @@ export default function LoginPage() {
         if (response?.success && response?.data?.access_token) {
           setUserInfo(response.data.user, values.rememberMe);
           setToken(response.data.access_token, values.rememberMe);
-          toast.success(response.message || 'Login successful!');
-          router.push('/admin/dashboard');
+          toast.success(response.message || "Login successful!");
+          router.push("/admin/dashboard");
         } else {
-          toast.error(response.message || 'Something went wrong!');
+          toast.error(response.message || "Something went wrong!");
         }
       },
     });
@@ -59,8 +58,8 @@ export default function LoginPage() {
 
               <Formik
                 initialValues={{
-                  email: '',
-                  password: '',
+                  email: "",
+                  password: "",
                   rememberMe: false,
                 }}
                 validationSchema={LoginSchema}
@@ -111,7 +110,7 @@ export default function LoginPage() {
                       </label>
                       <div className="relative">
                         <input
-                          type={showPassword ? 'text' : 'password'}
+                          type={showPassword ? "text" : "password"}
                           id="password"
                           name="password"
                           placeholder="Your Password"
@@ -136,8 +135,8 @@ export default function LoginPage() {
                           <Image
                             src={
                               showPassword
-                                ? '/images/icon/eye.svg'
-                                : '/images/icon/eye-off.svg'
+                                ? "/images/icon/eye.svg"
+                                : "/images/icon/eye-off.svg"
                             }
                             alt="Toggle Password Visibility"
                             width={20}
@@ -187,7 +186,7 @@ export default function LoginPage() {
                           <PulseLoader size={8} color="#fff" />
                         </>
                       ) : (
-                        'Sign In'
+                        "Sign In"
                       )}
                     </button>
                   </Form>
@@ -207,11 +206,11 @@ export default function LoginPage() {
               />
               <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
                 <Image
-                  src="/images/homepage/homelogo.svg"
+                  src="/images/icon/Onaqt(3)(1).png"
                   alt="Logo"
-                  width={500}
-                  height={500}
-                  className="object-contain"
+                  width={1000}
+                  height={1000}
+                  className="object-contain font-bold"
                 />
               </div>
             </div>

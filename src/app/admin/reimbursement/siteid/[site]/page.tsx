@@ -6,10 +6,11 @@ import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
 import ReimbursementSite from "@/components/Admin/Reimbursement/ReimbursementSite";
 export const metadata: Metadata = {
-  title:
-    'Atvantiq WFMS',
+  title: "Onaqt WFMS",
 
-  description: "This is Next.js Login Page NextAdmin Dashboard Kit",
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 const Create: React.FC = () => {
