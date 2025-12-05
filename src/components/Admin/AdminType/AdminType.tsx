@@ -488,76 +488,7 @@ const TypeActivityCreation: React.FC = () => {
     // Set the selected type ID - this will trigger the useActivitiesByPOType hook
     setSelectedTypeId(typeId);
   };
-  // const handleActivitySelection = (
-  //   cardId: string,
-  //   typeId: number,
-  //   activityId: number
-  // ) => {
-  //   setCardSelections((prev) => {
-  //     const cardSelection = prev[cardId] || { types: [], activities: {} };
-  //     const prevList = cardSelection.activities[typeId] || [];
-  //     const isSelected = prevList.includes(activityId);
-  //     const updatedList = isSelected
-  //       ? prevList.filter((id) => id !== activityId)
-  //       : [...prevList, activityId];
 
-  //     return {
-  //       ...prev,
-  //       [cardId]: {
-  //         ...cardSelection,
-  //         activities: {
-  //           ...cardSelection.activities,
-  //           [typeId]: updatedList,
-  //         },
-  //       },
-  //     };
-  //   });
-
-  //   // Update the actual task card - we need to determine isSelected here
-  //   const currentCardSelection = cardSelections[cardId] || {
-  //     types: [],
-  //     activities: {},
-  //   };
-  //   const currentActivityList = currentCardSelection.activities[typeId] || [];
-  //   const isActivitySelected = currentActivityList.includes(activityId);
-
-  //   setTaskCards((prevCards) =>
-  //     prevCards.map((card) => {
-  //       if (card.id === cardId) {
-  //         const updatedTypes = card.types
-  //           .map((type) => {
-  //             if (type.typeId === typeId) {
-  //               const updatedActivities = isActivitySelected
-  //                 ? type.activities.filter((act) => act.id !== activityId)
-  //                 : [
-  //                     ...type.activities,
-  //                     {
-  //                       id: activityId,
-  //                       name:
-  //                         masterActivitiesByType[typeId]?.find(
-  //                           (a) => a.id === activityId
-  //                         )?.name || "Unknown Activity",
-  //                     },
-  //                   ];
-
-  //               return {
-  //                 ...type,
-  //                 activities: updatedActivities,
-  //               };
-  //             }
-  //             return type;
-  //           })
-  //           .filter((type) => type.activities.length > 0);
-
-  //         return {
-  //           ...card,
-  //           types: updatedTypes,
-  //         };
-  //       }
-  //       return card;
-  //     })
-  //   );
-  // };
   const addSiteToSelectedCard = (siteName: string) => {
     const selectedCard = taskCards.find((card) => card.isSelected);
     if (!selectedCard) {
@@ -638,15 +569,27 @@ const TypeActivityCreation: React.FC = () => {
   const handleCriteriaChange = (criteria: string) => {
     setSelectedCriteria(criteria);
   };
-
   const toggleCardSelection = (cardId: string) => {
-    setTaskCards((prev) =>
-      prev.map((card) => ({
-        ...card,
-        isSelected: card.id === cardId ? !card.isSelected : false,
-      }))
-    );
+    setTaskCards((prevCards) => {
+      const clickedCard = prevCards.find((card) => card.id === cardId);
+
+      // If clicked card is already selected → unselect everything
+      if (clickedCard?.isSelected) {
+        // Also reset UI states linked to selection
+
+        return prevCards.map((card) => ({ ...card, isSelected: false }));
+      }
+
+      // Otherwise → select clicked card, unselect others
+      syncFromSelectedCard(cardId);
+      return prevCards.map((card) =>
+        card.id === cardId
+          ? { ...card, isSelected: true }
+          : { ...card, isSelected: false }
+      );
+    });
   };
+
   const removeCard = (cardId: string) => {
     setTaskCards((prev) => prev.filter((card) => card.id !== cardId));
   };
@@ -907,77 +850,6 @@ const TypeActivityCreation: React.FC = () => {
     }
   }, [masterTypes]); // Trigger when masterTypes change
 
-  // const removeActivity = (
-  //   cardId: string,
-  //   typeName: string,
-  //   activityName: string
-  // ) => {
-  //   // Use functional updates to ensure we're working with the latest state
-  //   setTaskCards((prevCards) => {
-  //     const card = prevCards.find((card) => card.id === cardId);
-  //     if (!card) return prevCards;
-
-  //     const type = card.types.find((t) => t.typeName === typeName);
-  //     if (!type) return prevCards;
-
-  //     const activity = type.activities.find((a) => a.name === activityName);
-  //     if (!activity) return prevCards;
-
-  //     const typeId = type.typeId;
-  //     const activityId = activity.id;
-
-  //     // Update cardSelections with the latest state
-  //     setCardSelections((prevSelections) => {
-  //       const cardSelection = prevSelections[cardId] || {
-  //         types: [],
-  //         activities: {},
-  //       };
-  //       const currentActivities = cardSelection.activities[typeId] || [];
-
-  //       const updatedActivities = currentActivities.filter(
-  //         (id) => id !== activityId
-  //       );
-
-  //       return {
-  //         ...prevSelections,
-  //         [cardId]: {
-  //           ...cardSelection,
-  //           activities: {
-  //             ...cardSelection.activities,
-  //             [typeId]: updatedActivities,
-  //           },
-  //         },
-  //       };
-  //     });
-
-  //     // Return updated task cards
-  //     return prevCards.map((card) => {
-  //       if (card.id === cardId) {
-  //         const updatedTypes = card.types
-  //           .map((type) => {
-  //             if (type.typeName === typeName) {
-  //               const updatedActivities = type.activities.filter(
-  //                 (activity) => activity.name !== activityName
-  //               );
-  //               return {
-  //                 ...type,
-  //                 activities: updatedActivities,
-  //               };
-  //             }
-  //             return type;
-  //           })
-  //           .filter((type) => type.activities.length > 0);
-
-  //         return {
-  //           ...card,
-  //           types: updatedTypes,
-  //         };
-  //       }
-  //       return card;
-  //     });
-  //   });
-  // };
-
   const getFilteredItems = (section: "activity" | "site") => {
     const filtered =
       section === "activity"
@@ -1068,26 +940,140 @@ const TypeActivityCreation: React.FC = () => {
       </div>
     );
   }
+  // Replace lines 952-974 with the following corrected code:
+
   const handleTypeSelection = (
     typeId: number,
-    e?: React.ChangeEvent<HTMLInputElement>
+    e: React.ChangeEvent<HTMLInputElement>
   ) => {
-    e?.stopPropagation();
+    const isChecked = e.target.checked;
 
-    setGloballySelectedTypes((prev) => {
-      const isTypeSelected = prev.includes(typeId);
+    // Update global selected types
+    setGloballySelectedTypes((prev) =>
+      isChecked ? [...prev, typeId] : prev.filter((id) => id !== typeId)
+    );
 
-      if (isTypeSelected) {
-        // Remove type from selection
-        return prev.filter((id) => id !== typeId);
-      } else {
-        // Add type to selection
-        return [...prev, typeId];
-      }
+    // Find the currently selected task card
+    const selectedCard = taskCards.find((card) => card.isSelected);
+
+    if (!selectedCard) {
+      // If no card is selected, just update the global state
+      return;
+    }
+
+    if (isChecked) {
+      // Add type + activities to the selected card
+      addTypeToSelectedCard(typeId, selectedCard.id);
+    } else {
+      // Remove type + activities from the selected card
+      removeTypeFromSelectedCard(typeId, selectedCard.id);
+    }
+  };
+
+  const addTypeToSelectedCard = (typeId: number, cardId: string) => {
+    const type = masterTypes.find((t) => t.id === typeId);
+    if (!type) return;
+
+    setTaskCards((prev) =>
+      prev.map((card) => {
+        if (card.id !== cardId) return card;
+
+        const exists = card.types.some((t) => t.typeId === typeId);
+        if (exists) return card;
+
+        // Get activities for this type from masterActivitiesByType
+        const typeActivities = masterActivitiesByType[typeId] || [];
+
+        return {
+          ...card,
+          types: [
+            ...card.types,
+            {
+              typeId: type.id,
+              typeName: type.name,
+              activities: typeActivities.map((activity) => ({
+                id: activity.id,
+                name: activity.name,
+              })),
+            },
+          ],
+        };
+      })
+    );
+
+    // Also update cardSelections state
+    setCardSelections((prev) => {
+      const current = prev[cardId] || { types: [], activities: {} };
+      const typeActivities = masterActivitiesByType[typeId] || [];
+
+      return {
+        ...prev,
+        [cardId]: {
+          types: [...current.types, typeId],
+          activities: {
+            ...current.activities,
+            [typeId]: typeActivities.map((a) => a.id),
+          },
+        },
+      };
+    });
+  };
+
+  const removeTypeFromSelectedCard = (typeId: number, cardId: string) => {
+    setTaskCards((prev) =>
+      prev.map((card) => {
+        if (card.id !== cardId) return card;
+
+        return {
+          ...card,
+          types: card.types.filter((t) => t.typeId !== typeId),
+        };
+      })
+    );
+
+    // Also update cardSelections state
+    setCardSelections((prev) => {
+      const current = prev[cardId];
+      if (!current) return prev;
+
+      const updatedActivities = { ...current.activities };
+      delete updatedActivities[typeId];
+
+      return {
+        ...prev,
+        [cardId]: {
+          types: current.types.filter((id) => id !== typeId),
+          activities: updatedActivities,
+        },
+      };
+    });
+  };
+  const syncFromSelectedCard = (cardId: string) => {
+    const card = taskCards.find((c) => c.id === cardId);
+    if (!card) return;
+
+    // Types inside this card
+    const cardTypes = card.types.map((t) => t.typeId);
+
+    // Update global selected types to match this card
+    setGloballySelectedTypes(cardTypes);
+
+    // Update card selections state
+    const activitiesByType: { [typeId: number]: number[] } = {};
+
+    card.types.forEach((type) => {
+      activitiesByType[type.typeId] = type.activities.map(
+        (activity) => activity.id
+      );
     });
 
-    // Also expand the type for activity viewing
-    setExpandedTypeId(typeId);
+    setCardSelections((prev) => ({
+      ...prev,
+      [cardId]: {
+        types: cardTypes,
+        activities: activitiesByType,
+      },
+    }));
   };
 
   const [isTaskDropdownOpen, setIsTaskDropdownOpen] = useState(false);
