@@ -4,13 +4,16 @@ import Image from "next/image";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
-import AttendanceLanding from "@/components/Admin/AttendanceLanding/AttendanceLanding"
+import AttendanceLanding from "@/components/Admin/AttendanceLanding/AttendanceLanding";
 
 export const metadata: Metadata = {
   title:
-    'Atvantiq WFMS',
-
-  description: "This is Next.js Login Page NextAdmin Dashboard Kit",
+    // "Next.js E-commerce Dashboard Page | NextAdmin - Next.js Dashboard Kit",
+    "Onaqt WFMS",
+  description: "This is Next.js Home page for NextAdmin Dashboard Kit",
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 const Create: React.FC = () => {

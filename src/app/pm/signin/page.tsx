@@ -7,16 +7,17 @@ import DefaultLayout from "@/components/Layouts/DefaultLaout";
 import Signin from "@/components/Auth/Signin";
 
 export const metadata: Metadata = {
-  title:
-    'Atvantiq WFMS',
+  title: "Onaqt WFMS",
 
-  description: "This is Next.js Login Page NextAdmin Dashboard Kit",
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 const SignIn: React.FC = () => {
   return (
     <DefaultLayout>
-      <Breadcrumb pageName="Admin Sign In" userRole="sub-admin" />
+      {/* <Breadcrumb pageName="Admin Sign In" userRole="sub-admin" /> */}
 
       <div className="rounded-[10px] bg-white shadow-1 dark:bg-gray-dark dark:shadow-card">
         <div className="flex flex-wrap items-center">
@@ -38,7 +39,9 @@ const SignIn: React.FC = () => {
                     width={176}
                     height={32}
                   />
-                  <span className="font-bold ml-2 text-dark-4 dark:text-dark-6">ATQ</span>
+                  <span className="font-bold ml-2 text-dark-4 dark:text-dark-6">
+                    ATQ
+                  </span>
                 </Link>
                 <p className="mb-3 text-xl font-medium text-dark dark:text-white">
                   Sign in to your account

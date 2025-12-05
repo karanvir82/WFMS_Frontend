@@ -6,15 +6,24 @@ import { Circle } from "@/types/circle";
 export async function getCircle(params?: {
   page?: number;
   limit?: number;
-  fetchAll?: boolean;
+  is_all?: boolean;
 }): Promise<CircleResponse> {
   const searchParams = new URLSearchParams();
 
-  if (!params?.fetchAll) {
-    if (params?.page !== undefined)
-      searchParams.append("page", params.page.toString());
-    if (params?.limit !== undefined)
-      searchParams.append("limit", params.limit.toString());
+  // Only add is_active parameter when is_all is true
+  if (params?.is_all === true) {
+    searchParams.append("is_all", "true");
+    searchParams.append("is_active", "1"); // Only active circles when fetching all
+  }
+
+  // For pagination mode (is_all is false or undefined)
+  // We should still send page and limit parameters
+  if (params?.page !== undefined) {
+    searchParams.append("page", params.page.toString());
+  }
+
+  if (params?.limit !== undefined) {
+    searchParams.append("page_size", params.limit.toString());
   }
 
   const query = searchParams.toString() ? `?${searchParams.toString()}` : "";

@@ -37,3 +37,36 @@ export interface SiteResponse {
   data: SiteData;
   success: boolean;
 }
+export interface MapViewsStepProps {
+  apiData: {
+    file_id: string;
+    required_columns: string[];
+    optional_columns: string[];
+    mapped_columns: Record<string, string>;
+    file_columns: string[];
+  };
+  selectedFile: File | null;
+  onMappingsReady: (mapped: Record<string, string>) => void;
+}
+
+export interface ImportPayload {
+  file_id: string;
+  mapped_columns: Record<string, string>;
+}
+
+export interface ImportResponse {
+  code: number;
+  message: string;
+  success: boolean;
+  data: any;
+}
+
+import type { ImportData } from "./BulkUpload";
+export interface PreviewRowProps {
+  label: string;
+  sectionKey: string;
+  openSection: string | null;
+  toggleSection: (key: string) => void;
+  details: any;
+  previewData: ImportData;
+}

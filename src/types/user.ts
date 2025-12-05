@@ -87,6 +87,7 @@ export interface UserResponse {
     total_records: number;
     total_pages?: number;
     current_page?: number;
+    total_count?: number;
   };
   success: boolean;
 }

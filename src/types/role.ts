@@ -20,6 +20,7 @@ export interface Role {
   id: number;
   role_name: string;
   description: string;
+  is_all: boolean;
   is_active: number;
   created_by: CreatedBy;
   created_at: string;

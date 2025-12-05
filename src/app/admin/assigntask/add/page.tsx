@@ -8,20 +8,23 @@ import AdminAttendance from "@/components/Admin/AdminAttendance/AdminAttendance"
 import AdminType from "@/components/Admin/AdminType/AdminType";
 
 export const metadata: Metadata = {
-    title:
-        'Atvantiq WFMS',
-
-    description: "This is Next.js Login Page NextAdmin Dashboard Kit",
+  title:
+    // "Next.js E-commerce Dashboard Page | NextAdmin - Next.js Dashboard Kit",
+    "Onaqt WFMS",
+  description: "This is Next.js Home page for NextAdmin Dashboard Kit",
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 const Create: React.FC = () => {
-    return (
-        <DefaultLayout>
-            {/* <Breadcrumb pageName="Create a new site" userRole="admin" /> */}
+  return (
+    <DefaultLayout>
+      {/* <Breadcrumb pageName="Create a new site" userRole="admin" /> */}
 
-            <AdminType />
-        </DefaultLayout>
-    );
+      <AdminType />
+    </DefaultLayout>
+  );
 };
 
 export default Create;

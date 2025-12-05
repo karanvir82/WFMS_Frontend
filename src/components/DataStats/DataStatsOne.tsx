@@ -579,23 +579,23 @@ const dataStatsList = [
 
 const DataStatsOne: React.FC = () => {
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:gap-7.5">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:gap-7.5 mt-1.5 pb-1.5">
       {dataStatsList.map((item, index) => (
         <div
           key={index}
-          className="rounded-[10px] bg-white p-4 pt-6 pl-6 shadow-md dark:bg-gray-dark relative"
+          className="rounded-[10px] bg-white p-4  border border-[#E7e7e7] dark:bg-gray-dark relative"
         >
           {/* Top Icon */}
-          <div className="absolute top-6 right-6 flex items-center justify-center rounded-full">
+          <div className="absolute top-6 right-4 flex items-center justify-center rounded-full">
             {item.icon}
           </div>
 
           {/* Title + Value */}
           <div className="mb-4">
-            <span className="text-body-2xlg font-medium text-gray-500 dark:text-white ">
+            <span className="text-body-2xlg font-normal text-[22px] text-black/50 dark:text-white ">
               {item.title}
             </span>
-            <h4 className="text-3xl font-bold text-dark dark:text-white pt-3">
+            <h4 className="text-[32px] font-bold text-black dark:text-white pt-3">
               {item.value}
             </h4>
           </div>
@@ -605,14 +605,14 @@ const DataStatsOne: React.FC = () => {
             {item.stats.map((stat, idx) => {
               const color =
                 idx === 0
-                  ? "text-red-400"
+                  ? "text-[#FF4242]/50"
                   : idx === 1
-                    ? "text-green-500"
-                    : "text-yellow-500";
+                    ? "text-[#047734]/50"
+                    : "text-[#B6610D]/50";
               return (
                 <div
                   key={idx}
-                  className={`flex justify-between text-md font-medium ${color}`}
+                  className={`flex justify-between text-[18px] font-medium ${color}`}
                 >
                   <span>{stat.label}</span>
                   <span className="pr-15">{stat.value}</span>

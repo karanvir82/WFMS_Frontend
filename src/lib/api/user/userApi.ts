@@ -1,3 +1,4 @@
+import { BulkUploadResponse } from "@/types/userBulkUpload";
 import httpClient from "../httpClient";
 import {
   EmployeeManualRequest,
@@ -25,7 +26,7 @@ export async function getUsers(params?: {
   }
 
   if (limit !== undefined) {
-    queryParams.append("limit", limit.toString());
+    queryParams.append("page_size", limit.toString());
   }
 
   if (isActive !== undefined) {
@@ -105,7 +106,7 @@ export async function getTeam(): Promise<TeamResponse> {
 
 export async function getReportedTo(): Promise<ReportedToResponse> {
   const response = await httpClient.get<ReportedToResponse>(
-    "employee/management/emp" // replace with your actual endpoint
+    "employee/management/emp"
   );
   return response.data;
 }
@@ -135,3 +136,18 @@ export async function updateEmployeeManual(
   );
   return response.data;
 }
+
+export const uploadUsersFile = async (
+  file: File
+): Promise<BulkUploadResponse> => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await httpClient.post<BulkUploadResponse>(
+    "/employee/bulk/upload",
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
+
+  return response.data;
+};

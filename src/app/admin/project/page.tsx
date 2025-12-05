@@ -8,9 +8,12 @@ import ProjectList from "@/components/Admin/AdminProject/ProjectList";
 
 export const metadata: Metadata = {
   title:
-    'Atvantiq WFMS',
+    // "Next.js E-commerce Dashboard Page | NextAdmin - Next.js Dashboard Kit",
+    "Onaqt WFMS",
 
-  description: "This is Next.js Login Page NextAdmin Dashboard Kit",
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 const Create: React.FC = () => {

@@ -2,9 +2,22 @@
 import React, { useState, useEffect, useRef } from "react";
 import PermissionSection from "./UserRoles";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useAccessFeatures, useCreateRole, useUpdateRole } from "@/hooks/useAccessFeatures";
+import {
+  useAccessFeatures,
+  useCreateRole,
+  useUpdateRole,
+} from "@/hooks/useAccessFeatures";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
+import Breadcrumbs from "../Breadcrumbs/Breadcrumb";
+import {
+  createRoleHref,
+  createRoleLabel,
+  editRoleHref,
+  editRoleLabel,
+  roleHref,
+  roleLabel,
+} from "@/utils/breadCrumbsConstant";
 
 interface RoleSection {
   title: string;
@@ -102,8 +115,6 @@ const EditRole: React.FC = () => {
     };
   }, [showModal]);
 
-
-
   const {
     data,
     isLoading: accessLoading,
@@ -170,7 +181,15 @@ const EditRole: React.FC = () => {
       setRoleSections(initializedSections);
       setLoading(false);
     }
-  }, [sessionStatus, token, searchParams, fetchedFeatures, fetchedAccessLevels, accessLoading, accessError]);
+  }, [
+    sessionStatus,
+    token,
+    searchParams,
+    fetchedFeatures,
+    fetchedAccessLevels,
+    accessLoading,
+    accessError,
+  ]);
 
   const handlePermissionChange = (
     index: number,
@@ -276,7 +295,7 @@ const EditRole: React.FC = () => {
   // Loading state for session
   if (sessionStatus === "loading") {
     return (
-      <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+      <div className=" w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
           <p className="mt-4 text-gray-600 dark:text-gray-400">
@@ -289,7 +308,7 @@ const EditRole: React.FC = () => {
 
   if (sessionStatus !== "authenticated") {
     return (
-      <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+      <div className="w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
             Authentication Required
@@ -310,7 +329,7 @@ const EditRole: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen justify-items-start justify-start bg-white dark:bg-gray-900 p-4">
+      <div className=" justify-items-start justify-start bg-white dark:bg-gray-900 p-4">
         {/* Header Shimmer */}
         <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-24 mb-4 animate-pulse"></div>
 
@@ -336,10 +355,42 @@ const EditRole: React.FC = () => {
   }
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
-      <h2 className="relative inline-block text-xl  text-[#000] font-medium mt-[-6px] dark:text-gray-100 mb-2 ">
-        {isEditing ? "Edit Role" : "Create Role"}
-      </h2>
+    <div className="container bg-white dark:bg-gray-900 pb-1.5">
+      <div className="flex items-center justify-between mt-[-10px]">
+        <h2 className="relative inline-block text-xl 2xl:text-2xl text-[#000] font-medium  dark:text-gray-100 mb-2 ">
+          {isEditing ? "Edit Role" : "Create Role"}
+        </h2>
+        <div className="flex space-x-1">
+          {isEditing ? (
+            <Breadcrumbs
+              items={[
+                { label: roleLabel, href: roleHref },
+                {
+                  label: editRoleLabel,
+                  href: editRoleHref({
+                    id: roleId,
+                    role_name: roleName,
+                    description: description,
+                    features: roleSections.map((section) => ({
+                      feature_name: section.title,
+                      access_levels: Object.entries(section.permissions)
+                        .filter(([_, value]) => value)
+                        .map(([access]) => ({ access })),
+                    })),
+                  }),
+                },
+              ]}
+            />
+          ) : (
+            <Breadcrumbs
+              items={[
+                { label: roleLabel, href: roleHref },
+                { label: createRoleLabel, href: createRoleHref },
+              ]}
+            />
+          )}
+        </div>
+      </div>
 
       <div className="w-[75%] bg-white dark:bg-gray-800">
         {/* Submission Loading Overlay */}
@@ -358,7 +409,7 @@ const EditRole: React.FC = () => {
           <div>
             <label
               htmlFor="roleName"
-              className="block text-sm font-normal text-black dark:text-gray-300 mb-0.5"
+              className="block text-base font-normal text-black dark:text-gray-300 mb-0.5"
             >
               Role Name*
             </label>
@@ -368,7 +419,7 @@ const EditRole: React.FC = () => {
               value={roleName}
               onChange={(e) => setRoleName(e.target.value)}
               disabled={isSubmitting}
-              className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+              className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-sm "
               placeholder="Role Name"
               required
             />
@@ -376,7 +427,7 @@ const EditRole: React.FC = () => {
           <div>
             <label
               htmlFor="description"
-              className="block text-sm font-normal text-black dark:text-gray-300 mb-0.5"
+              className="block text-base font-normal text-black dark:text-gray-300 mb-0.5"
             >
               Description
             </label>
@@ -385,7 +436,7 @@ const EditRole: React.FC = () => {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={isSubmitting}
-              className="w-full px-2 pt-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
+              className="w-full px-2 pt-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-sm"
               placeholder="Enter a description for this role"
               rows={3}
             />

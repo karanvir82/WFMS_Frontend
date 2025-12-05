@@ -4,8 +4,11 @@ import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
 
 export const metadata: Metadata = {
-  title: 'Atvantiq WFMS',
-  description: "This is Next.js Form Elements page for NextAdmin Dashboard Kit",
+  title: "Onaqt WFMS",
+
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 const FormElementsPage = () => {

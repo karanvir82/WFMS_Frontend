@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const TablesPage = () => {
   return (
     <DefaultLayout>
-      <Breadcrumb pageName="Tables" userRole={"admin"} />
+      {/* <Breadcrumb pageName="Tables" userRole={"admin"} /> */}
 
       <div className="flex flex-col gap-10">
         <TableOne />
