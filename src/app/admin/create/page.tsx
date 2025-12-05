@@ -7,20 +7,23 @@ import DefaultLayout from "@/components/Layouts/DefaultLaout";
 import CreateSite from "@/components/Admin/AdminSite/CreateSite";
 
 export const metadata: Metadata = {
-    title:
-        'Atvantiq WFMS',
+  title:
+    // "Next.js E-commerce Dashboard Page | NextAdmin - Next.js Dashboard Kit",
+    "Onaqt WFMS",
 
-    description: "This is Next.js Login Page NextAdmin Dashboard Kit",
+  icons: {
+    icon: "/images/favicon.ico", // main favicon
+  },
 };
 
 const Create: React.FC = () => {
-    return (
-        <DefaultLayout>
-            {/* <Breadcrumb pageName="Create a new site" userRole="admin" /> */}
+  return (
+    <DefaultLayout>
+      {/* <Breadcrumb pageName="Create a new site" userRole="admin" /> */}
 
-            <CreateSite />
-        </DefaultLayout>
-    );
+      <CreateSite />
+    </DefaultLayout>
+  );
 };
 
 export default Create;
