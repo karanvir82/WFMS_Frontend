@@ -616,6 +616,7 @@ const TypeActivityCreation: React.FC = () => {
     try {
       setIsSubmitting(true);
       setApiError(null);
+      await new Promise((resolve) => setTimeout(resolve, 300));
 
       // Validation checks
       if (!selectedClient || !selectedProject || !selectedCircle) {
