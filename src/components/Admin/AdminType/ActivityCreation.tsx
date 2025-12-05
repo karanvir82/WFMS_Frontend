@@ -158,32 +158,13 @@ const TypeActivityCreation: React.FC = () => {
     };
   }, []);
 
-  const handleCancel = (e?: React.MouseEvent) => {
-    if (isDirty) {
-      if (e) e.preventDefault();
-      setShowConfirmModal(true);
-    } else {
-      sessionStorage.removeItem("selectedTypeActivities");
-      sessionStorage.removeItem("preserveTypeActivities");
-      sessionStorage.removeItem("returnToPOForm");
-      setTaskCards([]);
-      setSelectedType(null);
-      router.push("/admin/po/PoTable");
-    }
-  };
-
-  const handleConfirmLeave = () => {
-    setShowConfirmModal(false);
+  const handleCancel = () => {
     sessionStorage.removeItem("selectedTypeActivities");
     sessionStorage.removeItem("preserveTypeActivities");
     sessionStorage.removeItem("returnToPOForm");
     setTaskCards([]);
     setSelectedType(null);
-    router.push("/admin/po/PoTable");
-  };
-
-  const handleCancelLeave = () => {
-    setShowConfirmModal(false);
+    router.push("/admin/po/PoForm");
   };
 
   const { data: typedata } = useType(sessionStatus === "authenticated");
@@ -1062,12 +1043,6 @@ const TypeActivityCreation: React.FC = () => {
                     >
                       CANCEL
                     </button>
-                        <ConfirmModal
-                          open={showConfirmModal}
-                          onConfirm={handleConfirmLeave}
-                          onCancel={handleCancelLeave}
-                          message="You have unsaved changes. Are you sure you want to leave?"
-                        />
                   </div>
                 </div>
               </div>
@@ -1080,20 +1055,3 @@ const TypeActivityCreation: React.FC = () => {
 };
 
 export default TypeActivityCreation;
-
-
-const ConfirmModal = ({ open, onConfirm, onCancel, message }: { open: boolean, onConfirm: () => void, onCancel: () => void, message: string }) => {
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-      <div className="bg-white rounded-lg shadow-lg p-6 w-90">
-       <h2 className="text-xl text-black font-medium">Unsaved Changes</h2>
-         <div className="mb-4 mt-3 text-gray-900 text-base">{message}</div>
-        <div className="flex justify-end gap-2">
-          <button onClick={onCancel} className="px-4 py-1 rounded bg-gray-200 text-gray-700">No</button>
-          <button onClick={onConfirm} className="px-4 py-1 rounded bg-red-600 text-white">Yes</button>
-        </div>
-      </div>
-    </div>
-  );
-}; 
