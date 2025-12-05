@@ -1,6 +1,7 @@
 import Cookies from "js-cookie";
 const TOKEN_KEY = "access_token";
 const USER_INFO = "user_info";
+const isProd = process.env.NODE_ENV === "production";
 const compressUserInfo = (user: any) => {
   if (!user) return null;
 
@@ -19,7 +20,7 @@ export const setToken = (token: string, remember = false) => {
   const expires = remember ? 30 : 7;
   Cookies.set(TOKEN_KEY, token, {
     expires,
-     secure: false,     
+     secure: isProd,       
     sameSite: "lax", 
     path: "/",
   });
@@ -28,7 +29,11 @@ export const setToken = (token: string, remember = false) => {
 export const getToken = (): string | undefined => Cookies.get(TOKEN_KEY);
 
 export const removeToken = () => {
-  Cookies.remove(TOKEN_KEY, { path: "/" });
+  Cookies.remove(TOKEN_KEY, {
+    secure: isProd,       
+    sameSite: "lax",
+    path: "/",
+  });
 };
 
 export const setUserInfo = (user: unknown, remember = false) => {
@@ -36,7 +41,7 @@ export const setUserInfo = (user: unknown, remember = false) => {
   const compactUser = compressUserInfo(user);
   Cookies.set(USER_INFO, JSON.stringify(compactUser), {
     expires,
-      secure: false,     
+      secure: isProd,    
     sameSite: "lax",
     path: "/",
   });
@@ -48,9 +53,12 @@ export const getUserInfo = () => {
 };
 
 export const clearUserInfo = () => {
-  Cookies.remove(USER_INFO, { path: "/" });
+  Cookies.remove(USER_INFO, {
+    secure: isProd,       
+    sameSite: "lax",
+    path: "/",
+  });
 };
-
 export const setRolesRefreshFlag = () => {
   Cookies.set("roles_should_refresh", "true");
 };

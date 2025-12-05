@@ -1,10 +1,9 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import ClickOutside from "@/components/ClickOutside";
 import { useRouter } from "next/navigation";
-import { useEmployeeDetails } from "@/hooks/useUser";
 import {
   clearUserInfo,
   getToken,
@@ -16,45 +15,30 @@ import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { PulseLoader } from "react-spinners";
 import Loader from "@/components/common/Loader";
-const userData = getUserInfo();
-interface EmployeeData {
-  employee_id: number;
-  employee_code: string;
-  name: string;
-  short_name: string;
-  dob: string;
-  gender: string | null;
-  email: string;
-  role: string;
-  permissions: Array<{
-    feature_id: number;
-    feature_name: string;
-    access_levels: Array<{
-      access_id: number;
-      access: string;
-    }>;
-  }>;
-  team: string | null;
-}
 
 const DropdownUser = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fullPageLoading, setFullPageLoading] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
   const router = useRouter();
   const token = getToken();
   const userInfo = getUserInfo();
-  const { data, isLoading, isError } = useEmployeeDetails(!!token);
-  const userData = data?.data;
-  console.log("userData", userData)
+
+  const displayName = userInfo?.name || "N/A";
+  const displayEmail = userInfo?.email || "N/A";
 
   const handleLogout = async () => {
     try {
-      setLoading(true);
       setFullPageLoading(true);
+      setLoading(true);
+      setLoggingOut(true); // prevents auth hooks from re-firing
 
+      // Call backend logout
       await httpClient.post("/logout");
 
+      // Clear ALL auth data instantly
       removeToken();
       clearUserInfo();
       localStorage.clear();
@@ -62,18 +46,19 @@ const DropdownUser = () => {
 
       toast.success("Logged out successfully!");
 
-      router.push("/");
+      // ⭐ Hard redirect (fixes Next.js race condition)
+      setTimeout(() => {
+        window.location.replace("/");
+      }, 100);
+
     } catch (error: any) {
-      const message =
-        error?.response?.data?.message || "Logout failed. Please try again.";
+      const message = error?.response?.data?.message || "Logout failed. Please try again.";
       toast.error(message);
     } finally {
       setLoading(false);
-      // Don't set fullPageLoading to false here, let it stay until redirect
     }
   };
-  const displayName = userInfo?.name || "N/A";
-  const displayEmail = userInfo?.email || "N/A";
+
   return (
     <>
       {fullPageLoading && (
@@ -84,6 +69,7 @@ const DropdownUser = () => {
           </div>
         </div>
       )}
+
       <ClickOutside onClick={() => setDropdownOpen(false)} className="relative">
         <Link
           onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -95,24 +81,18 @@ const DropdownUser = () => {
               width={50}
               height={50}
               src="/images/user/user-03.png"
-              style={{
-                width: "auto",
-                height: "auto",
-              }}
               alt="User"
               className="overflow-hidden rounded-full"
             />
           </span>
 
-          <span className="flex items-center gap-2 font-medium text-white dark:white">
+          <span className="flex items-center gap-2 font-medium text-white">
             <span className="hidden lg:block">{displayName}</span>
             <svg
               className={`fill-current duration-200 ease-in ${dropdownOpen && "rotate-180"}`}
               width="20"
               height="20"
               viewBox="0 0 20 20"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
             >
               <path
                 fillRule="evenodd"
@@ -132,10 +112,6 @@ const DropdownUser = () => {
                   width={112}
                   height={112}
                   src="/images/user/user-03.png"
-                  style={{
-                    width: "auto",
-                    height: "auto",
-                  }}
                   alt="User"
                   className="overflow-hidden rounded-full"
                 />
@@ -148,26 +124,25 @@ const DropdownUser = () => {
                 </span>
                 <span className="block font-medium text-dark-5 dark:text-dark-6">
                   {displayEmail}
-                  {/* {error && (
-                    <span className="block text-xs text-red-500">
-                      Error: {error}
-                    </span>
-                  )} */}
                 </span>
               </span>
             </div>
+
             <hr />
+
             <div className="p-1">
               <button
                 onClick={handleLogout}
-                className="flex w-full items-center gap-2.5 rounded-[7px] p-2.5 text-sm font-medium text-dark-4 duration-300 ease-in-out hover:bg-gray-2 hover:text-dark dark:text-dark-6 dark:hover:bg-dark-3 dark:hover:text-white lg:text-base"
+                className="flex w-full items-center gap-2.5 rounded-[7px] p-2.5 text-sm font-medium text-dark-4 duration-300 ease-in-out hover:bg-gray-200 dark:text-dark-6 dark:hover:bg-dark-3 dark:hover:text-white"
               >
                 <LogOut />
-                {
-                  loading ? (<>
-                    <span className="text-dark">Processing</span>  <PulseLoader size={8} color="#111928" />
-                  </>) : ("Logout")
-                }
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    Processing <PulseLoader size={8} color="#111928" />
+                  </span>
+                ) : (
+                  "Logout"
+                )}
               </button>
             </div>
           </div>
