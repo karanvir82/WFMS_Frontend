@@ -144,6 +144,7 @@ const AttendanceDetail: React.FC = () => {
   const selectedDate = searchParams.get("date") as string;
   const [opsStatus, setOpsStatus] = useState<number | null>(null);
   const [pmStatus, setPmStatus] = useState<number | null>(null);
+  const [distance, setDistance] = useState<number | null>(null);
 
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
   const [typeActivityList, setTypeActivityList] = useState<TypeActivity[]>([]);
@@ -349,7 +350,6 @@ const AttendanceDetail: React.FC = () => {
       return;
     }
 
-    // For PM, remarks are required -----
     if (userRole === "PM" && !remark.trim()) {
       toast.error("Please enter remarks before approving.");
       return;
@@ -375,7 +375,6 @@ const AttendanceDetail: React.FC = () => {
       return;
     }
 
-    // For PM, remarks are required
     if (userRole === "PM" && !remark.trim()) {
       toast.error("Please enter remarks before rejecting.");
       return;
@@ -387,7 +386,7 @@ const AttendanceDetail: React.FC = () => {
     approveWork({
       work_site_id: selectedId,
       employee_id: employeeId,
-      status: 2, 
+      status: 2,
       remarks:
         userRole === "PM"
           ? remark
@@ -528,7 +527,7 @@ const AttendanceDetail: React.FC = () => {
                   Reported to
                 </span>
                 <div className="flex items-center gap-0.5">
-                  
+
                   <span className="text-xs font-medium ">
                     {users?.reporting_manager?.name || ""}
                   </span>
@@ -755,28 +754,32 @@ const AttendanceDetail: React.FC = () => {
                   <GoogleMapComponent
                     coords={geoTrackingCoords}
                     zoom={14}
+                    onDistanceCalculated={(km) => setDistance(km)}
                     className="h-60 border border-[#e3e3e3]"
                   />
                 </div>
               </div>
             </div>
+            {distance !== null && distance > 0 && (
+              <div className="text-sm font-medium mb-2 pl-1 mx-1 py-1 text-black border border-[#e3e3e3] ">
+                Distance Covered: {distance.toFixed(2)} km
+              </div>
+            )}
             {timeSummary ? (
               <div className="bg-white border border-[#e3e3e3]  py-2">
+                
                 <div className="flex justify-between items-center mx-2">
-                  <h4 className=" font-normal text-black text-xs">
-                    Time Summary
+                  
+                  <h4 className=" font-medium  text-black text-sm">
+                     Summary
                   </h4>
                   <span className="text-[#E97D29] font-normal  text-xs ">
                     {timeSummary?.site || ""}
                   </span>
                 </div>
+                
 
-                <div className="mb-2 mx-2">
-                  <span className="text-[14px] font-medium text-black">
-                    {timeSummary?.distance || ""}
-                  </span>
-                  <span className="text-[#777777] ml-2 text-xs">- today</span>
-                </div>
+                
 
                 <div className="space-y-1 mb-1 border-t border-[#E5EDF9]">
                   <div className="flex justify-between items-center border-b border-[#E5EDF9] py-1 px-2">
@@ -890,7 +893,7 @@ const AttendanceDetail: React.FC = () => {
                     </div>
                   </>
                 )}
-                
+
                 {userRole === "PM" && (
                   <>
                     <div className="mb-2 border-b border-[#E5EDF9] ">
@@ -926,8 +929,8 @@ const AttendanceDetail: React.FC = () => {
                     </div>
                     {/* test */}
                     {selectedSite?.pm?.status === 0 || selectedSite?.pm?.status === null || selectedSite?.pm?.status === undefined ? (
-                      <> 
-                       <div className="mt-2 mb-2 mx-2">
+                      <>
+                        <div className="mt-2 mb-2 mx-2">
                           <label className="block text-xs  text-black font-medium">
                             Remarks by PM
                           </label>
@@ -937,81 +940,81 @@ const AttendanceDetail: React.FC = () => {
                             onChange={e => setRemark(e.target.value)}
                             placeholder="Enter remarks before approve/reject"
                             className={`mt-1 w-full rounded-md border border-gray-300 px-3 py-1 text-sm focus:ring-2 text-black focus:ring-blue-500 focus:outline-none ${selectedSite?.pm?.status !== undefined && selectedSite?.pm?.status !== null ? "bg-gray-100" : ""}`}
-                            
+
                           />
-                        </div> 
-                      <div className="flex gap-3 mx-2">
-                        <button
-                          onClick={handleApprove}
-                          disabled={isActionLoading || shouldDisableButtons()}
-                          className={`px-3 py-1 text-xs font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${isActionLoading || shouldDisableButtons()
-                            ? "bg-gray-400 cursor-not-allowed opacity-50"
-                            : "bg-[#57A566] hover:bg-[#1763D0]"
-                            }`}
-                        >
-                          {isActionLoading && actionType === "approve" ? (
-                            <>
-                              <svg
-                                className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                              >
-                                <circle
-                                  className="opacity-25"
-                                  cx="12"
-                                  cy="12"
-                                  r="10"
-                                  stroke="currentColor"
-                                  strokeWidth="4"
-                                ></circle>
-                                <path
-                                  className="opacity-75"
-                                  fill="currentColor"
-                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                ></path>
-                              </svg>
-                              Approving...
-                            </>
-                          ) : (
-                            "Approve"
-                          )}
-                        </button>
-                        <button
-                          onClick={handleReject}
-                          disabled={isActionLoading || shouldDisableButtons()}
-                          className={`px-4.5 py-1 text-xs font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${isActionLoading || shouldDisableButtons()
-                            ? "bg-gray-400 cursor-not-allowed opacity-50"
-                            : "bg-[#E74242] hover:bg-[#1763D0]"
-                            }`}
-                        >
-                          {isActionLoading && actionType === "reject" ? (
-                            <>
-                              <svg
-                                className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                              >
-                                <circle
-                                  className="opacity-25"
-                                  cx="12"
-                                  cy="12"
-                                  r="10"
-                                  stroke="currentColor"
-                                  strokeWidth="4"
-                                ></circle>
-                                <path
-                                  className="opacity-75"
-                                  fill="currentColor"
-                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                ></path>
-                              </svg>
-                              Rejecting...
-                            </>
-                          ) : (
-                            "Reject"
-                          )}
-                        </button>
-                      </div>
+                        </div>
+                        <div className="flex gap-3 mx-2">
+                          <button
+                            onClick={handleApprove}
+                            disabled={isActionLoading || shouldDisableButtons()}
+                            className={`px-3 py-1 text-xs font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${isActionLoading || shouldDisableButtons()
+                              ? "bg-gray-400 cursor-not-allowed opacity-50"
+                              : "bg-[#57A566] hover:bg-[#1763D0]"
+                              }`}
+                          >
+                            {isActionLoading && actionType === "approve" ? (
+                              <>
+                                <svg
+                                  className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <circle
+                                    className="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    strokeWidth="4"
+                                  ></circle>
+                                  <path
+                                    className="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                  ></path>
+                                </svg>
+                                Approving...
+                              </>
+                            ) : (
+                              "Approve"
+                            )}
+                          </button>
+                          <button
+                            onClick={handleReject}
+                            disabled={isActionLoading || shouldDisableButtons()}
+                            className={`px-4.5 py-1 text-xs font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${isActionLoading || shouldDisableButtons()
+                              ? "bg-gray-400 cursor-not-allowed opacity-50"
+                              : "bg-[#E74242] hover:bg-[#1763D0]"
+                              }`}
+                          >
+                            {isActionLoading && actionType === "reject" ? (
+                              <>
+                                <svg
+                                  className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <circle
+                                    className="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    strokeWidth="4"
+                                  ></circle>
+                                  <path
+                                    className="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                  ></path>
+                                </svg>
+                                Rejecting...
+                              </>
+                            ) : (
+                              "Reject"
+                            )}
+                          </button>
+                        </div>
                       </>
                     ) : null}
                   </>
@@ -1066,7 +1069,7 @@ const AttendanceDetail: React.FC = () => {
                             onChange={e => setRemark(e.target.value)}
                             placeholder="Enter remarks before approve/reject"
                             className={`mt-1 w-full rounded-md border border-gray-300 px-3 py-1 text-sm focus:ring-2 text-black focus:ring-blue-500 focus:outline-none ${selectedSite?.ops?.status !== undefined && selectedSite?.ops?.status !== null ? "bg-gray-100" : ""}`}
-                            
+
                           />
                         </div>
                         <div className="flex gap-3 mt-3 mx-2">
