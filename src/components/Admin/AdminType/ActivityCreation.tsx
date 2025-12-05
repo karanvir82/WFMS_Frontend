@@ -36,6 +36,7 @@ const TypeActivityCreation: React.FC = () => {
 
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [taskCards, setTaskCards] = useState<TaskCard[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [searchValues, setSearchValues] = useState<{ [key: string]: string }>({
     type: "",
@@ -97,8 +98,10 @@ const TypeActivityCreation: React.FC = () => {
     }
   }, []);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (taskCards.length === 0) return;
+    setIsSubmitting(true);
+    await new Promise((resolve) => setTimeout(resolve, 300));
 
     const typeActivities: {
       [key: string]: {
@@ -134,6 +137,7 @@ const TypeActivityCreation: React.FC = () => {
     );
 
     router.push("/admin/po/PoForm");
+    setIsSubmitting(false);
   };
 
   // Add this useEffect after your existing useEffects
@@ -1024,14 +1028,14 @@ const TypeActivityCreation: React.FC = () => {
                   <div className="flex justify-end gap-3">
                     <button
                       onClick={handleSubmit}
-                      disabled={taskCards.length === 0}
+                      disabled={taskCards.length === 0 || isSubmitting}
                       className={`px-4 py-1.5 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors ${
-                        taskCards.length === 0
+                        taskCards.length === 0 || isSubmitting
                           ? "opacity-50 cursor-not-allowed"
                           : ""
                       }`}
                     >
-                      SUBMIT
+                      {isSubmitting ? "SUBMITTING..." : "SUBMIT"}
                     </button>
                     <button
                       onClick={handleCancel}
