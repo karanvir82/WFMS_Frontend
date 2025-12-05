@@ -11,11 +11,28 @@ export default function DefaultLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { sidebarOpen, setSidebarOpen, isCollapsed, setIsCollapsed, user } =
-    useSidebar();
+  const {
+    sidebarOpen,
+    setSidebarOpen,
+    isCollapsed,
+    setIsCollapsed,
+    user,
+    isLoading,
+  } = useSidebar();
 
-  if (user === null) {
-    // Optional: loading state or null until user is loaded
+  // Show loading state or return null while loading
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      </div>
+    );
+  }
+
+  // If no user but not loading, redirect to login or show unauthorized
+  if (!user && !isLoading) {
+    // You can redirect to login or show an unauthorized message
+    window.location.href = process.env.NEXT_PUBLIC_BASE_URL || "/";
     return null;
   }
 
