@@ -1,7 +1,13 @@
 import Cookies from "js-cookie";
+
 const TOKEN_KEY = "access_token";
 const USER_INFO = "user_info";
-const isProd = process.env.NODE_ENV === "production";
+
+const isHttps = typeof window !== "undefined" && window.location.protocol === "https:";
+
+const isSecureCookie =
+  process.env.NODE_ENV === "production" && isHttps;
+
 const compressUserInfo = (user: any) => {
   if (!user) return null;
 
@@ -10,18 +16,19 @@ const compressUserInfo = (user: any) => {
     name: `${user.first_name || ""} ${user.last_name || ""}`.trim(),
     role: user.role,
     permissions: user.permissions?.map((p: any) => ({
-      f: p.feature_name, 
-      a: p.access_levels?.map((al: any) => al.access), 
+      f: p.feature_name,
+      a: p.access_levels?.map((al: any) => al.access),
     })),
   };
 };
 
 export const setToken = (token: string, remember = false) => {
   const expires = remember ? 30 : 7;
+
   Cookies.set(TOKEN_KEY, token, {
     expires,
-     secure: isProd,       
-    sameSite: "lax", 
+    secure: isSecureCookie,  
+    sameSite: "lax",
     path: "/",
   });
 };
@@ -30,7 +37,7 @@ export const getToken = (): string | undefined => Cookies.get(TOKEN_KEY);
 
 export const removeToken = () => {
   Cookies.remove(TOKEN_KEY, {
-    secure: isProd,       
+    secure: isSecureCookie,
     sameSite: "lax",
     path: "/",
   });
@@ -39,9 +46,10 @@ export const removeToken = () => {
 export const setUserInfo = (user: unknown, remember = false) => {
   const expires = remember ? 30 : 7;
   const compactUser = compressUserInfo(user);
+
   Cookies.set(USER_INFO, JSON.stringify(compactUser), {
     expires,
-      secure: isProd,    
+    secure: isSecureCookie,
     sameSite: "lax",
     path: "/",
   });
@@ -54,11 +62,12 @@ export const getUserInfo = () => {
 
 export const clearUserInfo = () => {
   Cookies.remove(USER_INFO, {
-    secure: isProd,       
+    secure: isSecureCookie,
     sameSite: "lax",
     path: "/",
   });
 };
+
 export const setRolesRefreshFlag = () => {
   Cookies.set("roles_should_refresh", "true");
 };
@@ -69,4 +78,4 @@ export const getRolesRefreshFlag = (): boolean => {
 
 export const clearRolesRefreshFlag = () => {
   Cookies.remove("roles_should_refresh");
-}; 
+};
