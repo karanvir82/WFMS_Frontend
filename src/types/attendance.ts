@@ -43,7 +43,7 @@ export interface FormattedAttendance {
   employee_name: string;
   employee_id: number;
   clock_in: string;
-  clock_out: string;
+  clock_out: string | null;
   working_hours: string;
   apply_waiver: string;
   status: number;
