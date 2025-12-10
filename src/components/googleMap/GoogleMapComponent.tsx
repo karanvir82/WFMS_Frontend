@@ -25,30 +25,52 @@ const GoogleMapComponent = React.memo((props: GoogleMapComponentProps) => {
   const [error, setError] = useState<string | null>(null);
   const [showDirections, setShowDirections] = useState(false);
 
-  const fetchSnappedPoints = async () => {
-    if (!coords || coords.length === 0) return;
-    setLoadingSnap(true);
-    setError(null);
-    try {
-      const path = coords.map(c => `${c.lat},${c.lng}`).join("|");
-      const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+ const fetchSnappedPoints = async () => {
+  if (!coords || coords.length === 0) return;
+  setLoadingSnap(true);
+  setError(null);
+
+  try {
+    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+
+    const chunkArray = (arr: any[], size: number) => {
+      const result = [];
+      for (let i = 0; i < arr.length; i += size) {
+        result.push(arr.slice(i, i + size));
+      }
+      return result;
+    };
+
+    const chunks = chunkArray(coords, 100);
+    let allSnapped: any[] = [];
+
+    for (const chunk of chunks) {
+      const path = chunk.map(c => `${c.lat},${c.lng}`).join("|");
       const url = `https://roads.googleapis.com/v1/snapToRoads?path=${path}&interpolate=true&key=${apiKey}`;
+
       const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch snapped points");
+
       const data = await res.json();
-      if (!data.snappedPoints) throw new Error("No snapped points returned");
+      if (!data.snappedPoints) continue;
+
       const snapped = data.snappedPoints.map((pt: any) => ({
         lat: pt.location.latitude,
         lng: pt.location.longitude,
       }));
-      setSnappedCoords(snapped);
-    } catch (err: any) {
-      setError(err.message || "Error fetching snapped points");
-      setSnappedCoords([]);
-    } finally {
-      setLoadingSnap(false);
+
+      allSnapped = [...allSnapped, ...snapped];
     }
-  };
+
+    setSnappedCoords(allSnapped);
+  } catch (err: any) {
+    setError(err.message || "Error fetching snapped points");
+    setSnappedCoords([]);
+  } finally {
+    setLoadingSnap(false);
+  }
+};
+
 
   useEffect(() => {
     if (showDirections) {
