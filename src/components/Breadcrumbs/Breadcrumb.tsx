@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Home } from "lucide-react";
 
 interface Crumb {
@@ -9,24 +9,33 @@ interface Crumb {
 }
 
 export default function Breadcrumbs({ items }: { items: Crumb[] }) {
+  const router = useRouter();
+
+  const handleNav = (href: string) => {
+    router.replace(href); // no history entry
+  };
+
   return (
-    <div className="flex items-center gap-2 text-sm text-gray-500 px-2 ">
+    <div className="flex items-center gap-2 text-sm text-gray-500 px-2">
       {/* Home Icon */}
-      <Link href="/" className="hover:text-black transition-colors">
+      <button
+        onClick={() => handleNav("/")}
+        className="hover:text-black transition-colors"
+      >
         <Home size={16} />
-      </Link>
+      </button>
 
       {items.map((item, index) => (
         <div key={index} className="flex items-center gap-2">
           <span className="text-gray-400">›</span>
 
           {item.href ? (
-            <Link
-              href={item.href}
+            <button
+              onClick={() => handleNav(item.href!)}
               className="hover:text-black transition-colors"
             >
               {item.label}
-            </Link>
+            </button>
           ) : (
             <span className="text-gray-700 font-medium">{item.label}</span>
           )}
