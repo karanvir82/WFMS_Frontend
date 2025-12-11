@@ -57,11 +57,11 @@ export function useAttendance(
               day: "2-digit",
               month: "2-digit",
               year: "2-digit",
-            }), 
+            }),
             employee_name: `${record.employee.name} / ${record.employee.code}`,
             employee_id: record.employee.id,
             clock_in: record.checkin.time,
-            clock_out: record.checkin.time,
+            clock_out: record.checkout.time,
             working_hours: record.work_hours || "00:00",
             apply_waiver: hasCheckout
               ? "Apply Waiver"

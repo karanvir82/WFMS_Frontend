@@ -57,7 +57,17 @@ interface TypeActivityData {
   totalAmount: number;
 }
 
-const ConfirmModal = ({ open, onConfirm, onCancel, message }: { open: boolean, onConfirm: () => void, onCancel: () => void, message: string }) => {
+const ConfirmModal = ({
+  open,
+  onConfirm,
+  onCancel,
+  message,
+}: {
+  open: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+  message: string;
+}) => {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
@@ -65,8 +75,18 @@ const ConfirmModal = ({ open, onConfirm, onCancel, message }: { open: boolean, o
         <h2 className="text-xl text-black font-medium">Unsaved Changes</h2>
         <div className="mb-4 mt-3 text-gray-900 text-base">{message}</div>
         <div className="flex justify-end gap-2">
-          <button onClick={onCancel} className="px-9 py-1 rounded bg-gray-200 text-gray-700">No</button>
-          <button onClick={onConfirm} className="px-9 py-1 rounded bg-red-600 text-white">Yes</button>
+          <button
+            onClick={onCancel}
+            className="px-9 py-1 rounded bg-gray-200 text-gray-700"
+          >
+            No
+          </button>
+          <button
+            onClick={onConfirm}
+            className="px-9 py-1 rounded bg-red-600 text-white"
+          >
+            Yes
+          </button>
         </div>
       </div>
     </div>
@@ -74,7 +94,6 @@ const ConfirmModal = ({ open, onConfirm, onCancel, message }: { open: boolean, o
 };
 
 export default function POFormPage() {
-  
   const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -84,7 +103,7 @@ export default function POFormPage() {
     circle: "",
     project: "",
     poDate: "",
-    poNumber: "", 
+    poNumber: "",
     poQuantity: "",
     poValue: "",
     location: "",
@@ -408,7 +427,8 @@ export default function POFormPage() {
   // Handle browser back button
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isDirty) { // isDirty: true if form has unsaved changes
+      if (isDirty) {
+        // isDirty: true if form has unsaved changes
         e.preventDefault();
         e.returnValue = ""; // Show browser's default confirmation dialog
         return "";
@@ -427,7 +447,11 @@ export default function POFormPage() {
       if (isDirty && !ignoreNextPopRef.current) {
         setShowConfirmModal(true);
         // Push current route back to prevent navigation
-        window.history.pushState(null, "", window.location.pathname + window.location.search);
+        window.history.pushState(
+          null,
+          "",
+          window.location.pathname + window.location.search
+        );
         ignoreNextPopRef.current = true;
       } else {
         ignoreNextPopRef.current = false;
@@ -438,7 +462,6 @@ export default function POFormPage() {
       window.removeEventListener("popstate", handlePopState);
     };
   }, [isDirty]);
-
 
   // ------------------- FORM HANDLERS -------------------
   const handleChange = (
@@ -977,7 +1000,6 @@ export default function POFormPage() {
         onCancel={handleCancelLeave}
         message="You have unsaved changes. Are you sure you want to leave?"
       />
-     
     </div>
   );
 }

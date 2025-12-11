@@ -227,7 +227,7 @@ const POFormFields: React.FC<Props> = ({
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              router.push("/admin/po/PoTable");
+              router.replace("/admin/po/PoTable");
             }}
             className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
           >
@@ -281,7 +281,6 @@ const POFormFields: React.FC<Props> = ({
             ))}
           </select>
         </div>
-
         {/* Project */}
         <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
@@ -312,7 +311,6 @@ const POFormFields: React.FC<Props> = ({
             ))}
           </select>
         </div>
-
         {/* Circle */}
         <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
@@ -342,7 +340,6 @@ const POFormFields: React.FC<Props> = ({
             ))}
           </select>
         </div>
-
         {/* PO Date */}
         <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
@@ -357,7 +354,6 @@ const POFormFields: React.FC<Props> = ({
             className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
           />
         </div>
-
         {/* PO Number */}
         <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
@@ -394,7 +390,6 @@ const POFormFields: React.FC<Props> = ({
             className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
           />
         </div>
-
         {/* PO Value */}
         {/* <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
@@ -409,7 +404,6 @@ const POFormFields: React.FC<Props> = ({
             className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
           />
         </div> */}
-
         {/* Location */}
         <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
@@ -425,7 +419,6 @@ const POFormFields: React.FC<Props> = ({
             className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
           />
         </div>
-
         {/* Valid From */}
         <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
@@ -440,7 +433,6 @@ const POFormFields: React.FC<Props> = ({
             className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
           />
         </div>
-
         {/* Valid To */}
         <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
@@ -455,9 +447,9 @@ const POFormFields: React.FC<Props> = ({
             className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
           />
         </div>
-
+        <div></div>
         {/* Status */}
-        <div>
+        {/* <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
             Status
           </label>
@@ -475,10 +467,9 @@ const POFormFields: React.FC<Props> = ({
             <option value="Pending">Pending</option>
             <option value="In Progress">In Progress</option>
           </select>
-        </div>
-
+        </div> */}
         {!showTypeActivity && !isViewMode && (
-          <div className="flex mt-7.5 gap-2 mb-1">
+          <div className="flex mt-7.5 gap-2 mb-1 justify-center">
             <button
               className="px-15 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               type="button"

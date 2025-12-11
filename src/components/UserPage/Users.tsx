@@ -98,8 +98,8 @@ const Users = () => {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(
     null
   );
-  const [Loading, setLoading] = useState(true);
-  const [isTableLoading, setIsTableLoading] = useState(false);
+  // const [Loading, setLoading] = useState(true);
+  // const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const router = useRouter();
   const [showFilter, setShowFilter] = useState({
@@ -476,20 +476,21 @@ const Users = () => {
     }
   }, [sessionStatus]);
 
-  useEffect(() => {
-    if (isLoading) {
-      setLoading(true);
-      setIsTableLoading(false);
-    } else {
-      setLoading(false);
-    }
+  // useEffect(() => {
+  //   if (isLoading) {
+  //     setLoading(true);
+  //     setIsTableLoading(false);
+  //   } else {
+  //     setLoading(false);
+  //   }
 
-    if (isFetching && !isLoading) {
-      setIsTableLoading(true);
-    } else {
-      setIsTableLoading(false);
-    }
-  }, [isLoading, isFetching]);
+  //   if (isFetching && !isLoading) {
+  //     setIsTableLoading(true);
+  //   } else {
+  //     setIsTableLoading(false);
+  //   }
+  // }, [isLoading, isFetching]);
+  // Combined loading state (like SiteList)
 
   const {
     data: employeeDetail,
@@ -951,48 +952,6 @@ const Users = () => {
     );
   }
 
-  if (Loading) {
-    return (
-      <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
-        <div className="w-full ">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
-            <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-32 animate-pulse mb-4 sm:mb-0"></div>
-            {(canCreate || hasFullAccess) && (
-              <div className="flex flex-col sm:flex-row gap-2">
-                <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
-                <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-24 animate-pulse"></div>
-              </div>
-            )}
-          </div>
-          <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left text-gray-500 dark:text-gray-400">
-                <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
-                  <tr>
-                    <th className="px-4 py-3">Name</th>
-                    <th className="px-4 py-3 hidden sm:table-cell">Circle</th>
-                    <th className="px-4 py-3 hidden md:table-cell">
-                      Designation
-                    </th>
-                    <th className="px-4 py-3 hidden lg:table-cell">Roles</th>
-                    {(canView || canEdit || canDelete) && (
-                      <th className="px-4 py-3 text-right">Action</th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {Array.from({ length: 8 }).map((_, index) => (
-                    <ShimmerRow key={`initial-shimmer-${index}`} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="container bg-white dark:bg-gray-900 pb-1.5 ">
       <div className="w-full ">
@@ -1408,8 +1367,8 @@ const Users = () => {
                     </div>
                   </td>
                 </tr>
-              ) : isTableLoading ? (
-                Array.from({ length: 5 }).map((_, index) => (
+              ) : isLoading ? (
+                Array.from({ length: 10 }).map((_, index) => (
                   <ShimmerRow key={`shimmer-${index}`} />
                 ))
               ) : sortedUsers.length > 0 ? (
@@ -1560,13 +1519,13 @@ const Users = () => {
             </tbody>
           </table>
           <div className="border-t border-[#f1f1f1]">
-            {canView && !isTableLoading && (
+            {canView && !isLoading && (
               <Pagination
                 currentPage={displayCurrentPage}
                 totalCount={totalCount}
                 pageSize={pageSize}
                 totalPages={displayTotalPages}
-                isLoading={isTableLoading}
+                isLoading={isLoading}
                 onPageChange={(page) => setCurrentPage(page)}
                 onPageSizeChange={handlePageSizeChange}
               />

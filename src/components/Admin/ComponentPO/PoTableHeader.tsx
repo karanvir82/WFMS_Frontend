@@ -148,14 +148,6 @@ export default function Table() {
     }
   };
 
-  // Get sort icon
-  const getSortIcon = (field: SortField) => {
-    if (sortField !== field) {
-      return "↕"; // Neutral icon
-    }
-    return sortDirection === "asc" ? "↕" : "↕";
-  };
-
   // Sortable header component
   const SortableHeader: React.FC<{
     field: SortField;
@@ -447,19 +439,6 @@ export default function Table() {
                   className="text-center py-8"
                 >
                   <div className="flex flex-col items-center justify-center">
-                    <svg
-                      className="w-12 h-12 text-gray-400 mb-2"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
                     <p className="text-sm 2xl:text-base font-medium text-gray-500">
                       {searchQuery
                         ? "No purchase orders found matching your search"

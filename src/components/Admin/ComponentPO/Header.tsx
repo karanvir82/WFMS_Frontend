@@ -1,5 +1,6 @@
 "use client";
-import Link from "next/link";
+
+import { useRouter } from "next/navigation";
 import MenuButton, { FilterButton } from "./Button";
 import type { Dispatch, SetStateAction } from "react";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
@@ -16,14 +17,24 @@ type HeaderProps = {
 
 export default function Header({
   title,
-  showButton = true,
-  buttonLabel = "Add PO",
-  buttonLink = "/admin/po/PoForm",
+  showButton,
+  buttonLabel,
+  buttonLink,
   setSidebarOpen,
   breadcrumbHref,
 }: HeaderProps) {
+  const router = useRouter();
+
+  const handleReplace = (href: string) => {
+    router.replace(href); // no history
+  };
+
+  const handlePush = (href: string) => {
+    router.push(href); // for button actions (you WANT history here)
+  };
+
   return (
-    <div className="flex justify-between items-center mb-1 mt-[-10px] ">
+    <div className="flex justify-between items-center mb-1 mt-[-10px]">
       <div className="flex items-center space-x-2">
         <div className="relative task-dropdown">
           <button className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300">
@@ -45,11 +56,10 @@ export default function Header({
         )}
 
         {showButton && (
-          <Link href={buttonLink}>
+          <button onClick={() => handlePush(buttonLink!)}>
             <FilterButton>{buttonLabel}</FilterButton>
-          </Link>
+          </button>
         )}
-        {/* <MenuButton onClick={() => setSidebarOpen?.((prev) => !prev)} /> */}
       </div>
     </div>
   );

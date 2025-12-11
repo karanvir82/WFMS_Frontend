@@ -31,6 +31,7 @@ export interface ApiResponse {
       };
       site: {
         id: number;
+        site_id: string;
         name: string;
       };
       type: {

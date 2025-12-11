@@ -32,6 +32,7 @@ export function useUser(options?: {
     queryKey: ["users", page, pageSize, isActive],
     queryFn: () => getUsers({ page, limit: pageSize, isActive }),
     enabled,
+    retry: false,
   });
 }
 
@@ -58,6 +59,7 @@ export function useBulkUpload({
     onError: (error) => {
       onError?.(error);
     },
+    retry: false,
   });
 }
 
@@ -86,6 +88,7 @@ export function useDeleteUser({
     onError: (error) => {
       onError?.(error);
     },
+    retry: false,
   });
 }
 
@@ -122,6 +125,7 @@ export function useUpdateUserRole({
         (error as Error)?.message || "Failed to update role. Please try again."
       );
     },
+    retry: false,
   });
 }
 export function useEmployeesByCircle(
@@ -161,7 +165,7 @@ export function useEmployeesByCircle(
       };
     },
     enabled: enabled && !!circleCode,
-    retry: 1,
+    retry: false,
   });
 }
 
@@ -179,7 +183,7 @@ export function useWorkRecords(
       return data;
     },
     enabled: enabled && !!employeeId && !!today,
-    retry: 1,
+    retry: false,
   });
 }
 
@@ -202,6 +206,7 @@ export function useTeam(
     },
     enabled,
     meta: callbacks,
+    retry: false,
   });
 }
 
@@ -224,6 +229,7 @@ export function useReportedTo(
     },
     enabled,
     meta: callbacks,
+    retry: false,
   });
 }
 
@@ -237,6 +243,7 @@ export function useEmployeeManual(callbacks?: {
     mutationFn: postEmployeeManual,
     onSuccess: callbacks?.onSuccess,
     onError: callbacks?.onError,
+    retry: false,
   });
 }
 
@@ -244,6 +251,8 @@ export function useUpdateEmployeeManual(callbacks?: {
   onSuccess?: (data: EmployeeManualResponse) => void;
   onError?: (error: Error) => void;
 }) {
+  const queryClient = useQueryClient();
+
   return useMutation<
     EmployeeManualResponse,
     Error,
@@ -251,8 +260,26 @@ export function useUpdateEmployeeManual(callbacks?: {
   >({
     mutationFn: ({ employeeId, body }) =>
       updateEmployeeManual(employeeId, body),
-    onSuccess: callbacks?.onSuccess,
-    onError: callbacks?.onError,
+    onSuccess: (data, variables, context) => {
+      // Invalidate the users query to refetch updated data
+      queryClient.invalidateQueries({
+        queryKey: ["users"],
+      });
+
+      // Also invalidate the specific employee query if needed
+      queryClient.invalidateQueries({
+        queryKey: ["employee", variables.employeeId],
+      });
+
+      // Show success message
+
+      // Call the callback if provided
+      callbacks?.onSuccess?.(data);
+    },
+    onError: (error) => {
+      callbacks?.onError?.(error);
+    },
+    retry: false,
   });
 }
 
@@ -270,5 +297,6 @@ export function useEmployeeById(employeeId: number, enabled: boolean = true) {
     queryKey: ["employee", employeeId],
     queryFn: () => getEmployeeById(employeeId),
     enabled: enabled && !!employeeId,
+    retry: false,
   });
 }

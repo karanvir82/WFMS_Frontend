@@ -136,7 +136,7 @@ const TypeActivityCreation: React.FC = () => {
       JSON.stringify(typeActivities)
     );
 
-    router.push("/admin/po/PoForm");
+    router.replace("/admin/po/PoForm");
     setIsSubmitting(false);
   };
 
@@ -159,12 +159,9 @@ const TypeActivityCreation: React.FC = () => {
   }, []);
 
   const handleCancel = () => {
-    sessionStorage.removeItem("selectedTypeActivities");
-    sessionStorage.removeItem("preserveTypeActivities");
-    sessionStorage.removeItem("returnToPOForm");
     setTaskCards([]);
-    setSelectedType(null);
-    router.push("/admin/po/PoForm");
+
+    router.replace("/admin/po/PoForm");
   };
 
   const { data: typedata } = useType(sessionStatus === "authenticated");
