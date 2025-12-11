@@ -22,6 +22,7 @@ export interface AttendancePageState {
   searchQuery: string;
   selectedStatuses: Record<number, number>;
   remarks: Record<number, string>;
+  selectedRowId: number | null;
 }
 
 interface AttendanceContextType extends AttendancePageState {
@@ -36,6 +37,7 @@ interface AttendanceContextType extends AttendancePageState {
   setSelectedStatuses: (statuses: Record<number, number>) => void;
   setRemarks: (remarks: Record<number, string>) => void;
   clearAttendanceState: () => void;
+  setSelectedRowId: (id: number | null) => void;
 }
 
 const defaultAttendanceState: AttendancePageState = {
@@ -56,6 +58,7 @@ const defaultAttendanceState: AttendancePageState = {
   searchQuery: "",
   selectedStatuses: {},
   remarks: {},
+  selectedRowId: null,
 };
 
 const AttendanceContext = createContext<AttendanceContextType | undefined>(
@@ -94,7 +97,11 @@ export const AttendanceProvider = ({ children }: { children: ReactNode }) => {
       updateState((prev) => ({ ...prev, pageSize: size, currentPage: 1 })),
     [updateState]
   );
-
+  const setSelectedRowId = useCallback(
+    (id: number | null) =>
+      updateState((prev) => ({ ...prev, selectedRowId: id })),
+    [updateState]
+  );
   const setSelectedYear = useCallback(
     (year: number) =>
       updateState((prev) => ({
@@ -102,6 +109,7 @@ export const AttendanceProvider = ({ children }: { children: ReactNode }) => {
         selectedYear: year,
         currentPage: 1,
         pageSize: 10,
+        // selectedRowId: null, // Do not clear selection
       })),
     [updateState]
   );
@@ -113,6 +121,7 @@ export const AttendanceProvider = ({ children }: { children: ReactNode }) => {
         selectedMonth: month,
         currentPage: 1,
         pageSize: 10,
+        // selectedRowId: null, // Do not clear selection
       })),
     [updateState]
   );
@@ -153,7 +162,10 @@ export const AttendanceProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const clearAttendanceState = useCallback(() => {
-    setState(defaultAttendanceState);
+    setState({
+      ...defaultAttendanceState,
+      // Ensure it's cleared
+    });
   }, []);
 
   return (
@@ -161,6 +173,7 @@ export const AttendanceProvider = ({ children }: { children: ReactNode }) => {
       value={{
         ...state,
         setCurrentPage,
+        setSelectedRowId,
         setPageSize,
         setSelectedYear,
         setSelectedMonth,

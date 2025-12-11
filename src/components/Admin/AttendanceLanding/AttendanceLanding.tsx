@@ -122,6 +122,8 @@ const AttendanceStatus: React.FC = () => {
     setSearchQuery,
     setSelectedStatuses,
     setRemarks,
+    selectedRowId,
+    setSelectedRowId,
   } = useAttendanceContext();
 
   // Local UI state only
@@ -151,7 +153,7 @@ const AttendanceStatus: React.FC = () => {
   const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);
   const [tempSelectedYear, setTempSelectedYear] = useState(selectedYear);
   const [tempSelectedMonth, setTempSelectedMonth] = useState(selectedMonth);
-  const [selectedRowId, setSelectedRowId] = useState<number | null>(null);
+
   const tableContainerRef = useRef<HTMLDivElement>(null);
 
   const user: User = {
@@ -263,7 +265,7 @@ const AttendanceStatus: React.FC = () => {
 
     return currentSelectedStatus === 0;
   };
-
+  console.log(selectedRowId);
   // Update the isStatusDisabled function
   const isStatusDisabled = (
     currentStatusCode: number,
@@ -315,12 +317,6 @@ const AttendanceStatus: React.FC = () => {
   };
 
   // Restore highlighted row from sessionStorage
-  useEffect(() => {
-    const savedRowId = sessionStorage.getItem("selectedAttendanceRow");
-    if (savedRowId) {
-      setSelectedRowId(parseInt(savedRowId));
-    }
-  }, []);
 
   // Attendance status
   const {
@@ -357,6 +353,7 @@ const AttendanceStatus: React.FC = () => {
   // Extract records and pagination info
   const { records: attendanceRecords, totalCount, totalPages } = attendanceData;
 
+  // Replace your existing click outside useEffect with this:
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
@@ -366,23 +363,33 @@ const AttendanceStatus: React.FC = () => {
         setIsCalendarOpen(false);
       }
 
-      // Handle table selection clear
+      // Handle table selection clear - check if clicking outside table container
       if (
         !isCalendarOpen &&
+        selectedRowId !== null &&
         tableContainerRef.current &&
-        !tableContainerRef.current.contains(target) &&
-        selectedRowId !== null
+        !tableContainerRef.current.contains(target)
       ) {
-        console.log("Click outside table - clearing selection");
-        setSelectedRowId(null);
-        sessionStorage.removeItem("selectedAttendanceRow");
-        sessionStorage.removeItem("selectedRowTimestamp");
+        // Check if we're clicking on UI controls that shouldn't clear selection
+        const isTableControl =
+          target.closest("button") ||
+          target.closest("select") ||
+          target.closest("input") ||
+          target.closest(".pagination") ||
+          target.closest(".modal") ||
+          target.closest("[data-keep-selection]");
+
+        // Only clear if clicking on page background or non-interactive elements
+        if (!isTableControl) {
+          console.log("Clearing selection - clicked outside table");
+          setSelectedRowId(null);
+        }
       }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isCalendarOpen, selectedRowId]);
+  }, [isCalendarOpen, selectedRowId, setSelectedRowId]);
 
   // Handle approval submission
   const { mutate: approveAttendanceMutation } = useApproveAttendance({
@@ -602,11 +609,7 @@ const AttendanceStatus: React.FC = () => {
       return;
     }
 
-    // Save the clicked row to sessionStorage
-    sessionStorage.setItem("selectedAttendanceRow", recordId.toString());
-    sessionStorage.setItem("selectedRowTimestamp", Date.now().toString());
-
-    // Update state immediately for instant feedback
+    // Update context state (no sessionStorage needed)
     setSelectedRowId(recordId);
 
     // Navigate to detail page
@@ -1335,10 +1338,10 @@ const AttendanceStatus: React.FC = () => {
                 <tr
                   key={record.id}
                   className={`
-          border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer
-          transition-colors duration-150
-          ${selectedRowId === record.id ? "bg-gray-150  " : ""}
-        `}
+        border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer
+        transition-colors duration-150
+          ${selectedRowId === record.id ? "bg-blue-100 dark:bg-blue-900" : ""} // <-- Use context selectedRowId
+      `}
                   onClick={() =>
                     handleRowClick(record.employee_id, record.date, record.id)
                   }
