@@ -12,6 +12,7 @@ import OfflinePopup from "@/components/Alerts/OfflinePopup";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SidebarProvider } from "@/components/Sidebar/SideBarContext";
 import { Toaster } from "sonner";
+import { AttendanceProvider } from "@/components/Admin/context/AttendanceContext";
 
 export default function RootLayout({
   children,
@@ -37,7 +38,9 @@ export default function RootLayout({
     <html lang="en">
       <body suppressHydrationWarning>
         <QueryClientProvider client={queryClient}>
-          <SidebarProvider>{children}</SidebarProvider>
+          <SidebarProvider>
+            <AttendanceProvider>{children}</AttendanceProvider>
+          </SidebarProvider>
         </QueryClientProvider>
 
         <UnauthorizedModal open={unauthorizedOpen} onLogin={handleLogin} />

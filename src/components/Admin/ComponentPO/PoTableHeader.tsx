@@ -299,7 +299,7 @@ export default function Table() {
 
     sessionStorage.setItem("viewPOData", JSON.stringify(row.originalData));
     sessionStorage.setItem("isViewMode", "true");
-    router.replace("/admin/po/PoForm");
+    router.push("/admin/po/PoForm");
   };
 
   const handleEditClick = (row: any) => {
@@ -310,7 +310,7 @@ export default function Table() {
 
     sessionStorage.setItem("editPOData", JSON.stringify(row.originalData));
     sessionStorage.setItem("isEditMode", "true");
-    router.replace("/admin/po/PoForm");
+    router.push("/admin/po/PoForm");
   };
 
   const handleDuplicateClick = (row: any) => {
@@ -326,7 +326,7 @@ export default function Table() {
 
     sessionStorage.setItem("duplicatePOData", JSON.stringify(duplicateData));
     sessionStorage.setItem("isDuplicateMode", "true");
-    router.replace("/admin/po/PoForm");
+    router.push("/admin/po/PoForm");
   };
 
   const handleRowClick = (row: any) => {

@@ -582,7 +582,7 @@ export default function POFormPage() {
       console.error("Failed to preserve PO form data:", err);
     }
 
-    router.replace("/admin/type");
+    router.push("/admin/type");
   };
 
   // ------------------- RESTORE SESSION DATA -------------------
@@ -699,7 +699,7 @@ export default function POFormPage() {
 
     // Don't allow submission in view mode
     if (isViewMode) {
-      router.replace("/admin/po/PoTable");
+      router.push("/admin/po/PoTable");
       return;
     }
 
@@ -763,7 +763,7 @@ export default function POFormPage() {
 
           // Redirect after a short delay to show success message
           setTimeout(() => {
-            router.replace("/admin/po/PoTable");
+            router.push("/admin/po/PoTable");
           }, 1500);
         } else {
           // If update failed, show error and stay on page
@@ -784,7 +784,7 @@ export default function POFormPage() {
 
           // Redirect after a short delay to show success message
           setTimeout(() => {
-            router.replace("/admin/po/PoTable");
+            router.push("/admin/po/PoTable");
           }, 1500);
 
           // Reset form only for create mode (not for duplicate)
@@ -926,13 +926,13 @@ export default function POFormPage() {
       if (e) e.preventDefault();
       setShowConfirmModal(true);
     } else {
-      router.replace("/admin/po/PoTable");
+      router.push("/admin/po/PoTable");
     }
   };
 
   const handleConfirmLeave = () => {
     setShowConfirmModal(false);
-    router.replace("/admin/po/PoTable");
+    router.push("/admin/po/PoTable");
   };
 
   const handleCancelLeave = () => {

@@ -62,7 +62,7 @@ export function useTasks(
               .join("-")
           : "N/A",
         project: task.project?.name || "N/A",
-        siteId: task.site?.name?.toString() || "N/A",
+        siteId: task.site?.site_id?.toString() || "N/A",
         type:
           task.type?.[0]?.name && task.type?.[0]?.activity?.[0]?.name
             ? `${task.type[0].name} (${task.type[0].activity[0].name})`

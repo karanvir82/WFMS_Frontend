@@ -33,7 +33,8 @@ import {
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import { AttendanceHref, attendanceLabel } from "@/utils/breadCrumbsConstant";
 import { formatTime } from "@/utils/helper";
-import { format } from "path";
+
+import { useAttendanceContext } from "../context/AttendanceContext";
 
 interface AttendanceRecord {
   id: number;
@@ -43,7 +44,6 @@ interface AttendanceRecord {
   clock_in: string;
   clock_out: string | null;
   working_hours: string;
-  // apply_waiver: string;
   status: number;
   can_hr_mark_attendance: boolean;
 }
@@ -71,7 +71,6 @@ type SortField =
   | "clock_in"
   | "clock_out"
   | "working_hours"
-  // | "apply_waiver"
   | "status";
 type SortDirection = "asc" | "desc";
 
@@ -101,45 +100,59 @@ const AttendanceStatus: React.FC = () => {
 
   const router = useRouter();
 
-  const [sortField, setSortField] = useState<SortField>("date");
-  const [pageSize, setPageSize] = useState(10);
-  const [currentPage, setCurrentPage] = useState(1);
+  // Use the attendance page state hook - replaces all individual useState calls
+  const {
+    currentPage,
+    pageSize,
+    selectedYear,
+    selectedMonth,
+    selectedColumns,
+    sortField,
+    sortDirection,
+    searchQuery,
+    selectedStatuses,
+    remarks,
+    setCurrentPage,
+    setPageSize,
+    setSelectedYear,
+    setSelectedMonth,
+    setSelectedColumns,
+    setSortField,
+    setSortDirection,
+    setSearchQuery,
+    setSelectedStatuses,
+    setRemarks,
+  } = useAttendanceContext();
 
+  // Local UI state only
   const [isLoading, setIsLoading] = useState(false);
   const [hasCompletedDay, setHasCompletedDay] = useState(false);
   const [approvalStatuses, setApprovalStatuses] = useState<ApprovalStatus[]>(
     []
   );
-  const [selectedStatuses, setSelectedStatuses] = useState<{
-    [key: number]: number;
-  }>({});
-  const [remarks, setRemarks] = useState<{ [key: number]: string }>({});
   const [isAnimationReady, setIsAnimationReady] = useState(false);
-  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
 
   const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
 
   const [isAttendanceDropdownOpen, setIsAttendanceDropdownOpen] =
     useState(false);
   const [selectedAttendance, setSelectedAttendance] =
     useState("Attendance Record");
-  const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
-    "date",
-    "employee_name",
-    "clock_in",
-    "clock_out",
-    "working_hours",
-    // "apply_waiver",
-    "status",
-  ]);
 
   const [selectedStatus, setSelectedStatus] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState("success");
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<SortField[]>([]);
+
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
+  const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);
+  const [tempSelectedYear, setTempSelectedYear] = useState(selectedYear);
+  const [tempSelectedMonth, setTempSelectedMonth] = useState(selectedMonth);
+  const [selectedRowId, setSelectedRowId] = useState<number | null>(null);
+  const tableContainerRef = useRef<HTMLDivElement>(null);
 
   const user: User = {
     name: "Vishal Kumar",
@@ -153,28 +166,9 @@ const AttendanceStatus: React.FC = () => {
     circle: "Circle-HP",
   };
 
-  // Calendar state
-  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
-  const [tempSelectedYear, setTempSelectedYear] = useState(
-    new Date().getFullYear()
-  );
-  // Add this near your other useState declarations
-  const [selectedRowId, setSelectedRowId] = useState<number | null>(null);
-  const tableContainerRef = useRef<HTMLDivElement>(null);
-  const [tempSelectedMonth, setTempSelectedMonth] = useState(
-    new Date().getMonth()
-  );
-
   // Current date for restrictions
   const currentYear = new Date().getFullYear();
   const currentMonth = new Date().getMonth();
-  // Update TaskCard state
-
-  // Simplified click handler
-
-  // Close handler
 
   // Months array
   const months = [
@@ -197,7 +191,6 @@ const AttendanceStatus: React.FC = () => {
     setSelectedYear(tempSelectedYear);
     setSelectedMonth(tempSelectedMonth);
     setIsCalendarOpen(false);
-    setCurrentPage(1);
   };
 
   // Handle Cancel button click
@@ -320,15 +313,15 @@ const AttendanceStatus: React.FC = () => {
       };
     });
   };
-  // Place this with your other useEffect hooks
-  useEffect(() => {
-    // Restore highlighted row from sessionStorage
-    const savedRowId = sessionStorage.getItem("selectedAttendanceRow");
 
+  // Restore highlighted row from sessionStorage
+  useEffect(() => {
+    const savedRowId = sessionStorage.getItem("selectedAttendanceRow");
     if (savedRowId) {
       setSelectedRowId(parseInt(savedRowId));
     }
-  }, []); // Empty dependency array = runs once on mount
+  }, []);
+
   // Attendance status
   const {
     data: attendanceStatus,
@@ -368,14 +361,14 @@ const AttendanceStatus: React.FC = () => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
 
-      // 1. Handle calendar close
+      // Handle calendar close
       if (isCalendarOpen && !target.closest(".relative")) {
         setIsCalendarOpen(false);
       }
 
-      // 2. Handle table selection clear (only if calendar is NOT open)
+      // Handle table selection clear
       if (
-        !isCalendarOpen && // Don't clear selection when interacting with calendar
+        !isCalendarOpen &&
         tableContainerRef.current &&
         !tableContainerRef.current.contains(target) &&
         selectedRowId !== null
@@ -389,7 +382,7 @@ const AttendanceStatus: React.FC = () => {
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isCalendarOpen, selectedRowId]); // Dependencies for both features
+  }, [isCalendarOpen, selectedRowId]);
 
   // Handle approval submission
   const { mutate: approveAttendanceMutation } = useApproveAttendance({
@@ -491,7 +484,6 @@ const AttendanceStatus: React.FC = () => {
       toast.error(err.message || "Failed to check in");
     },
   });
-  // Add this useEffect to auto-clear highlight after 5 minutes
 
   const handleCheckIn = async () => {
     if (sessionStatus !== "authenticated") {
@@ -612,6 +604,7 @@ const AttendanceStatus: React.FC = () => {
 
     // Save the clicked row to sessionStorage
     sessionStorage.setItem("selectedAttendanceRow", recordId.toString());
+    sessionStorage.setItem("selectedRowTimestamp", Date.now().toString());
 
     // Update state immediately for instant feedback
     setSelectedRowId(recordId);
@@ -620,30 +613,27 @@ const AttendanceStatus: React.FC = () => {
     router.push(`/admin/attendance/${employeeId}?date=${date}`);
   };
 
+  // NEW - CORRECT:
   const handleStatusChange = (attendanceId: number, statusCode: number) => {
     if (!canApprove && !hasFullAccess) {
       toast.error("You don't have permission to update attendance status");
       return;
     }
-    setSelectedStatuses((prev) => ({
-      ...prev,
-      [attendanceId]: statusCode,
-    }));
+    // Use the current state and update it
+    const updatedStatuses = { ...selectedStatuses, [attendanceId]: statusCode };
+    setSelectedStatuses(updatedStatuses);
   };
 
   const handleRemarkChange = (attendanceId: number, remark: string) => {
-    setRemarks((prev) => ({
-      ...prev,
-      [attendanceId]: remark,
-    }));
+    const updatedRemarks = { ...remarks, [attendanceId]: remark };
+    setRemarks(updatedRemarks);
   };
-
+  // NEW - Already correct, but ensure it's using the setter correctly
   useEffect(() => {
     if (attendanceRecords && attendanceRecords.length > 0) {
-      const initialStatuses: { [key: number]: number } = {};
+      const initialStatuses: Record<number, number> = {};
       attendanceRecords.forEach((record) => {
-        const apiStatus = (record as any).status;
-        initialStatuses[record.id] = apiStatus;
+        initialStatuses[record.id] = record.status;
       });
       setSelectedStatuses(initialStatuses);
     }
@@ -666,7 +656,6 @@ const AttendanceStatus: React.FC = () => {
 
   const handlePageSizeChange = (size: number) => {
     setPageSize(size);
-    setCurrentPage(1);
   };
 
   // No permissions state
@@ -742,9 +731,6 @@ const AttendanceStatus: React.FC = () => {
       return 0;
     });
   }, [attendanceRecords, sortField, sortDirection]);
-
-  const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
-  const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);
 
   // Use the paginated data directly - no client-side slicing needed
   const currentRecords = sortedRecords;
@@ -844,7 +830,6 @@ const AttendanceStatus: React.FC = () => {
         render: (record: AttendanceRecord) =>
           highlightMatch(record.employee_name),
       },
-      // Update the clock_in column render function:
       {
         key: "clock_in" as SortField,
         label: "Clock In",
@@ -873,13 +858,6 @@ const AttendanceStatus: React.FC = () => {
         render: (record: AttendanceRecord) =>
           highlightMatch(record.working_hours),
       },
-      // {
-      //   key: "apply_waiver" as SortField,
-      //   label: "Apply Waiver",
-      //   render: (record: AttendanceRecord) => (
-      //     <span>{highlightMatch(record.apply_waiver)}</span>
-      //   ),
-      // },
       {
         key: "status" as SortField,
         label: "Status",
@@ -995,11 +973,10 @@ const AttendanceStatus: React.FC = () => {
       setIsModalOpen(false);
       setSelectedRecord(null);
       setSelectedStatus("");
-      setRemarks((prev) => {
-        const newRemarks = { ...prev };
-        delete newRemarks[selectedRecord.id];
-        return newRemarks;
-      });
+      // NEW - CORRECT:
+      const updatedRemarks = { ...remarks };
+      delete updatedRemarks[selectedRecord.id];
+      setRemarks(updatedRemarks);
     } catch (err) {
       console.error("Error updating attendance:", err);
     }
@@ -1007,7 +984,7 @@ const AttendanceStatus: React.FC = () => {
 
   useEffect(() => {
     if (showColumnModal) {
-      setTempColumns([...selectedColumns]);
+      setTempColumns([...selectedColumns] as SortField[]);
     }
   }, [showColumnModal, selectedColumns]);
 
@@ -1029,53 +1006,12 @@ const AttendanceStatus: React.FC = () => {
               className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>{selectedAttendance}</span>
-              {/* <svg
-                className={`w-5 h-5 text-black transform transition-transform ${isAttendanceDropdownOpen ? "rotate-180" : ""}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M19 9l-7 7-7-7"
-                />
-              </svg> */}
             </button>
-
-            {/* {isAttendanceDropdownOpen && (
-              <div className="absolute left-0 mt-1 w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
-                <div className="py-1">
-                  <button
-                    onClick={() => handleAttendanceSelect("Attendance Record")}
-                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                      selectedAttendance === "Attendance Record"
-                        ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
-                        : "text-gray-700 dark:text-gray-300"
-                    }`}
-                  >
-                    Attendance Record
-                  </button>
-                  <button
-                    onClick={() => handleAttendanceSelect("Attendance Status")}
-                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                      selectedAttendance === "Attendance Status"
-                        ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
-                        : "text-gray-700 dark:text-gray-300"
-                    }`}
-                  >
-                    Attendance Summary
-                  </button>
-                </div>
-              </div>
-            )} */}
           </div>
         </div>
 
         <div className="flex items-center space-x-1">
           {/* Calendar Picker */}
-
           <Breadcrumbs
             items={[{ label: attendanceLabel, href: AttendanceHref }]}
           />
@@ -1300,13 +1236,6 @@ const AttendanceStatus: React.FC = () => {
               )}
             </button>
           )}
-          {/* <div className="relative main-menu">
-            <button className="px-1.5 py-1 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-              </svg>
-            </button>
-          </div> */}
         </div>
       </div>
 
@@ -1330,7 +1259,7 @@ const AttendanceStatus: React.FC = () => {
               {selectedColumns.map((colKey) => {
                 const col = allColumns.find((c) => c.key === colKey);
                 return (
-                  <SortableHeader key={colKey} field={colKey}>
+                  <SortableHeader key={colKey} field={colKey as SortField}>
                     {col?.label}
                   </SortableHeader>
                 );
@@ -1408,7 +1337,7 @@ const AttendanceStatus: React.FC = () => {
                   className={`
           border-b border-[#f1f1f1] hover:bg-gray-50 cursor-pointer
           transition-colors duration-150
-          ${selectedRowId === record.id ? "bg-gray-50  " : ""}
+          ${selectedRowId === record.id ? "bg-gray-150  " : ""}
         `}
                   onClick={() =>
                     handleRowClick(record.employee_id, record.date, record.id)
@@ -1577,7 +1506,7 @@ const AttendanceStatus: React.FC = () => {
                 <button
                   className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   onClick={() => {
-                    setSelectedColumns(tempColumns);
+                    setSelectedColumns(tempColumns as SortField[]);
                     setShowColumnModal(false);
                   }}
                 >
