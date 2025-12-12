@@ -1,4 +1,3 @@
-
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
@@ -13,10 +12,17 @@ import {
 import { useSearchParams } from "next/navigation";
 import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { admin, ops, pm } from "@/utils/constants";
 import { toast } from "sonner";
-import { formatWorkingHours } from "@/utils/helper";
-import { useMemo } from "react";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import {
+  attendanceDetailHref,
+  attendanceDetailLabel,
+  AttendanceHref,
+  attendanceLabel,
+} from "@/utils/breadCrumbsConstant";
 
+// Interfaces based on API response and existing structure
 interface MaterialItem {
   id: number;
   materialName: string;
@@ -29,11 +35,6 @@ interface TypeActivity {
   type: string;
   activity: string;
 }
-interface Approval {
-  status: number | null;
-  remarks: string | null;
-}
-
 interface SiteVisit {
   id: number;
   circle: string;
@@ -44,8 +45,6 @@ interface SiteVisit {
   startTime: string;
   endTime: string;
   status: string;
-  pm?: Approval;
-  ops?: Approval;
 }
 
 interface User {
@@ -78,8 +77,9 @@ const StatusModal = ({
       <div className="bg-white rounded-lg p-6 w-80">
         <div className="text-center">
           <div
-            className={`mx-auto flex items-center justify-center h-12 w-12 rounded-full ${status === "success" ? "bg-green-100" : "bg-red-100"
-              }`}
+            className={`mx-auto flex items-center justify-center h-12 w-12 rounded-full ${
+              status === "success" ? "bg-green-100" : "bg-red-100"
+            }`}
           >
             {status === "success" ? (
               <svg
@@ -118,13 +118,15 @@ const StatusModal = ({
           <div className="mt-4">
             <button
               onClick={onClose}
-              className={`px-4 py-2 text-sm font-medium text-white rounded-md ${status === "success"
-                ? "bg-green-600 hover:bg-green-700"
-                : "bg-red-600 hover:bg-red-700"
-                } focus:outline-none focus:ring-2 focus:ring-offset-2 ${status === "success"
+              className={`px-4 py-2 text-sm font-medium text-white rounded-md ${
+                status === "success"
+                  ? "bg-green-600 hover:bg-green-700"
+                  : "bg-red-600 hover:bg-red-700"
+              } focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                status === "success"
                   ? "focus:ring-green-500"
                   : "focus:ring-red-500"
-                }`}
+              }`}
             >
               OK
             </button>
@@ -427,15 +429,15 @@ const ApprovalDropdown = () => {
 };
 
 const AttendanceDetail: React.FC = () => {
-  const { userInfo, status: sessionStatus } = useAuthSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
+  const router = useRouter();
   const params = useParams();
   const employeeId = Number(params?.id);
   const userRole = userInfo?.role;
   const searchParams = useSearchParams();
   const selectedDate = searchParams.get("date") as string;
-  const [opsStatus, setOpsStatus] = useState<number | null>(null);
-  const [pmStatus, setPmStatus] = useState<number | null>(null);
-  const [distance, setDistance] = useState<number | null>(null);
+  const [isApprovedByOps, setIsApprovedByOps] = useState(false);
+  const [isApprovedByPM, setIsApprovedByPM] = useState(false);
 
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
   const [typeActivityList, setTypeActivityList] = useState<TypeActivity[]>([]);
@@ -466,7 +468,9 @@ const AttendanceDetail: React.FC = () => {
     circle: "Circle-HP",
   });
 
-
+  // Convert date to YYYY-MM-DD format
+  //  Convert any valid date input into YYYY-MM-DD
+  // Convert any valid date input into YYYY-MM-DD
   const formatDateForAPI = (dateString: string | null) => {
     if (!dateString) {
       // If no date provided, use today's date
@@ -511,7 +515,9 @@ const AttendanceDetail: React.FC = () => {
   };
 
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"material" | "type">("type");
+  const [activeTab, setActiveTab] = useState<
+    "material" | "type" | "reburisment" | "wwc" | "billing"
+  >("type");
   const formattedDate = formatDateForAPI(selectedDate);
 
   const {
@@ -524,15 +530,14 @@ const AttendanceDetail: React.FC = () => {
     formattedDate
   );
 
-  const geoTrackingCoords = useMemo(() => {
-    return geoData?.data?.map((item) => ({
+  const geoTrackingCoords =
+    geoData?.data?.map((item) => ({
       lat: item.latitude,
       lng: item.longitude,
     })) ?? [];
-  }, [geoData]);
 
+  // Derived data
   const users = apiData?.data?.employee;
-  console.log("userrr", users)
   const workSites = apiData?.data?.work_sites ?? [];
 
   const calculateHours = (start: string | null, end: string | null) => {
@@ -593,9 +598,86 @@ const AttendanceDetail: React.FC = () => {
     formattedDate
   );
 
+  const fetchMaterialData = () => {
+    const mockMaterials: MaterialItem[] = [
+      {
+        id: 1,
+        materialName: "Cable",
+        unit: "Meters",
+        materialCode: "540078681",
+        consumedQuantity: "20 meters",
+      },
+      {
+        id: 2,
+        materialName: "Fiber",
+        unit: "Meters",
+        materialCode: "540078682",
+        consumedQuantity: "15 meters",
+      },
+      {
+        id: 3,
+        materialName: "Routers",
+        unit: "Pcs.",
+        materialCode: "540078683",
+        consumedQuantity: "2 Pcs.",
+      },
+      {
+        id: 4,
+        materialName: "Cable",
+        unit: "Meters",
+        materialCode: "540078681",
+        consumedQuantity: "15 meters",
+      },
+    ];
+    setMaterialList(mockMaterials);
+  };
+
+  const fetchTypeActivityData = () => {
+    const mockTypeActivity: TypeActivity[] = [
+      {
+        id: 1,
+        type: "Survey",
+        activity: "ATP(3), RF(Radio Frequency), LOS",
+      },
+      {
+        id: 2,
+        type: "Type 2",
+        activity: "ATP(3), RF(Radio Frequency), LOS",
+      },
+      {
+        id: 3,
+        type: "Type 3",
+        activity: "ATP(3), RF(Radio Frequency), LOS",
+      },
+      {
+        id: 4,
+        type: "Type 4",
+        activity: "ATP(3), RF(Radio Frequency), LOS",
+      },
+    ];
+
+    setTypeActivityList(mockTypeActivity);
+  };
+
+  const timeSummaryMock = {
+    site: "I-HP-KLLU-ENB-0119",
+    distance: "105 Km",
+    signInTime: "09:10 am",
+    signOutTime: "05:30 pm",
+    totalWorkingHours: "08:40 Hours",
+    project: "BSNL-Tower",
+    circle: "HP",
+
+    visitNumber: 2,
+    status: "Completed",
+    note: "Description or remarks by Project Manager",
+  };
+
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
+      fetchMaterialData();
+      fetchTypeActivityData();
       setIsLoading(false);
     };
 
@@ -605,26 +687,26 @@ const AttendanceDetail: React.FC = () => {
   }, [sessionStatus, employeeId]);
 
   const selectedSite = workSites.find((site) => site.id === selectedId);
+
   const timeSummary = selectedSite
     ? {
-      site: selectedSite?.site?.site_id || "-",
-      distance: 105,
-      signInTime: formatTimeOnly(selectedSite?.start_time),
-      signOutTime: formatTimeOnly(selectedSite?.end_time),
-      total_working_hours: calculateHours(
-        selectedSite?.start_time,
-        selectedSite?.end_time
-      ),
-      project: selectedSite?.project?.name || "-",
-      circle: selectedSite?.circle?.name || "-",
-      visitNumber: workSites.findIndex((w) => w.id === selectedId) + 1,
-      status: "completed",
-      totalWorkingHours: selectedSite?.total_working_hours || "-",
-    }
+        site: selectedSite?.site?.site_id || "-",
+        distance: 105,
+        signInTime: formatTimeOnly(selectedSite?.start_time),
+        signOutTime: formatTimeOnly(selectedSite?.end_time),
+        totalWorkingHours: calculateHours(
+          selectedSite?.start_time,
+          selectedSite?.end_time
+        ),
+        project: selectedSite?.project?.name || "-",
+        circle: selectedSite?.circle?.name || "-",
+        visitNumber: workSites.findIndex((w) => w.id === selectedId) + 1,
+        status: "completed",
+      }
     : null;
-  console.log("timeeee", timeSummary)
-  const [remark, setRemark] = useState("");
-  const [statusText, setStatusText] = useState("");
+
+  const [remark, setRemark] = useState(""); // Controlled input for remarks
+  const [statusText, setStatusText] = useState(""); // For UI feedback (e.g., "Approved", "Rejected")
 
   const { mutate: approveWork, isPending } = useWorkApprove({
     onSuccess: (res) => {
@@ -632,12 +714,16 @@ const AttendanceDetail: React.FC = () => {
       const isApproved = res?.data?.status === 1;
 
       toast.success(
-        res?.message)
+        isApproved
+          ? "Work has been approved successfully!"
+          : "Work has been rejected successfully!"
+      );
       setStatusText(isApproved ? "Approved" : "Rejected");
       console.log("API Response:", res);
     },
     onError: (err) => {
       setIsActionLoading(false);
+
       toast.error(err.message || "Failed to process the request.");
       setStatusText("Failed");
     },
@@ -645,12 +731,7 @@ const AttendanceDetail: React.FC = () => {
 
   const handleApprove = () => {
     if (!selectedId || !employeeId) {
-      toast.error("Missing work site or employee ID.");
-      return;
-    }
-
-    if (userRole === "PM" && !remark.trim()) {
-      toast.error("Please enter remarks before approving.");
+      toast.error(" Missing work site or employee ID.");
       return;
     }
 
@@ -660,22 +741,14 @@ const AttendanceDetail: React.FC = () => {
     approveWork({
       work_site_id: selectedId,
       employee_id: employeeId,
-      status: 1,
-      remarks:
-        userRole === "PM"
-          ? remark
-          : remark || "-",
+      status: 1, // Approved
+      remarks: remark || "Approved by DH",
     });
   };
 
   const handleReject = () => {
     if (!selectedId || !employeeId) {
-      toast.error("Missing work site or employee ID.");
-      return;
-    }
-
-    if (userRole === "PM" && !remark.trim()) {
-      toast.error("Please enter remarks before rejecting.");
+      toast.error(" Missing work site or employee ID.");
       return;
     }
 
@@ -685,11 +758,8 @@ const AttendanceDetail: React.FC = () => {
     approveWork({
       work_site_id: selectedId,
       employee_id: employeeId,
-      status: 2,
-      remarks:
-        userRole === "PM"
-          ? remark
-          : remark || "-",
+      status: 0, // Rejected
+      remarks: remark || "Rejected by DH",
     });
   };
 
@@ -713,13 +783,16 @@ const AttendanceDetail: React.FC = () => {
 
   // Determine if buttons should be disabled based on role and approval status
   const shouldDisableButtons = () => {
-    if ((userRole === "PM" || userRole === "Admin") && isStatusFinal(pmStatus)) {
+    // If user is PM and already approved by PM, disable buttons
+    if ((userRole === pm || userRole === admin) && isApprovedByPM) {
       return true;
     }
-    if ((userRole === "ops" || userRole === "Admin") && isStatusFinal(opsStatus)) {
+
+    // If user is Ops and already approved by Ops, disable buttons
+    if ((userRole === ops || userRole === admin) && isApprovedByOps) {
       return true;
     }
-    if (isStatusFinal(pmStatus) && isStatusFinal(opsStatus)) {
+    if (isApprovedByPM && isApprovedByOps) {
       return true;
     }
 
@@ -744,13 +817,13 @@ const AttendanceDetail: React.FC = () => {
   }
 
   return (
-    <div className="container  bg-white dark:bg-gray-900 ">
-      <div className="flex justify-between items-center mb-1 mt-[-6px]">
+    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
+      <div className="flex justify-between items-center mb-1 mt-[-2px]">
         <div className="flex items-center space-x-2">
-          <button className="flex items-center text-xl font-medium bg-transparent border-none outline-none appearance-none cursor-pointer text-black">
+          <button className="flex items-center text-2xl font-medium bg-transparent border-none outline-none appearance-none cursor-pointer text-black">
             <span>Attendance Record</span>
             <svg
-              className="w-4 h-4 text-gray-600 ml-2"
+              className="w-5 h-5 text-black ml-2"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -764,6 +837,18 @@ const AttendanceDetail: React.FC = () => {
             </svg>
           </button>
         </div>
+        <div className="flex items-center space-x-1">
+          <div>
+            <Breadcrumbs
+              items={[
+                { label: attendanceLabel, href: AttendanceHref },
+                {
+                  label: attendanceDetailLabel,
+                  href: attendanceDetailHref(employeeId, selectedDate),
+                },
+              ]}
+            />
+          </div>
 
           <div className="relative main-menu">
             <button className="px-1.5 py-1 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
@@ -785,21 +870,24 @@ const AttendanceDetail: React.FC = () => {
                 <h4 className="text-[21px] font-semibold text-[#000000] mb-1 mt-1">
                   {users?.name}
                 </h4>
-                <p className="text-[rgba(7, 28, 80, 0.5)] text-xs mt-1 ">
+                <p className="text-[14px] mt-1 leading-[100%] tracking-[0] text-black/50 font-normal">
+                  {users?.designation}
+                </p>
+                <p className="text-[#000000]/50 mt-1 text-[14px] leading-[100%] tracking-[0] ">
                   {users?.phone}
                 </p>
               </div>
             </div>
-            <div className="flex gap-4 mt-2">
-              {/* <a
+            <div className="flex gap-6 mt-3">
+              <a
                 href="#"
-                className="text-[#7d9be7] font-semibold text-sm underline"
+                className="text-[#7d9be7] pl-4 font-semibold leading-[100%] tracking-[0]  text-[14px] underline"
               >
                 Edit
-              </a> */}
-              <a href="#" className="text-[#7d9be7] font-semibold text-sm">
-                {users?.circle?.name}
               </a>
+              <div className="text-[#7d9be7] leading-[100%]  tracking-[0] font-semibold text-[14px]">
+                {users?.circle?.name ? users.circle.name : "Circle - HP"}
+              </div>
             </div>
           </div>
 
@@ -809,19 +897,135 @@ const AttendanceDetail: React.FC = () => {
                 <span className="text-[16px] text-[#0E3A7A] font-semibold ">
                   Today Status
                 </span>
-                <span className="text-xs font-medium">
-                  {users?.designation || ""}
-                </span>
+                <div className="text-[14px] font-normal  flex items-center gap-1">
+                  <div>
+                    {" "}
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 20 19"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="fill-current  text-[#0E3A7A] dark:text-gray-200"
+                    >
+                      <g clip-path="url(#clip0_2658_5918)">
+                        <path
+                          fill-rule="evenodd"
+                          clip-rule="evenodd"
+                          d="M14.8018 8.99286C15.756 8.99286 16.6889 9.27583 17.4823 9.80599C18.2757 10.3361 18.8942 11.0897 19.2593 11.9713C19.6245 12.8529 19.7201 13.823 19.5339 14.759C19.3477 15.6949 18.8882 16.5546 18.2134 17.2294C17.5387 17.9041 16.679 18.3636 15.743 18.5498C14.8071 18.736 13.837 18.6404 12.9554 18.2753C12.0738 17.9101 11.3202 17.2917 10.7901 16.4982C10.2599 15.7048 9.97694 14.772 9.97694 13.8177C9.97694 12.5381 10.4853 11.3109 11.3901 10.406C12.2949 9.50119 13.5221 8.99286 14.8018 8.99286ZM11.3777 0.631897C11.3777 0.284821 11.7201 0 12.1559 0C12.5917 0 12.9341 0.283264 12.9341 0.631897V3.39761C12.9341 3.74469 12.5917 4.02951 12.1559 4.02951C11.7201 4.02951 11.3777 3.74625 11.3777 3.39761V0.631897ZM2.59962 8.95084C2.55449 8.95084 2.51558 8.7594 2.51558 8.52283C2.51558 8.28626 2.54982 8.09793 2.59962 8.09793H4.70231C4.74589 8.09793 4.7848 8.28937 4.7848 8.52283C4.7848 8.75629 4.75056 8.95084 4.70231 8.95084H2.59962ZM5.9521 8.95084C5.90852 8.95084 5.86961 8.7594 5.86961 8.52283C5.86961 8.28626 5.90385 8.09326 5.94743 8.09326H8.05635C8.09993 8.09326 8.13884 8.2847 8.13884 8.51816C8.13884 8.75162 8.1046 8.94617 8.05635 8.94617L5.9521 8.95084ZM9.30614 8.95084C9.26256 8.95084 9.22365 8.7594 9.22365 8.52283C9.22365 8.28626 9.25789 8.09793 9.30614 8.09793H11.4104C11.454 8.09793 11.4929 8.28781 11.4929 8.52127C11.2825 8.65268 11.0798 8.7961 10.8859 8.95084H9.30614ZM2.60429 11.3975C2.56071 11.3975 2.52025 11.2061 2.52025 10.9695C2.52025 10.7329 2.55449 10.543 2.60429 10.543H4.70231C4.74589 10.543 4.7848 10.7345 4.7848 10.9695C4.7848 11.2045 4.75056 11.3975 4.70231 11.3975H2.60429ZM5.95677 11.3975C5.91319 11.3975 5.87428 11.2061 5.87428 10.9695C5.87428 10.7329 5.90852 10.543 5.95677 10.543H8.06102C8.1046 10.543 8.14351 10.7345 8.14351 10.9695C8.14351 11.2045 8.10927 11.3975 8.06102 11.3975H5.95677ZM2.60896 13.8519C2.56538 13.8519 2.52491 13.6605 2.52491 13.4255C2.52491 13.1905 2.56071 12.9975 2.60896 12.9975H4.71165C4.75523 12.9975 4.79414 13.1889 4.79414 13.4255C4.79414 13.6621 4.7599 13.8519 4.71165 13.8519H2.60896ZM5.96144 13.8519C5.91786 13.8519 5.87895 13.6605 5.87895 13.4255C5.87895 13.1905 5.91319 12.9975 5.96144 12.9975H8.06569C8.10927 12.9975 8.14818 13.1889 8.14818 13.4255C8.14818 13.6621 8.11393 13.8519 8.06569 13.8519H5.96144ZM4.44706 0.631897C4.44706 0.284821 4.78947 0 5.21748 0C5.64549 0 5.9879 0.283264 5.9879 0.631897V3.39761C5.9879 3.74469 5.64393 4.02951 5.21748 4.02951C4.79103 4.02951 4.44706 3.74625 4.44706 3.39761V0.631897ZM1.34828 6.04504H16.0313V2.86221C16.0309 2.75914 15.9898 2.66041 15.9169 2.58753C15.844 2.51465 15.7453 2.47352 15.6422 2.47311H14.2415C14.1832 2.47663 14.1248 2.46819 14.0699 2.44831C14.015 2.42843 13.9648 2.39754 13.9223 2.35752C13.8798 2.3175 13.8459 2.26921 13.8228 2.21562C13.7996 2.16203 13.7877 2.10426 13.7877 2.04588C13.7877 1.9875 13.7996 1.92974 13.8228 1.87615C13.8459 1.82256 13.8798 1.77427 13.9223 1.73425C13.9648 1.69423 14.015 1.66333 14.0699 1.64345C14.1248 1.62357 14.1832 1.61513 14.2415 1.61865H15.6422C15.9725 1.61865 16.2892 1.74983 16.5227 1.98334C16.7562 2.21684 16.8873 2.53354 16.8873 2.86377V7.91739C16.6042 7.81989 16.3145 7.7424 16.0204 7.68549V6.89639H1.34828V15.1453C1.35126 15.2446 1.39253 15.3388 1.46345 15.4083C1.49992 15.4462 1.54367 15.4764 1.59208 15.497C1.64049 15.5176 1.69255 15.5282 1.74516 15.5282H8.7147C8.79305 15.8232 8.89346 16.112 9.01509 16.392H1.74516C1.41582 16.3926 1.09963 16.2628 0.865796 16.0309C0.748709 15.9156 0.655996 15.7779 0.593165 15.626C0.530333 15.4741 0.498666 15.3112 0.500043 15.1469V2.86533C0.500043 2.5351 0.631225 2.2184 0.864729 1.9849C1.09823 1.75139 1.41493 1.62021 1.74516 1.62021H3.24864C3.35749 1.62678 3.45973 1.67466 3.53448 1.75405C3.60923 1.83345 3.65085 1.93839 3.65085 2.04744C3.65085 2.15649 3.60923 2.26143 3.53448 2.34083C3.45973 2.42022 3.35749 2.4681 3.24864 2.47467H1.74516C1.69424 2.47444 1.64379 2.48437 1.59675 2.50388C1.54972 2.52339 1.50704 2.55209 1.47123 2.58829C1.39888 2.66178 1.35811 2.76064 1.35762 2.86377V6.0466H1.34828V6.04504ZM7.22212 2.46533C7.16385 2.46885 7.10547 2.46041 7.05058 2.44053C6.99569 2.42065 6.94544 2.38975 6.90294 2.34974C6.86043 2.30972 6.82656 2.26143 6.80341 2.20784C6.78026 2.15424 6.76831 2.09648 6.76831 2.0381C6.76831 1.97972 6.78026 1.92196 6.80341 1.86837C6.82656 1.81477 6.86043 1.76648 6.90294 1.72647C6.94544 1.68645 6.99569 1.65555 7.05058 1.63567C7.10547 1.61579 7.16385 1.60735 7.22212 1.61087H10.0859C10.1442 1.60735 10.2025 1.61579 10.2574 1.63567C10.3123 1.65555 10.3626 1.68645 10.4051 1.72647C10.4476 1.76648 10.4814 1.81477 10.5046 1.86837C10.5278 1.92196 10.5397 1.97972 10.5397 2.0381C10.5397 2.09648 10.5278 2.15424 10.5046 2.20784C10.4814 2.26143 10.4476 2.30972 10.4051 2.34974C10.3626 2.38975 10.3123 2.42065 10.2574 2.44053C10.2025 2.46041 10.1442 2.46885 10.0859 2.46533H7.22212ZM13.3528 12.9959L14.2601 13.8597L16.1418 11.9531C16.2975 11.7975 16.394 11.6699 16.5854 11.866L17.208 12.501C17.4103 12.7018 17.3994 12.8123 17.208 13.0068L14.6134 15.564C14.2103 15.9593 14.2804 15.9842 13.8695 15.578L12.3131 14.0216C12.2929 14.0035 12.277 13.9811 12.2666 13.9561C12.2562 13.9311 12.2516 13.904 12.2531 13.877C12.2546 13.8499 12.2622 13.8235 12.2752 13.7998C12.2883 13.7761 12.3066 13.7556 12.3287 13.7399L13.0477 12.9959C13.1551 12.8823 13.2423 12.8885 13.359 12.9959H13.3528Z"
+                        />
+                      </g>
+                      <defs>
+                        <clipPath id="clip0_2658_5918">
+                          <rect
+                            width="19.125"
+                            height="18.6378"
+                            fill="white"
+                            transform="translate(0.5)"
+                          />
+                        </clipPath>
+                      </defs>
+                    </svg>{" "}
+                  </div>
+                  <div>{selectedDate}</div>
+                </div>
               </div>
-              <div className="grid grid-cols-[120px_1fr] items-center">
-                <span className="text-sm font-normal opacity-50">
+              <div className="grid grid-cols-[120px_1fr] items-center mb-1">
+                <span className="text-[14px] leading-[100%] tracking-[0] text-[#071c50] font-normal opacity-50">
                   Reported to
                 </span>
-                <div className="flex items-center gap-0.5">
-
-                  <span className="text-xs font-medium ">
+                <div className="flex items-center gap-1 bg-[#EDEDED] rounded-full h-4 px-2 text-[11.68px] ">
+                  <div className="w-4 h-4 bg-gray-300 rounded-full overflow-hidden">
+                    <img
+                      src={user.reported_to.avatar || ""}
+                      alt="Profile"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <span className="text-[11.68px] font-semibold">
                     {users?.reporting_manager?.name || ""}
                   </span>
+                </div>
+              </div>
+              <div className="grid grid-cols-[120px_1fr] items-center mb-1">
+                <div className="text-[14px]  leading-[100%] text-[#071c50] tracking-[0] font-normal opacity-50">
+                  Sign In Time
+                </div>
+                <div className=" flex items-center gap-1 text-[11.68px] mb-0.5 text-[#0E3A7A] font-semibold  bg-[#EDEDED] rounded-full h-4 px-2">
+                  <div>
+                    <svg
+                      width="13.6"
+                      height="14.2"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M12.0114 7.17468C11.7765 6.94095 11.3966 6.9419 11.1628 7.17679C10.9292 7.4117 10.9301 7.79159 11.165 8.02532L12.0114 7.17468ZM13.577 10.4254C13.8119 10.659 14.1918 10.6581 14.4256 10.4232C14.6592 10.1883 14.6583 9.8084 14.4234 9.57464L13.577 10.4254ZM14.4234 10.4254C14.6583 10.1916 14.6592 9.81168 14.4256 9.5768C14.1918 9.34192 13.8119 9.34096 13.577 9.57464L14.4234 10.4254ZM11.165 11.9746C10.9301 12.2084 10.9292 12.5883 11.1628 12.8232C11.3966 13.0581 11.7765 13.059 12.0114 12.8254L11.165 11.9746ZM14.0002 10.6C14.3316 10.6 14.6002 10.3314 14.6002 10C14.6002 9.66864 14.3316 9.4 14.0002 9.4V10.6ZM2.8002 9.4C2.46883 9.4 2.2002 9.66864 2.2002 10C2.2002 10.3314 2.46883 10.6 2.8002 10.6V9.4ZM11.165 8.02532L13.577 10.4254L14.4234 9.57464L12.0114 7.17468L11.165 8.02532ZM13.577 9.57464L11.165 11.9746L12.0114 12.8254L14.4234 10.4254L13.577 9.57464ZM14.0002 9.4H2.8002V10.6H14.0002V9.4Z"
+                        fill="#0E3A7A"
+                      />
+                      <path
+                        d="M7.6001 12.3999C7.6001 14.1672 9.03282 15.5999 10.8001 15.5999H14.0001C15.7674 15.5999 17.2001 14.1672 17.2001 12.3999V7.5999C17.2001 5.83259 15.7674 4.3999 14.0001 4.3999H10.8001C9.03282 4.3999 7.6001 5.83259 7.6001 7.5999"
+                        stroke="#0E3A7A"
+                        stroke-width="1.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                      <path
+                        d="M12.0114 7.17468C11.7765 6.94095 11.3966 6.9419 11.1628 7.17679C10.9292 7.4117 10.9301 7.79159 11.165 8.02532L12.0114 7.17468ZM13.577 10.4254C13.8119 10.659 14.1918 10.6581 14.4256 10.4232C14.6592 10.1883 14.6583 9.8084 14.4234 9.57464L13.577 10.4254ZM14.4234 10.4254C14.6583 10.1916 14.6592 9.81168 14.4256 9.5768C14.1918 9.34192 13.8119 9.34096 13.577 9.57464L14.4234 10.4254ZM11.165 11.9746C10.9301 12.2084 10.9292 12.5883 11.1628 12.8232C11.3966 13.0581 11.7765 13.059 12.0114 12.8254L11.165 11.9746ZM14.0002 10.6C14.3316 10.6 14.6002 10.3314 14.6002 10C14.6002 9.66864 14.3316 9.4 14.0002 9.4V10.6ZM2.8002 9.4C2.46883 9.4 2.2002 9.66864 2.2002 10C2.2002 10.3314 2.46883 10.6 2.8002 10.6V9.4ZM11.165 8.02532L13.577 10.4254L14.4234 9.57464L12.0114 7.17468L11.165 8.02532ZM13.577 9.57464L11.165 11.9746L12.0114 12.8254L14.4234 10.4254L13.577 9.57464ZM14.0002 9.4H2.8002V10.6H14.0002V9.4Z"
+                        fill="#0E3A7A"
+                      />
+                      <path
+                        d="M7.6001 12.3999C7.6001 14.1672 9.03282 15.5999 10.8001 15.5999H14.0001C15.7674 15.5999 17.2001 14.1672 17.2001 12.3999V7.5999C17.2001 5.83259 15.7674 4.3999 14.0001 4.3999H10.8001C9.03282 4.3999 7.6001 5.83259 7.6001 7.5999"
+                        stroke="#0E3A7A"
+                        stroke-width="1.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </div>
+                  <div> {timeSummary?.signInTime || ""}</div>
+                </div>
+              </div>
+              <div className="grid grid-cols-[120px_1fr] items-center ">
+                <div className="text-[14px]  leading-[100%] text-[#071c50]  tracking-[0] font-normal opacity-50">
+                  Sign Out Time
+                </div>
+                <div className="flex items-center gap-1 text-[11.68px] mb-0.5  bg-[#EDEDED] rounded-full h-4 px-2 text-[#0E3A7A] font-semibold">
+                  <div>
+                    {" "}
+                    <svg
+                      width="13.6"
+                      height="14.2"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M7.98861 7.17468C8.22348 6.94095 8.6034 6.9419 8.83716 7.17679C9.07084 7.4117 9.06989 7.79159 8.835 8.02532L7.98861 7.17468ZM6.42301 10.4254C6.18812 10.659 5.80821 10.6581 5.57445 10.4232C5.34076 10.1883 5.34173 9.8084 5.57661 9.57464L6.42301 10.4254ZM5.57661 10.4254C5.34173 10.1916 5.34076 9.81168 5.57445 9.5768C5.80821 9.34192 6.18812 9.34096 6.42301 9.57464L5.57661 10.4254ZM8.835 11.9746C9.06989 12.2084 9.07084 12.5883 8.83716 12.8232C8.6034 13.0581 8.22348 13.059 7.98861 12.8254L8.835 11.9746ZM5.99981 10.6C5.66845 10.6 5.39981 10.3314 5.39981 10C5.39981 9.66864 5.66845 9.4 5.99981 9.4V10.6ZM17.1998 9.4C17.5312 9.4 17.7998 9.66864 17.7998 10C17.7998 10.3314 17.5312 10.6 17.1998 10.6V9.4ZM8.835 8.02532L6.42301 10.4254L5.57661 9.57464L7.98861 7.17468L8.835 8.02532ZM6.42301 9.57464L8.835 11.9746L7.98861 12.8254L5.57661 10.4254L6.42301 9.57464ZM5.99981 9.4H17.1998V10.6H5.99981V9.4Z"
+                        fill="#0E3A7A"
+                      />
+                      <path
+                        d="M12.3999 12.3999C12.3999 14.1672 10.9672 15.5999 9.1999 15.5999H5.9999C4.23262 15.5999 2.7999 14.1672 2.7999 12.3999V7.5999C2.7999 5.83259 4.23262 4.3999 5.9999 4.3999H9.1999C10.9672 4.3999 12.3999 5.83259 12.3999 7.5999"
+                        stroke="#0E3A7A"
+                        stroke-width="1.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                      <path
+                        d="M7.98861 7.17468C8.22348 6.94095 8.6034 6.9419 8.83716 7.17679C9.07084 7.4117 9.06989 7.79159 8.835 8.02532L7.98861 7.17468ZM6.42301 10.4254C6.18812 10.659 5.80821 10.6581 5.57445 10.4232C5.34076 10.1883 5.34173 9.8084 5.57661 9.57464L6.42301 10.4254ZM5.57661 10.4254C5.34173 10.1916 5.34076 9.81168 5.57445 9.5768C5.80821 9.34192 6.18812 9.34096 6.42301 9.57464L5.57661 10.4254ZM8.835 11.9746C9.06989 12.2084 9.07084 12.5883 8.83716 12.8232C8.6034 13.0581 8.22348 13.059 7.98861 12.8254L8.835 11.9746ZM5.99981 10.6C5.66845 10.6 5.39981 10.3314 5.39981 10C5.39981 9.66864 5.66845 9.4 5.99981 9.4V10.6ZM17.1998 9.4C17.5312 9.4 17.7998 9.66864 17.7998 10C17.7998 10.3314 17.5312 10.6 17.1998 10.6V9.4ZM8.835 8.02532L6.42301 10.4254L5.57661 9.57464L7.98861 7.17468L8.835 8.02532ZM6.42301 9.57464L8.835 11.9746L7.98861 12.8254L5.57661 10.4254L6.42301 9.57464ZM5.99981 9.4H17.1998V10.6H5.99981V9.4Z"
+                        fill="#0E3A7A"
+                      />
+                      <path
+                        d="M12.3999 12.3999C12.3999 14.1672 10.9672 15.5999 9.1999 15.5999H5.9999C4.23262 15.5999 2.7999 14.1672 2.7999 12.3999V7.5999C2.7999 5.83259 4.23262 4.3999 5.9999 4.3999H9.1999C10.9672 4.3999 12.3999 5.83259 12.3999 7.5999"
+                        stroke="#0E3A7A"
+                        stroke-width="1.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </div>
+                  <div> {timeSummary?.signOutTime || ""}</div>
                 </div>
               </div>
               <div className="grid grid-cols-[120px_1fr] items-center">
@@ -839,15 +1043,15 @@ const AttendanceDetail: React.FC = () => {
           </div>
         </div>
       </div>
-      <div className=" px-2 py-1 border border-[#e3e3e3]  bg-white  ">
-        <h3 className="text-md font-semibold text-[#071C50] mb-1">
+      <div className="  px-2 py-3 border border-[#E5EDF9] rounded-[8px]  bg-white mb-1  ">
+        <h3 className="text-md font-semibold text-[#071C50] mb-1  mx-2 ">
           Shift Details
         </h3>
         <div className="flex gap-3">
           <div className="flex-1">
-            <div className=" border border-[#e3e3e3] p-2 mb-1">
+            <div className=" border border-[#E5EDF9] rounded-[8px] px-1.5 py-1 mb-1 ml-2">
               <div className=" p-1 ">
-                <h4 className="text-sm font-semibold text-black">
+                <h4 className="text-[15.71px] font-medium text-black">
                   Sites Visit Today
                 </h4>
               </div>
@@ -856,58 +1060,64 @@ const AttendanceDetail: React.FC = () => {
                 <div
                   key={visit.id}
                   onClick={() => setSelectedId(visit.id)}
-                  className={`mb-3 py-3 px-2 rounded-md cursor-pointer transition-all duration-200 border border-[#e3e3e3]
-            ${selectedId === visit.id
-                      ? "bg-gray-50 shadow-[0px_4px_4px_0px_#5A5A5A40]"
-                      : "bg-white shadow-[0px_4px_4px_0px_#5A5A5A40]"
-                    }`}
+                  className={`mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]
+           `}
                 >
                   <div className="flex items-center gap-3 mb-1">
                     <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
                       {index + 1}
                     </span>
-                    <span className="text-[#E97D29] font-medium text-xs">
+                    <span className="text-[#E97D29] font-medium text-[15.71px]">
                       {visit?.site?.site_id}
                     </span>
                   </div>
-                  <div className="flex justify-between text-xs text-black">
+
+                  <div className="flex justify-between text-[13.75px] text-black">
                     <div className="ml-9">
-                      <div className="mb-1 text-xs font-normal whitespace-nowrap">
-                        Total Spend Hours
-                      </div>
-                      <div className="font-light text-xs whitespace-nowrap">
-                        {visit?.total_working_hours || "-"}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="mb-1 text-xs font-normal">Project</div>
-                      <div className="font-light text-xs">
+                      <div className=" text-[13.75px] font-normal">Project</div>
+                      <div className="font-light text-[13.75px]">
                         {visit?.project?.name || ""}
                       </div>
                     </div>
+
                     <div>
-                      <div className="mb-1 text-xs font-normal">Circle</div>
-                      <div className="font-light text-xs">
+                      <div className=" text-[13.75px] font-normal">
+                        Visit No
+                      </div>
+                      <div className="font-light text-[13.75px]">{""}</div>
+                    </div>
+
+                    <div>
+                      <div className=" text-[13.75px] font-normal">Circle</div>
+                      <div className="font-light text-[13.75px]">
                         {visit?.circle?.name || ""}
                       </div>
                     </div>
 
                     <div>
-                      <div className="mb-1 text-xs font-normal">Start Time</div>
-                      <div className="font-light text-xs">
+                      <div className=" text-[13.75px] font-normal">
+                        Start Time
+                      </div>
+                      <div className="font-light text-[13.75px]">
                         {formatTimeOnly(visit?.start_time)}
                       </div>
                     </div>
                     <div>
-                      <div className="mb-1 text-xs font-normal">End Time</div>
-                      <div className="font-light text-xs">
+                      <div className=" text-[13.75px] font-normal">
+                        End Time
+                      </div>
+                      <div className="font-light text-[13.75px]">
                         {formatTimeOnly(visit?.end_time)}
                       </div>
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+                    <div>
+                      <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                        Total Spend Hours
+                      </div>
+                      <div className="font-light text-[13.75px] whitespace-nowrap">
+                        {calculateHours(visit?.start_time, visit?.end_time)}
+                      </div>
+                    </div>
 
                     <div>
                       <div className=" text-[13.75px] font-normal whitespace-nowrap">
@@ -932,24 +1142,19 @@ const AttendanceDetail: React.FC = () => {
             </div>
           </div>
 
-          <div className="w-96">
+          <div className="w-96  ">
             <div className="mb-2">
               <div className="mb-2">
-                <div className="mb-2">
+                <div className="mb-1">
                   <GoogleMapComponent
                     coords={geoTrackingCoords}
                     zoom={14}
-                    onDistanceCalculated={(km) => setDistance(km)}
-                    className="h-60 border border-[#e3e3e3]"
+                    className="h-45 border border-[#E5EDF9]"
                   />
                 </div>
               </div>
             </div>
-            {distance !== null && distance > 0 && (
-              <div className="text-sm font-medium mb-2 pl-1 mx-1 py-1 text-black border border-[#e3e3e3] ">
-                Distance Covered: {distance.toFixed(2)} km
-              </div>
-            )}
+
             {timeSummary ? (
               <div className="bg-white border border-[#E5EDF9] rounded-[8px] py-[0.5px] px-2">
                 <div className="flex justify-between items-center mx-2 ">
@@ -1355,13 +1560,7 @@ const AttendanceDetail: React.FC = () => {
               );
             })()}
           </div>
-        </div>
-      </div>
-
-      <div className="container mx-auto bg-white dark:bg-gray-900 ">
-        {/* ... all your existing JSX ... */}
-
-        {/* Add Modal at the end */}
+        )}
       </div>
     </div>
   );
