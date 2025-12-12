@@ -80,6 +80,44 @@ export interface GeoTrackingResponse {
 
 // Type definitions for Work Site Activities API response
 
+// useAttendanceDetail.ts or wherever your interfaces are defined
+
+export interface WorkSiteActivityDetail {
+  id: number;
+  name: string; // API returns 'name', not 'activity_name'
+}
+
+export interface PMStatus {
+  remarks_by_pm: string;
+  status: string;
+  approved_by_pm: boolean;
+}
+
+export interface OpsStatus {
+  remarks_by_oops: string;
+  status: string;
+  approved_by_oops: boolean;
+}
+
+// This represents one item in the "work_progress" array
+export interface WorkProgressItem {
+  id: number;
+  status: string;
+  type_id: number;
+  type_name: string;
+  activities: WorkSiteActivityDetail[];
+  Pm: PMStatus;
+  oops: OpsStatus;
+  history: any[];
+}
+
+export interface WorkSiteData {
+  project: { id: number; name: string };
+  circle: { id: number; name: string };
+  // CHANGE: matches API response key
+  work_progress: WorkProgressItem[]; 
+}
+
 export interface WorkSiteActivitiesResponse {
   code: number;
   message: string;

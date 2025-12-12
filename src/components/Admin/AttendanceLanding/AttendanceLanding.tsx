@@ -71,7 +71,9 @@ type SortField =
   | "clock_in"
   | "clock_out"
   | "working_hours"
-  | "status";
+  | "status"
+  | "approval";
+  
 type SortDirection = "asc" | "desc";
 
 const AttendanceStatus: React.FC = () => {
@@ -141,6 +143,16 @@ const AttendanceStatus: React.FC = () => {
     useState(false);
   const [selectedAttendance, setSelectedAttendance] =
     useState("Attendance Record");
+  const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
+    "date",
+    "employee_name",
+    "clock_in",
+    "clock_out",
+    "working_hours",
+    // "apply_waiver",
+    "status",
+    "approval"
+  ]);
 
   const [selectedStatus, setSelectedStatus] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState(false);
