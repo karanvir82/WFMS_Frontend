@@ -15,8 +15,8 @@ import {
   projectCreationHref,
   projectCreationLabel,
 } from "@/utils/breadCrumbsConstant";
+import ConfirmModal from "@/components/PO/ConfirmUnsavedModal";
 
-// TypeScript interfaces
 interface TaskCard {
   id: string;
   type: string; // type name
@@ -33,6 +33,9 @@ interface Activity {
 const TypeActivityCreation: React.FC = () => {
   const router = useRouter();
   const { token, userInfo, status: sessionStatus } = useAuthSession();
+  const [isDirty, setIsDirty] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
 
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [taskCards, setTaskCards] = useState<TaskCard[]>([]);
@@ -83,10 +86,10 @@ const TypeActivityCreation: React.FC = () => {
               typeId: payload?.typeId || undefined,
               activities: Array.isArray(payload?.activities)
                 ? payload.activities.map((a: any) => ({
-                    id: String(a.id),
-                    name: String(a.name),
-                    amount: a.amount ? Number(a.amount) : undefined,
-                  }))
+                  id: String(a.id),
+                  name: String(a.name),
+                  amount: a.amount ? Number(a.amount) : undefined,
+                }))
                 : [],
             })
           );
@@ -97,6 +100,42 @@ const TypeActivityCreation: React.FC = () => {
       }
     }
   }, []);
+  useEffect(() => {
+    const dirty =
+      taskCards.length > 0 ||
+      Object.values(searchValues).some((v) => v !== "") ||
+      Object.values(newItemValues).some((v) => v !== "");
+
+    setIsDirty(dirty);
+  }, [taskCards, searchValues, newItemValues]);
+  useEffect(() => {
+    if (!isDirty) return;
+
+    const onPopState = (e: PopStateEvent) => {
+      e.preventDefault();
+      setShowConfirmModal(true);
+
+      // Push back into same page to block navigation
+      window.history.pushState(null, "", window.location.href);
+    };
+
+    popStateHandlerRef.current = onPopState;
+
+    window.history.pushState(null, "", window.location.href);
+    window.addEventListener("popstate", onPopState);
+
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [isDirty]);
+  const handleCancel = () => {
+    if (isDirty) {
+      setShowConfirmModal(true);
+      return;
+    }
+
+    router.push("/admin/po/PoForm");
+  };
 
   const handleSubmit = async () => {
     if (taskCards.length === 0) return;
@@ -158,28 +197,37 @@ const TypeActivityCreation: React.FC = () => {
     };
   }, []);
 
-  const handleCancel = () => {
-    setTaskCards([]);
+  const handleConfirmLeave = () => {
+    setShowConfirmModal(false);
 
-    router.replace("/admin/po/PoForm");
+    // Remove popstate listener
+    if (popStateHandlerRef.current) {
+      window.removeEventListener("popstate", popStateHandlerRef.current);
+    }
+
+    router.push("/admin/po/PoForm");
+  };
+
+  const handleCancelLeave = () => {
+    setShowConfirmModal(false);
   };
 
   const { data: typedata } = useType(sessionStatus === "authenticated");
 
   const typeItems = Array.isArray(typedata?.data?.types)
     ? typedata.data.types.map((t) => ({
-        id: String(t.id),
-        name: t.name,
-      }))
+      id: String(t.id),
+      name: t.name,
+    }))
     : [];
 
   const { data: activityData } = useActivity(sessionStatus === "authenticated");
 
   const activityItems = Array.isArray(activityData?.data?.activities)
     ? activityData.data.activities.map((a) => ({
-        id: String(a.id),
-        name: a.name,
-      }))
+      id: String(a.id),
+      name: a.name,
+    }))
     : [];
 
   const filterList = (section: "type" | "activity", value: string) => {
@@ -395,9 +443,8 @@ const TypeActivityCreation: React.FC = () => {
               >
                 <span>{selectedtypeActivity}</span>
                 <svg
-                  className={`w-4 h-4 text-gray-600 transform transition-transform ${
-                    isTypeDropdownOpen ? "rotate-180" : ""
-                  }`}
+                  className={`w-4 h-4 text-gray-600 transform transition-transform ${isTypeDropdownOpen ? "rotate-180" : ""
+                    }`}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -421,11 +468,10 @@ const TypeActivityCreation: React.FC = () => {
                           setSelectedTypeActivity(option);
                           setIsTypeDropdownOpen(false);
                         }}
-                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                          selectedtypeActivity === option
-                            ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
-                            : "text-gray-700 dark:text-gray-300"
-                        }`}
+                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${selectedtypeActivity === option
+                          ? "bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
+                          : "text-gray-700 dark:text-gray-300"
+                          }`}
                       >
                         {option}
                       </button>
@@ -947,11 +993,10 @@ const TypeActivityCreation: React.FC = () => {
                           key={card.id}
                           onClick={() => toggleCardSelection(card.type)}
                           className={`w-full mb-2 cursor-pointer rounded-md border transition-all duration-200 bg-white
-              ${
-                selectedType === card.type
-                  ? "border-blue-600 shadow-md shadow-blue-200"
-                  : "border-gray-200 hover:bg-gray-50"
-              }`}
+              ${selectedType === card.type
+                              ? "border-blue-600 shadow-md shadow-blue-200"
+                              : "border-gray-200 hover:bg-gray-50"
+                            }`}
                         >
                           {/* Header */}
                           <div className="flex justify-between items-center px-2 py-1 border-b border-[#e3e3e3]">
@@ -1020,17 +1065,15 @@ const TypeActivityCreation: React.FC = () => {
                   )}
                 </div>
 
-                {/* Fixed button container - now properly positioned */}
                 <div className="absolute bottom-0 left-0 right-0 bg-[#f3f3f3] border-t border-[#e3e3e3] py-2 px-3">
                   <div className="flex justify-end gap-3">
                     <button
                       onClick={handleSubmit}
                       disabled={taskCards.length === 0 || isSubmitting}
-                      className={`px-4 py-1.5 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors ${
-                        taskCards.length === 0 || isSubmitting
-                          ? "opacity-50 cursor-not-allowed"
-                          : ""
-                      }`}
+                      className={`px-4 py-1.5 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1458B8] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors ${taskCards.length === 0 || isSubmitting
+                        ? "opacity-50 cursor-not-allowed"
+                        : ""
+                        }`}
                     >
                       {isSubmitting ? "SUBMITTING..." : "SUBMIT"}
                     </button>
@@ -1043,6 +1086,13 @@ const TypeActivityCreation: React.FC = () => {
                   </div>
                 </div>
               </div>
+              <ConfirmModal
+                open={showConfirmModal}
+                onConfirm={handleConfirmLeave}
+                onCancel={handleCancelLeave}
+                message="You have unsaved changes. Are you sure you want to leave?"
+              />
+
             </div>
           </div>
         </div>
