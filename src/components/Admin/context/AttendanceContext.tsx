@@ -52,6 +52,7 @@ const defaultAttendanceState: AttendancePageState = {
     "clock_out",
     "working_hours",
     "status",
+    "approval",
   ],
   sortField: "date",
   sortDirection: "desc",

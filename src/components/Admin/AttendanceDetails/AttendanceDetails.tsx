@@ -276,11 +276,11 @@ const HistoryPopover = ({ history }: { history: any[] }) => {
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return "-";
-    
+
     const cleanDateStr = dateStr.replace(" T", "T");
     const d = new Date(cleanDateStr);
 
-    if (isNaN(d.getTime())) return dateStr; 
+    if (isNaN(d.getTime())) return dateStr;
 
     return (
       d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) +
@@ -295,7 +295,16 @@ const HistoryPopover = ({ history }: { history: any[] }) => {
         onClick={() => setIsOpen(!isOpen)}
         className="p-1 text-[#0E3A7A] hover:bg-blue-50 rounded-full transition-colors"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <line x1="8" y1="6" x2="21" y2="6"></line>
           <line x1="8" y1="12" x2="21" y2="12"></line>
           <line x1="8" y1="18" x2="21" y2="18"></line>
@@ -330,12 +339,12 @@ const HistoryPopover = ({ history }: { history: any[] }) => {
                       <span
                         className={`px-3 py-0.5 rounded text-xs font-medium ${
                           item.status === "Completed" ||
-                          item.status === "COMPLETED" || 
+                          item.status === "COMPLETED" ||
                           item.status === "Approved"
                             ? "bg-[#4BAF47] text-white"
-                            : item.status === "Rejected" 
-                            ? "bg-[#E74242] text-white"
-                            : "bg-[#D9A300] text-white"
+                            : item.status === "Rejected"
+                              ? "bg-[#E74242] text-white"
+                              : "bg-[#D9A300] text-white"
                         }`}
                       >
                         {item.status}
@@ -380,7 +389,10 @@ const ApprovalDropdown = () => {
   // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
         setIsOpen(false);
       }
     }
@@ -448,13 +460,11 @@ const AttendanceDetail: React.FC = () => {
   );
   const [isActionLoading, setIsActionLoading] = useState(false);
 
-  const isPM = userRole === pm || userRole === "PM" ;
-  const isDH = userRole === ops || userRole === "OOPS" || userRole === "DH" ;
+  const isPM = userRole === pm || userRole === "PM";
+  const isDH = userRole === ops || userRole === "OOPS" || userRole === "DH";
   const isHR = userRole === "hr" || userRole === "HR" || userRole === "Admin";
 
   const [checkedRows, setCheckedRows] = useState<number[]>([]);
-
-                      
 
   const [user, setUser] = useState<User>({
     name: "Admin",
@@ -799,7 +809,6 @@ const AttendanceDetail: React.FC = () => {
     return false;
   };
 
-
   if (sessionStatus === "loading" || isLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -817,24 +826,11 @@ const AttendanceDetail: React.FC = () => {
   }
 
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
-      <div className="flex justify-between items-center mb-1 mt-[-2px]">
+    <div className="container  bg-white dark:bg-gray-900 pb-1.5">
+      <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
-          <button className="flex items-center text-2xl font-medium bg-transparent border-none outline-none appearance-none cursor-pointer text-black">
+          <button className="flex items-center text-xl 2xl:text2xl font-medium bg-transparent border-none outline-none appearance-none cursor-pointer text-black">
             <span>Attendance Record</span>
-            <svg
-              className="w-5 h-5 text-black ml-2"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M19 9l-7 7-7-7"
-              />
-            </svg>
           </button>
         </div>
         <div className="flex items-center space-x-1">
@@ -859,11 +855,11 @@ const AttendanceDetail: React.FC = () => {
           </div>
         </div>
       </div>
-      <div className="border border-[#E5EDF9] rounded-[8px] mb-1 p-3">
+      <div className="border border-[#E5EDF9] rounded-[8px] mb-1 ">
         <div className="flex justify-between px-2">
           <div className="flex flex-col py-2">
             <div className="flex items-start gap-3">
-              <div className="w-14 h-14 bg-[rgba(100,121,171,0.19)] mt-2 rounded-full flex items-center justify-center text-xl font-semibold text-[rgba(7, 28, 80, 0.44)] ">
+              <div className="w-14 h-14 bg-[rgba(100,121,171,0.19)]  rounded-full flex items-center justify-center text-xl font-semibold text-[rgba(7, 28, 80, 0.44)] ">
                 {getInitials(users?.name)}
               </div>
               <div>
@@ -878,14 +874,23 @@ const AttendanceDetail: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div className="flex gap-6 mt-3">
-              <a
-                href="#"
-                className="text-[#7d9be7] pl-4 font-semibold leading-[100%] tracking-[0]  text-[14px] underline"
-              >
-                Edit
-              </a>
-              <div className="text-[#7d9be7] leading-[100%]  tracking-[0] font-semibold text-[14px]">
+            <div className="flex gap-1 mt-3 pr-[1px]">
+              <span className="text-[14px] leading-[100%] tracking-[0] text-[#071c50] font-normal opacity-50">
+                Reported to:
+              </span>
+              <div className="flex items-center gap-1 bg-[#EDEDED] rounded-full h-5  text-[11.68px] ">
+                <div className="w-4.5 h-4.5 bg-gray-300 rounded-full overflow-hidden">
+                  <img
+                    src={user.reported_to.avatar || ""}
+                    alt="Profile"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span className="text-[11.68px] font-semibold">
+                  {users?.reporting_manager?.name || "unknown user"}
+                </span>
+              </div>
+              <div className="text-[#7d9be7] leading-[100%]  tracking-[0] font-semibold text-[14px] ml-1">
                 {users?.circle?.name ? users.circle.name : "Circle - HP"}
               </div>
             </div>
@@ -930,23 +935,7 @@ const AttendanceDetail: React.FC = () => {
                   <div>{selectedDate}</div>
                 </div>
               </div>
-              <div className="grid grid-cols-[120px_1fr] items-center mb-1">
-                <span className="text-[14px] leading-[100%] tracking-[0] text-[#071c50] font-normal opacity-50">
-                  Reported to
-                </span>
-                <div className="flex items-center gap-1 bg-[#EDEDED] rounded-full h-4 px-2 text-[11.68px] ">
-                  <div className="w-4 h-4 bg-gray-300 rounded-full overflow-hidden">
-                    <img
-                      src={user.reported_to.avatar || ""}
-                      alt="Profile"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <span className="text-[11.68px] font-semibold">
-                    {users?.reporting_manager?.name || ""}
-                  </span>
-                </div>
-              </div>
+
               <div className="grid grid-cols-[120px_1fr] items-center mb-1">
                 <div className="text-[14px]  leading-[100%] text-[#071c50] tracking-[0] font-normal opacity-50">
                   Sign In Time
@@ -1029,16 +1018,16 @@ const AttendanceDetail: React.FC = () => {
                 </div>
               </div>
               <div className="grid grid-cols-[120px_1fr] items-center">
-  {/* Label */}
-  <span className="text-[14px] text-[#071c50]  tracking-[0] font-normal opacity-50">
-    Approval
-  </span>
-  
-  {/* Custom Dropdown Component */}
-  <div className="flex justify-start">
-    <ApprovalDropdown />
-  </div>
-</div>
+                {/* Label */}
+                <span className="text-[14px] text-[#071c50]  tracking-[0] font-normal opacity-50">
+                  Approval
+                </span>
+
+                {/* Custom Dropdown Component */}
+                <div className="flex justify-start mt-1">
+                  <ApprovalDropdown />
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1174,30 +1163,6 @@ const AttendanceDetail: React.FC = () => {
                   <div> Captured Longitude</div>
                   <div> N/A</div>
                 </div>
-
-                {/*
-                  <div className="flex justify-between items-center text-xs mx-2 mb-1">
-                    <span className="text-black">Status</span>
-                    <span className="text-xs text-black">
-                      {getStatusText()}
-                    </span>
-                  </div>
-                  <div className="px-2">
-                    <div className="mt-2">
-                      <label className="block text-xs font-normal text-gray-700">
-                        Remarks
-                      </label>
-                      <input
-                        type="text"
-                        value={remark}
-                        onChange={(e) => setRemark(e.target.value)}
-                        placeholder="Remarks By DH"
-                        className="mt-1 w-full rounded-md border border-gray-300 px-3 py-1 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                </div> */}
-                {/*  */}
               </div>
             ) : (
               <div className="bg-white border border-gray-200 rounded-lg p-4"></div>
@@ -1261,82 +1226,82 @@ const AttendanceDetail: React.FC = () => {
               Billing Status
             </button>
           </div>
-          {isPM || isDH?(
-          <div className="flex gap-3 mx-2">
-            <button
-              onClick={handleApprove}
-              disabled={isActionLoading || shouldDisableButtons()}
-              className={`px-3 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
-                isActionLoading || shouldDisableButtons()
-                  ? "bg-gray-400 cursor-not-allowed opacity-50"
-                  : "bg-[#57A566] hover:bg-[#1763D0]"
-              }`}
-            >
-              {isActionLoading && actionType === "approve" ? (
-                <>
-                  <svg
-                    className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  Approving...
-                </>
-              ) : (
-                "Approve"
-              )}
-            </button>
-            <button
-              onClick={handleReject}
-              disabled={isActionLoading || shouldDisableButtons()}
-              className={`px-4.5 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
-                isActionLoading || shouldDisableButtons()
-                  ? "bg-gray-400 cursor-not-allowed opacity-50"
-                  : "bg-[#E74242] hover:bg-[#1763D0]"
-              }`}
-            >
-              {isActionLoading && actionType === "reject" ? (
-                <>
-                  <svg
-                    className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  Rejecting...
-                </>
-              ) : (
-                "Reject"
-              )}
-            </button>
-          </div>
-          ):null}
+          {isPM || isDH ? (
+            <div className="flex gap-3 mx-2">
+              <button
+                onClick={handleApprove}
+                disabled={isActionLoading || shouldDisableButtons()}
+                className={`px-3 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
+                  isActionLoading || shouldDisableButtons()
+                    ? "bg-gray-400 cursor-not-allowed opacity-50"
+                    : "bg-[#57A566] hover:bg-[#1763D0]"
+                }`}
+              >
+                {isActionLoading && actionType === "approve" ? (
+                  <>
+                    <svg
+                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    Approving...
+                  </>
+                ) : (
+                  "Approve"
+                )}
+              </button>
+              <button
+                onClick={handleReject}
+                disabled={isActionLoading || shouldDisableButtons()}
+                className={`px-4.5 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
+                  isActionLoading || shouldDisableButtons()
+                    ? "bg-gray-400 cursor-not-allowed opacity-50"
+                    : "bg-[#E74242] hover:bg-[#1763D0]"
+                }`}
+              >
+                {isActionLoading && actionType === "reject" ? (
+                  <>
+                    <svg
+                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    Rejecting...
+                  </>
+                ) : (
+                  "Reject"
+                )}
+              </button>
+            </div>
+          ) : null}
         </div>
 
         {/* Description */}
@@ -1399,26 +1364,33 @@ const AttendanceDetail: React.FC = () => {
             {/* Select All/Row Checkbox Logic */}
             {(() => {
               // --- Checkbox State ---
-              
-              const workProgress = workSiteProgressData?.data?.work_progress || [];
+
+              const workProgress =
+                workSiteProgressData?.data?.work_progress || [];
               const allIds = workProgress.map((item) => item.id);
-              const allChecked = allIds.length > 0 && checkedRows.length === allIds.length;
+              const allChecked =
+                allIds.length > 0 && checkedRows.length === allIds.length;
 
               // --- Handlers ---
-              const handleHeaderCheck = (e: React.ChangeEvent<HTMLInputElement>) => {
+              const handleHeaderCheck = (
+                e: React.ChangeEvent<HTMLInputElement>
+              ) => {
                 if (e.target.checked) {
                   setCheckedRows(allIds);
                 } else {
                   setCheckedRows([]);
                 }
               };
-              const handleRowCheck = (id: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
-                if (e.target.checked) {
-                  setCheckedRows((prev) => [...prev, id]);
-                } else {
-                  setCheckedRows((prev) => prev.filter((rowId) => rowId !== id));
-                }
-              };
+              const handleRowCheck =
+                (id: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
+                  if (e.target.checked) {
+                    setCheckedRows((prev) => [...prev, id]);
+                  } else {
+                    setCheckedRows((prev) =>
+                      prev.filter((rowId) => rowId !== id)
+                    );
+                  }
+                };
 
               // --- Table Render ---
               return (
@@ -1433,127 +1405,178 @@ const AttendanceDetail: React.FC = () => {
                           aria-label="Select all rows"
                         />
                       </th>
-                  <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50] ">
-                    Sr.No.
-                  </th>
-                  <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                    Type
-                  </th>
-                  <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                    Activity
-                  </th>
-                  <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                    Status
-                  </th>
-                  <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                    Remarks
-                  </th>
-                  <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                    PM Status
-                  </th>
-                  <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                    PM Remarks
-                  </th>
-                  <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                    DH Status
-                  </th>
+                      <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50] ">
+                        Sr.No.
+                      </th>
+                      <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                        Type
+                      </th>
+                      <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                        Activity
+                      </th>
+                      <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                        Status
+                      </th>
+                      <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                        Remarks
+                      </th>
+                      <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                        PM Status
+                      </th>
+                      <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                        PM Remarks
+                      </th>
+                      <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                        DH Status
+                      </th>
 
-                  <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                    DH Remarks
-                  </th>
+                      <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                        DH Remarks
+                      </th>
 
-                  <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                    View Edit History
-                  </th>
-                </tr>
-              </thead>
+                      <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                        View Edit History
+                      </th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {workProgress.length ? (
                       workProgress.map((progressItem, index) => {
-                      const pmStatus = progressItem.Pm?.status;
-                      const pmApproved = pmStatus === "Approved" || pmStatus === "Completed";
-                      const pmHasActed = pmStatus && pmStatus !== "Pending";
+                        const pmStatus = progressItem.Pm?.status;
+                        const pmApproved =
+                          pmStatus === "Approved" || pmStatus === "Completed";
+                        const pmHasActed = pmStatus && pmStatus !== "Pending";
 
-                      const dhStatus = progressItem.oops?.status;
-                      const dhApproved = dhStatus === "Approved" || dhStatus === "Completed";
-                      
-                      return (
-                        <tr key={progressItem.id} className="bg-white border-b border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200">
-                          <td className="px-2 py-3 text-center">
-                            <input
-                              type="checkbox"
-                              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                              checked={checkedRows.includes(progressItem.id)}
-                              onChange={handleRowCheck(progressItem.id)}
-                              aria-label={`Select row ${index + 1}`}
-                            />
-                          </td>
-                          <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-semibold">{index + 1}</td>
-                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">{progressItem.type_name || "-"}</td>
-                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50 max-w-[200px]">{progressItem.activities?.map((a) => a.name).join(", ") || "-"}</td>
+                        const dhStatus = progressItem.oops?.status;
+                        const dhApproved =
+                          dhStatus === "Approved" || dhStatus === "Completed";
 
-                          <td className="px-1 py-2 text-center">
-                            <div className="flex justify-center">
-                              <StatusDropdown initialStatus={progressItem.status || "Pending"} disabled={false} />
-                            </div>
-                          </td>
-                          <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">Remark 1</td>
+                        return (
+                          <tr
+                            key={progressItem.id}
+                            className="bg-white border-b border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200"
+                          >
+                            <td className="px-2 py-3 text-center">
+                              <input
+                                type="checkbox"
+                                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                checked={checkedRows.includes(progressItem.id)}
+                                onChange={handleRowCheck(progressItem.id)}
+                                aria-label={`Select row ${index + 1}`}
+                              />
+                            </td>
+                            <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-semibold">
+                              {index + 1}
+                            </td>
+                            <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
+                              {progressItem.type_name || "-"}
+                            </td>
+                            <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50 max-w-[200px]">
+                              {progressItem.activities
+                                ?.map((a) => a.name)
+                                .join(", ") || "-"}
+                            </td>
 
-                          {/* --- PM STATUS COLUMN --- */}
-                          <td className="px-2 py-3 text-center">
-                             <div className="flex justify-center items-center">
-                               {isDH || isHR ? (
-                                 <span className={`text-[14px] font-medium ${pmApproved ? "text-[#57A566]" : "text-[#E74242]"}`}>
-                                   {pmStatus || "Pending"}
-                                 </span>
-                               ) : (
-                                 <SmallToggle 
+                            <td className="px-1 py-2 text-center">
+                              <div className="flex justify-center">
+                                <StatusDropdown
+                                  initialStatus={
+                                    progressItem.status || "Pending"
+                                  }
+                                  disabled={false}
+                                />
+                              </div>
+                            </td>
+                            <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
+                              Remark 1
+                            </td>
+
+                            {/* --- PM STATUS COLUMN --- */}
+                            <td className="px-2 py-3 text-center">
+                              <div className="flex justify-center items-center">
+                                {isDH || isHR ? (
+                                  <span
+                                    className={`text-[14px] font-medium ${pmApproved ? "text-[#57A566]" : "text-[#E74242]"}`}
+                                  >
+                                    {pmStatus || "Pending"}
+                                  </span>
+                                ) : (
+                                  <SmallToggle
                                     value={pmApproved}
-                                    onChange={(v) => console.log('PM Toggle', v)}
-                                    disabled={!isPM && !pmHasActed} 
-                                 />
-                               )}
-                             </div>
-                          </td>
+                                    onChange={(v) =>
+                                      console.log("PM Toggle", v)
+                                    }
+                                    disabled={!isPM && !pmHasActed}
+                                  />
+                                )}
+                              </div>
+                            </td>
 
-                          {/* --- PM REMARKS COLUMN --- */}
-                          <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
-                             {isPM && !pmHasActed ? (
-                                <input type="text" placeholder="PM Remarks" className="border border-gray-300 rounded px-2 py-1 text-xs w-full focus:outline-none" />
-                             ) : (
-                                <span>{progressItem.Pm?.remarks_by_pm || "-"}</span>
-                             )}
-                          </td>
-                          {/* --- DH STATUS COLUMN --- */}
-                          <td className="px-2 py-3 text-center">
-                            <div className="flex justify-center items-center">
-                              {isHR ? (
-                                 <span className={`text-[14px] font-medium ${dhApproved ? "text-[#57A566]" : "text-[#E74242]"}`}>
-                                   {dhStatus || "Pending"}
-                                 </span>
+                            {/* --- PM REMARKS COLUMN --- */}
+                            <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
+                              {isPM && !pmHasActed ? (
+                                <input
+                                  type="text"
+                                  placeholder="PM Remarks"
+                                  className="border border-gray-300 rounded px-2 py-1 text-xs w-full focus:outline-none"
+                                />
                               ) : (
-                                 <SmallToggle 
-                                    value={!!dhApproved} 
-                                    onChange={(v) => console.log('DH Toggle', v)}
-                                    disabled={isPM || (isDH && !pmApproved)}
-                                 />
+                                <span>
+                                  {progressItem.Pm?.remarks_by_pm || "-"}
+                                </span>
                               )}
-                            </div>
-                          </td>
-                          {/* --- DH REMARKS COLUMN --- */}
-                          <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
-                             {isDH && pmApproved && !dhStatus ? (
-                                <input type="text" placeholder="DH Remarks" className="border border-gray-300 rounded px-2 py-1 text-xs w-full focus:outline-none" />
-                             ) : (
-                                <span>{progressItem.oops?.remarks_by_oops || "-"}</span>
-                             )}
-                          </td>
-                          <td className="px-2 py-3 text-center relative"><HistoryPopover history={progressItem.history || []} /></td>
-                        </tr>
-                      );
-                    })
+                            </td>
+                            {/* --- DH STATUS COLUMN --- */}
+                            <td className="px-2 py-3 text-center">
+                              <div className="flex justify-center items-center">
+                                {isHR ? (
+                                  <span
+                                    className={`text-[14px] font-medium ${dhApproved ? "text-[#57A566]" : "text-[#E74242]"}`}
+                                  >
+                                    {dhStatus || "Pending"}
+                                  </span>
+                                ) : (
+                                  <SmallToggle
+                                    value={!!dhApproved}
+                                    onChange={(v) =>
+                                      console.log("DH Toggle", v)
+                                    }
+                                    disabled={isPM || (isDH && !pmApproved)}
+                                  />
+                                )}
+                              </div>
+                            </td>
+                            {/* --- DH REMARKS COLUMN --- */}
+                            <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
+                              {isDH && pmApproved && !dhStatus ? (
+                                <input
+                                  type="text"
+                                  placeholder="DH Remarks"
+                                  className="border border-gray-300 rounded px-2 py-1 text-xs w-full focus:outline-none"
+                                />
+                              ) : (
+                                <span>
+                                  {progressItem.oops?.remarks_by_oops || "-"}
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-2 py-3 text-center relative">
+                              <HistoryPopover
+                                history={progressItem.history || []}
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })
                     ) : (
-                      <tr><td colSpan={11} className="text-center text-gray-400 text-sm py-6">No activities available</td></tr>
+                      <tr>
+                        <td
+                          colSpan={11}
+                          className="text-center text-gray-400 text-sm py-6"
+                        >
+                          No activities available
+                        </td>
+                      </tr>
                     )}
                   </tbody>
                 </table>

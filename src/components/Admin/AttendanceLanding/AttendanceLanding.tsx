@@ -35,6 +35,8 @@ import { AttendanceHref, attendanceLabel } from "@/utils/breadCrumbsConstant";
 import { formatTime } from "@/utils/helper";
 
 import { useAttendanceContext } from "../context/AttendanceContext";
+import Filter from "../ComponentPO/Filter";
+import StatusCard from "./view";
 
 interface AttendanceRecord {
   id: number;
@@ -73,7 +75,7 @@ type SortField =
   | "working_hours"
   | "status"
   | "approval";
-  
+
 type SortDirection = "asc" | "desc";
 
 const AttendanceStatus: React.FC = () => {
@@ -87,6 +89,11 @@ const AttendanceStatus: React.FC = () => {
   const canDelete = hasPermission(Attendance, Delete);
   const canApprove = hasPermission(Attendance, approve);
   const hasFullAccess = hasPermission(Attendance, full_access);
+  const [showStatusCard, setShowStatusCard] = useState(false);
+  const [statusCardPosition, setStatusCardPosition] = useState({ x: 0, y: 0 });
+  const [openActionDropdownId, setOpenActionDropdownId] = useState<
+    number | null
+  >(null);
 
   // Check if user has any permission to access this page
   const hasAnyAttendancePermission = useMemo(() => {
@@ -143,7 +150,7 @@ const AttendanceStatus: React.FC = () => {
     useState(false);
   const [selectedAttendance, setSelectedAttendance] =
     useState("Attendance Record");
- 
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const [selectedStatus, setSelectedStatus] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -156,7 +163,8 @@ const AttendanceStatus: React.FC = () => {
   const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);
   const [tempSelectedYear, setTempSelectedYear] = useState(selectedYear);
   const [tempSelectedMonth, setTempSelectedMonth] = useState(selectedMonth);
-
+  // Add this state near your other state declarations
+  const [openStatusCardId, setOpenStatusCardId] = useState<number | null>(null);
   const tableContainerRef = useRef<HTMLDivElement>(null);
 
   const user: User = {
@@ -356,43 +364,56 @@ const AttendanceStatus: React.FC = () => {
   // Extract records and pagination info
   const { records: attendanceRecords, totalCount, totalPages } = attendanceData;
 
-  // Replace your existing click outside useEffect with this:
+  const handleView = (record: AttendanceRecord, e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    // Toggle the status card for this specific row
+    if (openActionDropdownId === record.id && showStatusCard) {
+      setOpenActionDropdownId(null);
+      setShowStatusCard(false);
+    } else {
+      setOpenActionDropdownId(record.id);
+      setShowStatusCard(true);
+    }
+  };
+
+  // Update the click outside handler:
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
 
-      // Handle calendar close
       if (isCalendarOpen && !target.closest(".relative")) {
         setIsCalendarOpen(false);
       }
 
-      // Handle table selection clear - check if clicking outside table container
-      if (
-        !isCalendarOpen &&
-        selectedRowId !== null &&
-        tableContainerRef.current &&
-        !tableContainerRef.current.contains(target)
-      ) {
-        // Check if we're clicking on UI controls that shouldn't clear selection
-        const isTableControl =
-          target.closest("button") ||
-          target.closest("select") ||
-          target.closest("input") ||
-          target.closest(".pagination") ||
-          target.closest(".modal") ||
-          target.closest("[data-keep-selection]");
+      // Close action dropdown and status card when clicking outside
+      if (openActionDropdownId !== null && !target.closest(".action-menu")) {
+        setOpenActionDropdownId(null);
+        setShowStatusCard(false);
+      }
 
-        // Only clear if clicking on page background or non-interactive elements
-        if (!isTableControl) {
-          console.log("Clearing selection - clicked outside table");
-          setSelectedRowId(null);
-        }
+      if (selectedRowId !== null && !target.closest("tbody tr")) {
+        setSelectedRowId(null);
       }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isCalendarOpen, selectedRowId, setSelectedRowId]);
+  }, [
+    isCalendarOpen,
+    selectedRowId,
+    setSelectedRowId,
+    openActionDropdownId,
+    showStatusCard, // Add this
+  ]);
+
+  const handleEdit = (record: AttendanceRecord, e: React.MouseEvent) => {
+    e.stopPropagation();
+    console.log("Edit record:", record);
+    setOpenActionDropdownId(null);
+    setIsModalOpen(true);
+    // Navigate to edit page or open edit modal
+  };
 
   // Handle approval submission
   const { mutate: approveAttendanceMutation } = useApproveAttendance({
@@ -664,6 +685,14 @@ const AttendanceStatus: React.FC = () => {
     setPageSize(size);
   };
 
+  // Add this function near your other handler functions
+  const toggleActionDropdown = (recordId: number, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation(); // Prevent row click when clicking action button
+
+    setOpenActionDropdownId((prevId) =>
+      prevId === recordId ? null : recordId
+    );
+  };
   // No permissions state
   if (!hasAnyAttendancePermission) {
     return (
@@ -822,6 +851,20 @@ const AttendanceStatus: React.FC = () => {
   const [selectedRecord, setSelectedRecord] = useState<AttendanceRecord | null>(
     null
   );
+  const toggleMenu = () => {
+    setIsMenuOpen(!isMenuOpen);
+  };
+
+  const handleImport = () => {
+    router.push("/admin/site/SiteUploadWizard");
+    console.log("Import clicked");
+    setIsMenuOpen(false);
+  };
+
+  const handleExport = () => {
+    console.log("Export clicked");
+    setIsMenuOpen(false);
+  };
 
   const allColumns = useMemo(
     () => [
@@ -865,8 +908,15 @@ const AttendanceStatus: React.FC = () => {
           highlightMatch(record.working_hours),
       },
       {
-        key: "status" as SortField,
+        key: "approval" as SortField,
         label: "Status",
+        render: (record: AttendanceRecord) => {
+          return <span>pending</span>;
+        },
+      },
+      {
+        key: "status" as SortField,
+        label: "Approval",
         render: (record: AttendanceRecord) => {
           const currentStatus =
             selectedStatuses[record.id] !== undefined
@@ -1012,7 +1062,36 @@ const AttendanceStatus: React.FC = () => {
               className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>{selectedAttendance}</span>
+              <svg
+                className={`w-5 h-5 text-black transform transition-transform ${
+                  isAttendanceDropdownOpen ? "rotate-180" : ""
+                }`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
             </button>
+            {isAttendanceDropdownOpen && (
+              <div className="absolute left-0 w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
+                <div className="py-1">
+                  <button
+                    onClick={() => {
+                      router.push("/admin/attendance/summarize");
+                    }}
+                    className={`w-full text-left px-4 py-1 text-base text-black hover:bg-gray-100 dark:hover:bg-gray-700 `}
+                  >
+                    Summarize Record
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1191,8 +1270,8 @@ const AttendanceStatus: React.FC = () => {
                 dayCompleted
                   ? "bg-gray-400 cursor-not-allowed"
                   : isCheckedIn
-                    ? "bg-red-500 hover:bg-red-600 "
-                    : "bg-[#F7AC25] hover:bg-[#E8993F] "
+                    ? "bg-red-500 hover:bg-red-600  border-red-500"
+                    : "bg-[#F7AC25] hover:bg-[#E8993F]  border-[#F7AC25]"
               }font-medium rounded-[3px] flex items-center text-sm text-white
     disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200`}
             >
@@ -1242,12 +1321,78 @@ const AttendanceStatus: React.FC = () => {
               )}
             </button>
           )}
+          <div className="relative bg-[#fafafa] main-menu">
+            <button
+              onClick={toggleMenu}
+              className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
+            >
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+              </svg>
+            </button>
+
+            {isMenuOpen && (
+              <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
+                <div className="py-1">
+                  <button
+                    onClick={handleImport}
+                    className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  >
+                    <div className="flex gap-2">
+                      <div>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="w-3.5 h-3.5 font-normal mt-1 text-blue-600"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"
+                          />
+                        </svg>
+                      </div>
+                      <div>Import</div>
+                    </div>
+                  </button>
+                  <button
+                    onClick={handleExport}
+                    className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  >
+                    <div className="flex gap-2">
+                      <div>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"
+                          />
+                        </svg>
+                      </div>
+                      <div>Export</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
+      <Filter />
 
       {/* Table Container */}
       <div ref={tableContainerRef} className="border border-[#f1f1f1]">
-        <table className="w-full [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:py-2 ">
+        <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1.5 ">
           <thead className="bg-[#Eaeaea]/60 ">
             <tr>
               {/* First column: Customize button */}
@@ -1270,6 +1415,9 @@ const AttendanceStatus: React.FC = () => {
                   </SortableHeader>
                 );
               })}
+              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] ">
+                Action
+              </th>
 
               <th className="px-2 w-20 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] dark:text-gray-300 relative">
                 <div className="flex items-center gap-1">
@@ -1368,7 +1516,78 @@ const AttendanceStatus: React.FC = () => {
                       </td>
                     );
                   })}
-                  <td className="px-2 relative">{/* Eye Icon */}</td>
+                  <td
+                    className="px-2 text-sm 2xl:text-base text-[#5C5C5C] font-normal relative"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {/* Only show action menu if user has any permissions */}
+                    {(canView || canEdit || canDelete) && (
+                      <div className="relative inline-block action-menu">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleActionDropdown(record.id);
+                          }}
+                          className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 
+               hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 
+               border border-gray-300 dark:border-gray-600 rounded-[3px] 
+               hover:bg-gray-100 dark:hover:bg-gray-700"
+                        >
+                          <svg
+                            className="w-3 h-3"
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
+                          >
+                            <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM18 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                          </svg>
+                        </button>
+
+                        {/* Action Dropdown Menu */}
+                        {openActionDropdownId === record.id &&
+                          !showStatusCard && (
+                            <div
+                              className={`absolute top-full mt-1 w-32 py-1 bg-white rounded-md shadow-lg border text-[#5C5C5C] z-50 ${showStatusCard ? "left-1/2 transform -translate-x-1/2" : ""}`}
+                            >
+                              <div className="flex flex-col">
+                                {/* Conditionally show View action */}
+                                {canView && (
+                                  <button
+                                    onClick={(e) => handleView(record, e)}
+                                    className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                  >
+                                    View
+                                  </button>
+                                )}
+
+                                {/* Conditionally show Edit action */}
+                                {canEdit && (
+                                  <button
+                                    onClick={(e) => handleEdit(record, e)}
+                                    className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                  >
+                                    Edit
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                        {/* Status Card positioned absolutely relative to the action button */}
+                        {showStatusCard &&
+                          openActionDropdownId === record.id && (
+                            <div className="absolute left-1/2 transform -translate-x-1/2 top-full mt-1 z-50">
+                              <StatusCard
+                                onClose={() => {
+                                  setShowStatusCard(false);
+                                  setOpenActionDropdownId(null);
+                                }}
+                              />
+                            </div>
+                          )}
+                      </div>
+                    )}
+                  </td>
+                  <td></td>
                 </tr>
               ))
             ) : (
@@ -1526,52 +1745,73 @@ const AttendanceStatus: React.FC = () => {
         {/* Approval/Rejection Modal */}
         {isModalOpen && selectedRecord && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
-            <div className="bg-white p-6 rounded-lg w-96 shadow-lg">
-              <h2 className="text-lg font-semibold mb-3">
+            <div className="bg-white  rounded-lg w-96 ">
+              <h2 className="text-lg  px-3 py-2 font-medium text-white mb-3 border-b border-stroke bg-gradient-to-r from-[#196ADF] to-[#0E3A79] dark:border-stroke-dark dark:bg-gray-dark">
                 Update Attendance Status
               </h2>
 
-              <div className="mb-4">
-                <p className="text-sm text-gray-600 mb-2">
-                  <strong>Employee:</strong> {selectedRecord.employee_name}
-                </p>
-                <p className="text-sm text-gray-600 mb-2">
-                  <strong>Date:</strong> {selectedRecord.date}
-                </p>
-                <p className="text-sm text-gray-600">
-                  <strong>New Status:</strong> {selectedStatus}
-                </p>
+              <div className="mb-4 px-3">
+                <div className="flex gap-3">
+                  <div className="text-sm text-black font-medium mb-2">
+                    Employee:
+                  </div>
+                  <div className="text-sm text-[#636363] font-normal">
+                    {selectedRecord.employee_name}
+                  </div>
+                </div>
+                <div className="flex gap-[45px]">
+                  <div className="text-sm text-[#1763D0] font-normal mb-2">
+                    Date:
+                  </div>
+                  <div className="text-sm text-[#636363] font-normal">
+                    {selectedRecord.date}
+                  </div>
+                </div>
+                <div className="border-b h-[1px] border-[#EBEBEB]"></div>
+                <div className="flex gap-10 mt-5">
+                  <div className="text-sm text-black font-normal mb-2">
+                    New Status:
+                  </div>
+                  <div className="text-sm text-[#636363] font-normal border-[#e3e3e3] rounded-full h-fit w-fit ">
+                    {selectedStatus}
+                  </div>
+                </div>
+                <div className="flex gap-[58px] mt-3">
+                  <div className="text-sm text-black font-normal mb-2">
+                    Remarks
+                    {(selectedStatus === "Leave" ||
+                      selectedStatus === "Rejected") && (
+                      <span className="text-red-500">*</span>
+                    )}
+                  </div>
+                  <div className="w-full ">
+                    <textarea
+                      className="w-full border font-normal border-[#e3e3e3] rounded p-2 text-sm placeholder:text-[#b1b1b1] focus:ring-1 focus:ring-blue-400 focus:outline-none"
+                      placeholder="Enter remarks..."
+                      rows={2}
+                      value={remarks[selectedRecord.id] || ""}
+                      onChange={(e) =>
+                        handleRemarkChange(selectedRecord.id, e.target.value)
+                      }
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Remarks
-                  {(selectedStatus === "Leave" ||
-                    selectedStatus === "Rejected") && (
-                    <span className="text-red-500">*</span>
-                  )}
-                </label>
-                <textarea
-                  className="w-full border border-gray-300 rounded p-2 text-sm focus:ring-1 focus:ring-blue-400 focus:outline-none"
-                  placeholder="Enter remarks..."
-                  rows={4}
-                  value={remarks[selectedRecord.id] || ""}
-                  onChange={(e) =>
-                    handleRemarkChange(selectedRecord.id, e.target.value)
-                  }
-                />
-                {(selectedStatus === "Leave" ||
-                  selectedStatus === "Rejected") &&
-                  !remarks[selectedRecord.id] && (
-                    <p className="text-red-500 text-sm mt-1">
-                      Remarks are required for this status
-                    </p>
-                  )}
-              </div>
-
-              <div className="flex justify-end space-x-2">
+              <div className="flex justify-end space-x-2 px-3 py-2 mt-[60px] bg-[#F3F3F3]">
                 <button
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded hover:bg-gray-300 transition-colors"
+                  className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  onClick={handleModalSubmit}
+                  disabled={
+                    (selectedStatus === "Leave" ||
+                      selectedStatus === "Rejected") &&
+                    !remarks[selectedRecord.id]
+                  }
+                >
+                  SUBMIT
+                </button>
+                <button
+                  className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-[#e5e5e5] border border-[#e3e3e3] dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
                   onClick={() => {
                     setIsModalOpen(false);
                     setSelectedRecord(null);
@@ -1585,30 +1825,7 @@ const AttendanceStatus: React.FC = () => {
                     }
                   }}
                 >
-                  Cancel
-                </button>
-                <button
-                  className={`px-4 py-2 text-sm font-medium text-white rounded transition-colors ${
-                    getStatusClasses(
-                      selectedStatuses[selectedRecord.id] ||
-                        selectedRecord.status
-                    ).includes("green")
-                      ? "bg-green-600 hover:bg-green-700"
-                      : getStatusClasses(
-                            selectedStatuses[selectedRecord.id] ||
-                              selectedRecord.status
-                          ).includes("red")
-                        ? "bg-red-600 hover:bg-red-700"
-                        : "bg-blue-600 hover:bg-blue-700"
-                  } disabled:opacity-50 disabled:cursor-not-allowed`}
-                  onClick={handleModalSubmit}
-                  disabled={
-                    (selectedStatus === "Leave" ||
-                      selectedStatus === "Rejected") &&
-                    !remarks[selectedRecord.id]
-                  }
-                >
-                  Update Status
+                  CANCEL
                 </button>
               </div>
             </div>

@@ -1,6 +1,8 @@
 export const attendanceLabel = "Attendance";
 export const AttendanceHref = "/admin/attendance";
 
+export const SummarizeLabel = "Summarize Record";
+export const SummarizeHref = "/admin/attendance/summarize";
 export const attendanceDetailLabel = "Attendance Details";
 export const attendanceDetailHref = (
   employeeId: string | number,

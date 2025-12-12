@@ -37,16 +37,16 @@ export default function Filter() {
         <div className="relative ">
           <button
             onClick={toggleDateDropdown}
-            className="flex items-center space-x-2  text-base font-medium text-gray-700 bg-[#FAFAFA] px-3 py-2 rounded-md border border-gray-200 hover:text-gray-900"
+            className="flex items-center space-x-2  text-sm font-normal text-[#5C5C5C] bg-[#FAFAFA] px-2  rounded-md border border-[#e5e5e5] hover:text-gray-900"
           >
             <img
               src="/images/icon/clock-icon.svg"
               alt="clock"
-              className="w-4 h-4"
+              className="w-4 h-4 text-[#5C5C5C]"
             />
             <span>{selectedDate}</span>
             <svg
-              className={`w-5 h-5 text-gray-600 transform transition-transform ${
+              className={`w-6 h-7 text-[#b1b1b1] transform transition-transform ${
                 isDateDropdownOpen ? "rotate-180" : ""
               }`}
               fill="currentColor"
@@ -57,19 +57,19 @@ export default function Filter() {
           </button>
 
           {isDateDropdownOpen && (
-            <div className="absolute left-0 mt-1 w-38 bg-white rounded-md shadow-lg border border-gray-200 z-50">
+            <div className="absolute left-0 mt-1 w-38 bg-white rounded-md shadow-lg border border-[#e5e5e5] z-50">
               <div className="py-1">
                 {dateOptions.map((option) => (
                   <button
                     key={option}
                     onClick={() => handleDateSelect(option)}
-                    className="flex items-center gap-2 w-full px-3.5 py-1 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+                    className="flex items-center gap-2 w-full px-3.5 py-1 text-xs text-[#2d2d2d] hover:bg-gray-100 whitespace-nowrap"
                   >
                     <span
-                      className={`w-2 h-2 rounded-full flex items-center justify-center ${
+                      className={`w-2.5 h-2.5 rounded-full flex items-center justify-center ${
                         selectedDate === option
-                          ? "border-[#1763D0] bg-blue-[#1763D0] border-[4px] "
-                          : "border-gray-600 border-[1px] "
+                          ? "border-[#1763D0] bg-[#1763D0] border-[5px] "
+                          : "border-[#2d2d2d] border-[1px] "
                       }`}
                     >
                       {selectedDate === option && (
@@ -79,7 +79,7 @@ export default function Filter() {
                     {option}
                   </button>
                 ))}
-                <div className="flex items-center gap-2 w-full px-3.5 py-1 text-sm text-gray-700 hover:bg-gray-100  border-t border-[#e3e3e3] whitespace-nowrap">
+                <div className="flex items-center gap-2 w-full px-3.5 py-1 text-xs text-[#2d2d2d] hover:bg-gray-100  border-t border-[#e5e5e5] whitespace-nowrap">
                   Custom Date
                 </div>
               </div>
@@ -91,10 +91,10 @@ export default function Filter() {
         <div className="relative">
           <button
             onClick={toggleKeywordDropdown}
-            className="flex items-center space-x-2 text-base font-medium text-gray-700 bg-[#FAFAFA] px-3 py-2 rounded-md border border-gray-200 hover:text-gray-900"
+            className="flex items-center space-x-2 text-sm font-normal text-[#5C5C5C] bg-[#FAFAFA] px-2 rounded-md border border-[#e5e5e5] hover:text-gray-900"
           >
             <svg
-              className="w-4 h-4 text-gray-500"
+              className="w-4 h-4 text-[#5C5C5C] font-light"
               fill="currentColor"
               viewBox="0 0 20 20"
             >
@@ -106,7 +106,7 @@ export default function Filter() {
             </svg>
             <span>{selectedKeyword}</span>
             <svg
-              className={`w-5 h-5 text-gray-600 transform transition-transform ${
+              className={`w-6 h-7 text-[#b1b1b1] transform transition-transform ${
                 isKeywordDropdownOpen ? "rotate-180" : ""
               }`}
               fill="currentColor"
@@ -117,20 +117,20 @@ export default function Filter() {
           </button>
 
           {isKeywordDropdownOpen && (
-            <div className="absolute left-0 mt-1 w-38 bg-white rounded-md shadow-lg border border-gray-200 z-50">
+            <div className="absolute left-0 mt-1 w-38 bg-white rounded-md shadow-lg border border-[#e5e5e5] z-50">
               <div className="py-1">
                 {keywordOptions.map((option) => (
                   <button
                     key={option}
                     onClick={() => handleKeywordSelect(option)}
-                    className="flex items-center gap-2 w-full px-4 py-1 text-sm text-gray-700 hover:bg-gray-100"
+                    className="flex items-center gap-2 w-full px-4 py-1 text-xs text-[#2d2d2d] hover:bg-gray-100"
                   >
                     {/* Circle radio style */}
                     <span
-                      className={`w-2 h-2 rounded-full border flex items-center justify-center ${
+                      className={`w-2.5 h-2.5 rounded-full border flex items-center justify-center ${
                         selectedKeyword === option
-                          ? "border-[#1763D0] bg-blue-[#1763D0] border-[4px] "
-                          : "border-gray-600 border-[1px] "
+                          ? "border-[#1763D0] bg-[#1763D0] border-[5px] "
+                          : "border-[#2d2d2d] border-[1px] "
                       }`}
                     >
                       {selectedKeyword === option && (
@@ -145,7 +145,7 @@ export default function Filter() {
           )}
         </div>
 
-        <button className="flex items-center space-x-2  text-base font-medium text-gray-700 bg-[#FAFAFA] px-6 py-1 rounded-md border border-gray-200 hover:text-gray-900">
+        <button className="flex items-center space-x-2  text-sm font-normal text-[#5C5C5C] bg-[#FAFAFA] px-6  rounded-md border border-[#e5e5e5] hover:text-gray-900">
           {" "}
           <span>Add Filter</span>
           <span className="text-lg">+</span>

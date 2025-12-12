@@ -115,7 +115,7 @@ export interface WorkSiteData {
   project: { id: number; name: string };
   circle: { id: number; name: string };
   // CHANGE: matches API response key
-  work_progress: WorkProgressItem[]; 
+  work_progress: WorkProgressItem[];
 }
 
 export interface WorkSiteActivitiesResponse {
@@ -127,7 +127,7 @@ export interface WorkSiteActivitiesResponse {
 
 export interface WorkSiteData {
   project: Project;
-  circle: Circle;
+
   // work_progress: WorkProgress[]; // Deprecated, replaced by activities
   activities: WorkSiteActivity[];
   pm: {
