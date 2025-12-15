@@ -13,6 +13,13 @@ import { useEmployeeManual, useReportedTo } from "@/hooks/useUser";
 import { useCircle } from "@/hooks/useCircle";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import {
+  addEmployeeHref,
+  addEmployeeLabel,
+  userHref,
+  userLabel,
+} from "@/utils/breadCrumbsConstant";
 
 // Define interfaces for component props
 interface InputFieldProps {
@@ -602,7 +609,7 @@ const EmployeeInput: React.FC = () => {
   renderCount.current += 1;
   console.log(`Rendering EmployeeInput, count: ${renderCount.current}`);
 
-   const { token, userInfo, status: sessionStatus } = useAuthSession();
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState<Record<string, string>>({});
@@ -947,24 +954,42 @@ const EmployeeInput: React.FC = () => {
 
   return (
     <div className="flex relative">
-      <div className="container mx-auto bg-white dark:bg-gray-900 min-h-screen">
-        <div className="flex justify-between items-center mb-1 mt-[-6px]">
-          <div className="flex items-center space-x-1 text-xl font-medium text-gray-900 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300">
+      <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5">
+        <div className="flex justify-between items-center mb-1 mt-[-2px]">
+          <div className="flex items-center space-x-1 text-2xl font-medium text-gray-900 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300">
             Add Employee
           </div>
           {step === 1 && (
-            <label className="flex items-center cursor-pointer">
-              <span className="mr-1 pl-2 pr-1.5 py-0.5 bg-[#FAFAFA] border border-[#E3e3e3] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-[#e3e3e3] hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-xs gap-1">
-                Bulk Upload
-              </span>
-              <input
-                type="file"
-                accept=".xlsx, .xls"
-                onChange={handleBulkUpload}
-                className="hidden"
-                disabled={isLoading}
+            <div className="flex space-x-1">
+              <Breadcrumbs
+                items={[
+                  { label: userLabel, href: userHref },
+                  { label: addEmployeeLabel, href: addEmployeeHref },
+                ]}
               />
-            </label>
+              <label className="flex items-center cursor-pointer">
+                <span className="mr-1 pl-2 pr-1.5 py-0.5 bg-[#FAFAFA] border border-[#E3e3e3] dark:border-[#E5E5E5] rounded-[3px] text-[#5C5C5C] dark:text-[#e3e3e3] hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-sm gap-1">
+                  Bulk Upload
+                </span>
+                <input
+                  type="file"
+                  accept=".xlsx, .xls"
+                  onChange={handleBulkUpload}
+                  className="hidden"
+                  disabled={isLoading}
+                />
+              </label>
+            </div>
+          )}
+          {(step === 2 || step === 3 || step === 4) && (
+            <div className="flex space-x-1">
+              <Breadcrumbs
+                items={[
+                  { label: "Users", href: "/admin/users" },
+                  { label: "Add Employee", href: "/admin/add" },
+                ]}
+              />
+            </div>
           )}
         </div>
 

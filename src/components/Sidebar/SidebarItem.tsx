@@ -15,7 +15,7 @@ const SidebarItem = ({ item, pageName, setPageName }: any) => {
         <Link
           href={item.route}
           onClick={handleClick}
-          className={`${pageName === item.label.toLowerCase() ? "bg-[#0763D0] text-white dark:bg-white/10 dark:text-white" : "text-[#0E3A7A] hover:bg-gray-2 hover:text-dark dark:text-gray-5 dark:hover:bg-white/10 dark:hover:text-white"} group relative flex items-center gap-3 rounded-[7px] px-2 py-2 font-sm duration-300 ease-in-out`}
+          className={`${pageName === item.label.toLowerCase() ? "bg-[#0763D0] text-white dark:bg-white/10 dark:text-white" : "text-[#0E3A7A] hover:bg-gray-2 hover:text-dark dark:text-gray-5 dark:hover:bg-white/10 dark:hover:text-white"} group relative flex items-center gap-3 rounded-[7px] px-2 py-2 duration-300 ease-in-out`}
         >
           <span
             className={`flex items-center transition-colors duration-200 ${
@@ -36,12 +36,12 @@ const SidebarItem = ({ item, pageName, setPageName }: any) => {
           </span>
           {item.label}
           {item.message && (
-            <span className="absolute right-11.5 top-1/2 -translate-y-1/2 rounded-full bg-red-light-6 px-1.5 py-px text-[10px] font-sm leading-[17px] text-red">
+            <span className="absolute right-11.5 top-1/2 -translate-y-1/2 rounded-full bg-red-light-6 px-1.5 py-px  leading-[100%] text-red">
               {item.message}
             </span>
           )}
           {item.pro && (
-            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md bg-primary px-1.5 py-2 text-[10px] font-medium leading-[17px] text-white">
+            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md bg-primary px-1.5 py-2 font-medium leading-[100%] text-white">
               Pro
             </span>
           )}

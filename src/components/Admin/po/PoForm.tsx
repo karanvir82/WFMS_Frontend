@@ -11,6 +11,7 @@ import { useProjectsByClient } from "@/hooks/useProject";
 import { useCirclesByProject } from "@/hooks/useCircle";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
+import { poFormHref } from "@/utils/breadCrumbsConstant";
 
 interface POForm {
   client: string;
@@ -569,6 +570,7 @@ export default function POFormPage() {
           isEditMode ? "Edit PO" : isDuplicateMode ? "Duplicate PO" : "PO Form"
         }
         buttonLabel="Work Done Submission"
+        breadcrumbHref={poFormHref}
       />
 
       {apiError && (
