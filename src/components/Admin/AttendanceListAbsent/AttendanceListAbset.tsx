@@ -138,6 +138,15 @@ const AbsentList: React.FC = () => {
         workingHours: "9 Hours",
         status: "Absent",
       },
+      {
+        id: 9,
+        date: "06-05-25",
+        employeeName: "Akshay",
+        clockIn: "09:30 AM",
+        clockOut: "06:30 PM",
+        workingHours: "9 Hours",
+        status: "Present",
+      },
     ];
 
     setAttendanceRecords(mockData);

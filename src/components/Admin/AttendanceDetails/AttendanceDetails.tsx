@@ -38,13 +38,19 @@ interface TypeActivity {
 interface SiteVisit {
   id: number;
   circle: string;
-  totalSpendHours: string;
+
   project: string;
   siteId: string;
-  activity: string;
+
   startTime: string;
   endTime: string;
-  status: string;
+
+  // Add both types of lat/long
+  latitude?: string;
+  latitudeActual?: string;
+  longitude?: string;
+  longitudeActual?: string;
+  visitNumber?: number;
 }
 
 interface User {
@@ -58,6 +64,124 @@ interface User {
   avatar_initials: string;
   circle: string;
 }
+
+import { useRef } from "react";
+
+type Status = "pending" | "approved" | "rejected";
+
+const SliderToggle = () => {
+  const [status, setStatus] = useState<Status>("pending");
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
+
+  const startX = useRef(0);
+
+  /* ------------------ Sizes ------------------ */
+
+  const WIDTH = 33;
+  const HEIGHT = 15;
+  const DOT = 13;
+
+  const LEFT = 2;
+  const CENTER = (WIDTH - DOT) / 2; // 12
+  const RIGHT = WIDTH - DOT - 2; // 22
+
+  /* ------------------ Drag Logic ------------------ */
+
+  const startDrag = (x: number) => {
+    setIsDragging(true);
+    startX.current = x;
+    setDragOffset(0);
+  };
+
+  const moveDrag = (x: number) => {
+    if (!isDragging) return;
+
+    const max = CENTER - LEFT;
+    const delta = x - startX.current;
+
+    setDragOffset(Math.max(-max, Math.min(max, delta)));
+  };
+
+  const endDrag = () => {
+    if (!isDragging) return;
+    setIsDragging(false);
+
+    if (dragOffset > 6) setStatus("approved");
+    else if (dragOffset < -6) setStatus("rejected");
+    else setStatus("pending");
+
+    setDragOffset(0);
+  };
+
+  /* ------------------ Mouse + Touch ------------------ */
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const mm = (e: MouseEvent) => moveDrag(e.clientX);
+    const mu = () => endDrag();
+    const tm = (e: TouchEvent) => moveDrag(e.touches[0].clientX);
+    const tu = () => endDrag();
+
+    window.addEventListener("mousemove", mm);
+    window.addEventListener("mouseup", mu);
+    window.addEventListener("touchmove", tm);
+    window.addEventListener("touchend", tu);
+
+    return () => {
+      window.removeEventListener("mousemove", mm);
+      window.removeEventListener("mouseup", mu);
+      window.removeEventListener("touchmove", tm);
+      window.removeEventListener("touchend", tu);
+    };
+  }, [isDragging, dragOffset]);
+
+  /* ------------------ Helpers ------------------ */
+
+  const basePos =
+    status === "approved" ? RIGHT : status === "rejected" ? LEFT : CENTER;
+
+  const bg = isDragging
+    ? dragOffset > 0
+      ? "bg-[#57A566]"
+      : dragOffset < 0
+        ? "bg-[#FF4242]"
+        : "bg-gray-300"
+    : status === "approved"
+      ? "bg-[#57A566]"
+      : status === "rejected"
+        ? "bg-[#FF4242]"
+        : "bg-gray-300";
+
+  const dotLeft = isDragging ? basePos + dragOffset : basePos;
+
+  /* ------------------ Render ------------------ */
+
+  return (
+    <div
+      className="relative rounded-full select-none"
+      style={{ width: WIDTH, height: HEIGHT }}
+    >
+      {/* Pill */}
+      <div className={`absolute inset-0 rounded-full ${bg}`} />
+
+      {/* Dot */}
+      <div
+        className="absolute bg-white rounded-full shadow-sm cursor-pointer"
+        style={{
+          width: DOT,
+          height: DOT,
+          top: 1,
+          left: dotLeft,
+          transition: isDragging ? "none" : "left 0.2s ease",
+        }}
+        onMouseDown={(e) => startDrag(e.clientX)}
+        onTouchStart={(e) => startDrag(e.touches[0].clientX)}
+      />
+    </div>
+  );
+};
 
 const StatusModal = ({
   isOpen,
@@ -189,14 +313,14 @@ const StatusDropdown = ({
       <button
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className={`flex items-center justify-between w-[120px] px-3 py-1 text-xs font-medium bg-white border rounded-full transition-colors ${getColorClass(
+        className={`flex items-center justify-between w-[100px] px-2 pt-0.5 text-xs font-medium bg-white border rounded-full transition-colors ${getColorClass(
           status
         )} ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
       >
         <span>{status}</span>
         {!disabled && (
           <svg
-            className={`w-3 h-3 ml-2 transition-transform ${
+            className={`w-3 h-3  transition-transform ${
               isOpen ? "rotate-180" : ""
             }`}
             fill="currentColor"
@@ -233,29 +357,69 @@ const StatusDropdown = ({
 };
 
 const SmallToggle = ({
-  value,
-  onChange,
-  disabled,
+  value, // boolean: true = approved (green), false = rejected (red), null/undefined = neutral
+  onChange, // function: called when toggle is clicked
+  disabled, // boolean: whether toggle is interactive
 }: {
-  value: boolean;
+  value: boolean | null | undefined;
   onChange: (val: boolean) => void;
   disabled?: boolean;
-}) => (
-  <button
-    onClick={() => !disabled && onChange(!value)}
-    disabled={disabled}
-    type="button"
-    className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors duration-200 focus:outline-none ${
-      value ? "bg-[#57A566]" : "bg-[#FF4242]"
-    } ${disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
-  >
-    <span
-      className={`inline-block h-2.5 w-2.5 transform rounded-full bg-white transition duration-200 ease-in-out ${
-        value ? "translate-x-3.5" : "translate-x-0.5"
+}) => {
+  // Determine position and colors based on value
+  const getStyles = () => {
+    if (value === true) {
+      // Approved - green, circle on right
+      return {
+        container: "bg-[#57A566] justify-end", // Green background, content aligned right
+        dot: "translate-x-0", // No translation needed as container handles alignment
+      };
+    } else if (value === false) {
+      // Rejected - red, circle on left
+      return {
+        container: "bg-[#FF4242] justify-start", // Red background, content aligned left
+        dot: "translate-x-0", // No translation needed
+      };
+    } else {
+      // Neutral/initial - gray, circle in middle
+      return {
+        container: "bg-gray-400 justify-center", // Gray background, content centered
+        dot: "translate-x-0", // Centered via container
+      };
+    }
+  };
+
+  const styles = getStyles();
+
+  const handleClick = () => {
+    if (disabled) return;
+
+    if (value === null || value === undefined) {
+      // Initial state - default to approve when first clicked
+      onChange(true);
+    } else {
+      // Toggle between approve/reject
+      onChange(!value);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleClick}
+      disabled={disabled}
+      type="button"
+      className={`relative inline-flex h-6 w-12 items-center rounded-full p-1 transition-all duration-300 focus:outline-none ${styles.container} ${
+        disabled
+          ? "opacity-50 cursor-not-allowed"
+          : "cursor-pointer hover:opacity-90"
       }`}
-    />
-  </button>
-);
+    >
+      {/* White circle */}
+      <div
+        className={`h-4 w-4 transform rounded-full bg-white shadow-md transition-all duration-300 ${styles.dot}`}
+      />
+    </button>
+  );
+};
 
 const HistoryPopover = ({ history }: { history: any[] }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -315,33 +479,49 @@ const HistoryPopover = ({ history }: { history: any[] }) => {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 z-50 w-72 mt-2 origin-top-right bg-white rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.15)] border border-gray-100 p-4">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="font-medium text-lg text-gray-900">History</h3>
+        <div className="absolute right-0 z-50 w-60 mt-2 origin-top-right bg-white rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.15)] border border-gray-100 p-2">
+          <div className="flex justify-between items-center mb-2">
+            <h3 className="font-normal text-[14px] text-gray-900">
+              Edit History
+            </h3>
           </div>
-          <div className="relative pl-2">
-            <div className="absolute top-2 bottom-2 left-[7px] w-[1px] bg-gray-200"></div>
-            <div className="space-y-6">
+
+          <div className="relative">
+            {/* Timeline container */}
+            <div className="space-y-4">
               {history.map((item, idx) => (
-                <div key={idx} className="relative pl-6">
-                  <div className="absolute left-[3px] top-1.5 w-2.5 h-2.5 bg-white border-2 border-gray-300 rounded-full z-10"></div>
-                  <div>
+                <div key={idx} className="flex">
+                  {/* Timeline line and circle section */}
+                  <div className="relative flex flex-col items-center mr-3">
+                    {/* Circle */}
+                    <div className="w-2.5 h-2.5 bg-white border-2 border-[#D9D9D9] rounded-full z-10"></div>
+
+                    {/* Vertical line connecting to next circle (except last) */}
+                    {idx < history.length - 1 && (
+                      <div className="absolute left-[5px] top-[10px] h-full w-[1px] bg-[#D9D9D9] z-0"></div>
+                    )}
+                  </div>
+
+                  {/* Content section */}
+                  <div className="flex-1">
                     <div className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-medium text-gray-900">
+                      <span className="font-normal text-black text-[12px]">
                         {item.role === "employee" ? "Field User" : item.role}
                       </span>
-                      <span className="text-xs text-gray-500 font-light">
+                      <span className="text-[11px] text-light font-light">
                         {formatDate(item.date)}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-sm text-gray-600">Added:</span>
+                      <span className="font-normal text-black text-[12px]">
+                        Added:
+                      </span>
                       <span
-                        className={`px-3 py-0.5 rounded text-xs font-medium ${
+                        className={`px-3 py-0.5 rounded text-center text-xs font-normal ${
                           item.status === "Completed" ||
                           item.status === "COMPLETED" ||
                           item.status === "Approved"
-                            ? "bg-[#4BAF47] text-white"
+                            ? "bg-[#57A566] text-white"
                             : item.status === "Rejected"
                               ? "bg-[#E74242] text-white"
                               : "bg-[#D9A300] text-white"
@@ -450,6 +630,8 @@ const AttendanceDetail: React.FC = () => {
   const selectedDate = searchParams.get("date") as string;
   const [isApprovedByOps, setIsApprovedByOps] = useState(false);
   const [isApprovedByPM, setIsApprovedByPM] = useState(false);
+  // Inside the AttendanceDetail component, add this state:
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
   const [typeActivityList, setTypeActivityList] = useState<TypeActivity[]>([]);
@@ -478,9 +660,6 @@ const AttendanceDetail: React.FC = () => {
     circle: "Circle-HP",
   });
 
-  // Convert date to YYYY-MM-DD format
-  //  Convert any valid date input into YYYY-MM-DD
-  // Convert any valid date input into YYYY-MM-DD
   const formatDateForAPI = (dateString: string | null) => {
     if (!dateString) {
       // If no date provided, use today's date
@@ -522,6 +701,40 @@ const AttendanceDetail: React.FC = () => {
     }
 
     return date.toISOString().split("T")[0];
+  };
+  const fetchShiftDetailsData = () => {
+    const mockShiftDetails = [
+      {
+        id: 1,
+        siteId: "I-HP-KLLU-ENB-0119",
+        project: "BSNL-Tower",
+        circle: "HP",
+        startTime: "2024-12-01T09:10:00",
+        endTime: "2024-12-01T17:30:00",
+        latitude: "31.1048",
+        longitude: "77.1734",
+        totalHours: "08:20 Hours",
+        distance: "105 Km",
+        visitNumber: 1,
+        status: "Completed",
+      },
+      {
+        id: 2,
+        siteId: "I-HP-KLLU-ENB-0120",
+        project: "BSNL-Fiber",
+        circle: "HP",
+        startTime: "2024-12-01T10:30:00",
+        endTime: "2024-12-01T16:45:00",
+        latitude: "31.1075",
+        longitude: "77.1762",
+        totalHours: "06:15 Hours",
+        distance: "85 Km",
+        visitNumber: 2,
+        status: "In Progress",
+      },
+    ];
+
+    return mockShiftDetails;
   };
 
   const [isLoading, setIsLoading] = useState(true);
@@ -642,52 +855,89 @@ const AttendanceDetail: React.FC = () => {
     setMaterialList(mockMaterials);
   };
 
-  const fetchTypeActivityData = () => {
-    const mockTypeActivity: TypeActivity[] = [
+  // Add mock toggle data
+  const fetchToggleData = () => {
+    // Mock data for testing SmallToggle states
+    const mockWorkProgress = [
       {
         id: 1,
-        type: "Survey",
-        activity: "ATP(3), RF(Radio Frequency), LOS",
+        type_name: "Survey",
+        activities: [{ name: "ATP(3), RF(Radio Frequency), LOS" }],
+        status: "Pending",
+        Pm: {
+          status: "Approved", // Test different states: "Approved", "Rejected", "Pending", null
+          remarks_by_pm: "PM approved this work",
+        },
+        oops: {
+          status: "Pending", // Test different states: "Approved", "Rejected", "Pending", null
+          remarks_by_oops: "",
+        },
+        history: [
+          {
+            role: "employee",
+            status: "Submitted",
+            date: "2024-12-01T10:30:00",
+          },
+          { role: "PM", status: "Completed", date: "2024-12-01T14:15:00" },
+        ],
       },
       {
         id: 2,
-        type: "Type 2",
-        activity: "ATP(3), RF(Radio Frequency), LOS",
+        type_name: "Type 2",
+        activities: [{ name: "ATP(3), RF(Radio Frequency), LOS" }],
+        status: "Completed",
+        Pm: {
+          status: "Rejected",
+          remarks_by_pm: "Need more details",
+        },
+        oops: {
+          status: "Approved",
+          remarks_by_oops: "DH approved after review",
+        },
+        history: [
+          {
+            role: "employee",
+            status: "Submitted",
+            date: "2024-12-01T10:30:00",
+          },
+          { role: "PM", status: "Completed", date: "2024-12-01T14:15:00" },
+          { role: "DH", status: "Pending", date: "2024-12-01T16:45:00" },
+        ],
       },
       {
         id: 3,
-        type: "Type 3",
-        activity: "ATP(3), RF(Radio Frequency), LOS",
-      },
-      {
-        id: 4,
-        type: "Type 4",
-        activity: "ATP(3), RF(Radio Frequency), LOS",
+        type_name: "Type 3",
+        activities: [{ name: "ATP(3), RF(Radio Frequency), LOS" }],
+        status: "WIP",
+        Pm: {
+          status: "Rejected", // Initial state - gray pill
+          remarks_by_pm: "",
+        },
+        oops: {
+          status: null, // Initial state - gray pill
+          remarks_by_oops: "",
+        },
+        history: [
+          {
+            role: "employee",
+            status: "Completed",
+            date: "2024-12-01T10:30:00",
+          },
+        ],
       },
     ];
 
-    setTypeActivityList(mockTypeActivity);
-  };
-
-  const timeSummaryMock = {
-    site: "I-HP-KLLU-ENB-0119",
-    distance: "105 Km",
-    signInTime: "09:10 am",
-    signOutTime: "05:30 pm",
-    totalWorkingHours: "08:40 Hours",
-    project: "BSNL-Tower",
-    circle: "HP",
-
-    visitNumber: 2,
-    status: "Completed",
-    note: "Description or remarks by Project Manager",
+    // Store this in state if you want to use it
+    // For now, we'll just use it directly in the table
+    return mockWorkProgress;
   };
 
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
       fetchMaterialData();
-      fetchTypeActivityData();
+      const mockData = fetchShiftDetailsData();
+      setSiteVisits(mockData);
       setIsLoading(false);
     };
 
@@ -772,7 +1022,7 @@ const AttendanceDetail: React.FC = () => {
       remarks: remark || "Rejected by DH",
     });
   };
-
+  const displaySites = workSites.length > 0 ? workSites : siteVisits;
   const Loader = () => (
     <div className="absolute inset-0 bg-white flex items-center justify-center z-50">
       <Lottie
@@ -808,6 +1058,20 @@ const AttendanceDetail: React.FC = () => {
 
     return false;
   };
+  const toggleMenu = () => {
+    setIsMenuOpen(!isMenuOpen);
+  };
+
+  const handleImport = () => {
+    router.push("/admin/site/SiteUploadWizard");
+    console.log("Import clicked");
+    setIsMenuOpen(false);
+  };
+
+  const handleExport = () => {
+    console.log("Export clicked");
+    setIsMenuOpen(false);
+  };
 
   if (sessionStatus === "loading" || isLoading) {
     return (
@@ -826,7 +1090,7 @@ const AttendanceDetail: React.FC = () => {
   }
 
   return (
-    <div className="container  bg-white dark:bg-gray-900 pb-1.5">
+    <div className="container  bg-white dark:bg-gray-900 ">
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
           <button className="flex items-center text-xl 2xl:text2xl font-medium bg-transparent border-none outline-none appearance-none cursor-pointer text-black">
@@ -846,12 +1110,70 @@ const AttendanceDetail: React.FC = () => {
             />
           </div>
 
-          <div className="relative main-menu">
-            <button className="px-1.5 py-1 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
+          <div className="relative bg-[#fafafa] main-menu">
+            <button
+              onClick={toggleMenu}
+              className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
+            >
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
               </svg>
             </button>
+
+            {isMenuOpen && (
+              <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
+                <div className="py-1">
+                  <button
+                    onClick={handleImport}
+                    className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  >
+                    <div className="flex gap-2">
+                      <div>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="w-3.5 h-3.5 font-normal mt-1 text-blue-600"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"
+                          />
+                        </svg>
+                      </div>
+                      <div>Import</div>
+                    </div>
+                  </button>
+                  <button
+                    onClick={handleExport}
+                    className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  >
+                    <div className="flex gap-2">
+                      <div>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"
+                          />
+                        </svg>
+                      </div>
+                      <div>Export</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -860,17 +1182,17 @@ const AttendanceDetail: React.FC = () => {
           <div className="flex flex-col py-2">
             <div className="flex items-start gap-3">
               <div className="w-14 h-14 bg-[rgba(100,121,171,0.19)]  rounded-full flex items-center justify-center text-xl font-semibold text-[rgba(7, 28, 80, 0.44)] ">
-                {getInitials(users?.name)}
+                {getInitials(users?.name) || "AU"}
               </div>
               <div>
-                <h4 className="text-[21px] font-semibold text-[#000000] mb-1 mt-1">
-                  {users?.name}
+                <h4 className="text-[18px] font-semibold text-[#000000] mb-1 mt-1">
+                  {users?.name || "Unknown User"}
                 </h4>
                 <p className="text-[14px] mt-1 leading-[100%] tracking-[0] text-black/50 font-normal">
-                  {users?.designation}
+                  {users?.designation || "technician"}
                 </p>
                 <p className="text-[#000000]/50 mt-1 text-[14px] leading-[100%] tracking-[0] ">
-                  {users?.phone}
+                  {users?.phone || "+91 6767676767"}
                 </p>
               </div>
             </div>
@@ -886,7 +1208,7 @@ const AttendanceDetail: React.FC = () => {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <span className="text-[11.68px] font-semibold">
+                <span className="text-[11.68px] font-semibold pr-1">
                   {users?.reporting_manager?.name || "unknown user"}
                 </span>
               </div>
@@ -973,7 +1295,7 @@ const AttendanceDetail: React.FC = () => {
                       />
                     </svg>
                   </div>
-                  <div> {timeSummary?.signInTime || ""}</div>
+                  <div> {timeSummary?.signInTime || "N/A"}</div>
                 </div>
               </div>
               <div className="grid grid-cols-[120px_1fr] items-center ">
@@ -1014,7 +1336,7 @@ const AttendanceDetail: React.FC = () => {
                       />
                     </svg>
                   </div>
-                  <div> {timeSummary?.signOutTime || ""}</div>
+                  <div> {timeSummary?.signOutTime || "N/A"}</div>
                 </div>
               </div>
               <div className="grid grid-cols-[120px_1fr] items-center">
@@ -1033,144 +1355,126 @@ const AttendanceDetail: React.FC = () => {
         </div>
       </div>
       <div className="  px-2 py-3 border border-[#E5EDF9] rounded-[8px]  bg-white mb-1  ">
-        <h3 className="text-md font-semibold text-[#071C50] mb-1  mx-2 ">
-          Shift Details
+        <h3 className="text-md font-semibold text-[#071C50] mb-1  mx-2 w-[180px] ">
+          <div
+            className="relative 
+      after:content-['']
+      after:absolute after:left-0 after:-bottom-0.5
+      after:w-1/4 after:h-[1px]
+      after:bg-[#F77E16]"
+          >
+            {" "}
+            Sites Visit Today
+          </div>
         </h3>
-        <div className="flex gap-3">
-          <div className="flex-1">
-            <div className=" border border-[#E5EDF9] rounded-[8px] px-1.5 py-1 mb-1 ml-2">
-              <div className=" p-1 ">
-                <h4 className="text-[15.71px] font-medium text-black">
-                  Sites Visit Today
-                </h4>
-              </div>
-
-              {workSites.map((visit, index) => (
-                <div
-                  key={visit.id}
-                  onClick={() => setSelectedId(visit.id)}
-                  className={`mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]
+        <div className="flex gap-3 ">
+          <div className="flex-1 mt-1">
+            {workSites.map((visit, index) => (
+              <div
+                key={visit.id}
+                onClick={() => setSelectedId(visit.id)}
+                className={`mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]
            `}
-                >
-                  <div className="flex items-center gap-3 mb-1">
-                    <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
-                      {index + 1}
-                    </span>
-                    <span className="text-[#E97D29] font-medium text-[15.71px]">
-                      {visit?.site?.site_id}
-                    </span>
+              >
+                <div className="flex items-center gap-3 mb-1">
+                  <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
+                    {index + 1}
+                  </span>
+                  <span className="text-[#F77E16] font-medium text-[15.71px]">
+                    {visit?.site?.site_id}
+                  </span>
+                </div>
+
+                <div className="flex justify-between text-[13.75px] text-black">
+                  <div className="ml-9">
+                    <div className=" text-[13.75px] font-normal">Project</div>
+                    <div className="font-light text-[13.75px]">
+                      {visit?.project?.name || ""}
+                    </div>
                   </div>
 
-                  <div className="flex justify-between text-[13.75px] text-black">
-                    <div className="ml-9">
-                      <div className=" text-[13.75px] font-normal">Project</div>
-                      <div className="font-light text-[13.75px]">
-                        {visit?.project?.name || ""}
-                      </div>
-                    </div>
+                  <div>
+                    <div className=" text-[13.75px] font-normal">Visit No</div>
+                    <div className="font-light text-[13.75px]">{""}</div>
+                  </div>
 
-                    <div>
-                      <div className=" text-[13.75px] font-normal">
-                        Visit No
-                      </div>
-                      <div className="font-light text-[13.75px]">{""}</div>
+                  <div>
+                    <div className=" text-[13.75px] font-normal">
+                      Start Time
                     </div>
+                    <div className="font-light text-[13.75px]">
+                      {formatTimeOnly(visit?.start_time)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className=" text-[13.75px] font-normal">End Time</div>
+                    <div className="font-light text-[13.75px]">
+                      {formatTimeOnly(visit?.end_time)}
+                    </div>
+                  </div>
 
-                    <div>
-                      <div className=" text-[13.75px] font-normal">Circle</div>
-                      <div className="font-light text-[13.75px]">
-                        {visit?.circle?.name || ""}
-                      </div>
+                  <div>
+                    <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                      Lat.
                     </div>
-
-                    <div>
-                      <div className=" text-[13.75px] font-normal">
-                        Start Time
-                      </div>
-                      <div className="font-light text-[13.75px]">
-                        {formatTimeOnly(visit?.start_time)}
-                      </div>
+                    <div className="font-light text-[13.75px] whitespace-nowrap">
+                      {"N/A"}
                     </div>
-                    <div>
-                      <div className=" text-[13.75px] font-normal">
-                        End Time
-                      </div>
-                      <div className="font-light text-[13.75px]">
-                        {formatTimeOnly(visit?.end_time)}
-                      </div>
+                  </div>
+                  <div>
+                    <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                      Lat. Actual
                     </div>
-                    <div>
-                      <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                        Total Spend Hours
-                      </div>
-                      <div className="font-light text-[13.75px] whitespace-nowrap">
-                        {calculateHours(visit?.start_time, visit?.end_time)}
-                      </div>
+                    <div className="font-light text-[13.75px] whitespace-nowrap">
+                      {"N/A"}
                     </div>
-
-                    <div>
-                      <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                        Latitude
-                      </div>
-                      <div className="font-light text-[13.75px] whitespace-nowrap">
-                        {"N/A"}
-                      </div>
+                  </div>
+                  <div className="">
+                    <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                      Long.
                     </div>
-
-                    <div className="mr-2">
-                      <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                        Longitude
-                      </div>
-                      <div className="font-light text-[13.75px] whitespace-nowrap">
-                        {"N/A"}
-                      </div>
+                    <div className="font-light text-[13.75px] whitespace-nowrap">
+                      {"N/A"}
+                    </div>
+                  </div>
+                  <div className="mr-2">
+                    <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                      Long. Actual
+                    </div>
+                    <div className="font-light text-[13.75px] whitespace-nowrap">
+                      {"N/A"}
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
 
           <div className="w-96  ">
-            <div className="mb-2">
-              <div className="mb-2">
-                <div className="mb-1">
-                  <GoogleMapComponent
-                    coords={geoTrackingCoords}
-                    zoom={14}
-                    className="h-45 border border-[#E5EDF9]"
-                  />
-                </div>
+            <div className="text-black font-medium text-[15.71px] flex justify-between -mt-7 mb-2">
+              <div
+                className="relative 
+      after:content-['']
+      after:absolute after:left-0 after:-bottom-0.5
+      after:w-1/2 after:h-[1px]
+      after:bg-[#F77E16]"
+              >
+                Trip Km : 105
               </div>
+
+              <div className="text-[14px] font-normal">Total Hours : 8:00</div>
             </div>
 
-            {timeSummary ? (
-              <div className="bg-white border border-[#E5EDF9] rounded-[8px] py-[0.5px] px-2">
-                <div className="flex justify-between items-center mx-2 ">
-                  <h4 className=" font-medium text-black text-[16px]">
-                    {timeSummary?.distance || ""}
-                  </h4>
-                  <span className="text-[#E97D29] font-normal  text-[15px] ">
-                    {timeSummary?.site || ""}
-                  </span>
-                </div>
-                <div className="mb-2 border-b border-[#E5EDF9] "></div>
-                <div className="flex justify-between text-black font-light items-center text-[13.75px] mx-2 ">
-                  <div> Captured Latitude</div>
-                  <div> N/A</div>
-                </div>
-                <div className="flex justify-between text-black font-light items-center text-[13.75px] mx-2 ">
-                  <div> Captured Longitude</div>
-                  <div> N/A</div>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-white border border-gray-200 rounded-lg p-4"></div>
-            )}
+            <div className="mt-1">
+              <GoogleMapComponent
+                coords={geoTrackingCoords}
+                zoom={14}
+                className="h-[220px] border border-[#E5EDF9]"
+              />
+            </div>
           </div>
         </div>
       </div>
-
       <div className="border border-[#E5EDF9] rounded-[8px] px-2 py-3">
         {/* Tabs */}
         <div className="flex space-x-6 justify-between">
@@ -1179,7 +1483,7 @@ const AttendanceDetail: React.FC = () => {
               onClick={() => setActiveTab("type")}
               className={`relative pb-1 text-[15.71px] font-normal transition-colors ${
                 activeTab === "type"
-                  ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
+                  ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#F77E16]"
                   : "text-gray-500 hover:text-black"
               }`}
             >
@@ -1189,7 +1493,7 @@ const AttendanceDetail: React.FC = () => {
               onClick={() => setActiveTab("material")}
               className={`relative pb-1 text-[15.71px] font-regular transition-colors ${
                 activeTab === "material"
-                  ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
+                  ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#F77E16]"
                   : "text-gray-500 hover:text-black"
               }`}
             >
@@ -1199,7 +1503,7 @@ const AttendanceDetail: React.FC = () => {
               onClick={() => setActiveTab("reburisment")}
               className={`relative pb-1 text-[15.71px] font-regular transition-colors ${
                 activeTab === "reburisment"
-                  ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
+                  ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#F77E16]"
                   : "text-gray-500 hover:text-black"
               }`}
             >
@@ -1209,7 +1513,7 @@ const AttendanceDetail: React.FC = () => {
               onClick={() => setActiveTab("wwc")}
               className={`relative pb-1 text-[15.71px] font-regular transition-colors ${
                 activeTab === "wwc"
-                  ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
+                  ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#F77E16]"
                   : "text-gray-500 hover:text-black"
               }`}
             >
@@ -1219,14 +1523,14 @@ const AttendanceDetail: React.FC = () => {
               onClick={() => setActiveTab("billing")}
               className={`relative pb-1 text-[15.71px] font-regular transition-colors ${
                 activeTab === "billing"
-                  ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#E97D29]"
+                  ? "text-black font-normal after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#F77E16]"
                   : "text-gray-500 hover:text-black"
               }`}
             >
               Billing Status
             </button>
           </div>
-          {isPM || isDH ? (
+          {/* {isPM || isDH ? (
             <div className="flex gap-3 mx-2">
               <button
                 onClick={handleApprove}
@@ -1301,7 +1605,7 @@ const AttendanceDetail: React.FC = () => {
                 )}
               </button>
             </div>
-          ) : null}
+          ) : null} */}
         </div>
 
         {/* Description */}
@@ -1366,7 +1670,7 @@ const AttendanceDetail: React.FC = () => {
               // --- Checkbox State ---
 
               const workProgress =
-                workSiteProgressData?.data?.work_progress || [];
+                workSiteProgressData?.data?.work_progress || fetchToggleData();
               const allIds = workProgress.map((item) => item.id);
               const allChecked =
                 allIds.length > 0 && checkedRows.length === allIds.length;
@@ -1381,6 +1685,7 @@ const AttendanceDetail: React.FC = () => {
                   setCheckedRows([]);
                 }
               };
+
               const handleRowCheck =
                 (id: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
                   if (e.target.checked) {
@@ -1529,7 +1834,7 @@ const AttendanceDetail: React.FC = () => {
                             {/* --- DH STATUS COLUMN --- */}
                             <td className="px-2 py-3 text-center">
                               <div className="flex justify-center items-center">
-                                {isHR ? (
+                                {/* {isHR ? (
                                   <span
                                     className={`text-[14px] font-medium ${dhApproved ? "text-[#57A566]" : "text-[#E74242]"}`}
                                   >
@@ -1543,7 +1848,8 @@ const AttendanceDetail: React.FC = () => {
                                     }
                                     disabled={isPM || (isDH && !pmApproved)}
                                   />
-                                )}
+                                )} */}{" "}
+                                <SliderToggle />
                               </div>
                             </td>
                             {/* --- DH REMARKS COLUMN --- */}
@@ -1585,6 +1891,36 @@ const AttendanceDetail: React.FC = () => {
           </div>
         )}
       </div>
+      \
+      {checkedRows.length > 0 && (
+        <div className="sticky bottom-0 z-30 bg-[#F3F3F3]  p-2 ">
+          <div className="flex justify-between items-center">
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  console.log("Approve selected:", checkedRows);
+                  toast.success(`Approved ${checkedRows.length} item(s)`);
+                  setCheckedRows([]);
+                }}
+                className="px-4 py-1 text-sm font-medium text-white bg-[#57A566] rounded-md hover:bg-gray-50 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+              >
+                Approve
+              </button>
+
+              <button
+                onClick={() => {
+                  console.log("Reject selected:", checkedRows);
+                  toast.error(`Rejected ${checkedRows.length} item(s)`);
+                  setCheckedRows([]);
+                }}
+                className="px-6 py-1 text-sm font-medium text-white bg-[#E74242]  rounded-md hover:bg-gray-50 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+              >
+                Reject
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

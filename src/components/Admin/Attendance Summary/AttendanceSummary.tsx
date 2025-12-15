@@ -34,6 +34,7 @@ const SummarizeRecord: React.FC = () => {
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const [isAttendanceDropdownOpen, setIsAttendanceDropdownOpen] =
     useState(false);
@@ -42,14 +43,8 @@ const SummarizeRecord: React.FC = () => {
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<SortField[]>([]);
 
-  // New state for row selection
   const [selectedRow, setSelectedRow] = useState<AttendanceRecord | null>(null);
   const [showDetailView, setShowDetailView] = useState(false);
-
-  // State for table columns when in detail view
-  const [detailViewColumns, setDetailViewColumns] = useState<SortField[]>([
-    "employee",
-  ]);
 
   useEffect(() => {
     const mockData: AttendanceRecord[] = [
@@ -114,19 +109,31 @@ const SummarizeRecord: React.FC = () => {
     setAttendanceRecords(mockData);
   }, []);
 
-  // Handle row click
+  const toggleMenu = () => {
+    setIsMenuOpen(!isMenuOpen);
+  };
+
+  const handleImport = () => {
+    router.push("/admin/site/SiteUploadWizard");
+    console.log("Import clicked");
+    setIsMenuOpen(false);
+  };
+
+  const handleExport = () => {
+    console.log("Export clicked");
+    setIsMenuOpen(false);
+  };
+
   const handleRowClick = useCallback((record: AttendanceRecord) => {
     setSelectedRow(record);
     setShowDetailView(true);
   }, []);
 
-  // Handle back to summary view
   const handleBackClick = useCallback(() => {
     setShowDetailView(false);
     setSelectedRow(null);
   }, []);
 
-  // Handle sorting - same as AbsentList component
   const handleSort = useCallback(
     (field: SortField) => {
       const newDirection: SortDirection =
@@ -137,7 +144,6 @@ const SummarizeRecord: React.FC = () => {
     [sortField, sortDirection]
   );
 
-  // Memoize sorted records - same pattern as AbsentList
   const sortedRecords = useMemo(() => {
     if (!sortField) return attendanceRecords;
 
@@ -147,7 +153,6 @@ const SummarizeRecord: React.FC = () => {
       let aVal: string | number = "";
       let bVal: string | number = "";
 
-      // Map the field to the correct property
       switch (sortField) {
         case "id":
           aVal = a.id;
@@ -162,7 +167,6 @@ const SummarizeRecord: React.FC = () => {
           bVal = b.manager.toLowerCase();
           break;
         case "employee":
-          // Extract just the name part for sorting (before parentheses)
           const getNamePart = (employeeStr: string) => {
             const match = employeeStr.match(/^([^(]+)/);
             return match
@@ -173,7 +177,6 @@ const SummarizeRecord: React.FC = () => {
           bVal = getNamePart(b.employee);
           break;
         case "absent":
-          // Extract numeric value from "X days" format
           const extractDays = (daysStr: string) => {
             const match = daysStr.match(/(\d+)/);
             return match ? parseInt(match[1], 10) : 0;
@@ -186,7 +189,6 @@ const SummarizeRecord: React.FC = () => {
           bVal = "";
       }
 
-      // Handle sorting with direction
       if (aVal < bVal) return sortDirection === "asc" ? -1 : 1;
       if (aVal > bVal) return sortDirection === "asc" ? 1 : -1;
       return 0;
@@ -267,6 +269,7 @@ const SummarizeRecord: React.FC = () => {
     },
   ];
 
+  // Always show all columns, but hide some in detail view using CSS
   const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
     "circle",
     "manager",
@@ -280,14 +283,15 @@ const SummarizeRecord: React.FC = () => {
     }
   }, [showColumnModal, selectedColumns]);
 
-  // SortableHeader component - same as AbsentList
   const SortableHeader = useCallback(
     ({ field, children }: { field: SortField; children: React.ReactNode }) => {
       const isSorted = sortField === field;
 
       return (
         <th
-          className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3]"
+          className={`px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3] ${
+            showDetailView && field !== "employee" ? "hidden" : ""
+          }`}
           onClick={() => handleSort(field)}
         >
           <div className="flex cursor-pointer items-center space-x-0.5">
@@ -310,65 +314,11 @@ const SummarizeRecord: React.FC = () => {
         </th>
       );
     },
-    [handleSort, sortField, sortDirection]
-  );
-
-  // Detail view component
-  const DetailView = () => (
-    <div className="flex gap-1">
-      <div className="w-[200px] border border-[#f1f1f1]">
-        <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 ">
-          <thead className="bg-[#Eaeaea]/60">
-            <tr>
-              <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
-                Employee Name
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-            {currentRecords.map((record) => (
-              <tr
-                key={record.id}
-                className={`hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer ${
-                  selectedRow?.id === record.id
-                    ? "bg-blue-50 dark:bg-blue-900/20"
-                    : ""
-                }`}
-                onClick={() => handleRowClick(record)}
-              >
-                <td className="px-2 text-sm 2xl:text-base text-[#5c5c5c] font-normal">
-                  {(() => {
-                    const employeeText = record.employee;
-                    const match = employeeText.match(/(.*?)(\(.*\))/);
-
-                    if (match) {
-                      return (
-                        <>
-                          {highlightMatch(match[1])}
-                          <span className="text-[#1763d0] font-medium">
-                            {highlightMatch(match[2])}
-                          </span>
-                        </>
-                      );
-                    }
-                    return highlightMatch(employeeText);
-                  })()}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {/* Left side - AbsentList component */}
-      <div className="w-full">
-        <AbsentList />
-      </div>
-    </div>
+    [handleSort, sortField, sortDirection, showDetailView]
   );
 
   return (
     <div className="container bg-white dark:bg-gray-900 pb-1.5">
-      {/* Header */}
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
           <div className="relative status-dropdown">
@@ -431,17 +381,74 @@ const SummarizeRecord: React.FC = () => {
             </span>
           </button>
 
-          <div className="relative main-menu">
-            <button className="px-1.5 py-1 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700">
+          <div className="relative bg-[#fafafa] main-menu">
+            <button
+              onClick={toggleMenu}
+              className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
+            >
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
               </svg>
             </button>
+
+            {isMenuOpen && (
+              <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
+                <div className="py-1">
+                  <button
+                    onClick={handleImport}
+                    className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  >
+                    <div className="flex gap-2">
+                      <div>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="w-3.5 h-3.5 font-normal mt-1 text-blue-600"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"
+                          />
+                        </svg>
+                      </div>
+                      <div>Import</div>
+                    </div>
+                  </button>
+                  <button
+                    onClick={handleExport}
+                    className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  >
+                    <div className="flex gap-2">
+                      <div>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"
+                          />
+                        </svg>
+                      </div>
+                      <div>Export</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Back button when in detail view */}
       {showDetailView && (
         <div className="mb-4">
           <button
@@ -449,7 +456,7 @@ const SummarizeRecord: React.FC = () => {
             className="flex items-center gap-1 text-sm text-[#1763D0] hover:text-[#0d4ea6]"
           >
             <svg
-              className="w-5 h-5 text-black "
+              className="w-4 h-4 text-[#1763D0] mr-1"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -466,249 +473,316 @@ const SummarizeRecord: React.FC = () => {
         </div>
       )}
 
-      {/* Only show Filter in summary view */}
       {!showDetailView && <Filter />}
 
-      {/* Table Container */}
-      {showDetailView ? (
-        <DetailView />
-      ) : (
-        <div className="border border-[#f1f1f1]">
-          <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
-            <thead className="bg-[#Eaeaea]/60">
-              <tr>
-                <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
-                  <button onClick={() => setShowColumnModal(true)}>
-                    <img
-                      src="/images/icon/customize-icon.svg"
-                      alt="customize-icon"
-                      className="w-3.5 h-3.5 mx-auto"
-                    />
-                  </button>
-                </th>
-                {selectedColumns.map((colKey) => {
-                  const col = allColumns.find((c) => c.key === colKey);
-                  return (
-                    <SortableHeader key={colKey} field={colKey}>
-                      {col?.label}
-                    </SortableHeader>
-                  );
-                })}
-
-                <th className="px-2 w-20 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] relative">
-                  <div className="flex items-center gap-1">
-                    <svg
-                      onClick={() => setIsSearchOpen(!isSearchOpen)}
-                      className="w-4 h-4 text-[#2D2D2D] cursor-pointer hover:text-gray-800"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-
-                    {isSearchOpen && (
-                      <>
-                        <input
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Search..."
-                          className="ml-1 px-2 py-0.5 text-sm border border-[#e3e3e3] rounded focus:outline-none"
-                        />
-                      </>
-                    )}
-                  </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {currentRecords.length === 0 ? (
+      <div className={`${showDetailView ? "flex items-start gap-1" : ""}`}>
+        {/* Employee list sidebar - only visible in detail view */}
+        {showDetailView && (
+          <div className="w-[200px] flex-shrink-0 border border-[#f1f1f1]">
+            <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
+              <thead className="bg-[#Eaeaea]/60">
                 <tr>
-                  <td
-                    colSpan={selectedColumns.length + 2}
-                    className="px-6 py-8 text-center text-gray-500 dark:text-gray-400"
-                  >
-                    <div className="flex flex-col items-center justify-center">
-                      <p className="text-lg font-medium">No records found</p>
-                    </div>
-                  </td>
+                  <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
+                    Employee Name
+                  </th>
                 </tr>
-              ) : (
-                currentRecords.map((record) => (
+              </thead>
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                {currentRecords.map((record) => (
                   <tr
                     key={record.id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
-                    onClick={() => handleRowClick(record)}
+                    className={`hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer ${
+                      selectedRow?.id === record.id
+                        ? "bg-blue-50 dark:bg-blue-900/20"
+                        : ""
+                    }`}
+                    onClick={() => setSelectedRow(record)}
                   >
-                    <td className="pl-2"></td>
+                    <td className="px-2 text-sm 2xl:text-base text-[#5c5c5c] font-normal">
+                      {(() => {
+                        const employeeText = record.employee;
+                        const match = employeeText.match(/(.*?)(\(.*\))/);
+
+                        if (match) {
+                          return (
+                            <>
+                              {highlightMatch(match[1])}
+                              <span className="text-[#1763d0] font-medium">
+                                {highlightMatch(match[2])}
+                              </span>
+                            </>
+                          );
+                        }
+                        return highlightMatch(employeeText);
+                      })()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <div className={showDetailView ? "flex-1" : "w-full"}>
+          {showDetailView ? (
+            <AbsentList />
+          ) : (
+            <div className="border border-[#f1f1f1]">
+              <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
+                <thead className="bg-[#Eaeaea]/60">
+                  <tr>
+                    <th className="px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
+                      {!showDetailView && (
+                        <button onClick={() => setShowColumnModal(true)}>
+                          <img
+                            src="/images/icon/customize-icon.svg"
+                            alt="customize-icon"
+                            className="w-3.5 h-3.5 mx-auto"
+                          />
+                        </button>
+                      )}
+                    </th>
                     {selectedColumns.map((colKey) => {
                       const col = allColumns.find((c) => c.key === colKey);
                       return (
-                        <td
-                          key={colKey}
-                          className="px-2 text-sm 2xl:text-base text-[#5c5c5c] font-normal"
-                        >
-                          {col?.render
-                            ? col.render(record)
-                            : (record as any)[colKey]}
-                        </td>
+                        <SortableHeader key={colKey} field={colKey}>
+                          {col?.label}
+                        </SortableHeader>
                       );
                     })}
-                    <td className="px-2"></td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
 
-          {showColumnModal && (
-            <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
-              <div className="bg-white rounded-lg shadow-lg w-[550px] h-[80vh] pt-4 flex flex-col">
-                <div className="flex justify-between items-center mb-1 mx-4">
-                  <h2 className="text-[18px] text-[#1763D0] font-medium">
-                    Customize Columns
-                  </h2>
-                  <button
-                    className="text-[#A7A7A7] hover:text-gray-600 text-sm py-[2px] border border-[#e3e3e3] rounded px-2"
-                    onClick={() => setShowColumnModal(false)}
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <div className="h-px bg-[#e5edf9] mb-2"></div>
-
-                <div className="flex gap-3 flex-1 overflow-y-auto mx-4">
-                  <div className="w-1/2">
-                    <h3 className="font-normal text-black mb-3 text-md">
-                      Available Columns
-                    </h3>
-                    <div className="space-y-1 max-h-64 overflow-y-auto p-2">
-                      {allColumns.map((col) => (
-                        <label
-                          key={col.key}
-                          className="flex items-center space-x-2 text-[14px] text-black font-normal"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={tempColumns.includes(col.key)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setTempColumns((prev) => [...prev, col.key]);
-                              } else {
-                                setTempColumns((prev) =>
-                                  prev.filter((c) => c !== col.key)
-                                );
-                              }
-                            }}
-                            className="border border-[#B5B5B5] shadow-[0px_4px_4px_0px_#BBBBBB]"
-                          />
-                          <span>{col.label}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="w-px bg-[#e5edf9]"></div>
-
-                  <div className="w-1/2">
-                    <h3 className="font-normal text-black text-[16px] mb-0">
-                      Selected Columns
-                    </h3>
-                    <div className="text-[10px] text-black font-ligh mb-1.5 mt-[-6px]">
-                      Drag to Reorder
-                    </div>
-                    <div className="space-y-1 max-h-64 overflow-y-auto">
-                      {tempColumns.map((colKey, idx) => {
-                        const col = allColumns.find((c) => c.key === colKey);
-                        return (
-                          <span
-                            key={colKey}
-                            className="flex w-fit gap-2 text-black border border-[#e3e3e3] font-normal text-[10px] items-center px-2 rounded-full cursor-move"
-                            draggable
-                            onDragStart={(e) => {
-                              e.dataTransfer.effectAllowed = "move";
-                              e.dataTransfer.setData(
-                                "text/plain",
-                                idx.toString()
-                              );
-                            }}
-                            onDragOver={(e) => {
-                              e.preventDefault();
-                              e.dataTransfer.dropEffect = "move";
-                            }}
-                            onDrop={(e) => {
-                              e.preventDefault();
-                              const fromIdx = Number(
-                                e.dataTransfer.getData("text/plain")
-                              );
-                              const toIdx = idx;
-                              if (fromIdx === toIdx) return;
-                              setTempColumns((prev) => {
-                                const updated = [...prev];
-                                const [removed] = updated.splice(fromIdx, 1);
-                                updated.splice(toIdx, 0, removed);
-                                return updated;
-                              });
-                            }}
+                    {!showDetailView && (
+                      <th className="px-2 w-20 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] relative">
+                        <div className="flex items-center gap-1">
+                          <svg
+                            onClick={() => setIsSearchOpen(!isSearchOpen)}
+                            className="w-4 h-4 text-[#2D2D2D] cursor-pointer hover:text-gray-800"
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
                           >
-                            <span className="cursor-move">{col?.label}</span>
-                            <button
-                              onClick={() =>
-                                setTempColumns((prev) =>
-                                  prev.filter((c) => c !== colKey)
-                                )
-                              }
-                              className="text-[#A7A7A7] text-[8px]"
+                            <path
+                              fillRule="evenodd"
+                              d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+
+                          {isSearchOpen && (
+                            <input
+                              type="text"
+                              value={searchQuery}
+                              onChange={(e) => setSearchQuery(e.target.value)}
+                              placeholder="Search..."
+                              className="ml-1 px-2 py-0.5 text-sm border border-[#e3e3e3] rounded focus:outline-none"
+                            />
+                          )}
+                        </div>
+                      </th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                  {currentRecords.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={selectedColumns.length + 2}
+                        className="px-6 py-8 text-center text-gray-500 dark:text-gray-400"
+                      >
+                        <div className="flex flex-col items-center justify-center">
+                          <p className="text-lg font-medium">
+                            No records found
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    currentRecords.map((record) => (
+                      <tr
+                        key={record.id}
+                        className="hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
+                        onClick={() => handleRowClick(record)}
+                      >
+                        <td className="pl-2"></td>
+                        {selectedColumns.map((colKey) => {
+                          const col = allColumns.find((c) => c.key === colKey);
+                          return (
+                            <td
+                              key={colKey}
+                              className={`px-2 text-sm 2xl:text-base text-[#5c5c5c] font-normal ${
+                                showDetailView && colKey !== "employee"
+                                  ? "hidden"
+                                  : ""
+                              }`}
                             >
-                              ✕
-                            </button>
-                          </span>
-                        );
-                      })}
+                              {col?.render
+                                ? col.render(record)
+                                : (record as any)[colKey]}
+                            </td>
+                          );
+                        })}
+                        {!showDetailView && <td className="px-2"></td>}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+
+              {showColumnModal && (
+                <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
+                  <div className="bg-white rounded-lg shadow-lg w-[550px] h-[80vh] pt-4 flex flex-col">
+                    <div className="flex justify-between items-center mb-1 mx-4">
+                      <h2 className="text-[18px] text-[#1763D0] font-medium">
+                        Customize Columns
+                      </h2>
+                      <button
+                        className="text-[#A7A7A7] hover:text-gray-600 text-sm py-[2px] border border-[#e3e3e3] rounded px-2"
+                        onClick={() => setShowColumnModal(false)}
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="h-px bg-[#e5edf9] mb-2"></div>
+
+                    <div className="flex gap-3 flex-1 overflow-y-auto mx-4">
+                      <div className="w-1/2">
+                        <h3 className="font-normal text-black mb-3 text-md">
+                          Available Columns
+                        </h3>
+                        <div className="space-y-1 max-h-64 overflow-y-auto p-2">
+                          {allColumns.map((col) => (
+                            <label
+                              key={col.key}
+                              className="flex items-center space-x-2 text-[14px] text-black font-normal"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={tempColumns.includes(col.key)}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setTempColumns((prev) => [
+                                      ...prev,
+                                      col.key,
+                                    ]);
+                                  } else {
+                                    setTempColumns((prev) =>
+                                      prev.filter((c) => c !== col.key)
+                                    );
+                                  }
+                                }}
+                                className="border border-[#B5B5B5] shadow-[0px_4px_4px_0px_#BBBBBB]"
+                              />
+                              <span>{col.label}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="w-px bg-[#e5edf9]"></div>
+
+                      <div className="w-1/2">
+                        <h3 className="font-normal text-black text-[16px] mb-0">
+                          Selected Columns
+                        </h3>
+                        <div className="text-[10px] text-black font-ligh mb-1.5 mt-[-6px]">
+                          Drag to Reorder
+                        </div>
+                        <div className="space-y-1 max-h-64 overflow-y-auto">
+                          {tempColumns.map((colKey, idx) => {
+                            const col = allColumns.find(
+                              (c) => c.key === colKey
+                            );
+                            return (
+                              <span
+                                key={colKey}
+                                className="flex w-fit gap-2 text-black border border-[#e3e3e3] font-normal text-[10px] items-center px-2 rounded-full cursor-move"
+                                draggable
+                                onDragStart={(e) => {
+                                  e.dataTransfer.effectAllowed = "move";
+                                  e.dataTransfer.setData(
+                                    "text/plain",
+                                    idx.toString()
+                                  );
+                                }}
+                                onDragOver={(e) => {
+                                  e.preventDefault();
+                                  e.dataTransfer.dropEffect = "move";
+                                }}
+                                onDrop={(e) => {
+                                  e.preventDefault();
+                                  const fromIdx = Number(
+                                    e.dataTransfer.getData("text/plain")
+                                  );
+                                  const toIdx = idx;
+                                  if (fromIdx === toIdx) return;
+                                  setTempColumns((prev) => {
+                                    const updated = [...prev];
+                                    const [removed] = updated.splice(
+                                      fromIdx,
+                                      1
+                                    );
+                                    updated.splice(toIdx, 0, removed);
+                                    return updated;
+                                  });
+                                }}
+                              >
+                                <span className="cursor-move">
+                                  {col?.label}
+                                </span>
+                                <button
+                                  onClick={() =>
+                                    setTempColumns((prev) =>
+                                      prev.filter((c) => c !== colKey)
+                                    )
+                                  }
+                                  className="text-[#A7A7A7] text-[8px]"
+                                >
+                                  ✕
+                                </button>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2 mt-4 px-4 pb-2">
+                      <button
+                        className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-[#e5e5e5] border border-[#e3e3e3] dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                        onClick={() => setShowColumnModal(false)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        onClick={() => {
+                          setSelectedColumns(tempColumns);
+                          setShowColumnModal(false);
+                        }}
+                      >
+                        Submit
+                      </button>
                     </div>
                   </div>
                 </div>
+              )}
 
-                <div className="flex justify-end gap-2 mt-4 px-4 pb-2">
-                  <button
-                    className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-[#e5e5e5] border border-[#e3e3e3] dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
-                    onClick={() => setShowColumnModal(false)}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    onClick={() => {
-                      setSelectedColumns(tempColumns);
-                      setShowColumnModal(false);
-                    }}
-                  >
-                    Submit
-                  </button>
-                </div>
+              <div className="border-t border-[#f1f1f1]">
+                {currentRecords.length !== 0 && (
+                  <Pagination
+                    currentPage={currentPage}
+                    totalCount={sortedRecords.length}
+                    pageSize={itemsPerPage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
+                    onPageSizeChange={setItemsPerPage}
+                  />
+                )}
               </div>
             </div>
           )}
-
-          <div className="border-t border-[#f1f1f1]">
-            {currentRecords.length !== 0 && (
-              <Pagination
-                currentPage={currentPage}
-                totalCount={sortedRecords.length}
-                pageSize={itemsPerPage}
-                totalPages={totalPages}
-                onPageChange={setCurrentPage}
-                onPageSizeChange={setItemsPerPage}
-              />
-            )}
-          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };

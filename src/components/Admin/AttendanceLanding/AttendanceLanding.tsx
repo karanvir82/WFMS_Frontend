@@ -94,7 +94,8 @@ const AttendanceStatus: React.FC = () => {
   const [openActionDropdownId, setOpenActionDropdownId] = useState<
     number | null
   >(null);
-
+  // Add this near your other state declarations
+  const [isEditMode, setIsEditMode] = useState(false);
   // Check if user has any permission to access this page
   const hasAnyAttendancePermission = useMemo(() => {
     return (
@@ -251,11 +252,11 @@ const AttendanceStatus: React.FC = () => {
   // Map API status codes to CSS classes
   const getStatusClasses = (statusCode: number): string => {
     const classMap: { [key: number]: string } = {
-      0: "text-gray-600 border border-gray-300",
-      1: "text-green-700 border border-green-300",
-      2: "text-red-700 border border-red-300",
-      3: "text-purple-700 border border-purple-300",
-      4: "text-blue-700 border border-blue-300",
+      0: "text-[gray-600] border border-gray-300",
+      1: "text-[#48952A] border border-[#48952A]",
+      2: "text-[#FF4646] border border-[#FF4646]",
+      3: "text-[#E9AC12] border border-[#E9AC12]",
+      4: "text-[#E9AC12] border border-[#E9AC12]",
       5: "text-orange-700 border border-orange-300",
       6: "text-teal-700 border border-teal-300",
     };
@@ -367,11 +368,12 @@ const AttendanceStatus: React.FC = () => {
   const handleView = (record: AttendanceRecord, e: React.MouseEvent) => {
     e.stopPropagation();
 
-    // Toggle the status card for this specific row
+    // If clicking view on the same record and status card is already open, close everything
     if (openActionDropdownId === record.id && showStatusCard) {
       setOpenActionDropdownId(null);
       setShowStatusCard(false);
     } else {
+      // Otherwise, open the status card and close any other dropdown
       setOpenActionDropdownId(record.id);
       setShowStatusCard(true);
     }
@@ -404,15 +406,15 @@ const AttendanceStatus: React.FC = () => {
     selectedRowId,
     setSelectedRowId,
     openActionDropdownId,
-    showStatusCard, // Add this
+    showStatusCard,
   ]);
-
   const handleEdit = (record: AttendanceRecord, e: React.MouseEvent) => {
     e.stopPropagation();
-    console.log("Edit record:", record);
     setOpenActionDropdownId(null);
+    setSelectedRecord(record);
+    setSelectedStatus(getStatusDisplay(record.status));
+    setIsEditMode(true); // Set edit mode to true
     setIsModalOpen(true);
-    // Navigate to edit page or open edit modal
   };
 
   // Handle approval submission
@@ -686,12 +688,22 @@ const AttendanceStatus: React.FC = () => {
   };
 
   // Add this function near your other handler functions
+  // Update the toggleActionDropdown function
   const toggleActionDropdown = (recordId: number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation(); // Prevent row click when clicking action button
 
-    setOpenActionDropdownId((prevId) =>
-      prevId === recordId ? null : recordId
-    );
+    // If clicking the same record's action button and status card is open, close it
+    if (openActionDropdownId === recordId && showStatusCard) {
+      setOpenActionDropdownId(null);
+      setShowStatusCard(false);
+    } else {
+      // Otherwise, toggle the dropdown
+      setOpenActionDropdownId((prevId) =>
+        prevId === recordId ? null : recordId
+      );
+      // Make sure status card is closed when toggling dropdown
+      setShowStatusCard(false);
+    }
   };
   // No permissions state
   if (!hasAnyAttendancePermission) {
@@ -911,7 +923,7 @@ const AttendanceStatus: React.FC = () => {
         key: "approval" as SortField,
         label: "Status",
         render: (record: AttendanceRecord) => {
-          return <span>pending</span>;
+          return <span>Submitted</span>;
         },
       },
       {
@@ -944,6 +956,7 @@ const AttendanceStatus: React.FC = () => {
                         setSelectedRecord(record);
                         const newStatusName = getStatusDisplay(newStatus);
                         setSelectedStatus(newStatusName);
+                        setIsEditMode(false); // Not edit mode when opening from dropdown
                         setIsModalOpen(true);
                       }
                     }}
@@ -998,7 +1011,30 @@ const AttendanceStatus: React.FC = () => {
     ],
     [searchQuery, selectedStatuses, canApprove, hasFullAccess]
   );
+  // Helper function to get status code from status name
+  // Helper function to get status code from status name
+  const getStatusCodeFromName = (statusName: string): number => {
+    if (!statusName) return 0;
 
+    if (approvalStatuses.length > 0) {
+      const status = approvalStatuses.find(
+        (s) => getStatusDisplay(s.code) === statusName
+      );
+      return status?.code || 0;
+    }
+
+    const fallbackMap: { [key: string]: number } = {
+      "Required Action": 0,
+      Present: 1,
+      Absent: 2,
+      Leave: 3,
+      Idle: 4,
+      Holiday: 5,
+      "Week Off": 6,
+    };
+
+    return fallbackMap[statusName] || 0;
+  };
   const handleModalSubmit = async () => {
     if (!selectedRecord || !selectedStatus) return;
     try {
@@ -1029,6 +1065,7 @@ const AttendanceStatus: React.FC = () => {
       setIsModalOpen(false);
       setSelectedRecord(null);
       setSelectedStatus("");
+      setIsEditMode(false); // Reset edit mode
       // NEW - CORRECT:
       const updatedRemarks = { ...remarks };
       delete updatedRemarks[selectedRecord.id];
@@ -1768,12 +1805,55 @@ const AttendanceStatus: React.FC = () => {
                   </div>
                 </div>
                 <div className="border-b h-[1px] border-[#EBEBEB]"></div>
+
+                {/* Modal Status Section */}
                 <div className="flex gap-10 mt-5">
                   <div className="text-sm text-black font-normal mb-2">
                     New Status:
                   </div>
-                  <div className="text-sm text-[#636363] font-normal border-[#e3e3e3] rounded-full h-fit w-fit ">
-                    {selectedStatus}
+                  <div className="text-sm text-[#636363] font-normal">
+                    {isEditMode ? (
+                      <div className="relative inline-block">
+                        <select
+                          value={getStatusCodeFromName(selectedStatus)}
+                          onChange={(e) => {
+                            const statusCode = parseInt(e.target.value);
+                            const statusName = getStatusDisplay(statusCode);
+                            setSelectedStatus(statusName);
+                          }}
+                          className={`pl-2 pr-6 text-sm font-medium rounded-full cursor-pointer 
+            focus:outline-none transition-colors appearance-none 
+            ${getStatusClasses(getStatusCodeFromName(selectedStatus))} 
+            bg-white hover:bg-gray-50`}
+                        >
+                          {getStatusOptions().map((status) => (
+                            <option
+                              key={status.code}
+                              value={status.code}
+                              className="text-gray-600" // Gray text for dropdown options
+                            >
+                              {getStatusDisplay(status.code)}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="absolute pl-1 right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          <svg
+                            className={`w-2.5 h-2.5 ${getStatusClasses(getStatusCodeFromName(selectedStatus))} border-none`}
+                            viewBox="0 0 10 6"
+                            fill="currentColor"
+                          >
+                            <polygon points="0,0 10,0 5,6" />
+                          </svg>
+                        </div>
+                      </div>
+                    ) : (
+                      // When not in edit mode, show just the colored text label (not a dropdown)
+                      <span
+                        className={`px-2 text-sm font-medium rounded-full inline-block ${getStatusClasses(getStatusCodeFromName(selectedStatus))}`}
+                      >
+                        {selectedStatus}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="flex gap-[58px] mt-3">
@@ -1823,6 +1903,7 @@ const AttendanceStatus: React.FC = () => {
                         selectedRecord.status
                       );
                     }
+                    setIsEditMode(false);
                   }}
                 >
                   CANCEL
