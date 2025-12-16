@@ -129,7 +129,11 @@ const DropdownUser = () => {
             </div>
 
             <hr />
-
+            <div className="p-1 border-b border-gray-200 dark:border-dark-3">
+            <Link href="/admin/applyleave" className="flex w-full items-center   gap-2.5 rounded-[7px] p-2.5 text-sm font-medium text-dark-4 duration-300 ease-in-out hover:bg-gray-200 dark:text-dark-6 dark:hover:bg-dark-3 dark:hover:text-white">
+            <div className="">Apply For Leave</div>
+            </Link>
+            </div>
             <div className="p-1">
               <button
                 onClick={handleLogout}
