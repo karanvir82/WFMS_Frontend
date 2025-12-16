@@ -10,7 +10,8 @@ import {
   Plus,
   Minus,
   Search,
-  Clock
+  Clock,
+  RotateCcw,
 } from "lucide-react";
 import { useTasks } from "@/hooks/useAssign";
 import { useAuthSession } from "@/hooks/useAuthSession";
@@ -25,25 +26,65 @@ import {
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import { assignTaskHref, assignTaskLabel } from "@/utils/breadCrumbsConstant";
 
-// --- DUMMY DATA FOR UI FIELDS ---
-const getDummyData = (index: number) => ({
-  signIn: "6/1/25",
-  signOut: "7/1/25",
-  visitNo: 8 - (index % 5),
-  poNumber: "540078681",
-  typeOverride: index % 3 === 0 ? "Site Survey" : index % 3 === 1 ? "Build(2)" : "Integration",
-  description: ["Line of Sight (LOS) survey", "RF (Radio Frequency) survey"],
-  avatars: ["/api/placeholder/32/32", "/api/placeholder/32/32"]
-});
+// --- DUMMY DATA GENERATOR ---
+const allJobTypes = ["Site Survey", "Build", "Maintenance", "Integration",];
+
+const getDummyData = (index: number) => {
+  const numberOfTypes = (index % 3) + 1;
+  const startIndex = index % allJobTypes.length;
+  
+  const selectedTypes = [];
+  for(let i = 0; i < numberOfTypes; i++) {
+    selectedTypes.push({
+        id: `sub-${index}-${i}`,
+        name: allJobTypes[(startIndex + i) % allJobTypes.length],
+        status: (index + i) % 3 === 0 ? "COMPLETED" : "PENDING",
+        assignedTo: "Akshay Kumar",
+        // Adding extra details for the modal
+        siteId: `NOKIA-HR-JIO-RF`,
+        poNumber: "540078681",
+        project: "JIO-RF" 
+    });
+  }
+
+  const mainType = selectedTypes[0];
+
+  return {
+    signIn: "6/1/25",
+    signOut: "7/1/25",
+    visitNo: 8 - (index % 5),
+    poNumber: "540078681",
+    typeDisplay: `${mainType.name}${selectedTypes.length > 1 ? ` (${selectedTypes.length})` : ""}`,
+    mainTypeStatus: mainType.status,
+    allSubTypes: selectedTypes,
+    avatars: ["/api/placeholder/32/32", "/api/placeholder/32/32"]
+  };
+};
+
+// --- USERS FOR POPUP ---
+const dummyUsers = [
+  { name: "Akshay Kumar", id: "AK" },
+  { name: "Akhil Verma", id: "AV" },
+  { name: "Ashish Mehra", id: "AM" },
+  { name: "Balbir Singh", id: "BS" },
+  { name: "Bhupinder Singh", id: "BSS" },
+  { name: "Gagandeep Singh", id: "GS" },
+  { name: "Gaurav Sharma", id: "GSS" },
+  { name: "Gautam Tyagi", id: "GT" },
+  { name: "Guri Verma", id: "GV" },
+  { name: "Mandeep Singh", id: "MS" },
+  { name: "Rahul Sharma", id: "RS" },
+  { name: "Rohan Kumar", id: "RK" },
+  { name: "Sahil Deep", id: "SD" },
+  { name: "Samit Kumar", id: "SK" },
+  { name: "Varun Dhawan", id: "VD" },
+  { name: "Zahir Khan", id: "ZK" },
+];
+
+const alphabets = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 // Types
-type SortField =
-  | "startDate"
-  | "employee"
-  | "project"
-  | "siteId"
-  | "type"
-  | "status";
+type SortField = "startDate" | "employee" | "project" | "siteId" | "type" | "status";
 type SortDirection = "asc" | "desc";
 
 const TaskDashboard: React.FC = () => {
@@ -51,11 +92,8 @@ const TaskDashboard: React.FC = () => {
   const router = useRouter();
 
   // --- STATE ---
-  const [selectedTask, setSelectedTask] = useState("Assign Task");
-  const [openTaskTab, setOpenTaskTab] = useState("open");
+  const [activeTab, setActiveTab] = useState("All Task");
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
-  
-  // Row Expansion State
   const [expandedRowIds, setExpandedRowIds] = useState<Set<string | number>>(new Set());
 
   // Pagination
@@ -65,18 +103,26 @@ const TaskDashboard: React.FC = () => {
   // Sorting & Filtering
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
-  
-  // "All" Column Dropdown State
   const [filterColumnLabel, setFilterColumnLabel] = useState("All"); 
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
 
-  // Search State
-  const [isSearchOpen, setIsSearchOpen] = useState(false); // For List View Column
-  const [searchQuery, setSearchQuery] = useState(""); // Shared State
+  // Search
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(""); 
 
-  // UI Toggles
-  const [showColumnModal, setShowColumnModal] = useState(false);
-  const [isTaskDropdownOpen, setIsTaskDropdownOpen] = useState(false);
+  // Reassign POPOVER State
+  const [popoverState, setPopoverState] = useState<{
+    isOpen: boolean;
+    position: { top: number; left: number } | null;
+    task: any | null;
+  }>({ isOpen: false, position: null, task: null });
+
+  const [reassignSearch, setReassignSearch] = useState("");
+  const [selectedUserForReassign, setSelectedUserForReassign] = useState<any>(null);
+
+  // Success Modal State
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [successModalData, setSuccessModalData] = useState<any>(null);
 
   // Permissions
   const { hasPermission } = usePermissions();
@@ -84,21 +130,14 @@ const TaskDashboard: React.FC = () => {
   const canCreate = hasPermission(AssignTask, create);
   const hasFullAccess = hasPermission(AssignTask, full_access);
 
+  // Auth check
   useEffect(() => {
-    if (!token) {
-      router.push("/");
-    }
+    if (!token) router.push("/");
   }, [token, router]);
 
   // --- API HOOK ---
   const {
-    data: tasksData = {
-      records: [],
-      totalCount: 0,
-      currentPage: 1,
-      totalPages: 0,
-      pageSize: 10,
-    },
+    data: tasksData = { records: [], totalCount: 0, currentPage: 1, totalPages: 0, pageSize: 10 },
     isLoading: loading,
   } = useTasks({
     page: currentPage,
@@ -110,14 +149,12 @@ const TaskDashboard: React.FC = () => {
   const { records: tasks, totalCount, totalPages } = tasksData;
 
   // --- STATISTICS ---
-  const totalTasks = totalCount || 42;
-  const pendingTasks = 18;
-  const wipTasks = 18;
-  const completedTasks = 12;
+  const totalTasksCount = totalCount || 42;
+  const pendingTasksCount = 18;
+  const wipTasksCount = 18;
+  const completedTasksCount = 12;
 
-  // --- MERGE DATA ---
-
-  // --- SORTING LOGIC ---
+  // --- MERGE DATA & SORTING ---
   const sortedTasks = React.useMemo(() => {
     if (!sortField) return tasks.map((task, index) => ({ ...task, ...getDummyData(index) }));
     return tasks
@@ -137,11 +174,13 @@ const TaskDashboard: React.FC = () => {
       });
   }, [tasks, sortField, sortDirection]);
 
-  const filteredTasks = sortedTasks.filter((task) =>
-    openTaskTab === "all"
-      ? true
-      : task.status === "OPEN" || task.status === "WIP"
-  );
+  const filteredTasks = sortedTasks.filter((task) => {
+    if (activeTab === "All Task") return true;
+    if (activeTab === "Completed") return task.status === "COMPLETED";
+    if (activeTab === "In Progress") return task.status === "WIP";
+    if (activeTab === "Pending") return  task.status === "OPEN";
+    return true;
+  });
 
   // --- HANDLERS ---
   const handleSort = (field: SortField) => {
@@ -158,19 +197,53 @@ const TaskDashboard: React.FC = () => {
 
   const toggleRow = (id: string | number) => {
     const newSet = new Set(expandedRowIds);
-    if (newSet.has(id)) {
-      newSet.delete(id);
-    } else {
-      newSet.add(id);
-    }
+    if (newSet.has(id)) newSet.delete(id);
+    else newSet.add(id);
     setExpandedRowIds(newSet);
   };
 
+  const handleReassignClick = (e: React.MouseEvent<HTMLButtonElement>, task: any) => {
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    
+    // Reset selected user when opening new popover
+    setSelectedUserForReassign(null);
+    setReassignSearch("");
+
+    setPopoverState({
+        isOpen: true,
+        // Position specifically under the button, shifted left to accomodate width
+        position: { 
+            top: rect.bottom + window.scrollY + 2, 
+            left: rect.left + window.scrollX - 300 
+        },
+        task: task
+    });
+  };
+
+  const handleReassignSubmit = () => {
+      if (!selectedUserForReassign || !popoverState.task) return;
+
+      // Prepare data for success modal
+      setSuccessModalData({
+          employee: selectedUserForReassign.name,
+          siteId: popoverState.task.siteId,
+          poNumber: popoverState.task.poNumber,
+          project: popoverState.task.project,
+          type: popoverState.task.name
+      });
+
+      // Close popover
+      setPopoverState({ isOpen: false, position: null, task: null });
+      
+      // Open Success Modal
+      setShowSuccessModal(true);
+  };
+
   const getStatusStyle = (status: string) => {
-    const s = status;
-    if (s === "COMPLETED") return "text-green-500 font-medium";
-    if (s === "WIP") return "text-orange-400 font-medium";
-    if (s === "PENDING" || s === "OPEN") return "text-blue-400 font-medium";
+    if (status === "COMPLETED") return "text-green-500 font-medium";
+    if (status === "WIP") return "text-orange-400 font-medium";
+    if (status === "PENDING" || status === "OPEN") return "text-blue-400 font-medium";
     return "text-gray-500";
   };
 
@@ -185,69 +258,226 @@ const TaskDashboard: React.FC = () => {
   if (typeof window !== "undefined" && token === undefined) return <div>Loading...</div>;
   if (!token) return null;
 
+  const tabs = [
+    { id: "All Task", label: "All Task", count: totalTasksCount },
+    { id: "Completed", label: "Completed", count: completedTasksCount },
+    { id: "In Progress", label: "In Progress", count: wipTasksCount },
+    { id: "Pending", label: "Pending", count: pendingTasksCount },
+  ];
+
   return (
-    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 min-h-screen">
+    <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 min-h-screen relative">
       
+      {/* --- SUCCESS MODAL --- */}
+      {showSuccessModal && successModalData && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+            <div className="bg-white rounded-lg shadow-xl overflow-hidden w-[430px] animate-in fade-in zoom-in-95 duration-200">
+                {/* Header */}
+                <div className="bg-[#1455B2] text-white py-3 px-6 text-center">
+                    <h2 className="text-lg font-medium">Task Reassigned Successfully</h2>
+                </div>
+
+                {/* Content */}
+                <div className="p-6">
+                    <div className="space-y-3 mb-6">
+                        <div className="flex">
+                            <span className="font-semibold text-gray-800 w-24">Employee:</span>
+                            <span className="text-gray-600">{successModalData.employee}</span>
+                        </div>
+                        <div className="flex">
+                            <span className="font-semibold text-gray-800 w-24">Site ID/PO:</span>
+                            <span className="text-gray-600">{successModalData.siteId} / {successModalData.poNumber}</span>
+                        </div>
+                        <div className="flex">
+                            <span className="font-semibold text-gray-800 w-24">Project:</span>
+                            <span className="text-gray-600">{successModalData.project}</span>
+                        </div>
+                        <div className="flex">
+                            <span className="font-semibold text-gray-800 w-24">Types:</span>
+                            <span className="text-gray-600">{successModalData.type}</span>
+                        </div>
+                    </div>
+
+                    {/* Icon */}
+                    <div className="flex justify-center mb-6">
+                        <SuccessCheckIcon />
+                    </div>
+
+                    {/* Button */}
+                    <div className="flex justify-center">
+                        <button 
+                            onClick={() => setShowSuccessModal(false)}
+                            className="bg-[#1455B2] hover:bg-blue-700 text-white px-8 py-2 rounded font-medium text-sm transition-colors"
+                        >
+                            DONE
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+      )}
+
+      {/* --- REASSIGN POPOVER --- */}
+      {popoverState.isOpen && popoverState.position && (
+        <>
+            <div 
+                className="fixed inset-0 z-40 bg-transparent"
+                onClick={() => setPopoverState({ ...popoverState, isOpen: false })}
+            ></div>
+            
+            <div 
+                className="absolute z-50 bg-white rounded-lg shadow-2xl border border-gray-100 w-[270px] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+                style={{ 
+                    top: popoverState.position.top, 
+                    left: popoverState.position.left 
+                }}
+            >
+                 <div className="px-3 py-2 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
+                    <span className="text-xs font-semibold text-blue-600">Reassign</span>
+                    <button onClick={() => setPopoverState({ ...popoverState, isOpen: false })} className="text-gray-400 hover:text-gray-600">
+                        <span className="text-lg leading-none">&times;</span>
+                    </button>
+                 </div>
+
+                 <div className="flex h-[280px]">
+                    <div className="flex-1 flex flex-col">
+                        <div className="p-2 border-b border-gray-100">
+                             <div className="relative">
+                                <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-gray-400" />
+                                <input 
+                                    autoFocus
+                                    type="text" 
+                                    placeholder="Search"
+                                    className="w-full pl-7 pr-2 py-1.5 bg-gray-50 border border-gray-200 rounded text-xs focus:outline-none focus:border-blue-500"
+                                    value={reassignSearch}
+                                    onChange={(e) => setReassignSearch(e.target.value)}
+                                />
+                             </div>
+                        </div>
+                        
+                        <div className="overflow-y-auto flex-1 p-1 custom-scrollbar">
+                            {dummyUsers
+                                .filter(u => u.name.toLowerCase().includes(reassignSearch.toLowerCase()))
+                                .map(user => {
+                                    // Highlight if currently assigned OR if selected by user
+                                    const isCurrent = user.name === popoverState.task.assignedTo;
+                                    const isSelected = selectedUserForReassign?.id === user.id;
+                                    
+                                    return (
+                                        <div 
+                                            key={user.id} 
+                                            className={`flex items-center gap-2 p-1.5 rounded cursor-pointer mb-0.5 transition-colors ${
+                                                isSelected 
+                                                    ? "bg-blue-600 text-white" 
+                                                    : isCurrent 
+                                                        ? "bg-blue-50 border border-blue-100" 
+                                                        : "hover:bg-gray-50"
+                                            }`}
+                                            onClick={() => setSelectedUserForReassign(user)}
+                                        >
+                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-medium ${
+                                                isSelected 
+                                                    ? "bg-white text-blue-600"
+                                                    : isCurrent 
+                                                        ? "bg-blue-500 text-white" 
+                                                        : "bg-gray-100 text-gray-500"
+                                            }`}>
+                                                {user.id}
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <span className={`text-xs ${isSelected ? "text-white" : isCurrent ? "font-semibold text-blue-700" : "text-gray-600"}`}>
+                                                    {user.name}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    )
+                                })
+                            }
+                        </div>
+
+                        {/* Footer Buttons */}
+                        <div className="p-2 border-t border-gray-100 flex justify-end gap-2 bg-gray-50">
+                            <button 
+                                onClick={() => setPopoverState({...popoverState, isOpen: false})}
+                                className="px-3 py-1 text-xs font-medium text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button 
+                                onClick={handleReassignSubmit}
+                                disabled={!selectedUserForReassign}
+                                className={`px-3 py-1 text-xs font-medium text-white rounded transition-colors ${
+                                    selectedUserForReassign 
+                                        ? "bg-blue-600 hover:bg-blue-700 shadow-sm" 
+                                        : "bg-blue-300 cursor-not-allowed"
+                                }`}
+                            >
+                                Submit
+                            </button>
+                        </div>
+                    </div>
+                 </div>
+            </div>
+        </>
+      )}
+
       {/* --- HEADER --- */}
       <div className="flex justify-between items-center mb-1 mt-[-2px]">
         <div className="flex items-center space-x-2">
-          <div className="relative task-dropdown">
-            <button
-              className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-gray-100"
-            >
-              <span>Assigned Task</span>
-              <ChevronDown className="w-5 h-5 transition-transform " />
+            <div className="relative task-dropdown">
+            <button className="flex items-center space-x-2 text-2xl font-medium text-black dark:text-gray-100">
+                <span>Assigned Task</span>
+                <ChevronDown className="w-5 h-5 transition-transform " />
             </button>
-          </div>
+            </div>
         </div>
-
         <div className="flex items-center space-x-1">
-          <Breadcrumbs items={[{ label: assignTaskLabel, href: assignTaskHref }]} />
-          <div className="bg-[#FAFAFA] border border-gray-200 rounded-lg px-2 py-0.5 flex items-center gap-2 text-sm text-gray-600 shadow-sm cursor-pointer hover:bg-gray-50">
+            <Breadcrumbs items={[{ label: assignTaskLabel, href: assignTaskHref }]} />
+            <div className="bg-[#FAFAFA] border border-gray-200 rounded-lg px-2 py-0.5 flex items-center gap-2 text-sm text-gray-600 shadow-sm cursor-pointer hover:bg-gray-50">
                 <Clock className="w-4 h-4 text-[#5C5C5C]" />
                 <span>Last 7 days</span>
                 <ChevronDown className="w-3 h-3 text-[#5C5C5C]" />
             </div>
-          {(canCreate || hasFullAccess) && (
+            {(canCreate || hasFullAccess) && (
             <Link href="/admin/assigntask/add">
-              <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm">
+                <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm">
                 Add Tasks
                 <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">+</span>
-              </button>
+                </button>
             </Link>
-          )}
+            )}
         </div>
       </div>
 
-      {/* --- SUMMARY --- */}
       <div className="bg-[#FAFAFA] rounded-lg border border-gray-200 p-2 mb-1">
         <h3 className="text-[13px] font-regular text-[#5C5C5C] mb-2 mt-[2px]">TASK SUMMARY</h3>
         <div className="grid grid-cols-4 gap-18">
-            <SummaryCard icon={<TotalTasksIcon />} bg="bg-orange-100" title="Total Tasks" count={totalTasks} />
-            <SummaryCard icon={<PendingIcon />} bg="bg-blue-100" title="Pending" count={pendingTasks} />
-            <SummaryCard icon={<InProgressIcon />} bg="bg-pink-100" title="In Progress" count={wipTasks} />
-            <SummaryCard icon={<CompletedIcon />} bg="bg-green-100" title="Completed" count={completedTasks} />
+            <SummaryCard icon={<TotalTasksIcon />} bg="bg-orange-100" title="Total Tasks" count={totalTasksCount} />
+            <SummaryCard icon={<PendingIcon />} bg="bg-blue-100" title="Pending" count={pendingTasksCount} />
+            <SummaryCard icon={<InProgressIcon />} bg="bg-pink-100" title="In Progress" count={wipTasksCount} />
+            <SummaryCard icon={<CompletedIcon />} bg="bg-green-100" title="Completed" count={completedTasksCount} />
         </div>
       </div>
 
-      {/* --- MAIN CONTENT CONTAINER --- */}
+      {/* --- TABLE --- */}
       <div className=" bg-white">
-        
-        {/* --- COMMON TOOLBAR --- */}
         <div className="flex justify-between items-center p-2 border-b border-gray-200">
-            {/* Tabs */}
             <div className="flex gap-1">
-              <button onClick={() => setOpenTaskTab("open")} className={`px-4 py-0.5 text-sm rounded-lg border ${openTaskTab === "open" ? "border-blue-600 text-blue-600" : "border-gray-300 text-gray-600"}`}>
-                Open Task ({wipTasks + pendingTasks})
-              </button>
-              <button onClick={() => setOpenTaskTab("all")} className={`px-4 py-0.5 text-sm rounded-lg border ${openTaskTab === "all" ? "border-blue-600 text-blue-600" : "border-gray-300 text-gray-600"}`}>
-                All Task ({totalTasks})
-              </button>
+              {tabs.map((tab) => (
+                <button 
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)} 
+                    className={`px-4 py-0.5 text-sm rounded-lg border transition-colors ${
+                        activeTab === tab.id 
+                        ? "border-blue-600 text-blue-600 bg-blue-50/50" 
+                        : "border-gray-300 text-gray-600 hover:bg-gray-50"
+                    }`}
+                >
+                    {tab.label} ({tab.count})
+                </button>
+              ))}
             </div>
-
-            {/* Right Controls */}
             <div className="flex items-center gap-2">
-                {/* Search Bar (Visible in Grid Mode) */}
                 {viewMode === 'grid' && (
                     <div className="relative">
                         <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
@@ -260,57 +490,31 @@ const TaskDashboard: React.FC = () => {
                         />
                     </div>
                 )}
-
-                {/* View Toggle */}
                 <div className="flex items-center border border-gray-200 rounded-[3px] bg-[#FAFAFA]">
-                  <button 
-                      onClick={() => setViewMode('list')}
-                      className={`p-1 ${viewMode === 'list' ? 'bg-gray-200 text-gray-600' : 'text-gray-600'}`}
-                  >
-                      <List className="w-4 h-4" />
-                  </button>
+                  <button onClick={() => setViewMode('list')} className={`p-1 ${viewMode === 'list' ? 'bg-gray-200 text-gray-600' : 'text-gray-600'}`}><List className="w-4 h-4" /></button>
                   <div className="w-[1px] h-4 bg-gray-300"></div>
-                  <button 
-                      onClick={() => setViewMode('grid')}
-                      className={`p-1 ${viewMode === 'grid' ? 'bg-gray-200 text-gray-800' : 'text-gray-400 hover:text-gray-600'}`}
-                  >
-                      <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path fill-rule="evenodd" clip-rule="evenodd" d="M2.53373 8.55493e-07C2.54288 8.55493e-07 2.55205 8.55493e-07 2.56125 8.55493e-07H4.21628C4.51301 -1.41445e-05 4.78002 -2.91844e-05 5.00207 0.0184058C5.23993 0.0381608 5.49252 0.0828909 5.73933 0.211103C6.08175 0.388996 6.36098 0.668221 6.53888 1.01068C6.66713 1.25749 6.71183 1.51007 6.73163 1.74794C6.75 1.96998 6.75 2.23699 6.75 2.53371V5.71629C6.75 6.01305 6.75 6.28005 6.73163 6.50205C6.71183 6.73995 6.66713 6.99255 6.53888 7.2393C6.36098 7.58175 6.08175 7.86098 5.73933 8.03888C5.49252 8.16712 5.23993 8.21183 5.00207 8.23163C4.78003 8.25 4.51301 8.25 4.21629 8.25H2.53371C2.23699 8.25 1.96998 8.25 1.74794 8.23163C1.51008 8.21183 1.25749 8.16712 1.01068 8.03888C0.668221 7.86098 0.388996 7.58175 0.211103 7.2393C0.0828909 6.99255 0.0381608 6.73995 0.0184058 6.50205C-2.91844e-05 6.28005 -1.41445e-05 6.01298 8.55493e-07 5.71628V2.56125C8.55493e-07 2.55205 8.55493e-07 2.54288 8.55493e-07 2.53373C-1.41445e-05 2.237 -2.91844e-05 1.96998 0.0184058 1.74794C0.0381608 1.51007 0.0828909 1.25749 0.211103 1.01068C0.388996 0.668221 0.668221 0.388996 1.01068 0.211103C1.25749 0.0828909 1.51007 0.0381608 1.74794 0.0184058C1.96998 -2.91844e-05 2.237 -1.41445e-05 2.53373 8.55493e-07ZM1.70814 1.53973C1.7042 1.54116 1.70214 1.54223 1.70214 1.54223C1.63364 1.5778 1.5778 1.63364 1.54223 1.70214C1.54223 1.70214 1.54116 1.7042 1.53973 1.70814C1.53824 1.71224 1.53575 1.71984 1.53279 1.73221C1.52656 1.7582 1.51916 1.80109 1.51326 1.87208C1.50061 2.02449 1.5 2.22833 1.5 2.56125V5.68875C1.5 6.02168 1.50061 6.22552 1.51326 6.37792C1.51916 6.44895 1.52656 6.49178 1.53279 6.5178C1.53575 6.53018 1.53824 6.53775 1.53973 6.54187C1.54116 6.54577 1.54223 6.54788 1.54223 6.54788C1.5778 6.61635 1.63364 6.67222 1.70214 6.70778C1.70214 6.70778 1.7042 6.70882 1.70814 6.71025C1.71224 6.71175 1.71984 6.71422 1.73221 6.71723C1.7582 6.72345 1.80109 6.73088 1.87208 6.73672C2.02449 6.7494 2.22833 6.75 2.56125 6.75H4.18875C4.52168 6.75 4.72551 6.7494 4.87792 6.73672C4.94891 6.73088 4.99181 6.72345 5.0178 6.71723C5.03016 6.71422 5.03776 6.71175 5.04187 6.71025C5.04581 6.70882 5.04787 6.70778 5.04787 6.70778C5.11636 6.67222 5.1722 6.61635 5.20778 6.54788C5.20778 6.54788 5.20885 6.54577 5.21028 6.54187C5.21177 6.53775 5.21426 6.53018 5.21722 6.5178C5.22344 6.49178 5.23084 6.44895 5.23674 6.37792C5.2494 6.22552 5.25 6.02168 5.25 5.68875V2.56125C5.25 2.22833 5.2494 2.02449 5.23674 1.87208C5.23084 1.80109 5.22344 1.7582 5.21722 1.73221C5.21426 1.71984 5.21177 1.71224 5.21028 1.70814C5.20885 1.7042 5.20778 1.70214 5.20778 1.70214C5.1722 1.63364 5.11636 1.5778 5.04787 1.54223C5.04787 1.54223 5.04581 1.54116 5.04187 1.53973C5.03776 1.53824 5.03016 1.53575 5.0178 1.53279C4.99181 1.52656 4.94891 1.51916 4.87792 1.51326C4.72551 1.50061 4.52168 1.5 4.18875 1.5H2.56125C2.22833 1.5 2.02449 1.50061 1.87208 1.51326C1.80109 1.51916 1.7582 1.52656 1.73221 1.53279C1.71984 1.53575 1.71224 1.53824 1.70814 1.53973ZM10.7837 8.55493e-07H12.4663C12.763 -1.41445e-05 13.0301 -2.91844e-05 13.252 0.0184058C13.49 0.0381608 13.7425 0.0828909 13.9893 0.211103C14.3317 0.388996 14.611 0.668221 14.7889 1.01068C14.9171 1.25749 14.9618 1.51007 14.9816 1.74794C15 1.96999 15 2.237 15 2.53374V2.71626C15 3.013 15 3.28002 14.9816 3.50207C14.9618 3.73993 14.9171 3.99252 14.7889 4.23933C14.611 4.58179 14.3317 4.86101 13.9893 5.03891C13.7425 5.16711 13.49 5.21184 13.252 5.2316C13.0301 5.25004 12.763 5.25002 12.4663 5.25H10.7837C10.487 5.25002 10.2199 5.25004 9.99795 5.2316C9.76005 5.21184 9.50745 5.16711 9.2607 5.03891C8.91825 4.86101 8.63902 4.58179 8.46113 4.23933C8.33288 3.99252 8.28817 3.73993 8.26838 3.50207C8.25 3.28003 8.25 3.01301 8.25 2.71629V2.53371C8.25 2.23699 8.25 1.96998 8.26838 1.74794C8.28817 1.51008 8.33288 1.25749 8.46113 1.01068C8.63902 0.668221 8.91825 0.388996 9.2607 0.211103C9.50745 0.0828909 9.76005 0.0381608 9.99795 0.0184058C10.2199 -2.91844e-05 10.487 -1.41445e-05 10.7837 8.55493e-07ZM9.95813 1.53973C9.95422 1.54116 9.95212 1.54223 9.95212 1.54223C9.88365 1.5778 9.82778 1.63364 9.79222 1.70214C9.79222 1.70214 9.79117 1.7042 9.78975 1.70814C9.78825 1.71224 9.78578 1.71984 9.78277 1.73221C9.77655 1.7582 9.76912 1.80109 9.76328 1.87208C9.7506 2.02449 9.75 2.22833 9.75 2.56125V2.68875C9.75 3.02168 9.7506 3.22551 9.76328 3.37793C9.76912 3.44891 9.77655 3.49181 9.78277 3.5178C9.78578 3.53016 9.78825 3.53776 9.78975 3.54187C9.79117 3.54581 9.79222 3.54787 9.79222 3.54787C9.82778 3.61636 9.88365 3.6722 9.95212 3.70778C9.95212 3.70778 9.95422 3.70884 9.95813 3.71028C9.96225 3.71177 9.96982 3.71426 9.9822 3.71722C10.0082 3.72344 10.0511 3.73085 10.1221 3.73674C10.2745 3.7494 10.4783 3.75 10.8113 3.75H12.4387C12.7717 3.75 12.9755 3.7494 13.1279 3.73674C13.199 3.73085 13.2418 3.72344 13.2678 3.71722C13.2802 3.71426 13.2878 3.71177 13.2919 3.71028C13.2958 3.70884 13.2979 3.70778 13.2979 3.70778C13.3664 3.6722 13.4222 3.61636 13.4578 3.54787C13.4578 3.54787 13.4588 3.54581 13.4603 3.54187C13.4618 3.53776 13.4642 3.53016 13.4672 3.5178C13.4735 3.4918 13.4809 3.44891 13.4867 3.37793C13.4994 3.22551 13.5 3.02168 13.5 2.68875V2.56125C13.5 2.22833 13.4994 2.02449 13.4867 1.87208C13.4809 1.80109 13.4735 1.7582 13.4672 1.73221C13.4642 1.71984 13.4618 1.71224 13.4603 1.70814C13.4588 1.7042 13.4578 1.70214 13.4578 1.70214C13.4222 1.63364 13.3664 1.5778 13.2979 1.54223C13.2979 1.54223 13.2958 1.54116 13.2919 1.53973C13.2878 1.53824 13.2802 1.53575 13.2678 1.53279C13.2418 1.52656 13.199 1.51916 13.1279 1.51326C12.9755 1.50061 12.7717 1.5 12.4387 1.5H10.8113C10.4783 1.5 10.2745 1.50061 10.1221 1.51326C10.0511 1.51916 10.0082 1.52656 9.9822 1.53279C9.96982 1.53575 9.96225 1.53824 9.95813 1.53973ZM10.7837 6.75H12.4663C12.763 6.75 13.0301 6.75 13.252 6.76837C13.49 6.78818 13.7425 6.83288 13.9893 6.96112C14.3317 7.13903 14.611 7.41825 14.7889 7.7607C14.9171 8.00745 14.9618 8.26005 14.9816 8.49795C15 8.71995 15 8.98703 15 9.28372V12.4663C15 12.763 15 13.0301 14.9816 13.252C14.9618 13.49 14.9171 13.7425 14.7889 13.9893C14.611 14.3317 14.3317 14.611 13.9893 14.7889C13.7425 14.9171 13.49 14.9618 13.252 14.9816C13.0301 15 12.763 15 12.4663 15H10.7837C10.487 15 10.2199 15 9.99795 14.9816C9.76005 14.9618 9.50745 14.9171 9.2607 14.7889C8.91825 14.611 8.63902 14.3317 8.46113 13.9893C8.33288 13.7425 8.28817 13.49 8.26838 13.252C8.25 13.0301 8.25 12.7631 8.25 12.4663V9.28372C8.25 8.98703 8.25 8.71995 8.26838 8.49795C8.28817 8.26005 8.33288 8.00745 8.46113 7.7607C8.63902 7.41825 8.91825 7.13903 9.2607 6.96112C9.50745 6.83288 9.76005 6.78818 9.99795 6.76837C10.2199 6.75 10.487 6.75 10.7837 6.75ZM9.95813 8.28975C9.95422 8.29118 9.95212 8.29222 9.95212 8.29222C9.88365 8.32778 9.82778 8.38365 9.79222 8.45212C9.79222 8.45212 9.79117 8.45423 9.78975 8.45813C9.78825 8.46225 9.78578 8.46982 9.78277 8.4822C9.77655 8.50822 9.76912 8.55113 9.76328 8.62208C9.7506 8.77448 9.75 8.97832 9.75 9.31125V12.4387C9.75 12.7717 9.7506 12.9755 9.76328 13.1279C9.76912 13.199 9.77655 13.2418 9.78277 13.2678C9.78578 13.2802 9.78825 13.2878 9.78975 13.2919C9.79117 13.2958 9.79222 13.2979 9.79222 13.2979C9.82778 13.3664 9.88365 13.4222 9.95212 13.4578C9.95212 13.4578 9.95422 13.4588 9.95813 13.4603C9.96225 13.4618 9.96982 13.4642 9.9822 13.4672C10.0082 13.4735 10.0511 13.4809 10.1221 13.4867C10.2745 13.4994 10.4783 13.5 10.8113 13.5H12.4387C12.7717 13.5 12.9755 13.4994 13.1279 13.4867C13.199 13.4809 13.2418 13.4735 13.2678 13.4672C13.2802 13.4642 13.2878 13.4618 13.2919 13.4603C13.2958 13.4588 13.2979 13.4578 13.2979 13.4578C13.3664 13.4222 13.4222 13.3664 13.4578 13.2979C13.4578 13.2979 13.4588 13.2958 13.4603 13.2919C13.4618 13.2878 13.4642 13.2802 13.4672 13.2678C13.4735 13.2418 13.4809 13.199 13.4867 13.1279C13.4994 12.9755 13.5 12.7717 13.5 12.4387V9.31125C13.5 8.97832 13.4994 8.77448 13.4867 8.62208C13.4809 8.55113 13.4735 8.50822 13.4672 8.4822C13.4642 8.46982 13.4618 8.46225 13.4603 8.45813C13.4588 8.45423 13.4578 8.45212 13.4578 8.45212C13.4222 8.38365 13.3664 8.32778 13.2979 8.29222C13.2979 8.29222 13.2958 8.29118 13.2919 8.28975C13.2878 8.28825 13.2802 8.28578 13.2678 8.28277C13.2418 8.27655 13.199 8.26912 13.1279 8.26328C12.9755 8.2506 12.7717 8.25 12.4387 8.25H10.8113C10.4783 8.25 10.2745 8.2506 10.1221 8.26328C10.0511 8.26912 10.0082 8.27655 9.9822 8.28277C9.96982 8.28578 9.96225 8.28825 9.95813 8.28975ZM2.53371 9.75H4.21629C4.51301 9.75 4.78003 9.75 5.00207 9.76837C5.23993 9.78817 5.49252 9.83288 5.73933 9.96112C6.08175 10.139 6.36098 10.4183 6.53888 10.7607C6.66713 11.0075 6.71183 11.2601 6.73163 11.498C6.75 11.72 6.75 11.987 6.75 12.2837V12.4663C6.75 12.7631 6.75 13.0301 6.73163 13.252C6.71183 13.49 6.66713 13.7425 6.53888 13.9893C6.36098 14.3317 6.08175 14.611 5.73933 14.7889C5.49252 14.9171 5.23993 14.9618 5.00207 14.9816C4.78002 15 4.513 15 4.21626 15H2.53374C2.237 15 1.96999 15 1.74794 14.9816C1.51007 14.9618 1.25749 14.9171 1.01068 14.7889C0.668221 14.611 0.388996 14.3317 0.211103 13.9893C0.0828909 13.7425 0.0381608 13.49 0.0184058 13.252C-2.91844e-05 13.0301 -1.41445e-05 12.763 8.55493e-07 12.4663V12.2837C-1.41445e-05 11.987 -2.91844e-05 11.72 0.0184058 11.498C0.0381608 11.2601 0.0828909 11.0075 0.211103 10.7607C0.388996 10.4183 0.668221 10.139 1.01068 9.96112C1.25749 9.83288 1.51008 9.78817 1.74794 9.76837C1.96998 9.75 2.23699 9.75 2.53371 9.75ZM1.70814 11.2897C1.7042 11.2912 1.70214 11.2922 1.70214 11.2922C1.63364 11.3278 1.5778 11.3837 1.54223 11.4521C1.54223 11.4521 1.54116 11.4542 1.53973 11.4581C1.53824 11.4622 1.53575 11.4698 1.53279 11.4822C1.52656 11.5082 1.51916 11.5511 1.51326 11.6221C1.50061 11.7745 1.5 11.9783 1.5 12.3113V12.4387C1.5 12.7717 1.50061 12.9755 1.51326 13.1279C1.51916 13.199 1.52656 13.2418 1.53279 13.2678C1.53575 13.2802 1.53824 13.2878 1.53973 13.2919C1.54116 13.2958 1.54223 13.2979 1.54223 13.2979C1.5778 13.3664 1.63364 13.4222 1.70214 13.4578C1.70214 13.4578 1.7042 13.4588 1.70814 13.4603C1.71224 13.4618 1.71984 13.4642 1.73221 13.4672C1.7582 13.4735 1.80109 13.4809 1.87208 13.4867C2.02449 13.4994 2.22833 13.5 2.56125 13.5H4.18875C4.52168 13.5 4.72551 13.4994 4.87792 13.4867C4.94891 13.4809 4.9918 13.4735 5.0178 13.4672C5.03016 13.4642 5.03776 13.4618 5.04187 13.4603C5.04581 13.4588 5.04787 13.4578 5.04787 13.4578C5.11636 13.4222 5.1722 13.3664 5.20778 13.2979C5.20778 13.2979 5.20885 13.2958 5.21028 13.2919C5.21177 13.2878 5.21426 13.2802 5.21722 13.2678C5.22344 13.2418 5.23084 13.199 5.23674 13.1279C5.2494 12.9755 5.25 12.7717 5.25 12.4387V12.3113C5.25 11.9783 5.2494 11.7745 5.23674 11.6221C5.23084 11.5511 5.22344 11.5082 5.21722 11.4822C5.21426 11.4698 5.21177 11.4622 5.21028 11.4581C5.20885 11.4542 5.20778 11.4521 5.20778 11.4521C5.1722 11.3837 5.11636 11.3278 5.04787 11.2922C5.04787 11.2922 5.04581 11.2912 5.04187 11.2897C5.03776 11.2882 5.03016 11.2858 5.0178 11.2828C4.99181 11.2765 4.94891 11.2691 4.87792 11.2633C4.72551 11.2506 4.52168 11.25 4.18875 11.25H2.56125C2.22833 11.25 2.02449 11.2506 1.87208 11.2633C1.80109 11.2691 1.7582 11.2765 1.73221 11.2828C1.71984 11.2858 1.71224 11.2882 1.70814 11.2897Z" fill="#767676"/>
-</svg>
-
+                  <button onClick={() => setViewMode('grid')} className={`p-1 ${viewMode === 'grid' ? 'bg-gray-200 text-gray-800' : 'text-gray-400 hover:text-gray-600'}`}>
+                      <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg"><path fillRule="evenodd" clipRule="evenodd" d="M2.53373 8.55493e-07C2.54288 8.55493e-07 2.55205 8.55493e-07 2.56125 8.55493e-07H4.21628C4.51301 -1.41445e-05 4.78002 -2.91844e-05 5.00207 0.0184058C5.23993 0.0381608 5.49252 0.0828909 5.73933 0.211103C6.08175 0.388996 6.36098 0.668221 6.53888 1.01068C6.66713 1.25749 6.71183 1.51007 6.73163 1.74794C6.75 1.96998 6.75 2.23699 6.75 2.53371V5.71629C6.75 6.01305 6.75 6.28005 6.73163 6.50205C6.71183 6.73995 6.66713 6.99255 6.53888 7.2393C6.36098 7.58175 6.08175 7.86098 5.73933 8.03888C5.49252 8.16712 5.23993 8.21183 5.00207 8.23163C4.78003 8.25 4.51301 8.25 4.21629 8.25H2.53371C2.23699 8.25 1.96998 8.25 1.74794 8.23163C1.51008 8.21183 1.25749 8.16712 1.01068 8.03888C0.668221 7.86098 0.388996 7.58175 0.211103 7.2393C0.0828909 6.99255 0.0381608 6.73995 0.0184058 6.50205C-2.91844e-05 6.28005 -1.41445e-05 6.01298 8.55493e-07 5.71628V2.56125C8.55493e-07 2.55205 8.55493e-07 2.54288 8.55493e-07 2.53373C-1.41445e-05 2.237 -2.91844e-05 1.96998 0.0184058 1.74794C0.0381608 1.51007 0.0828909 1.25749 0.211103 1.01068C0.388996 0.668221 0.668221 0.388996 1.01068 0.211103C1.25749 0.0828909 1.51007 0.0381608 1.74794 0.0184058C1.96998 -2.91844e-05 2.237 -1.41445e-05 2.53373 8.55493e-07ZM1.70814 1.53973C1.7042 1.54116 1.70214 1.54223 1.70214 1.54223C1.63364 1.5778 1.5778 1.63364 1.54223 1.70214C1.54223 1.70214 1.54116 1.7042 1.53973 1.70814C1.53824 1.71224 1.53575 1.71984 1.53279 1.73221C1.52656 1.7582 1.51916 1.80109 1.51326 1.87208C1.50061 2.02449 1.5 2.22833 1.5 2.56125V5.68875C1.5 6.02168 1.50061 6.22552 1.51326 6.37792C1.51916 6.44895 1.52656 6.49178 1.53279 6.5178C1.53575 6.53018 1.53824 6.53775 1.53973 6.54187C1.54116 6.54577 1.54223 6.54788 1.54223 6.54788C1.5778 6.61635 1.63364 6.67222 1.70214 6.70778C1.70214 6.70778 1.7042 6.70882 1.70814 6.71025C1.71224 6.71175 1.71984 6.71422 1.73221 6.71723C1.7582 6.72345 1.80109 6.73088 1.87208 6.73672C2.02449 6.7494 2.22833 6.75 2.56125 6.75H4.18875C4.52168 6.75 4.72551 6.7494 4.87792 6.73672C4.94891 6.73088 4.99181 6.72345 5.0178 6.71723C5.03016 6.71422 5.03776 6.71175 5.04187 6.71025C5.04581 6.70882 5.04787 6.70778 5.04787 6.70778C5.11636 6.67222 5.1722 6.61635 5.20778 6.54788C5.20778 6.54788 5.20885 6.54577 5.21028 6.54187C5.21177 6.53775 5.21426 6.53018 5.21722 6.5178C5.22344 6.49178 5.23084 6.44895 5.23674 6.37792C5.2494 6.22552 5.25 6.02168 5.25 5.68875V2.56125C5.25 2.22833 5.2494 2.02449 5.23674 1.87208C5.23084 1.80109 5.22344 1.7582 5.21722 1.73221C5.21426 1.71984 5.21177 1.71224 5.21028 1.70814C5.20885 1.7042 5.20778 1.70214 5.20778 1.70214C5.1722 1.63364 5.11636 1.5778 5.04787 1.54223C5.04787 1.54223 5.04581 1.54116 5.04187 1.53973C5.03776 1.53824 5.03016 1.53575 5.0178 1.53279C4.99181 1.52656 4.94891 1.51916 4.87792 1.51326C4.72551 1.50061 4.52168 1.5 4.18875 1.5H2.56125C2.22833 1.5 2.02449 1.50061 1.87208 1.51326C1.80109 1.51916 1.7582 1.52656 1.73221 1.53279C1.71984 1.53575 1.71224 1.53824 1.70814 1.53973ZM10.7837 8.55493e-07H12.4663C12.763 -1.41445e-05 13.0301 -2.91844e-05 13.252 0.0184058C13.49 0.0381608 13.7425 0.0828909 13.9893 0.211103C14.3317 0.388996 14.611 0.668221 14.7889 1.01068C14.9171 1.25749 14.9618 1.51007 14.9816 1.74794C15 1.96999 15 2.237 15 2.53374V2.71626C15 3.013 15 3.28002 14.9816 3.50207C14.9618 3.73993 14.9171 3.99252 14.7889 4.23933C14.611 4.58179 14.3317 4.86101 13.9893 5.03891C13.7425 5.16711 13.49 5.21184 13.252 5.2316C13.0301 5.25004 12.763 5.25002 12.4663 5.25H10.7837C10.487 5.25002 10.2199 5.25004 9.99795 5.2316C9.76005 5.21184 9.50745 5.16711 9.2607 5.03891C8.91825 4.86101 8.63902 4.58179 8.46113 4.23933C8.33288 3.99252 8.28817 3.73993 8.26838 3.50207C8.25 3.28003 8.25 3.01301 8.25 2.71629V2.53371C8.25 2.23699 8.25 1.96998 8.26838 1.74794C8.28817 1.51008 8.33288 1.25749 8.46113 1.01068C8.63902 0.668221 8.91825 0.388996 9.2607 0.211103C9.50745 0.0828909 9.76005 0.0381608 9.99795 0.0184058C10.2199 -2.91844e-05 10.487 -1.41445e-05 10.7837 8.55493e-07ZM9.95813 1.53973C9.95422 1.54116 9.95212 1.54223 9.95212 1.54223C9.88365 1.5778 9.82778 1.63364 9.79222 1.70214C9.79222 1.70214 9.79117 1.7042 9.78975 1.70814C9.78825 1.71224 9.78578 1.71984 9.78277 1.73221C9.77655 1.7582 9.76912 1.80109 9.76328 1.87208C9.7506 2.02449 9.75 2.22833 9.75 2.56125V2.68875C9.75 3.02168 9.7506 3.22551 9.76328 3.37793C9.76912 3.44891 9.77655 3.49181 9.78277 3.5178C9.78578 3.53016 9.78825 3.53776 9.78975 3.54187C9.79117 3.54581 9.79222 3.54787 9.79222 3.54787C9.82778 3.61636 9.88365 3.6722 9.95212 3.70778C9.95212 3.70778 9.95422 3.70884 9.95813 3.71028C9.96225 3.71177 9.96982 3.71426 9.9822 3.71722C10.0082 3.72344 10.0511 3.73085 10.1221 3.73674C10.2745 3.7494 10.4783 3.75 10.8113 3.75H12.4387C12.7717 3.75 12.9755 3.7494 13.1279 3.73674C13.199 3.73085 13.2418 3.72344 13.2678 3.71722C13.2802 3.71426 13.2878 3.71177 13.2919 3.71028C13.2958 3.70884 13.2979 3.70778 13.2979 3.70778C13.3664 3.6722 13.4222 3.61636 13.4578 3.54787C13.4578 3.54787 13.4588 3.54581 13.4603 3.54187C13.4618 3.53776 13.4642 3.53016 13.4672 3.5178C13.4735 3.4918 13.4809 3.44891 13.4867 3.37793C13.4994 3.22551 13.5 3.02168 13.5 2.68875V2.56125C13.5 2.22833 13.4994 2.02449 13.4867 1.87208C13.4809 1.80109 13.4735 1.7582 13.4672 1.73221C13.4642 1.71984 13.4618 1.71224 13.4603 1.70814C13.4588 1.7042 13.4578 1.70214 13.4578 1.70214C13.4222 1.63364 13.3664 1.5778 13.2979 1.54223C13.2979 1.54223 13.2958 1.54116 13.2919 1.53973C13.2878 1.53824 13.2802 1.53575 13.2678 1.53279C13.2418 1.52656 13.199 1.51916 13.1279 1.51326C12.9755 1.50061 12.7717 1.5 12.4387 1.5H10.8113C10.4783 1.5 10.2745 1.50061 10.1221 1.51326C10.0511 1.51916 10.0082 1.52656 9.9822 1.53279C9.96982 1.53575 9.96225 1.53824 9.95813 1.53973ZM2.53371 9.75H4.21629C4.51301 9.75 4.78003 9.75 5.00207 9.76837C5.23993 9.78817 5.49252 9.83288 5.73933 9.96112C6.08175 10.139 6.36098 10.4183 6.53888 10.7607C6.66713 11.0075 6.71183 11.2601 6.73163 11.498C6.75 11.72 6.75 11.987 6.75 12.2837V12.4663C6.75 12.7631 6.75 13.0301 6.73163 13.252C6.71183 13.49 6.66713 13.7425 6.53888 13.9893C6.36098 14.3317 6.08175 14.611 5.73933 14.7889C5.49252 14.9171 5.23993 14.9618 5.00207 14.9816C4.78002 15 4.513 15 4.21626 15H2.53374C2.237 15 1.96999 15 1.74794 14.9816C1.51007 14.9618 1.25749 14.9171 1.01068 14.7889C0.668221 14.611 0.388996 14.3317 0.211103 13.9893C0.0828909 13.7425 0.0381608 13.49 0.0184058 13.252C-2.91844e-05 13.0301 -1.41445e-05 12.763 8.55493e-07 12.4663V12.2837C-1.41445e-05 11.987 -2.91844e-05 11.72 0.0184058 11.498C0.0381608 11.2601 0.0828909 11.0075 0.211103 10.7607C0.388996 10.4183 0.668221 10.139 1.01068 9.96112C1.25749 9.83288 1.51008 9.78817 1.74794 9.76837C1.96998 9.75 2.23699 9.75 2.53371 9.75ZM1.70814 11.2897C1.7042 11.2912 1.70214 11.2922 1.70214 11.2922C1.63364 11.3278 1.5778 11.3837 1.54223 11.4521C1.54223 11.4521 1.54116 11.4542 1.53973 11.4581C1.53824 11.4622 1.53575 11.4698 1.53279 11.4822C1.52656 11.5082 1.51916 11.5511 1.51326 11.6221C1.50061 11.7745 1.5 11.9783 1.5 12.3113V12.4387C1.5 12.7717 1.50061 12.9755 1.51326 13.1279C1.51916 13.199 1.52656 13.2418 1.53279 13.2678C1.53575 13.2802 1.53824 13.2878 1.53973 13.2919C1.54116 13.2958 1.54223 13.2979 1.54223 13.2979C1.5778 13.3664 1.63364 13.4222 1.70214 13.4578C1.70214 13.4578 1.7042 13.4588 1.70814 13.4603C1.71224 13.4618 1.71984 13.4642 1.73221 13.4672C1.7582 13.4735 1.80109 13.4809 1.87208 13.4867C2.02449 13.4994 2.22833 13.5 2.56125 13.5H4.18875C4.52168 13.5 4.72551 13.4994 4.87792 13.4867C4.94891 13.4809 4.9918 13.4735 5.0178 13.4672C5.03016 13.4642 5.03776 13.4618 5.04187 13.4603C5.04581 13.4588 5.04787 13.4578 5.04787 13.4578C5.11636 13.4222 5.1722 13.3664 5.20778 13.2979C5.20778 13.2979 5.20885 13.2958 5.21028 13.2919C5.21177 13.2878 5.21426 13.2802 5.21722 13.2678C5.22344 13.2418 5.23084 13.199 5.23674 13.1279C5.2494 12.9755 5.25 12.7717 5.25 12.4387V12.3113C5.25 11.9783 5.2494 11.7745 5.23674 11.6221C5.23084 11.5511 5.22344 11.5082 5.21722 11.4822C5.21426 11.4698 5.21177 11.4622 5.21028 11.4581C5.20885 11.4542 5.20778 11.4521 5.20778 11.4521C5.1722 11.3837 5.11636 11.3278 5.04787 11.2922C5.04787 11.2922 5.04581 11.2912 5.04187 11.2897C5.03776 11.2882 5.03016 11.2858 5.0178 11.2828C4.99181 11.2765 4.94891 11.2691 4.87792 11.2633C4.72551 11.2506 4.52168 11.25 4.18875 11.25H2.56125C2.22833 11.25 2.02449 11.2506 1.87208 11.2633C1.80109 11.2691 1.7582 11.2765 1.73221 11.2828C1.71984 11.2858 1.71224 11.2882 1.70814 11.2897Z" fill="#767676"/></svg>
                   </button>
                 </div>
             </div>
         </div>
 
-        {/* --- VIEW CONTENT --- */}
         {viewMode === "list" ? (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-[#Eaeaea]/60">
                 <tr>
-                  <th className="pl-2 w-8 py-1.5 text-right">
-                    <img
-                      src="/images/icon/customize-icon.svg"
-                      alt="customize"
-                      className="w-3 h-3 cursor-pointer"
-                    />
-                  </th>
+                  <th className="pl-2 w-8 py-1.5 text-right"><img src="/images/icon/customize-icon.svg" alt="customize" className="w-3 h-3 cursor-pointer" /></th>
                   <SortableHeader field="startDate" currentSort={sortField} onSort={handleSort}>Date</SortableHeader>
                   <th className="px-2 py-1.5 text-left relative">
-                    <button 
-                      className="flex items-center space-x-1 text-base font-normal text-[#2D2D2D] hover:text-black"
-                      onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
-                    >
-                      <span>{filterColumnLabel}</span>
-                      <ChevronDown className="w-3 h-3 text-[#2D2D2D]" />
+                    <button className="flex items-center space-x-1 text-base font-normal text-[#2D2D2D] hover:text-black" onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}>
+                      <span>{filterColumnLabel}</span><ChevronDown className="w-3 h-3 text-[#2D2D2D]" />
                     </button>
                     {isFilterDropdownOpen && (
                       <div className="absolute top-full left-0 mt-1 w-32 bg-white border border-gray-200 shadow-lg rounded z-10">
                         {["All", "Employee Name", "Vendor"].map(opt => (
-                           <div key={opt} className="px-3 py-1.5 text-sm hover:bg-gray-100 cursor-pointer text-[#2D2D2D] font-normal" onClick={() => { setFilterColumnLabel(opt); setIsFilterDropdownOpen(false); }}>
-                             {opt}
-                           </div>
+                           <div key={opt} className="px-3 py-1.5 text-sm hover:bg-gray-100 cursor-pointer text-[#2D2D2D] font-normal" onClick={() => { setFilterColumnLabel(opt); setIsFilterDropdownOpen(false); }}>{opt}</div>
                         ))}
                       </div>
                     )}
@@ -327,14 +531,7 @@ const TaskDashboard: React.FC = () => {
                     <div className="flex items-center">
                         {isSearchOpen ? (
                            <div className="flex items-center bg-white border border-gray-300 rounded px-1">
-                             <input 
-                                autoFocus
-                                type="text" 
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                onBlur={() => !searchQuery && setIsSearchOpen(false)}
-                                className="w-24 text-xs outline-none py-0.5"
-                             />
+                             <input autoFocus type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} onBlur={() => !searchQuery && setIsSearchOpen(false)} className="w-24 text-xs outline-none py-0.5" />
                              <Search className="w-3 h-3 text-gray-500 ml-1 cursor-pointer" onClick={() => setIsSearchOpen(false)} />
                            </div>
                         ) : (
@@ -354,12 +551,14 @@ const TaskDashboard: React.FC = () => {
                         <React.Fragment key={task.id}>
                             <tr className="hover:bg-gray-50 transition-colors">
                               <td className="pl-2 py-1.5 text-right">
-                                <button 
-                                    onClick={() => toggleRow(task.id)}
-                                    className={`w-4 h-4 rounded text-white flex items-center justify-center ${isExpanded ? 'bg-red-500 hover:bg-red-600' : 'bg-green-500 hover:bg-green-600'}`}
-                                >
-                                  {isExpanded ? <Minus className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                                </button>
+                                {task.allSubTypes.length > 1 && (
+                                    <button 
+                                        onClick={() => toggleRow(task.id)}
+                                        className={`w-4 h-4 rounded text-white flex items-center justify-center ${isExpanded ? 'bg-red-500 hover:bg-red-600' : 'bg-green-500 hover:bg-green-600'}`}
+                                    >
+                                    {isExpanded ? <Minus className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                                    </button>
+                                )}
                               </td>
                               <td className="px-2 py-1.5 text-sm text-[#000000]">{highlightMatch(task.startDate)}</td>
                               <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">{highlightMatch(task.employee)}</td>
@@ -369,59 +568,52 @@ const TaskDashboard: React.FC = () => {
                               <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">{task.visitNo}</td>
                               <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">{task.poNumber}</td>
                               <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">{highlightMatch(task.project)}</td>
-                              <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">{task.typeOverride}</td>
-                              <td className={`px-2 py-1.5 text-xs mt-1 ${getStatusStyle(task.status)}`}>
-                                {task.status}
+                              <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">{task.typeDisplay}</td>
+                              <td className={`px-2 py-1.5 text-xs mt-1 ${getStatusStyle(task.mainTypeStatus)}`}>
+                                {task.mainTypeStatus}
                               </td>
                               <td className="px-2 py-1.5"></td>
                             </tr>
                             
                             {/* --- EXPANDED ROW --- */}
                             {isExpanded && (
-  <tr className="bg-white">
-    <td colSpan={12} className="px-0 py-0 border-t border-gray-200 w-full">
-      <div className="flex w-full min-h-[50px]">
-        {/* Left Spacer - adjust w-[60%] to match the column alignment (Project column) */}
-        <div className="w-[65.5%] shrink-0 bg-transparent"></div>
-
-        {/* Right Activity Section */}
-        <div className="flex-1 flex flex-col w-full border-l-0 border-gray-200">
-            {/* If descriptions exist */}
-            {Array.isArray(task.description) && task.description.length > 0 ? (
-                task.description.map((desc, idx) => (
-                    <div 
-                        key={idx} 
-                        className="flex items-start py-2 border-b border-gray-200 last:border-b-0 w-full"
-                    >
-                        {/* Label Column: "Activity:" shows only on the first item, but the space is reserved on all */}
-                        <div className="w-24 shrink-0 font-medium text-sm text-[#5C5C5C] pl-2 ">
-                            {idx === 0 ? "Activity:" : ""}
-                        </div>
-
-                        {/* Checkbox and Text Column */}
-                        <div className="flex-1 flex items-start gap-2 ml-31">
-                            <input
-                                type="checkbox"
-                                className="mt-0.5 w-3.5 h-3.5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
-                            />
-                            <span className="text-sm text-[#5C5C5C] leading-tight">{desc}</span>
-                        </div>
-                    </div>
-                ))
-            ) : (
-                /* Fallback for no activities */
-                <div className="flex items-center py-3 w-full">
-                     <div className="w-24 shrink-0 font-medium text-sm text-[#5C5C5C] pl-2">
-                        Activity:
-                    </div>
-                    <div className="text-sm text-[#5C5C5C]">No activity details</div>
-                </div>
-            )}
-        </div>
-      </div>
-    </td>
-  </tr>
-)}
+                                <tr className="bg-white">
+                                    <td colSpan={12} className="px-0 py-0 border-t border-gray-100">
+                                        <div className="w-full">
+                                            {task.allSubTypes.slice(1).map((sub: any) => (
+                                                <div 
+                                                    key={sub.id} 
+                                                    className="flex items-center py-2 border-b border-gray-100 last:border-b-0 hover:bg-gray-50/50"
+                                                >
+                                                    <div className="w-[77.5%] shrink-0"></div>
+                                                    <div className="w-[8%] shrink-0 px-2 flex items-center gap-1">
+                                                        {sub.status !== "COMPLETED" && (
+                                                            <input
+                                                                type="checkbox"
+                                                                className="w-3.5 h-3.5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
+                                                            />
+                                                        )}
+                                                        <span className="text-sm text-[#5C5C5C] leading-tight">{sub.name}</span>
+                                                    </div>
+                                                    <div className="flex-1 px-2 relative ml-8">
+                                                        {sub.status !== 'COMPLETED' && (
+                                                            <button 
+                                                                onClick={(e) => handleReassignClick(e, sub)}
+                                                                className="flex items-center gap-1 text-blue-600 hover:text-blue-800 transition-colors"
+                                                            >
+                                                                <div className="w-5 h-5 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center">
+                                                                    <RotateCcw className="w-3 h-3" />
+                                                                </div>
+                                                                <span className="text-sm font-medium">Reassign</span>
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </td>
+                                </tr>
+                            )}
                         </React.Fragment>
                     );
                   })
@@ -430,8 +622,8 @@ const TaskDashboard: React.FC = () => {
             </table>
           </div>
         ) : (
-          /* --- GRID VIEW --- */
           <div className="bg-[#F8F9FC] p-4 min-h-[400px]">
+             {/* Grid View Content */}
              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
               {filteredTasks.map((task) => (
                  <div key={task.id} className="bg-white rounded-lg p-2 shadow-sm border border-gray-100 flex flex-col">
@@ -440,52 +632,27 @@ const TaskDashboard: React.FC = () => {
                           <MoreVertical className="w-4 h-4 text-gray-400 cursor-pointer" />
                       </div>
                       <div>
-                         <span className="text-blue-500 text-xs font-medium">Survey:</span>
-                         <div className="text-gray-500 text-[11px] leading-tight mt-0.5">
-                           {Array.isArray(task.description)
-                             ? task.description.map((desc, i) => (
-                                 <div key={i}>{desc}</div>
-                               ))
-                             : task.description}
-                         </div>
+                         <span className="text-blue-500 text-xs font-medium">{task.typeDisplay}</span>
                       </div>
                       <div className="flex items-center gap-2 mt-1">
-                         <div className="border border-gray-300 rounded-full px-2 py-[0.5px] text-[10px] text-gray-600">
-                             Date: {task.startDate}
-                         </div>
-                         <div className="bg-[#FEF9C3] text-[#CA8A04] border border-[#FEF08A] rounded-2xl px-2 py-[0.5px] text-[10px]">
-                             High
-                         </div>
+                         <div className="border border-gray-300 rounded-full px-2 py-[0.5px] text-[10px] text-gray-600">Date: {task.startDate}</div>
+                         <div className="bg-[#FEF9C3] text-[#CA8A04] border border-[#FEF08A] rounded-2xl px-2 py-[0.5px] text-[10px]">High</div>
                       </div>
                       <div className="flex justify-between items-center mt-2 pt-2 border-t border-gray-50">
                          <div className="flex -space-x-2">
                              <div className="w-6 h-6 rounded-full bg-gray-200 border border-white text-center">A</div>
                              <div className="w-6 h-6 rounded-full bg-gray-300 border border-white text-center">N</div>
-                             <div className="w-6 h-6 rounded-full bg-gray-400 border border-white text-center">S</div>
                          </div>
-                         <button className="text-[#16A34A] border border-[#16A34A] hover:bg-green-50 px-3 py-0.5 rounded-full text-[10px] font-medium">
-                             Accept
-                         </button>
+                         <button className="text-[#16A34A] border border-[#16A34A] hover:bg-green-50 px-3 py-0.5 rounded-full text-[10px] font-medium">Accept</button>
                       </div>
                  </div>
               ))}
              </div>
           </div>
         )}
-
-        
       </div>
 
-      {showColumnModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-             <div className="bg-white p-4 rounded-lg">
-                <h2>Customize Columns</h2>
-                <button onClick={() => setShowColumnModal(false)}>Close</button>
-             </div>
-        </div>
-      )}
-      {/* --- COMMON FOOTER --- */}
-        <div className="border-t border-[#f1f1f1] bg-white rounded-b-lg">
+      <div className="border-t border-[#f1f1f1] bg-white rounded-b-lg">
              <Pagination
                 currentPage={currentPage}
                 totalCount={totalCount}
@@ -502,6 +669,17 @@ const TaskDashboard: React.FC = () => {
 };
 
 // --- Icons & Helper Components ---
+
+// Custom Success Check Icon matching the image
+const SuccessCheckIcon = () => (
+    <svg width="80" height="80" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="45" stroke="#E0E7FF" strokeWidth="2" fill="white" />
+        <path d="M30 50L45 65L70 35" stroke="#0055D4" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M70 35L80 25" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" opacity="0.5" />
+        <circle cx="75" cy="30" r="3" fill="#F59E0B" />
+        <path d="M35 65L25 75" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" opacity="0.5" />
+    </svg>
+)
 
 const TotalTasksIcon = () => (
     <svg width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
