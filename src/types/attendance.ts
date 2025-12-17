@@ -35,6 +35,32 @@ export interface AttendanceDetail {
   work_hours: string;
   status: number;
   can_hr_mark_attendance: boolean;
+  action?: string; // Add this
+  approval_status?: number; // Add this
+  employee_remarks: string | null; // Add this
+  logs?: {
+    // Add this
+    pm?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string;
+    };
+    ops?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string;
+    };
+    hr?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string;
+    };
+    admin?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string;
+    };
+  };
 }
 
 export interface FormattedAttendance {
@@ -48,6 +74,32 @@ export interface FormattedAttendance {
   apply_waiver: string;
   status: number;
   can_hr_mark_attendance: boolean;
+  action?: string; // Add this
+  approval_status: number; // Add this
+  employee_remarks?: string | null; // Add this
+  logs?: {
+    // Add this
+    pm?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string;
+    };
+    ops?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string;
+    };
+    hr?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string;
+    };
+    admin?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string;
+    };
+  };
 }
 
 export interface PaginatedAttendanceResponse {

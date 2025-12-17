@@ -12,6 +12,11 @@ import { toast } from "sonner";
 import Filter from "../ComponentPO/Filter";
 import { useRouter } from "next/navigation";
 import AbsentList from "../AttendanceListAbsent/AttendanceListAbset";
+import {
+  useAttendanceSummary,
+  useEmployeeAttendanceCount,
+} from "@/hooks/useSummary";
+import { EmployeeAttendanceCount } from "@/types/Summarize";
 
 interface AttendanceRecord {
   id: number;
@@ -19,6 +24,7 @@ interface AttendanceRecord {
   manager: string;
   employee: string;
   absent: string;
+  originalData?: any;
 }
 
 type SortField = "id" | "circle" | "manager" | "employee" | "absent";
@@ -26,9 +32,6 @@ type SortField = "id" | "circle" | "manager" | "employee" | "absent";
 type SortDirection = "asc" | "desc";
 
 const SummarizeRecord: React.FC = () => {
-  const [attendanceRecords, setAttendanceRecords] = useState<
-    AttendanceRecord[]
-  >([]);
   const router = useRouter();
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -46,68 +49,56 @@ const SummarizeRecord: React.FC = () => {
   const [selectedRow, setSelectedRow] = useState<AttendanceRecord | null>(null);
   const [showDetailView, setShowDetailView] = useState(false);
 
-  useEffect(() => {
-    const mockData: AttendanceRecord[] = [
-      {
-        id: 1,
-        circle: "Himachal Pradesh",
-        manager: "Harpreet Singh",
-        employee: "Akshay (19/25)",
-        absent: "6 days",
-      },
-      {
-        id: 2,
-        circle: "Haryana",
-        manager: "Jaspal Kumar",
-        employee: "Akhil (0/25)",
-        absent: "6 days",
-      },
-      {
-        id: 3,
-        circle: "Punjab",
-        manager: "Rajiv Gupta",
-        employee: "Jaspal (21/25)",
-        absent: "4 days",
-      },
-      {
-        id: 4,
-        circle: "Chandigarh",
-        manager: "Akhil",
-        employee: "Aashish (21/25)",
-        absent: "4 days",
-      },
-      {
-        id: 5,
-        circle: "Mumbai",
-        manager: "Sanjeev Jain",
-        employee: "Simar (24/25)",
-        absent: "4 days",
-      },
-      {
-        id: 6,
-        circle: "Punjab",
-        manager: "Rajiv Gupta",
-        employee: "Samit (20/25)",
-        absent: "5 days",
-      },
-      {
-        id: 7,
-        circle: "Chandigarh",
-        manager: "Akhil",
-        employee: "Amit (22/25)",
-        absent: "13 days",
-      },
-      {
-        id: 8,
-        circle: "Haryana",
-        manager: "Jaspal Kumar",
-        employee: "Rohan (17/25)",
-        absent: "8 days",
-      },
-    ];
+  const [selectedEmployee, setSelectedEmployee] =
+    useState<EmployeeAttendanceCount | null>(null);
 
-    setAttendanceRecords(mockData);
-  }, []);
+  const { data, isLoading, isError, error, refetch } = useAttendanceSummary({
+    page: currentPage, // Dynamic page number
+    limit: itemsPerPage, // Dynamic page size
+    is_all: false,
+    is_export: false,
+    enabled: true,
+  });
+
+  // ADDED: Transform API data to match your UI structure
+  const attendanceRecords = useMemo(() => {
+    if (!data?.data?.records) return [];
+
+    return data.data.records.map((record, index) => {
+      // Calculate absent days
+      const absentDays = record.days_absent;
+      const presentDays = record.days_present;
+      const totalDays = record.total_working_days;
+
+      // Create employee string in format "Name (present/total)"
+      const employeeString = `${record.employee_name} (${presentDays}/${totalDays})`;
+
+      return {
+        id: index + 1 + (currentPage - 1) * itemsPerPage, // Sequential ID
+        circle: record.circle || "N/A",
+        manager: record.reporting_manager.name || "N/A",
+        employee: employeeString,
+        absent: `${absentDays} days`,
+        originalData: record, // Store original data
+      };
+    });
+  }, [data, currentPage, itemsPerPage]); // Dependencies include currentPage
+
+  const {
+    data: employeeAttendanceData,
+    isLoading: isEmployeeAttendanceLoading,
+  } = useEmployeeAttendanceCount();
+  const employeeList = useMemo(() => {
+    if (!employeeAttendanceData?.data) return [];
+
+    return employeeAttendanceData.data.map((emp, index) => ({
+      id: emp.employee_id ?? index + 1,
+      employee: `${emp.employee_name ?? "N/A"} (${emp.attendance_count}/${emp.total_working_days})`,
+      originalData: emp,
+    }));
+  }, [employeeAttendanceData]);
+
+  const totalPages = data?.data?.total_pages || 1;
 
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
@@ -127,6 +118,15 @@ const SummarizeRecord: React.FC = () => {
   const handleRowClick = useCallback((record: AttendanceRecord) => {
     setSelectedRow(record);
     setShowDetailView(true);
+
+    if (record.originalData) {
+      setSelectedEmployee({
+        employee_id: record.originalData.employee_id,
+        employee_name: record.originalData.employee_name,
+        attendance_count: record.originalData.days_present,
+        total_working_days: record.originalData.total_working_days,
+      });
+    }
   }, []);
 
   const handleBackClick = useCallback(() => {
@@ -195,10 +195,9 @@ const SummarizeRecord: React.FC = () => {
     });
   }, [attendanceRecords, sortField, sortDirection]);
 
-  const totalPages = Math.ceil(sortedRecords.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = Math.min(startIndex + itemsPerPage, sortedRecords.length);
-  const currentRecords = sortedRecords.slice(startIndex, endIndex);
+  const currentRecords = sortedRecords;
 
   const toggleAttendanceDropdown = () => {
     setIsAttendanceDropdownOpen(!isAttendanceDropdownOpen);
@@ -317,6 +316,19 @@ const SummarizeRecord: React.FC = () => {
     [handleSort, sortField, sortDirection, showDetailView]
   );
 
+  const ShimmerRow = ({ columns = 4 }) => (
+    <tr>
+      {/* optional first empty cell */}
+      <td className="pl-2"></td>
+
+      {Array.from({ length: columns }).map((_, index) => (
+        <td key={index} className="px-2 py-2">
+          <div className="h-4 w-1/3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
+        </td>
+      ))}
+    </tr>
+  );
+
   return (
     <div className="container bg-white dark:bg-gray-900 pb-1.5">
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
@@ -326,7 +338,7 @@ const SummarizeRecord: React.FC = () => {
               onClick={toggleAttendanceDropdown}
               className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
-              <span>{SummarizeLabel}</span>
+              <span>{showDetailView ? "Attendance List" : SummarizeLabel}</span>
               {!showDetailView && (
                 <svg
                   className={`w-4 h-4 black transform transition-transform ${
@@ -365,21 +377,26 @@ const SummarizeRecord: React.FC = () => {
           <Breadcrumbs
             items={[
               { label: attendanceLabel, href: AttendanceHref },
-              { label: SummarizeLabel, href: SummarizeHref },
+              {
+                label: showDetailView ? "Attendance List" : SummarizeLabel,
+                href: SummarizeHref,
+              },
             ]}
           />
 
-          <button
-            onClick={() =>
-              toast.info("We're working on this feature. Available soon.")
-            }
-            className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm"
-          >
-            <span>Mark Attendance</span>
-            <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
-              +
-            </span>
-          </button>
+          {!showDetailView && (
+            <button
+              onClick={() =>
+                toast.info("We're working on this feature. Available soon.")
+              }
+              className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm"
+            >
+              <span>Mark Attendance</span>
+              <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
+                +
+              </span>
+            </button>
+          )}
 
           <div className="relative bg-[#fafafa] main-menu">
             <button
@@ -450,7 +467,7 @@ const SummarizeRecord: React.FC = () => {
       </div>
 
       {showDetailView && (
-        <div className="mb-4">
+        <div className="mb-1">
           <button
             onClick={handleBackClick}
             className="flex items-center gap-1 text-sm text-[#1763D0] hover:text-[#0d4ea6]"
@@ -488,36 +505,52 @@ const SummarizeRecord: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {currentRecords.map((record) => (
-                  <tr
-                    key={record.id}
-                    className={`hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer ${
-                      selectedRow?.id === record.id
-                        ? "bg-blue-50 dark:bg-blue-900/20"
-                        : ""
-                    }`}
-                    onClick={() => setSelectedRow(record)}
-                  >
-                    <td className="px-2 text-sm 2xl:text-base text-[#5c5c5c] font-normal">
-                      {(() => {
-                        const employeeText = record.employee;
-                        const match = employeeText.match(/(.*?)(\(.*\))/);
-
-                        if (match) {
-                          return (
-                            <>
-                              {highlightMatch(match[1])}
-                              <span className="text-[#1763d0] font-medium">
-                                {highlightMatch(match[2])}
-                              </span>
-                            </>
-                          );
-                        }
-                        return highlightMatch(employeeText);
-                      })()}
+                {isEmployeeAttendanceLoading ? (
+                  <tr>
+                    <td className="px-2 py-4 text-sm text-gray-500">
+                      Loading employees...
                     </td>
                   </tr>
-                ))}
+                ) : employeeList.length === 0 ? (
+                  <tr>
+                    <td className="px-2 py-4 text-sm text-gray-500">
+                      No employees found
+                    </td>
+                  </tr>
+                ) : (
+                  employeeList.map((record, index) => {
+                    // Set first employee as default selected
+                    // if (index === 0 && !selectedEmployee) {
+                    //   setSelectedEmployee(
+                    //     employeeAttendanceData?.data?.[0] || null
+                    //   );
+                    // }
+
+                    return (
+                      <tr
+                        key={record.id}
+                        className={`hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer ${
+                          selectedEmployee?.employee_id ===
+                          record.originalData.employee_id
+                            ? "bg-blue-50 text-[#1763D0] dark:bg-blue-900/20"
+                            : ""
+                        }`}
+                        onClick={() => setSelectedEmployee(record.originalData)}
+                      >
+                        <td
+                          className={`px-2 text-sm 2xl:text-base font-normal ${
+                            selectedEmployee?.employee_id ===
+                            record.originalData.employee_id
+                              ? "text-[#1763D0]"
+                              : "text-[#5c5c5c]"
+                          }`}
+                        >
+                          {record.employee}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -525,7 +558,7 @@ const SummarizeRecord: React.FC = () => {
 
         <div className={showDetailView ? "flex-1" : "w-full"}>
           {showDetailView ? (
-            <AbsentList />
+            <AbsentList employeeId={selectedEmployee?.employee_id} />
           ) : (
             <div className="border border-[#f1f1f1]">
               <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2">
@@ -582,7 +615,13 @@ const SummarizeRecord: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                  {currentRecords.length === 0 ? (
+                  {isLoading ? (
+                    // Show shimmer when loading
+                    Array.from({ length: 10 }).map((_, index) => (
+                      <ShimmerRow key={index} />
+                    ))
+                  ) : currentRecords.length === 0 ? (
+                    // Show "No records found" when not loading but empty
                     <tr>
                       <td
                         colSpan={selectedColumns.length + 2}
@@ -599,8 +638,12 @@ const SummarizeRecord: React.FC = () => {
                     currentRecords.map((record) => (
                       <tr
                         key={record.id}
-                        className="hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
                         onClick={() => handleRowClick(record)}
+                        className={`cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 ${
+                          selectedRow?.id === record.id
+                            ? "bg-blue-50 dark:bg-blue-900/20"
+                            : ""
+                        }`}
                       >
                         <td className="pl-2"></td>
                         {selectedColumns.map((colKey) => {
@@ -608,10 +651,14 @@ const SummarizeRecord: React.FC = () => {
                           return (
                             <td
                               key={colKey}
-                              className={`px-2 text-sm 2xl:text-base text-[#5c5c5c] font-normal ${
+                              className={`px-2 text-sm 2xl:text-base  font-normal ${
                                 showDetailView && colKey !== "employee"
                                   ? "hidden"
                                   : ""
+                              } ${
+                                selectedRow?.id === record.id
+                                  ? "text-[#1763D0]"
+                                  : "text-[#5c5c5c]"
                               }`}
                             >
                               {col?.render
@@ -771,11 +818,11 @@ const SummarizeRecord: React.FC = () => {
                 {currentRecords.length !== 0 && (
                   <Pagination
                     currentPage={currentPage}
-                    totalCount={sortedRecords.length}
+                    totalCount={data?.data?.total_records || 0} // Use API total
                     pageSize={itemsPerPage}
                     totalPages={totalPages}
-                    onPageChange={setCurrentPage}
-                    onPageSizeChange={setItemsPerPage}
+                    onPageChange={setCurrentPage} // This triggers API refetch
+                    onPageSizeChange={setItemsPerPage} // This also triggers API refetch
                   />
                 )}
               </div>

@@ -67,13 +67,16 @@ export function useAttendance(
               ? "Apply Waiver"
               : "Forget to mark evening attendance",
             status: record.status,
+            approval_status: record.approval_status || 0,
+            // action: record.action || "",
+            action: record.action || "",
             can_hr_mark_attendance: record.can_hr_mark_attendance,
           };
         });
 
         return {
           records,
-          totalCount: data.data.total_records,
+          totalCount: data.data.total_count,
           currentPage: data.data.page,
           totalPages: data.data.total_pages,
           pageSize: data.data.page_size,
@@ -190,6 +193,7 @@ export function useApproveAttendance({
 }
 import { getApprovalStatuses } from "@/lib/api/attendance/attendanceApi";
 import { ApprovalStatusResponse } from "@/types/attendance";
+import { stat } from "fs";
 
 export function useApprovalStatuses(enabled = true) {
   return useQuery<ApprovalStatusResponse, Error>({
