@@ -83,9 +83,9 @@ const SliderToggle = () => {
 
   /* ------------------ Sizes ------------------ */
 
-  const WIDTH = 33;
-  const HEIGHT = 15;
-  const DOT = 13;
+  const WIDTH = 39;
+  const HEIGHT = 18;
+  const DOT = 15;
 
   const LEFT = 2;
   const CENTER = (WIDTH - DOT) / 2; // 12
@@ -412,7 +412,7 @@ const SmallToggle = ({
       onClick={handleClick}
       disabled={disabled}
       type="button"
-      className={`relative inline-flex h-6 w-12 items-center rounded-full p-1 transition-all duration-300 focus:outline-none ${styles.container} ${
+      className={`relative inline-flex h-5 w-11 items-center rounded-full p-1 transition-all duration-300 focus:outline-none ${styles.container} ${
         disabled
           ? "opacity-50 cursor-not-allowed"
           : "cursor-pointer hover:opacity-90"
@@ -708,40 +708,6 @@ const AttendanceDetail: React.FC = () => {
 
     return date.toISOString().split("T")[0];
   };
-  const fetchShiftDetailsData = () => {
-    const mockShiftDetails = [
-      {
-        id: 1,
-        siteId: "I-HP-KLLU-ENB-0119",
-        project: "BSNL-Tower",
-        circle: "HP",
-        startTime: "2024-12-01T09:10:00",
-        endTime: "2024-12-01T17:30:00",
-        latitude: "31.1048",
-        longitude: "77.1734",
-        totalHours: "08:20 Hours",
-        distance: "105 Km",
-        visitNumber: 1,
-        status: "Completed",
-      },
-      {
-        id: 2,
-        siteId: "I-HP-KLLU-ENB-0120",
-        project: "BSNL-Fiber",
-        circle: "HP",
-        startTime: "2024-12-01T10:30:00",
-        endTime: "2024-12-01T16:45:00",
-        latitude: "31.1075",
-        longitude: "77.1762",
-        totalHours: "06:15 Hours",
-        distance: "85 Km",
-        visitNumber: 2,
-        status: "In Progress",
-      },
-    ];
-
-    return mockShiftDetails;
-  };
 
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<
@@ -865,8 +831,7 @@ const AttendanceDetail: React.FC = () => {
     const fetchData = async () => {
       setIsLoading(true);
       fetchMaterialData();
-      const mockData = fetchShiftDetailsData();
-      setSiteVisits(mockData);
+
       setIsLoading(false);
     };
 
@@ -1738,10 +1703,15 @@ const AttendanceDetail: React.FC = () => {
 
                             <td className="px-1 py-2 text-center">
                               <div className="flex justify-center">
-                                <StatusDropdown
-                                  initialStatus={getStatusText(typeData.status)} // Use typeData.status
-                                  disabled={false}
-                                />
+                                {typeData.status === 0 ? (
+                                  <span className="text-[14px] font-normal text-[#E9AC12]">
+                                    Pending
+                                  </span>
+                                ) : (
+                                  <span className="text-[14px] font-normal text-[#48952A]">
+                                    Completed
+                                  </span>
+                                )}
                               </div>
                             </td>
                             <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
@@ -1749,77 +1719,93 @@ const AttendanceDetail: React.FC = () => {
                             </td>
 
                             {/* --- PM STATUS COLUMN --- */}
+                            {/* --- PM STATUS COLUMN --- */}
                             <td className="px-2 py-3 text-center">
                               <div className="flex justify-center items-center">
-                                {isDH || isHR ? (
+                                {pmStatus === 0 && isPM ? ( // If status is 0 (PENDING)
+                                  <SliderToggle />
+                                ) : (
+                                  // If status is not pending (1 = APPROVED, 2 = REJECTED), show text
                                   <span
                                     className={`text-[14px] font-medium ${
                                       pmStatus === 1
                                         ? "text-[#57A566]" // Green for approved
                                         : pmStatus === 2
                                           ? "text-[#E74242]" // Red for rejected
-                                          : "text-gray-500" // Gray for pending
+                                          : "text-gray-500" // Gray for pending (shouldn't reach here)
                                     }`}
                                   >
                                     {getStatusText(pmStatus)}
                                   </span>
-                                ) : (
-                                  <SmallToggle
-                                    value={
-                                      pmStatus === 1
-                                        ? true
-                                        : pmStatus === 2
-                                          ? false
-                                          : null
-                                    } // Convert numeric status to boolean/null
-                                    onChange={(v) =>
-                                      console.log("PM Toggle", v)
-                                    }
-                                    disabled={!isPM && pmHasActed}
-                                  />
                                 )}
                               </div>
                             </td>
 
                             {/* --- PM REMARKS COLUMN --- */}
+                            {/* --- PM REMARKS COLUMN --- */}
                             <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
-                              {isPM && !pmHasActed ? (
-                                <input
-                                  type="text"
-                                  placeholder="PM Remarks"
-                                  className="border border-gray-300 rounded px-2 py-1 text-xs w-full focus:outline-none"
-                                />
+                              {pmStatus === 0 && isPM ? ( // Show input when status is pending AND user is PM
+                                <div className="relative">
+                                  <input
+                                    type="text"
+                                    placeholder="Enter remarks..."
+                                    className="w-full px-0 py-1.5 text-xs bg-transparent focus:outline-none border-0 border-b border-gray-300 focus:border-blue-500 transition-colors"
+                                  />
+                                  {/* Optional underline effect on focus */}
+                                  <div className="absolute bottom-0 left-0 w-0 h-0.5 bg-blue-500 transition-all duration-300 group-focus-within:w-full"></div>
+                                </div>
                               ) : (
-                                <span>{typeData.pm?.remarks || "-"}</span>
+                                <span className="text-[#071C50] font-normal opacity-50">
+                                  {typeData.pm?.remarks || "-"}
+                                </span>
                               )}
                             </td>
 
                             {/* --- DH STATUS COLUMN --- */}
+                            {/* --- DH STATUS COLUMN --- */}
                             <td className="px-2 py-3 text-center">
                               <div className="flex justify-center items-center">
-                                <SliderToggle />
+                                {dhStatus === 0 && isDH ? ( // Only show slider if status is pending AND user is DH
+                                  <SliderToggle />
+                                ) : (
+                                  // Show status text for all other cases
+                                  <span
+                                    className={`text-[14px] font-medium ${
+                                      dhStatus === 1
+                                        ? "text-[#57A566]"
+                                        : dhStatus === 2
+                                          ? "text-[#E74242]"
+                                          : "text-gray-500"
+                                    }`}
+                                  >
+                                    {getStatusText(dhStatus)}
+                                  </span>
+                                )}
                               </div>
                             </td>
 
                             {/* --- DH REMARKS COLUMN --- */}
+                            {/* --- DH REMARKS COLUMN --- */}
                             <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
-                              {isDH && pmStatus === 1 && dhStatus === 0 ? ( // Check numeric statuses
-                                <input
-                                  type="text"
-                                  placeholder="DH Remarks"
-                                  className="border border-gray-300 rounded px-2 py-1 text-xs w-full focus:outline-none"
-                                />
+                              {dhStatus === 0 && isDH ? ( // Show input when status is pending AND user is DH
+                                <div className="relative">
+                                  <input
+                                    type="text"
+                                    placeholder="Enter remarks..."
+                                    className="w-full px-0 py-1.5 text-xs bg-transparent focus:outline-none border-0 border-b border-gray-300 focus:border-blue-500 transition-colors"
+                                  />
+                                  {/* Optional underline effect on focus */}
+                                  <div className="absolute bottom-0 left-0 w-0 h-0.5 bg-blue-500 transition-all duration-300 group-focus-within:w-full"></div>
+                                </div>
                               ) : (
-                                <span>{typeData.ops?.remarks || "-"}</span>
+                                <span className="text-[#071C50] font-normal opacity-50">
+                                  {typeData.ops?.remarks || "-"}
+                                </span>
                               )}
                             </td>
 
                             <td className="px-2 py-3 text-center relative">
-                              <HistoryPopover
-                                // Note: Your API response doesn't show history data in the provided JSON
-                                // You might need to fetch this separately
-                                history={[]}
-                              />
+                              <HistoryPopover history={[]} />
                             </td>
                           </tr>
                         );
@@ -1843,29 +1829,80 @@ const AttendanceDetail: React.FC = () => {
       </div>
 
       {checkedRows.length > 0 && (
-        <div className="sticky bottom-0 z-30 bg-[#F3F3F3]  p-2 ">
+        <div className="sticky bottom-0 z-30 bg-[#F3F3F3]  p-2 -mb-2 ">
           <div className="flex justify-between items-center">
             <div className="flex gap-3">
               <button
-                onClick={() => {
-                  console.log("Approve selected:", checkedRows);
-                  toast.success(`Approved ${checkedRows.length} item(s)`);
-                  setCheckedRows([]);
-                }}
-                className="px-4 py-1 text-sm font-medium text-white bg-[#57A566] rounded-md hover:bg-gray-50 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                onClick={handleApprove}
+                disabled={isActionLoading || shouldDisableButtons()}
+                className={`px-3 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
+                  isActionLoading || shouldDisableButtons()
+                    ? "bg-gray-400 cursor-not-allowed opacity-50"
+                    : "bg-[#57A566] hover:bg-[#1763D0]"
+                }`}
               >
-                Approve
+                {isActionLoading && actionType === "approve" ? (
+                  <>
+                    <svg
+                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    Approving...
+                  </>
+                ) : (
+                  "Approve"
+                )}
               </button>
-
               <button
-                onClick={() => {
-                  console.log("Reject selected:", checkedRows);
-                  toast.error(`Rejected ${checkedRows.length} item(s)`);
-                  setCheckedRows([]);
-                }}
-                className="px-6 py-1 text-sm font-medium text-white bg-[#E74242]  rounded-md hover:bg-gray-50 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                onClick={handleReject}
+                disabled={isActionLoading || shouldDisableButtons()}
+                className={`px-4.5 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
+                  isActionLoading || shouldDisableButtons()
+                    ? "bg-gray-400 cursor-not-allowed opacity-50"
+                    : "bg-[#E74242] hover:bg-[#1763D0]"
+                }`}
               >
-                Reject
+                {isActionLoading && actionType === "reject" ? (
+                  <>
+                    <svg
+                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    Rejecting...
+                  </>
+                ) : (
+                  "Reject"
+                )}
               </button>
             </div>
           </div>

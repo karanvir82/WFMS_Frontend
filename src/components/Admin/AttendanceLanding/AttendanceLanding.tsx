@@ -935,7 +935,7 @@ const AttendanceStatus: React.FC = () => {
           {/* Always show the SVG arrow, but adjust opacity and color for disabled state */}
           <div className="absolute pl-1 right-1 top-1/2 -translate-y-1/2 pointer-events-none">
             <svg
-              className={`w-3 h-3 mt-0.5 ${!dropdownEnabled ? "text-gray-400" : getStatusClasses(currentStatus).replace("border", "").split(" ")[0]} border-none mr-1`}
+              className={`w-2 h-2 mt-0.5 ${!dropdownEnabled ? "text-gray-400" : getStatusClasses(currentStatus).replace("border", "").split(" ")[0]} border-none mr-1`}
               viewBox="0 0 10 6"
               fill="currentColor"
             >
