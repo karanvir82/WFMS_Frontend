@@ -6,6 +6,8 @@ export async function getAssign(params?: {
   page?: number;
   page_size?: number;
   fetchAll?: boolean;
+  from_date?: string | null;
+  to_date?: string | null;
 }): Promise<ApiResponse> {
   const searchParams = new URLSearchParams();
 
@@ -17,6 +19,13 @@ export async function getAssign(params?: {
     if (params?.page_size !== undefined) {
       searchParams.append("page_size", params.page_size.toString());
     }
+  }
+  if (params?.from_date) {
+    searchParams.append("from_date", params.from_date);
+  }
+  
+  if (params?.to_date) {
+    searchParams.append("to_date", params.to_date);
   }
 
   const query = searchParams.toString();

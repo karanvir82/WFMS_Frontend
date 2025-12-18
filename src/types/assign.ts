@@ -13,6 +13,11 @@ export interface ApiResponse {
   code: number;
   message: string;
   data: {
+    data: any;
+    in_progress: number;
+    completed: number;
+    pending: number;
+    total_tasks: number;
     page: number;
     page_size: number;
     total_count: number;
