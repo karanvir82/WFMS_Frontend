@@ -9,34 +9,62 @@ import {
   Pencil,
   Upload,
   RefreshCw,
-  XCircle
+  XCircle,
+  Loader2 // Imported for loading state
 } from 'lucide-react';
+import { useApplyLeave } from '@/hooks/useApplyLeave'; // Import the hook
+import { toast } from 'sonner'; // Assuming you use sonner or similar for toasts
 
-type LeaveType = 'sick' | 'casual';
+type LeaveType = 'sick leave' | 'casual leave' | 'paid leave' | 'unpaid leave' | 'emergency leave'; // Capitalized to match likely API requirements
 type DayType = 'full' | 'firsthalf' | 'secondhalf';
 
+// Helper: Convert Base64 Data URL to Blob for upload
+const dataURLtoBlob = (dataurl: string) => {
+  const arr = dataurl.split(',');
+  const mime = arr[0].match(/:(.*?);/)?.[1];
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) {
+    u8arr[n] = bstr.charCodeAt(n);
+  }
+  return new Blob([u8arr], { type: mime });
+};
+
 export default function ApplyLeavePage() {
-  const [leaveType, setLeaveType] = useState<LeaveType>('sick');
-  const [dayType, setDayType] = useState<DayType>('full');
+  const [leaveType, setLeaveType] = useState<LeaveType>('sick leave');
+  // const [dayType, setDayType] = useState<DayType>('full'); // Not used in API payload, keeping if needed for logic
   
   // Date State
   const today = new Date().toISOString().split('T')[0];
   const [fromDate, setFromDate] = useState<string>(today);
   const [toDate, setToDate] = useState<string>('');
+  const [reason, setReason] = useState<string>('');
 
   // File Upload State
-  const [attachmentName, setAttachmentName] = useState<string>('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   
   // Camera & Receipt State
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const [isCameraOpen, setIsCameraOpen] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string>('');
   
-  // Refs with specific HTML types
+  // Refs
   const attachmentInputRef = useRef<HTMLInputElement>(null);
-  const receiptInputRef = useRef<HTMLInputElement>(null); // Fallback for file upload if needed
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Hook Integration
+  const { mutate: applyLeave, isPending } = useApplyLeave({
+    onSuccess: (data) => {
+      toast.success("Leave applied successfully!");
+      // Reset form logic...
+    },
+    onError: (error) => {
+      // This will now print: "Leave dates overlap with an existing leave application."
+      toast.error(error.message || "Failed to apply leave. Please try again.");
+    }
+  });
 
   // Cleanup camera stream on unmount
   useEffect(() => {
@@ -50,7 +78,6 @@ export default function ApplyLeavePage() {
   const handleFromDateChange = (e: ChangeEvent<HTMLInputElement>) => {
     const newFromDate = e.target.value;
     setFromDate(newFromDate);
-    // If To date is before the new From date, reset it
     if (toDate && toDate < newFromDate) {
       setToDate('');
     }
@@ -65,22 +92,21 @@ export default function ApplyLeavePage() {
 
   const handleAttachmentChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setAttachmentName(e.target.files[0].name);
+      setSelectedFile(e.target.files[0]);
+      setReceiptPreview(null); // Clear camera preview if file is selected
     }
   };
 
   // --- Camera Logic ---
-
   const startCamera = async () => {
     setCameraError('');
-    setReceiptPreview(null); // Clear previous image
+    setReceiptPreview(null);
+    setSelectedFile(null); // Clear file upload if camera is used
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: 'environment' } // Prefer back camera
+        video: { facingMode: 'environment' } 
       });
       setIsCameraOpen(true);
-      
-      // Wait for React to render the video element before attaching stream
       setTimeout(() => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -105,33 +131,19 @@ export default function ApplyLeavePage() {
   };
 
   const capturePhoto = (e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent bubbling
-    
+    e.stopPropagation();
     if (videoRef.current && canvasRef.current) {
       const video = videoRef.current;
       const canvas = canvasRef.current;
-      
-      // Ensure video has dimensions
-      if (video.videoWidth === 0 || video.videoHeight === 0) {
-        return; // Video not ready yet
-      }
+      if (video.videoWidth === 0 || video.videoHeight === 0) return;
 
-      // Set canvas size to match video stream
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
-      
-      // Draw the video frame to the canvas
       const context = canvas.getContext('2d');
       if (context) {
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        
-        // Convert to data URL (Base64 string)
         const photoUrl = canvas.toDataURL('image/png');
-        
-        // Update state to show the image
         setReceiptPreview(photoUrl);
-        
-        // Stop the camera immediately after capture
         stopCamera();
       }
     }
@@ -148,14 +160,34 @@ export default function ApplyLeavePage() {
     stopCamera();
   };
 
+  // --- Submit Handler ---
+  const handleSubmit = () => {
+    if (!fromDate || !toDate) {
+      toast.error("Please select both From and To dates");
+      return;
+    }
+
+    let finalAttachment: File | Blob | null = selectedFile;
+
+    // If we have a receipt preview from camera (and no file selected), convert it to blob
+    if (receiptPreview && !selectedFile) {
+      finalAttachment = dataURLtoBlob(receiptPreview);
+    }
+
+    applyLeave({
+      leave_type: leaveType,
+      from_date: fromDate,
+      to_date: toDate,
+      reason: reason,
+      attachment: finalAttachment
+    });
+  };
+
   return (
     <div>
-      {/* Hidden Canvas for capturing photo */}
       <canvas ref={canvasRef} className="hidden"></canvas>
 
-      {/* Form Content Wrapper */}
       <div className="flex-1">
-        {/* Page Title & Actions */}
         <div className="flex justify-between items-start mb-4">
           <div>
             <h2 className="text-xl font-semibold flex items-center gap-2 text-gray-800">
@@ -174,48 +206,48 @@ export default function ApplyLeavePage() {
           </div>
         </div>
 
-        {/* Form */}
         <div className="space-y-6 w-full max-w-2xl bg-white p-2">
           
-          {/* Radio Groups */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-22">
+          {/* Leave Type */}
+          <div className="grid grid-cols-1 gap-22">
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2 uppercase tracking-wider">Leave Type</label>
               <div className="flex gap-6 text-sm">
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${leaveType === 'sick' ? 'border-blue-900' : 'border-gray-300'}`}>
-                    {leaveType === 'sick' && <div className="w-3 h-3 bg-blue-900 rounded-full"></div>}
+                  <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${leaveType === 'sick leave' ? 'border-blue-900' : 'border-gray-300'}`}>
+                    {leaveType === 'sick leave' && <div className="w-3 h-3 bg-blue-900 rounded-full"></div>}
                   </div>
-                  <input type="radio" name="leaveType" className="hidden" onClick={() => setLeaveType('sick')} />
+                  <input type="radio" name="leaveType" className="hidden" onClick={() => setLeaveType('sick leave')} />
                   <span className="text-gray-600">Sick Leave</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${leaveType === 'casual' ? 'border-blue-900' : 'border-gray-300'}`}>
-                    {leaveType === 'casual' && <div className="w-3 h-3 bg-blue-900 rounded-full"></div>}
+                  <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${leaveType === 'casual leave' ? 'border-blue-900' : 'border-gray-300'}`}>
+                    {leaveType === 'casual leave' && <div className="w-3 h-3 bg-blue-900 rounded-full"></div>}
                   </div>
-                  <input type="radio" name="leaveType" className="hidden" onClick={() => setLeaveType('casual')} />
+                  <input type="radio" name="leaveType" className="hidden" onClick={() => setLeaveType('casual leave')} />
                   <span className="text-gray-600">Casual Leave</span>
                 </label>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2 uppercase tracking-wider">Day Type</label>
-              <div className="flex gap-4 text-sm">
-                {(['full', 'firsthalf', 'secondhalf'] as DayType[]).map((type) => {
-                  // Helper for display label
-                  const label = type === 'full' ? 'Full' : type === 'firsthalf' ? 'First Half' : 'Second Half';
-                  
-                  return (
-                    <label key={type} className="flex items-center gap-2 cursor-pointer">
-                      <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${dayType === type ? 'border-blue-900' : 'border-gray-300'}`}>
-                        {dayType === type && <div className="w-3 h-3 bg-blue-900 rounded-full"></div>}
-                      </div>
-                      <input type="radio" name="dayType" className="hidden" onClick={() => setDayType(type)} />
-                      <span className="text-gray-600">{label}</span>
-                    </label>
-                  );
-                })}
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${leaveType === 'paid leave' ? 'border-blue-900' : 'border-gray-300'}`}>
+                    {leaveType === 'paid leave' && <div className="w-3 h-3 bg-blue-900 rounded-full"></div>}
+                  </div>
+                  <input type="radio" name="leaveType" className="hidden" onClick={() => setLeaveType('paid leave')} />
+                  <span className="text-gray-600">Paid Leave</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${leaveType === 'unpaid leave' ? 'border-blue-900' : 'border-gray-300'}`}>
+                    {leaveType === 'unpaid leave' && <div className="w-3 h-3 bg-blue-900 rounded-full"></div>}
+                  </div>
+                  <input type="radio" name="leaveType" className="hidden" onClick={() => setLeaveType('unpaid leave')} />
+                  <span className="text-gray-600">Unpaid Leave</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${leaveType === 'emergency leave' ? 'border-blue-900' : 'border-gray-300'}`}>
+                    {leaveType === 'emergency leave' && <div className="w-3 h-3 bg-blue-900 rounded-full"></div>}
+                  </div>
+                  <input type="radio" name="leaveType" className="hidden" onClick={() => setLeaveType('emergency leave')} />
+                  <span className="text-gray-600">Emergency Leave</span>
+                </label>
               </div>
             </div>
           </div>
@@ -251,13 +283,15 @@ export default function ApplyLeavePage() {
             <div className="relative">
               <textarea 
                 placeholder="Type here leave reason" 
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
                 className="w-full border border-gray-200 rounded p-3 h-32 resize-none focus:outline-none focus:border-blue-500 placeholder-gray-300"
               ></textarea>
               <Pencil size={16} className="absolute bottom-4 right-4 text-gray-400" />
             </div>
           </div>
 
-          {/* Attachment (Standard File Upload) */}
+          {/* Attachment (File) */}
           <div>
             <input 
               type="file" 
@@ -272,17 +306,16 @@ export default function ApplyLeavePage() {
               <div className="bg-blue-50 px-4 py-3 text-blue-800 font-medium text-sm min-w-[160px] group-hover:bg-blue-100 transition-colors">
                 Attachment(Optional)
               </div>
-              <div className={`flex-1 px-4 py-3 text-sm bg-white flex items-center justify-between ${attachmentName ? 'text-gray-800' : 'text-gray-400'}`}>
-                <span>{attachmentName || "No file selected"}</span>
+              <div className={`flex-1 px-4 py-3 text-sm bg-white flex items-center justify-between ${selectedFile ? 'text-gray-800' : 'text-gray-400'}`}>
+                <span>{selectedFile ? selectedFile.name : "No file selected"}</span>
                 <Upload size={16} className="text-gray-400" />
               </div>
             </div>
           </div>
 
-          {/* Receipt - CAMERA ONLY */}
+          {/* Camera */}
           <div className="flex justify-center mt-2">
             <div className="text-center">
-              
               <div 
                 className={`w-32 h-24 border-2 border-dashed rounded flex items-center justify-center cursor-pointer transition-colors mx-auto mb-2 overflow-hidden relative 
                   ${isCameraOpen ? 'border-red-400 bg-black' : 'border-blue-400 bg-blue-50/50 hover:bg-blue-50'}
@@ -290,20 +323,10 @@ export default function ApplyLeavePage() {
                 `}
                 onClick={!isCameraOpen && !receiptPreview ? startCamera : undefined}
               >
-                
-                {/* 1. View: Image Captured */}
                 {receiptPreview && (
                    <div className="relative w-full h-full group">
-                     <img 
-                       src={receiptPreview} 
-                       alt="Receipt" 
-                       className="w-full h-full object-cover" 
-                     />
-                     {/* Overlay to Retake */}
-                     <div 
-                        className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={handleRetake}
-                      >
+                     <img src={receiptPreview} alt="Receipt" className="w-full h-full object-cover" />
+                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" onClick={handleRetake}>
                        <div className="flex flex-col items-center text-white">
                           <RefreshCw size={20} />
                           <span className="text-[10px] font-bold">Retake</span>
@@ -312,34 +335,21 @@ export default function ApplyLeavePage() {
                    </div>
                 )}
 
-                {/* 2. View: Live Camera Feed */}
                 {isCameraOpen && !receiptPreview && (
                   <div className="relative w-full h-full" onClick={capturePhoto}>
-                    <video 
-                      ref={videoRef} 
-                      autoPlay 
-                      playsInline 
-                      muted 
-                      className="w-full h-full object-cover"
-                    />
+                    <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover"/>
                     <div className="absolute bottom-1 w-full text-center pointer-events-none">
-                      <span className="text-[10px] bg-red-600/80 text-white px-2 py-0.5 rounded-full animate-pulse">
-                        Tap to Capture
-                      </span>
+                      <span className="text-[10px] bg-red-600/80 text-white px-2 py-0.5 rounded-full animate-pulse">Tap to Capture</span>
                     </div>
                   </div>
                 )}
 
-                {/* 3. View: Default Camera Icon (Start State) */}
                 {!isCameraOpen && !receiptPreview && (
                   <div className="flex flex-col items-center pointer-events-none">
                     <Camera size={32} className="text-blue-600 mb-1" />
-                    {cameraError ? (
-                      <span className="text-[10px] text-red-500 font-bold">{cameraError}</span>
-                    ) : null}
+                    {cameraError && <span className="text-[10px] text-red-500 font-bold">{cameraError}</span>}
                   </div>
                 )}
-
               </div>
               
               <div className="flex items-center justify-center gap-2">
@@ -350,11 +360,9 @@ export default function ApplyLeavePage() {
                   </button>
                 )}
               </div>
-
             </div>
           </div>
         </div>
-        
       </div>
       
       <div className="bg-[#F3F3F3] border-t border-gray-200 -ml-2 -mb-2">
@@ -362,8 +370,13 @@ export default function ApplyLeavePage() {
           <button className="px-6 py-2 border border-gray-300 bg-white text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-sm transition-colors">
             Cancel
           </button>
-          <button className="px-6 py-2 bg-[#1763D0] text-white rounded-lg hover:bg-[#075cd4] font-medium text-sm transition-colors shadow-sm">
-            Apply Leave
+          <button 
+            onClick={handleSubmit}
+            disabled={isPending}
+            className="px-6 py-2 bg-[#1763D0] text-white rounded-lg hover:bg-[#075cd4] font-medium text-sm transition-colors shadow-sm disabled:bg-blue-400 flex items-center gap-2"
+          >
+            {isPending ? <Loader2 className="animate-spin" size={16} /> : null}
+            {isPending ? "Applying..." : "Apply Leave"}
           </button>
         </div>
       </div>
