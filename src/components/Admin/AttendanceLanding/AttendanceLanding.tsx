@@ -63,6 +63,29 @@ interface AttendanceRecord {
   can_hr_mark_attendance: boolean;
   action?: string;
   approval_status: number;
+  employee_remarks?: string | null;
+  logs?: {
+    PM?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string | null;
+    };
+    OPS?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string | null;
+    };
+    HR?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string | null;
+    };
+    ADMIN?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string | null;
+    };
+  };
 }
 
 interface User {
@@ -253,7 +276,6 @@ const AttendanceStatus: React.FC = () => {
   // Map API status codes to display names
   const getStatusDisplay = (statusCode: number): string => {
     const statusMap: { [key: number]: string } = {
-      0: "Required Action",
       1: "Present",
       2: "Absent",
       3: "Leave",
@@ -285,23 +307,15 @@ const AttendanceStatus: React.FC = () => {
     optionStatusCode: number,
     record: AttendanceRecord
   ): boolean => {
-    const originalStatus = (record as any).approval_status;
-
-    if (
-      selectedStatuses[record.id] !== undefined &&
-      selectedStatuses[record.id] !== originalStatus
-    ) {
-      return optionStatusCode !== selectedStatuses[record.id];
-    }
-
-    return currentStatusCode === optionStatusCode;
+    // All status options should be enabled when dropdown is enabled
+    // No business logic restrictions for now
+    return false;
   };
 
   // Get all available status options
   const getStatusOptions = () => {
     if (approvalStatuses.length === 0) {
       return [
-        { code: 0, name: "Required Action" },
         { code: 1, name: "Present" },
         { code: 2, name: "Absent" },
         { code: 3, name: "Leave" },
@@ -313,7 +327,6 @@ const AttendanceStatus: React.FC = () => {
 
     return approvalStatuses.map((status) => {
       const displayNameMap: { [key: string]: string } = {
-        NO_ACTION: "Required Action",
         P: "Present",
         A: "Absent",
         L: "Leave",
@@ -802,6 +815,8 @@ const AttendanceStatus: React.FC = () => {
     ),
     [handleSort]
   );
+  const DISABLED_STATUS_CLASSES =
+    "text-gray-400 border border-gray-400 bg-gray-50";
 
   const ShimmerRow = () => (
     <tr>
@@ -870,7 +885,84 @@ const AttendanceStatus: React.FC = () => {
     console.log("Export clicked");
     setIsMenuOpen(false);
   };
+  // Add this custom select component near your other components
+  interface CustomStatusSelectProps {
+    record: AttendanceRecord;
+    currentStatus: number;
+    dropdownEnabled: boolean;
+    onStatusSelect: (statusCode: number, statusName: string) => void;
+  }
 
+  // Update the CustomStatusSelect component
+  // Update the CustomStatusSelect component
+
+  const CustomStatusSelect: React.FC<CustomStatusSelectProps> = ({
+    record,
+    currentStatus,
+    dropdownEnabled,
+    onStatusSelect,
+  }) => {
+    const [isOpen, setIsOpen] = useState(false);
+
+    const handleSelect = (statusCode: number, statusName: string) => {
+      onStatusSelect(statusCode, statusName);
+      setIsOpen(false);
+    };
+
+    return (
+      <div
+        className="relative inline-block"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={() => dropdownEnabled && setIsOpen(!isOpen)}
+          disabled={!dropdownEnabled}
+          className={`pl-2 pr-5 text-xs 2xl:text-sm font-medium rounded-full
+    focus:outline-none transition-colors
+    ${
+      dropdownEnabled
+        ? getStatusClasses(currentStatus)
+        : "text-gray-400 border border-gray-400"
+    }
+    ${
+      dropdownEnabled
+        ? "bg-white hover:bg-gray-50 cursor-pointer"
+        : "bg-gray-50 cursor-not-allowed"
+    }
+  `}
+        >
+          {getStatusDisplay(currentStatus)}
+          {/* Always show the SVG arrow, but adjust opacity and color for disabled state */}
+          <div className="absolute pl-1 right-1 top-1/2 -translate-y-1/2 pointer-events-none">
+            <svg
+              className={`w-3 h-3 mt-0.5 ${!dropdownEnabled ? "text-gray-400" : getStatusClasses(currentStatus).replace("border", "").split(" ")[0]} border-none mr-1`}
+              viewBox="0 0 10 6"
+              fill="currentColor"
+            >
+              <polygon points="0,0 10,0 5,6" />
+            </svg>
+          </div>
+        </button>
+
+        {isOpen && dropdownEnabled && (
+          <div className="absolute left-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-md shadow-lg z-50 min-w-[120px]">
+            {getStatusOptions().map((status) => (
+              <button
+                key={status.code}
+                onClick={() =>
+                  handleSelect(status.code, getStatusDisplay(status.code))
+                }
+                disabled={isStatusDisabled(currentStatus, status.code, record)}
+                className={`w-full text-left px-3  text-xs 2xl:text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 first:rounded-t-md last:rounded-b-md ${getStatusClasses(status.code)} ${isStatusDisabled(currentStatus, status.code, record) ? "opacity-50 cursor-not-allowed" : ""} border-none`}
+              >
+                {getStatusDisplay(status.code)}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
   const allColumns = useMemo(
     () => [
       {
@@ -926,10 +1018,6 @@ const AttendanceStatus: React.FC = () => {
             selectedStatuses[record.id] !== undefined
               ? selectedStatuses[record.id]
               : (record as any).approval_status;
-          const originalStatus = (record as any).approval_status;
-          const isStatusChanged =
-            selectedStatuses[record.id] !== undefined &&
-            selectedStatuses[record.id] !== originalStatus;
 
           // Role-based dropdown enable/disable logic
           const actionValue = record.action || "";
@@ -937,6 +1025,7 @@ const AttendanceStatus: React.FC = () => {
           if (role === pm) {
             if (actionValue === Submitted) dropdownEnabled = true;
           } else if (role === ops) {
+            // FIX: Allow OPS to select even when PM has marked present
             if (actionValue === approvedByPm) dropdownEnabled = true;
           } else if (role === hr) {
             if (actionValue === approvedByOps) dropdownEnabled = true;
@@ -950,60 +1039,27 @@ const AttendanceStatus: React.FC = () => {
               dropdownEnabled = true;
           }
 
+          const handleCustomStatusSelect = (
+            statusCode: number,
+            statusName: string
+          ) => {
+            // Always update status
+            handleStatusChange(record.id, statusCode);
+
+            // Always open modal
+            setSelectedRecord(record);
+            setSelectedStatus(statusName);
+            setIsEditMode(false);
+            setIsModalOpen(true);
+          };
+
           return (
-            <div
-              className="relative inline-block h-fit"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="relative">
-                <select
-                  value={currentStatus}
-                  onChange={
-                    dropdownEnabled
-                      ? (e) => {
-                          const newStatus = parseInt(e.target.value);
-                          handleStatusChange(record.id, newStatus);
-                          if (newStatus !== currentStatus) {
-                            setSelectedRecord(record);
-                            const newStatusName = getStatusDisplay(newStatus);
-                            setSelectedStatus(newStatusName);
-                            setIsEditMode(false);
-                            setIsModalOpen(true);
-                          }
-                        }
-                      : undefined
-                  }
-                  disabled={!dropdownEnabled}
-                  onClick={(e) => e.stopPropagation()}
-                  className={`pl-2 pr-6 text-sm font-medium rounded-full cursor-pointer focus:outline-none transition-colors appearance-none ${getStatusClasses(currentStatus)} bg-white hover:bg-gray-50 ${!dropdownEnabled ? "opacity-60 cursor-not-allowed border-gray-400 text-gray-400" : ""}`}
-                >
-                  {getStatusOptions().map((status) => (
-                    <option
-                      key={status.code}
-                      value={status.code}
-                      disabled={isStatusDisabled(
-                        currentStatus,
-                        status.code,
-                        record
-                      )}
-                      style={{ cursor: "pointer" }}
-                      className={`${getStatusClasses(status.code)}`}
-                    >
-                      {getStatusDisplay(status.code)}
-                    </option>
-                  ))}
-                </select>
-                <div className="absolute pl-1 right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <svg
-                    className={`w-2.5 h-2.5 ${!dropdownEnabled ? "text-gray-400" : `${getStatusClasses(currentStatus)} border-none`} `}
-                    viewBox="0 0 10 6"
-                    fill="currentColor"
-                  >
-                    <polygon points="0,0 10,0 5,6" />
-                  </svg>
-                </div>
-              </div>
-            </div>
+            <CustomStatusSelect
+              record={record}
+              currentStatus={currentStatus}
+              dropdownEnabled={dropdownEnabled}
+              onStatusSelect={handleCustomStatusSelect}
+            />
           );
         },
       },
@@ -1025,7 +1081,6 @@ const AttendanceStatus: React.FC = () => {
     }
 
     const fallbackMap: { [key: string]: number } = {
-      "Required Action": 0,
       Present: 1,
       Absent: 2,
       Leave: 3,
@@ -1048,7 +1103,6 @@ const AttendanceStatus: React.FC = () => {
         statusCode = status?.code || selectedRecord.approval_status;
       } else {
         const fallbackMap: { [key: string]: number } = {
-          "Required Action": 0,
           Present: 1,
           Absent: 2,
           Leave: 3,
@@ -1688,6 +1742,13 @@ const AttendanceStatus: React.FC = () => {
                       {showStatusCard && openActionDropdownId === record.id && (
                         <div className="absolute left-1/2 transform -translate-x-1/2 top-full mt-1 z-50">
                           <StatusCard
+                            data={{
+                              employee_remarks: record.employee_remarks,
+                              logs: record?.logs,
+                              action: record.action,
+                              employee_name: record.employee_name,
+                              date: record.date,
+                            }}
                             onClose={() => {
                               setShowStatusCard(false);
                               setOpenActionDropdownId(null);

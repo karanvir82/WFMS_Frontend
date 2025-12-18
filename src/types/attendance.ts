@@ -22,46 +22,52 @@ export interface AttendanceDetail {
   id: number;
   created_at: string;
   employee: AttendanceEmployee;
+
   checkin: {
     time: string;
     latitude: number;
     logitude: number;
   };
+
   checkout: {
     time: string | null;
     latitude: number;
     logitude: number;
   };
+
   work_hours: string;
   status: number;
   can_hr_mark_attendance: boolean;
-  action?: string; // Add this
-  approval_status?: number; // Add this
-  employee_remarks: string | null; // Add this
+
+  action?: string;
+  approval_status?: number;
+  employee_remarks: string | null;
+
   logs?: {
-    // Add this
-    pm?: {
+    ADMIN?: {
       is_approved: boolean;
       status: number;
-      remarks: string;
+      remarks: string | null;
     };
-    ops?: {
+    OPS?: {
       is_approved: boolean;
       status: number;
-      remarks: string;
+      remarks: string | null;
     };
-    hr?: {
+    PM?: {
       is_approved: boolean;
       status: number;
-      remarks: string;
+      remarks: string | null;
     };
-    admin?: {
+    HR?: {
       is_approved: boolean;
       status: number;
-      remarks: string;
+      remarks: string | null;
     };
   };
 }
+
+// Update your interfaces in useAttendanceInfo.ts
 
 export interface FormattedAttendance {
   id: number;
@@ -74,30 +80,29 @@ export interface FormattedAttendance {
   apply_waiver: string;
   status: number;
   can_hr_mark_attendance: boolean;
-  action?: string; // Add this
-  approval_status: number; // Add this
-  employee_remarks?: string | null; // Add this
+  action?: string;
+  approval_status: number;
+  employee_remarks?: string | null;
   logs?: {
-    // Add this
-    pm?: {
+    PM?: {
       is_approved: boolean;
       status: number;
-      remarks: string;
+      remarks: string | null;
     };
-    ops?: {
+    OPS?: {
       is_approved: boolean;
       status: number;
-      remarks: string;
+      remarks: string | null;
     };
-    hr?: {
+    HR?: {
       is_approved: boolean;
       status: number;
-      remarks: string;
+      remarks: string | null;
     };
-    admin?: {
+    ADMIN?: {
       is_approved: boolean;
       status: number;
-      remarks: string;
+      remarks: string | null;
     };
   };
 }
