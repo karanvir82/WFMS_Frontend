@@ -35,8 +35,11 @@ import { AttendanceHref, attendanceLabel } from "@/utils/breadCrumbsConstant";
 import { formatTime } from "@/utils/helper";
 
 import { useAttendanceContext } from "../context/AttendanceContext";
-import Filter from "../ComponentPO/Filter";
 import StatusCard from "./view";
+import { getAttendanceDetails } from "@/lib/api/attendance/attendanceApi";
+import type { AttendanceDetail } from "@/types/attendance";
+import ExportAttendanceModal from "@/components/Attendance/ExportAttendanceModal";
+import Filter from "@/components/common/Filter";
 
 interface AttendanceRecord {
   id: number;
@@ -90,6 +93,15 @@ const AttendanceStatus: React.FC = () => {
   const canApprove = hasPermission(Attendance, approve);
   const hasFullAccess = hasPermission(Attendance, full_access);
   const [showStatusCard, setShowStatusCard] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+
+  const [filters, setFilters] = useState<{
+    date_filter?: string;
+    from_date?: string;
+    to_date?: string;
+    keyword?: string;
+  }>({});
+
   const [statusCardPosition, setStatusCardPosition] = useState({ x: 0, y: 0 });
   const [openActionDropdownId, setOpenActionDropdownId] = useState<
     number | null
@@ -199,6 +211,30 @@ const AttendanceStatus: React.FC = () => {
     "November",
     "December",
   ];
+  const handleFilterChange = useCallback((newFilters: {
+    date_filter?: string;
+    from_date?: string;
+    to_date?: string;
+    keyword?: string;
+  }) => {
+    // If clear, reset all filters
+    if (
+      Object.keys(newFilters).length === 0 ||
+      (Object.values(newFilters).every((v) => !v))
+    ) {
+      setFilters({});
+      setCurrentPage(1);
+      setSelectedYear(new Date().getFullYear());
+      setSelectedMonth(new Date().getMonth());
+      return;
+    }
+
+    setFilters((prev) => ({
+      ...prev,
+      ...newFilters,
+    }));
+    setCurrentPage(1);
+  }, [setCurrentPage]);
 
   // Handle Apply button click
   const handleApplyDateSelection = () => {
@@ -277,8 +313,90 @@ const AttendanceStatus: React.FC = () => {
 
     return currentSelectedStatus === 0;
   };
-  console.log(selectedRowId);
-  // Update the isStatusDisabled function
+  const handleConfirmExport = async ({
+    from_date,
+    to_date,
+    file_type,
+  }: {
+    from_date: string;
+    to_date: string;
+    file_type: "csv" | "xls";
+  }) => {
+    try {
+      const res = await getAttendanceDetails(selectedYear, selectedMonth + 1, {
+        from_date,
+        to_date,
+        fetchAll: true,
+        is_export: true,
+      });
+
+      const records = res?.data?.records || [];
+      if (!records.length) {
+        toast.error("No data found");
+        return;
+      }
+
+      // Define the export fields and extractors
+      const exportFields = [
+        { key: "date", label: "Date", get: (r: any) => r.created_at ? r.created_at.split("T")[0] : "" },
+        { key: "employee_name", label: "Employee Name", get: (r: any) => r.employee?.name || "" },
+        { key: "employee_code", label: "Employee Code", get: (r: any) => r.employee?.code || "" },
+        { key: "checkin_time", label: "Checkin Time", get: (r: any) => r.checkin?.time ? r.checkin.time.replace("T", " ") : "" },
+        { key: "checkin_latitude", label: "Checkin Latitude", get: (r: any) => r.checkin?.latitude ?? "" },
+        { key: "checkin_logitude", label: "Checkin Logitude", get: (r: any) => r.checkin?.logitude ?? "" },
+        { key: "checkout_time", label: "Checkout Time", get: (r: any) => r.checkout?.time ? r.checkout.time.replace("T", " ") : "" },
+        { key: "checkout_latitude", label: "Checkout Latitude", get: (r: any) => r.checkout?.latitude ?? "" },
+        { key: "checkout_logitude", label: "Checkout Logitude", get: (r: any) => r.checkout?.logitude ?? "" },
+        { key: "work_hours", label: "Work Hours", get: (r: any) => r.work_hours ?? "" },
+      ];
+
+      if (file_type === "csv") {
+        const headers = exportFields.map(f => f.label);
+        const rows = records.map((r: any) =>
+          exportFields.map(f => `"${String(f.get(r) ?? "").replace(/"/g, '""')}"`).join(",")
+        );
+
+        const csv = [headers.join(","), ...rows].join("\n");
+        const blob = new Blob([csv], { type: "text/csv" });
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "attendance.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        // XLS (simple HTML table approach)
+        let table = "<table><tr>";
+        exportFields.forEach(f => (table += `<th>${f.label}</th>`));
+        table += "</tr>";
+
+        records.forEach((r: any) => {
+          table += "<tr>";
+          exportFields.forEach(f => {
+            table += `<td>${f.get(r) ?? ""}</td>`;
+          });
+          table += "</tr>";
+        });
+        table += "</table>";
+
+        const blob = new Blob([table], {
+          type: "application/vnd.ms-excel",
+        });
+
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "attendance.xls";
+        a.click();
+      }
+
+      toast.success("Exported successfully");
+      setIsExportModalOpen(false);
+    } catch {
+      toast.error("Export failed");
+    }
+  };
+
   const isStatusDisabled = (
     currentStatusCode: number,
     optionStatusCode: number,
@@ -345,7 +463,6 @@ const AttendanceStatus: React.FC = () => {
     attendanceStatus?.data?.checked_in === true &&
     attendanceStatus?.data?.checked_out === true;
 
-  // Updated useAttendance hook with pagination
   const {
     data: attendanceData = {
       records: [],
@@ -360,7 +477,13 @@ const AttendanceStatus: React.FC = () => {
     page: currentPage,
     page_size: pageSize,
     fetchAll: false,
+
+    date_filter: filters.date_filter,
+    from_date: filters.from_date,
+    to_date: filters.to_date,
+    keyword: filters.keyword,
   });
+
 
   // Extract records and pagination info
   const { records: attendanceRecords, totalCount, totalPages } = attendanceData;
@@ -869,14 +992,14 @@ const AttendanceStatus: React.FC = () => {
 
   const handleImport = () => {
     router.push("/admin/site/SiteUploadWizard");
-    console.log("Import clicked");
     setIsMenuOpen(false);
   };
 
-  const handleExport = () => {
-    console.log("Export clicked");
+  const handleExportClick = () => {
     setIsMenuOpen(false);
+    setIsExportModalOpen(true);
   };
+
 
   const allColumns = useMemo(
     () => [
@@ -945,7 +1068,7 @@ const AttendanceStatus: React.FC = () => {
               onClick={(e) => e.stopPropagation()}
             >
               {(canApprove || hasFullAccess) &&
-              shouldShowDropdown(currentStatus, record) ? (
+                shouldShowDropdown(currentStatus, record) ? (
                 <div className="relative">
                   <select
                     value={currentStatus}
@@ -993,11 +1116,10 @@ const AttendanceStatus: React.FC = () => {
                 </div>
               ) : (
                 <span
-                  className={`px-2 h-fit text-sm font-medium rounded-full inline-block text-center ${getStatusClasses(currentStatus)} ${
-                    isStatusChanged
-                      ? "cursor-not-allowed opacity-80"
-                      : "cursor-pointer"
-                  }`}
+                  className={`px-2 h-fit text-sm font-medium rounded-full inline-block text-center ${getStatusClasses(currentStatus)} ${isStatusChanged
+                    ? "cursor-not-allowed opacity-80"
+                    : "cursor-pointer"
+                    }`}
                   title={isStatusChanged ? "Status already updated" : ""}
                 >
                   {getStatusDisplay(currentStatus)}
@@ -1065,8 +1187,7 @@ const AttendanceStatus: React.FC = () => {
       setIsModalOpen(false);
       setSelectedRecord(null);
       setSelectedStatus("");
-      setIsEditMode(false); // Reset edit mode
-      // NEW - CORRECT:
+      setIsEditMode(false);
       const updatedRemarks = { ...remarks };
       delete updatedRemarks[selectedRecord.id];
       setRemarks(updatedRemarks);
@@ -1082,7 +1203,14 @@ const AttendanceStatus: React.FC = () => {
   }, [showColumnModal, selectedColumns]);
 
   return (
+
     <div className="container bg-white dark:bg-gray-900 pb-1.5">
+      <ExportAttendanceModal
+        open={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onExport={handleConfirmExport}
+      />
+
       <link
         rel="preload"
         href="/animations/loading-spinner.json"
@@ -1100,9 +1228,8 @@ const AttendanceStatus: React.FC = () => {
             >
               <span>{selectedAttendance}</span>
               <svg
-                className={`w-5 h-5 text-black transform transition-transform ${
-                  isAttendanceDropdownOpen ? "rotate-180" : ""
-                }`}
+                className={`w-5 h-5 text-black transform transition-transform ${isAttendanceDropdownOpen ? "rotate-180" : ""
+                  }`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -1203,11 +1330,10 @@ const AttendanceStatus: React.FC = () => {
                                 setTempSelectedYear(year);
                                 setIsYearDropdownOpen(false);
                               }}
-                              className={`block w-full text-left px-2 py-1 text-xs 2xl:text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                                tempSelectedYear === year
-                                  ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
-                                  : "text-gray-700 dark:text-gray-300"
-                              }`}
+                              className={`block w-full text-left px-2 py-1 text-xs 2xl:text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 ${tempSelectedYear === year
+                                ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
+                                : "text-gray-700 dark:text-gray-300"
+                                }`}
                             >
                               {year}
                             </button>
@@ -1260,15 +1386,13 @@ const AttendanceStatus: React.FC = () => {
                                 }
                               }}
                               disabled={isFutureMonth}
-                              className={`block w-full text-left px-2 py-1 text-xs 2xl:text-sm cursor-pointer ${
-                                isFutureMonth
-                                  ? "text-gray-400 cursor-not-allowed"
-                                  : "hover:bg-gray-100 dark:hover:bg-gray-700"
-                              } ${
-                                tempSelectedMonth === index
+                              className={`block w-full text-left px-2 py-1 text-xs 2xl:text-sm cursor-pointer ${isFutureMonth
+                                ? "text-gray-400 cursor-not-allowed"
+                                : "hover:bg-gray-100 dark:hover:bg-gray-700"
+                                } ${tempSelectedMonth === index
                                   ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
                                   : "text-gray-700 dark:text-gray-300"
-                              }`}
+                                }`}
                             >
                               {month}
                             </button>
@@ -1303,13 +1427,12 @@ const AttendanceStatus: React.FC = () => {
             <button
               onClick={handleAttendanceClick}
               disabled={isLoading || dayCompleted}
-              className={`px-2 py-0.5 gap-1 ${
-                dayCompleted
-                  ? "bg-gray-400 cursor-not-allowed"
-                  : isCheckedIn
-                    ? "bg-red-500 hover:bg-red-600  border-red-500"
-                    : "bg-[#F7AC25] hover:bg-[#E8993F]  border-[#F7AC25]"
-              }font-medium rounded-[3px] flex items-center text-sm text-white
+              className={`px-2 py-0.5 gap-1 ${dayCompleted
+                ? "bg-gray-400 cursor-not-allowed"
+                : isCheckedIn
+                  ? "bg-red-500 hover:bg-red-600  border-red-500"
+                  : "bg-[#F7AC25] hover:bg-[#E8993F]  border-[#F7AC25]"
+                }font-medium rounded-[3px] flex items-center text-sm text-white
     disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200`}
             >
               {isLoading ? (
@@ -1396,7 +1519,7 @@ const AttendanceStatus: React.FC = () => {
                     </div>
                   </button>
                   <button
-                    onClick={handleExport}
+                    onClick={handleExportClick}
                     className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
                     <div className="flex gap-2">
@@ -1425,7 +1548,13 @@ const AttendanceStatus: React.FC = () => {
           </div>
         </div>
       </div>
-      <Filter />
+      <div className="mt-2 mb-4" >
+        <Filter
+          onFilterChange={handleFilterChange}
+          showKeyword={false}
+          showAddFilter={false}
+        />
+      </div>
 
       {/* Table Container */}
       <div ref={tableContainerRef} className="border border-[#f1f1f1]">
@@ -1861,8 +1990,8 @@ const AttendanceStatus: React.FC = () => {
                     Remarks
                     {(selectedStatus === "Leave" ||
                       selectedStatus === "Rejected") && (
-                      <span className="text-red-500">*</span>
-                    )}
+                        <span className="text-red-500">*</span>
+                      )}
                   </div>
                   <div className="w-full ">
                     <textarea

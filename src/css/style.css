@@ -41,7 +41,12 @@
   --color-background: 28 85% 90%;
   --color-foreground: 28 90% 20%;
 }
-
+.rs-picker-popup,
+.rs-calendar,
+.rs-picker-daterange-menu {
+  z-index: 10001 !important;
+}
+ 
 @layer components {
 }
 

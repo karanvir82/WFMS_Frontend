@@ -9,7 +9,7 @@ export function middleware(req: NextRequest) {
   }
 
   const publicRoutes = ["/", "/forgot-password", "/reset-password"];
-  const token = req.cookies.get("access_token")?.value;
+  const token = req.cookies.get("access_token")?.value; 
 
   
 
