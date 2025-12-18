@@ -13,6 +13,8 @@ import {
 } from "@/types/attendance";
 import { getAttendanceStatus } from "@/lib/api/attendance/attendanceApi";
 
+// Fix the useAttendance hook implementation
+
 export function useAttendance(
   year?: number,
   month?: number,
@@ -36,7 +38,7 @@ export function useAttendance(
 
   return useQuery<PaginatedAttendanceResponse, Error>({
     queryKey: ["attendance", year, month, page, page_size, fetchAll],
-    queryFn: async () => {
+    queryFn: async (): Promise<PaginatedAttendanceResponse> => {
       const data = await getAttendanceDetails(year, month, {
         page,
         page_size,
@@ -44,36 +46,41 @@ export function useAttendance(
       });
 
       if (data.success && data.code === 200) {
-        const records = data.data.records.map((record) => {
-          // Handle null or empty checkout time safely
-          const hasCheckout =
-            record.checkout?.time &&
-            record.checkout.time.trim() !== "" &&
-            record.checkout.time !== null;
+        const records: FormattedAttendance[] = data.data.records.map(
+          (record) => {
+            const hasCheckout =
+              record.checkout?.time &&
+              record.checkout.time.trim() !== "" &&
+              record.checkout.time !== null;
 
-          return {
-            id: record.id,
-            date: new Date(record.created_at).toLocaleDateString("en-GB", {
-              day: "2-digit",
-              month: "2-digit",
-              year: "2-digit",
-            }),
-            employee_name: `${record.employee.name} / ${record.employee.code}`,
-            employee_id: record.employee.id,
-            clock_in: record.checkin.time,
-            clock_out: record.checkout.time,
-            working_hours: record.work_hours || "00:00",
-            apply_waiver: hasCheckout
-              ? "Apply Waiver"
-              : "Forget to mark evening attendance",
-            status: record.status,
-            can_hr_mark_attendance: record.can_hr_mark_attendance,
-          };
-        });
+            return {
+              id: record.id,
+              date: new Date(record.created_at).toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "2-digit",
+              }),
+              employee_name: `${record.employee.name} / ${record.employee.code}`,
+              employee_id: record.employee.id,
+              clock_in: record.checkin.time,
+              clock_out: record.checkout.time,
+              working_hours: record.work_hours || "00:00",
+              apply_waiver: hasCheckout
+                ? "Apply Waiver"
+                : "Forget to mark evening attendance",
+              status: record.status,
+              approval_status: record.approval_status || 0,
+              action: record.action || "",
+              can_hr_mark_attendance: record.can_hr_mark_attendance,
+              employee_remarks: record.employee_remarks,
+              logs: record.logs, // This now matches the updated interface
+            };
+          }
+        );
 
         return {
           records,
-          totalCount: data.data.total_records,
+          totalCount: data.data.total_count,
           currentPage: data.data.page,
           totalPages: data.data.total_pages,
           pageSize: data.data.page_size,
@@ -190,6 +197,7 @@ export function useApproveAttendance({
 }
 import { getApprovalStatuses } from "@/lib/api/attendance/attendanceApi";
 import { ApprovalStatusResponse } from "@/types/attendance";
+import { stat } from "fs";
 
 export function useApprovalStatuses(enabled = true) {
   return useQuery<ApprovalStatusResponse, Error>({
