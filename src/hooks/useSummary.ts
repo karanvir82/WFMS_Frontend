@@ -20,6 +20,10 @@ export function useAttendanceSummary(
     is_all?: boolean;
     is_export?: boolean;
     enabled?: boolean;
+    date_filter?: string;
+    from_date?: string;
+    to_date?: string;
+    keyword?: string;
   },
   callbacks: {
     onError?: (error: Error) => void;
@@ -32,13 +36,36 @@ export function useAttendanceSummary(
     is_all = false,
     is_export = false,
     enabled = true,
+    date_filter,
+    from_date,
+    to_date,
+    keyword,
   } = options || {};
 
   return useQuery<AttendanceSummaryResponse, Error>({
-    queryKey: ["attendance-summary", page, limit, is_all, is_export],
+    queryKey: [
+      "attendance-summary",
+      page,
+      limit,
+      is_all,
+      is_export,
+      date_filter,
+      from_date,
+      to_date,
+      keyword,
+    ],
     queryFn: async () => {
       try {
-        return await getAttendanceSummary({ page, limit, is_all, is_export });
+        return await getAttendanceSummary({
+          page,
+          limit,
+          is_all,
+          is_export,
+          date_filter,
+          from_date,
+          to_date,
+          keyword,
+        });
       } catch (error: any) {
         console.error(
           "Error fetching attendance summary:",

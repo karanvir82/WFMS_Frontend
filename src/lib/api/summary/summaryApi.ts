@@ -10,10 +10,13 @@ export async function getAttendanceSummary(params?: {
   limit?: number;
   is_all?: boolean;
   is_export?: boolean;
+  date_filter?: string;
+  from_date?: string;
+  to_date?: string;
+  keyword?: string;
 }): Promise<AttendanceSummaryResponse> {
   const searchParams = new URLSearchParams();
 
-  // Handle pagination parameters
   if (params?.page !== undefined) {
     searchParams.append("page", params.page.toString());
   }
@@ -29,6 +32,20 @@ export async function getAttendanceSummary(params?: {
 
   if (params?.is_export !== undefined) {
     searchParams.append("is_export", params.is_export.toString());
+  }
+
+  // Add filter params
+  if (params?.date_filter) {
+    searchParams.append("date_filter", params.date_filter);
+  }
+  if (params?.from_date) {
+    searchParams.append("from_date", params.from_date);
+  }
+  if (params?.to_date) {
+    searchParams.append("to_date", params.to_date);
+  }
+  if (params?.keyword) {
+    searchParams.append("keyword", params.keyword);
   }
 
   const query = searchParams.toString() ? `?${searchParams.toString()}` : "";

@@ -9,7 +9,6 @@ import {
 } from "@/utils/breadCrumbsConstant";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { toast } from "sonner";
-import Filter from "../ComponentPO/Filter";
 import { useRouter } from "next/navigation";
 import AbsentList from "../AttendanceListAbsent/AttendanceListAbset";
 import {
@@ -17,6 +16,8 @@ import {
   useEmployeeAttendanceCount,
 } from "@/hooks/useSummary";
 import { EmployeeAttendanceCount } from "@/types/Summarize";
+import Filter from "@/components/common/Filter";
+import ExportAttendanceModal from "@/components/Attendance/ExportAttendanceModal";
 
 interface AttendanceRecord {
   id: number;
@@ -32,6 +33,76 @@ type SortField = "id" | "circle" | "manager" | "employee" | "absent";
 type SortDirection = "asc" | "desc";
 
 const SummarizeRecord: React.FC = () => {
+  // Export modal state
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  // Filters state (date, from, to, keyword)
+  const [filters, setFilters] = useState<{ date_filter?: string; from_date?: string; to_date?: string; keyword?: string }>({});
+  // Export handler for summary (matches Attendance Landing logic)
+  const { getAttendanceSummary } = require("@/lib/api/summary/summaryApi");
+  const handleConfirmExport = async ({ from_date, to_date, file_type }: { from_date: string; to_date: string; file_type: "csv" | "xls" }) => {
+    try {
+      // Use the API function instead of fetch
+      const response = await getAttendanceSummary({
+        page: 1,
+        limit: 10000,
+        is_all: true,
+        is_export: true,
+        from_date,
+        to_date,
+      });
+      const records = response?.data?.records || [];
+      if (!records.length) {
+        toast.error("No data found");
+        return;
+      }
+
+      const exportFields = [
+        { label: "Employee Name", get: (r: any) => r.employee_name || "" },
+        { label: "Circle", get: (r: any) => r.circle || "" },
+        { label: "Reporting Manager", get: (r: any) => r.reporting_manager?.name || "" },
+        { label: "Total Working Days", get: (r: any) => r.total_working_days ?? "" },
+        { label: "Present Days", get: (r: any) => r.days_present ?? "" },
+        { label: "Absent Days", get: (r: any) => r.days_absent ?? "" },
+      ];
+
+      if (file_type === "csv") {
+        const headers = exportFields.map(f => f.label);
+        const rows = records.map((r: any) =>
+          exportFields.map(f => `"${String(f.get(r) ?? "").replace(/"/g, '""')}"`).join(",")
+        );
+        const csv = [headers.join(","), ...rows].join("\n");
+        const blob = new Blob([csv], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "attendance-summary.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        // XLS (simple HTML table approach)
+        let table = "<table><tr>";
+        exportFields.forEach(f => (table += `<th>${f.label}</th>`));
+        table += "</tr>";
+        records.forEach((r: any) => {
+          table += "<tr>";
+          exportFields.forEach(f => {
+            table += `<td>${f.get(r) ?? ""}</td>`;
+          });
+          table += "</tr>";
+        });
+        table += "</table>";
+        const blob = new Blob([table], { type: "application/vnd.ms-excel" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "attendance-summary.xls";
+        a.click();
+      }
+      toast.success("Exported successfully");
+      setIsExportModalOpen(false);
+    } catch (err) {
+      toast.error("Export failed");
+    }
+  };
   const router = useRouter();
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -52,37 +123,41 @@ const SummarizeRecord: React.FC = () => {
   const [selectedEmployee, setSelectedEmployee] =
     useState<EmployeeAttendanceCount | null>(null);
 
+
+
+
   const { data, isLoading, isError, error, refetch } = useAttendanceSummary({
-    page: currentPage, // Dynamic page number
-    limit: itemsPerPage, // Dynamic page size
+    page: currentPage,
+    limit: itemsPerPage,
     is_all: false,
     is_export: false,
     enabled: true,
+    date_filter: filters.date_filter,
+    from_date: filters.from_date,
+    to_date: filters.to_date,
+    keyword: filters.keyword,
   });
 
-  // ADDED: Transform API data to match your UI structure
   const attendanceRecords = useMemo(() => {
     if (!data?.data?.records) return [];
 
     return data.data.records.map((record, index) => {
-      // Calculate absent days
       const absentDays = record.days_absent;
       const presentDays = record.days_present;
       const totalDays = record.total_working_days;
 
-      // Create employee string in format "Name (present/total)"
       const employeeString = `${record.employee_name} (${presentDays}/${totalDays})`;
 
       return {
-        id: index + 1 + (currentPage - 1) * itemsPerPage, // Sequential ID
+        id: index + 1 + (currentPage - 1) * itemsPerPage,
         circle: record.circle || "N/A",
         manager: record.reporting_manager.name || "N/A",
         employee: employeeString,
-        absent: `${absentDays} days`,
-        originalData: record, // Store original data
+        absent: absentDays ? `${absentDays} days` : "N/A",
+        originalData: record,
       };
     });
-  }, [data, currentPage, itemsPerPage]); // Dependencies include currentPage
+  }, [data, currentPage, itemsPerPage]);
 
   const {
     data: employeeAttendanceData,
@@ -111,9 +186,11 @@ const SummarizeRecord: React.FC = () => {
   };
 
   const handleExport = () => {
-    console.log("Export clicked");
+    setIsExportModalOpen(true);
     setIsMenuOpen(false);
   };
+
+
 
   const handleRowClick = useCallback((record: AttendanceRecord) => {
     setSelectedRow(record);
@@ -222,51 +299,51 @@ const SummarizeRecord: React.FC = () => {
     label: string;
     render?: (record: AttendanceRecord) => React.ReactNode;
   }[] = [
-    {
-      key: "id",
-      label: "Sr.No",
-      render: (r) => highlightMatch(r.id.toString()),
-    },
-    {
-      key: "circle",
-      label: "Circle",
-      render: (r) => highlightMatch(r.circle),
-    },
-    {
-      key: "manager",
-      label: "Reported Manager",
-      render: (r) => highlightMatch(r.manager),
-    },
-    {
-      key: "employee",
-      label: "Employee Name",
-      render: (r) => {
-        const employeeText = r.employee;
-        const match = employeeText.match(/(.*?)(\(.*\))/);
-
-        if (match) {
-          return (
-            <>
-              {highlightMatch(match[1])}
-              <span className="text-[#1763d0] font-medium">
-                {highlightMatch(match[2])}
-              </span>
-            </>
-          );
-        }
-        return highlightMatch(employeeText);
+      {
+        key: "id",
+        label: "Sr.No",
+        render: (r) => highlightMatch(r.id.toString()),
       },
-    },
-    {
-      key: "absent",
-      label: "Absent NA",
-      render: (r) => (
-        <span className="text-[#DF2100] font-medium">
-          {highlightMatch(r.absent)}
-        </span>
-      ),
-    },
-  ];
+      {
+        key: "circle",
+        label: "Circle",
+        render: (r) => highlightMatch(r.circle),
+      },
+      {
+        key: "manager",
+        label: "Reported Manager",
+        render: (r) => highlightMatch(r.manager),
+      },
+      {
+        key: "employee",
+        label: "Employee Name",
+        render: (r) => {
+          const employeeText = r.employee;
+          const match = employeeText.match(/(.*?)(\(.*\))/);
+
+          if (match) {
+            return (
+              <>
+                {highlightMatch(match[1])}
+                <span className="text-[#1763d0] font-medium">
+                  {highlightMatch(match[2])}
+                </span>
+              </>
+            );
+          }
+          return highlightMatch(employeeText);
+        },
+      },
+      {
+        key: "absent",
+        label: "Absent NA",
+        render: (r) => (
+          <span className="text-[#DF2100] font-medium">
+            {highlightMatch(r.absent)}
+          </span>
+        ),
+      },
+    ];
 
   // Always show all columns, but hide some in detail view using CSS
   const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
@@ -288,9 +365,8 @@ const SummarizeRecord: React.FC = () => {
 
       return (
         <th
-          className={`px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3] ${
-            showDetailView && field !== "employee" ? "hidden" : ""
-          }`}
+          className={`px-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] dark:text-[#e3e3e3] ${showDetailView && field !== "employee" ? "hidden" : ""
+            }`}
           onClick={() => handleSort(field)}
         >
           <div className="flex cursor-pointer items-center space-x-0.5">
@@ -329,6 +405,23 @@ const SummarizeRecord: React.FC = () => {
     </tr>
   );
 
+
+
+  const handleFilterChange = (newFilters: {
+    date_filter?: string;
+    from_date?: string;
+    to_date?: string;
+    keyword?: string;
+  }) => {
+    if (Object.keys(newFilters).length === 0 || Object.values(newFilters).every((v) => !v)) {
+      setFilters({});
+      setCurrentPage(1);
+      return;
+    }
+    setFilters((prev) => ({ ...prev, ...newFilters }));
+    setCurrentPage(1);
+  };
+
   return (
     <div className="container bg-white dark:bg-gray-900 pb-1.5">
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
@@ -341,9 +434,8 @@ const SummarizeRecord: React.FC = () => {
               <span>{showDetailView ? "Attendance List" : SummarizeLabel}</span>
               {!showDetailView && (
                 <svg
-                  className={`w-4 h-4 black transform transition-transform ${
-                    isAttendanceDropdownOpen ? "rotate-180" : ""
-                  }`}
+                  className={`w-4 h-4 black transform transition-transform ${isAttendanceDropdownOpen ? "rotate-180" : ""
+                    }`}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -412,7 +504,7 @@ const SummarizeRecord: React.FC = () => {
               <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
                   <button
-                    onClick={handleImport}
+                    // onClick={handleImport}
                     className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
                     <div className="flex gap-2">
@@ -465,7 +557,11 @@ const SummarizeRecord: React.FC = () => {
           </div>
         </div>
       </div>
-
+      <ExportAttendanceModal
+        open={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onExport={handleConfirmExport}
+      />
       {showDetailView && (
         <div className="mb-1">
           <button
@@ -490,7 +586,13 @@ const SummarizeRecord: React.FC = () => {
         </div>
       )}
 
-      {!showDetailView && <Filter />}
+      {!showDetailView && (
+        <Filter
+          onFilterChange={handleFilterChange}
+          showKeyword={false}
+          showAddFilter={false}
+        />
+      )}
 
       <div className={`${showDetailView ? "flex items-start gap-1" : ""}`}>
         {/* Employee list sidebar - only visible in detail view */}
@@ -529,21 +631,19 @@ const SummarizeRecord: React.FC = () => {
                     return (
                       <tr
                         key={record.id}
-                        className={`hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer ${
-                          selectedEmployee?.employee_id ===
+                        className={`hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer ${selectedEmployee?.employee_id ===
                           record.originalData.employee_id
-                            ? "bg-blue-50 text-[#1763D0] dark:bg-blue-900/20"
-                            : ""
-                        }`}
+                          ? "bg-blue-50 text-[#1763D0] dark:bg-blue-900/20"
+                          : ""
+                          }`}
                         onClick={() => setSelectedEmployee(record.originalData)}
                       >
                         <td
-                          className={`px-2 text-sm 2xl:text-base font-normal ${
-                            selectedEmployee?.employee_id ===
+                          className={`px-2 text-sm 2xl:text-base font-normal ${selectedEmployee?.employee_id ===
                             record.originalData.employee_id
-                              ? "text-[#1763D0]"
-                              : "text-[#5c5c5c]"
-                          }`}
+                            ? "text-[#1763D0]"
+                            : "text-[#5c5c5c]"
+                            }`}
                         >
                           {record.employee}
                         </td>
@@ -639,11 +739,10 @@ const SummarizeRecord: React.FC = () => {
                       <tr
                         key={record.id}
                         onClick={() => handleRowClick(record)}
-                        className={`cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 ${
-                          selectedRow?.id === record.id
-                            ? "bg-blue-50 dark:bg-blue-900/20"
-                            : ""
-                        }`}
+                        className={`cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 ${selectedRow?.id === record.id
+                          ? "bg-blue-50 dark:bg-blue-900/20"
+                          : ""
+                          }`}
                       >
                         <td className="pl-2"></td>
                         {selectedColumns.map((colKey) => {
@@ -651,15 +750,13 @@ const SummarizeRecord: React.FC = () => {
                           return (
                             <td
                               key={colKey}
-                              className={`px-2 text-sm 2xl:text-base  font-normal ${
-                                showDetailView && colKey !== "employee"
-                                  ? "hidden"
-                                  : ""
-                              } ${
-                                selectedRow?.id === record.id
+                              className={`px-2 text-sm 2xl:text-base  font-normal ${showDetailView && colKey !== "employee"
+                                ? "hidden"
+                                : ""
+                                } ${selectedRow?.id === record.id
                                   ? "text-[#1763D0]"
                                   : "text-[#5c5c5c]"
-                              }`}
+                                }`}
                             >
                               {col?.render
                                 ? col.render(record)

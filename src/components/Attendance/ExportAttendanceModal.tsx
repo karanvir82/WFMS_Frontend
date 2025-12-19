@@ -109,7 +109,10 @@ export default function ExportAttendanceModal({
                                     format="dd-MM-yyyy"
                                     placement="bottomStart"
                                     oneTap
-
+                                    shouldDisableDate={(date) => {
+                                        if (!date) return false;
+                                        return date > today;
+                                    }}
                                     container={() => document.body}
                                     style={{ width: "100%" }}
                                 />
