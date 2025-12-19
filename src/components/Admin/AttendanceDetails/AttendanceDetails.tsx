@@ -9,6 +9,11 @@ import {
   useWorkSitesByEmployeeAndDate,
   useWorkApprove,
 } from "@/hooks/useAttendanceDetail";
+// Add this import if not already there
+import { WorkSiteActivityDetail } from "@/types/attendanceDetail";
+// Update the import to include WorkType
+import { WorkProgressItem, WorkType } from "@/types/attendanceDetail";
+
 import { useSearchParams } from "next/navigation";
 import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 import { useAuthSession } from "@/hooks/useAuthSession";
@@ -78,9 +83,9 @@ const SliderToggle = () => {
 
   /* ------------------ Sizes ------------------ */
 
-  const WIDTH = 33;
-  const HEIGHT = 15;
-  const DOT = 13;
+  const WIDTH = 39;
+  const HEIGHT = 18;
+  const DOT = 15;
 
   const LEFT = 2;
   const CENTER = (WIDTH - DOT) / 2; // 12
@@ -407,7 +412,7 @@ const SmallToggle = ({
       onClick={handleClick}
       disabled={disabled}
       type="button"
-      className={`relative inline-flex h-6 w-12 items-center rounded-full p-1 transition-all duration-300 focus:outline-none ${styles.container} ${
+      className={`relative inline-flex h-5 w-11 items-center rounded-full p-1 transition-all duration-300 focus:outline-none ${styles.container} ${
         disabled
           ? "opacity-50 cursor-not-allowed"
           : "cursor-pointer hover:opacity-90"
@@ -632,6 +637,7 @@ const AttendanceDetail: React.FC = () => {
   const [isApprovedByPM, setIsApprovedByPM] = useState(false);
   // Inside the AttendanceDetail component, add this state:
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [workProgress, setWorkProgress] = useState<WorkProgressItem[]>([]);
 
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
   const [typeActivityList, setTypeActivityList] = useState<TypeActivity[]>([]);
@@ -701,40 +707,6 @@ const AttendanceDetail: React.FC = () => {
     }
 
     return date.toISOString().split("T")[0];
-  };
-  const fetchShiftDetailsData = () => {
-    const mockShiftDetails = [
-      {
-        id: 1,
-        siteId: "I-HP-KLLU-ENB-0119",
-        project: "BSNL-Tower",
-        circle: "HP",
-        startTime: "2024-12-01T09:10:00",
-        endTime: "2024-12-01T17:30:00",
-        latitude: "31.1048",
-        longitude: "77.1734",
-        totalHours: "08:20 Hours",
-        distance: "105 Km",
-        visitNumber: 1,
-        status: "Completed",
-      },
-      {
-        id: 2,
-        siteId: "I-HP-KLLU-ENB-0120",
-        project: "BSNL-Fiber",
-        circle: "HP",
-        startTime: "2024-12-01T10:30:00",
-        endTime: "2024-12-01T16:45:00",
-        latitude: "31.1075",
-        longitude: "77.1762",
-        totalHours: "06:15 Hours",
-        distance: "85 Km",
-        visitNumber: 2,
-        status: "In Progress",
-      },
-    ];
-
-    return mockShiftDetails;
   };
 
   const [isLoading, setIsLoading] = useState(true);
@@ -855,89 +827,11 @@ const AttendanceDetail: React.FC = () => {
     setMaterialList(mockMaterials);
   };
 
-  // Add mock toggle data
-  const fetchToggleData = () => {
-    // Mock data for testing SmallToggle states
-    const mockWorkProgress = [
-      {
-        id: 1,
-        type_name: "Survey",
-        activities: [{ name: "ATP(3), RF(Radio Frequency), LOS" }],
-        status: "Pending",
-        Pm: {
-          status: "Approved", // Test different states: "Approved", "Rejected", "Pending", null
-          remarks_by_pm: "PM approved this work",
-        },
-        oops: {
-          status: "Pending", // Test different states: "Approved", "Rejected", "Pending", null
-          remarks_by_oops: "",
-        },
-        history: [
-          {
-            role: "employee",
-            status: "Submitted",
-            date: "2024-12-01T10:30:00",
-          },
-          { role: "PM", status: "Completed", date: "2024-12-01T14:15:00" },
-        ],
-      },
-      {
-        id: 2,
-        type_name: "Type 2",
-        activities: [{ name: "ATP(3), RF(Radio Frequency), LOS" }],
-        status: "Completed",
-        Pm: {
-          status: "Rejected",
-          remarks_by_pm: "Need more details",
-        },
-        oops: {
-          status: "Approved",
-          remarks_by_oops: "DH approved after review",
-        },
-        history: [
-          {
-            role: "employee",
-            status: "Submitted",
-            date: "2024-12-01T10:30:00",
-          },
-          { role: "PM", status: "Completed", date: "2024-12-01T14:15:00" },
-          { role: "DH", status: "Pending", date: "2024-12-01T16:45:00" },
-        ],
-      },
-      {
-        id: 3,
-        type_name: "Type 3",
-        activities: [{ name: "ATP(3), RF(Radio Frequency), LOS" }],
-        status: "WIP",
-        Pm: {
-          status: "Rejected", // Initial state - gray pill
-          remarks_by_pm: "",
-        },
-        oops: {
-          status: null, // Initial state - gray pill
-          remarks_by_oops: "",
-        },
-        history: [
-          {
-            role: "employee",
-            status: "Completed",
-            date: "2024-12-01T10:30:00",
-          },
-        ],
-      },
-    ];
-
-    // Store this in state if you want to use it
-    // For now, we'll just use it directly in the table
-    return mockWorkProgress;
-  };
-
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
       fetchMaterialData();
-      const mockData = fetchShiftDetailsData();
-      setSiteVisits(mockData);
+
       setIsLoading(false);
     };
 
@@ -960,7 +854,8 @@ const AttendanceDetail: React.FC = () => {
         ),
         project: selectedSite?.project?.name || "-",
         circle: selectedSite?.circle?.name || "-",
-        visitNumber: workSites.findIndex((w) => w.id === selectedId) + 1,
+        visitNumber: workSites.findIndex((w) => w.id === selectedId),
+
         status: "completed",
       }
     : null;
@@ -1034,13 +929,6 @@ const AttendanceDetail: React.FC = () => {
     </div>
   );
 
-  // useEffect(() => {
-  //   if (workSiteProgressData?.data) {
-  //     setIsApprovedByPM(workSiteProgressData.data.approved_by_pm || false);
-  //     setIsApprovedByOps(workSiteProgressData.data.approved_by_ops || false);
-  //   }
-  // }, [workSiteProgressData]);
-
   // Determine if buttons should be disabled based on role and approval status
   const shouldDisableButtons = () => {
     // If user is PM and already approved by PM, disable buttons
@@ -1088,6 +976,13 @@ const AttendanceDetail: React.FC = () => {
       </div>
     );
   }
+  // Add these console logs after the hooks
+  console.log("API Data for work sites:", apiData);
+  console.log("workSites from API:", workSites);
+  console.log("Selected ID:", selectedId);
+  console.log("Employee ID:", employeeId);
+  console.log("Formatted Date:", formattedDate);
+  console.log("Work Site Progress Data:", workSiteProgressData);
 
   return (
     <div className="container  bg-white dark:bg-gray-900 ">
@@ -1295,7 +1190,12 @@ const AttendanceDetail: React.FC = () => {
                       />
                     </svg>
                   </div>
-                  <div> {timeSummary?.signInTime || "N/A"}</div>
+                  <div>
+                    {" "}
+                    {users?.signin_time
+                      ? formatTimeOnly(users?.signin_time)
+                      : "N/A"}
+                  </div>
                 </div>
               </div>
               <div className="grid grid-cols-[120px_1fr] items-center ">
@@ -1336,7 +1236,12 @@ const AttendanceDetail: React.FC = () => {
                       />
                     </svg>
                   </div>
-                  <div> {timeSummary?.signOutTime || "N/A"}</div>
+                  <div>
+                    {" "}
+                    {users?.signout_time
+                      ? formatTimeOnly(users?.signout_time)
+                      : "N/A"}
+                  </div>
                 </div>
               </div>
               <div className="grid grid-cols-[120px_1fr] items-center">
@@ -1395,7 +1300,9 @@ const AttendanceDetail: React.FC = () => {
 
                   <div>
                     <div className=" text-[13.75px] font-normal">Visit No</div>
-                    <div className="font-light text-[13.75px]">{""}</div>
+                    <div className="font-light text-[13.75px]">
+                      {visit?.visit_number}
+                    </div>
                   </div>
 
                   <div>
@@ -1418,7 +1325,7 @@ const AttendanceDetail: React.FC = () => {
                       Lat.
                     </div>
                     <div className="font-light text-[13.75px] whitespace-nowrap">
-                      {"N/A"}
+                      {visit?.site?.latitude}
                     </div>
                   </div>
                   <div>
@@ -1426,7 +1333,7 @@ const AttendanceDetail: React.FC = () => {
                       Lat. Actual
                     </div>
                     <div className="font-light text-[13.75px] whitespace-nowrap">
-                      {"N/A"}
+                      {visit?.emp_marked_latitude}
                     </div>
                   </div>
                   <div className="">
@@ -1434,7 +1341,7 @@ const AttendanceDetail: React.FC = () => {
                       Long.
                     </div>
                     <div className="font-light text-[13.75px] whitespace-nowrap">
-                      {"N/A"}
+                      {visit?.site?.longitude}
                     </div>
                   </div>
                   <div className="mr-2">
@@ -1442,7 +1349,7 @@ const AttendanceDetail: React.FC = () => {
                       Long. Actual
                     </div>
                     <div className="font-light text-[13.75px] whitespace-nowrap">
-                      {"N/A"}
+                      {visit?.emp_marked_longitude}
                     </div>
                   </div>
                 </div>
@@ -1670,8 +1577,8 @@ const AttendanceDetail: React.FC = () => {
               // --- Checkbox State ---
 
               const workProgress =
-                workSiteProgressData?.data?.work_progress || fetchToggleData();
-              const allIds = workProgress.map((item) => item.id);
+                workSiteProgressData?.data?.work_progress || [];
+              const allIds = workProgress.map((item) => item.type.id);
               const allChecked =
                 allIds.length > 0 && checkedRows.length === allIds.length;
 
@@ -1698,6 +1605,8 @@ const AttendanceDetail: React.FC = () => {
                 };
 
               // --- Table Render ---
+              // In the Type/Activity table section, replace the entire return statement with:
+
               return (
                 <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1 border border-[#E5EDF9] ">
                   <thead className=" border-b border-[#E5EDF9]">
@@ -1734,39 +1643,48 @@ const AttendanceDetail: React.FC = () => {
                       <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
                         DH Status
                       </th>
-
                       <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
                         DH Remarks
                       </th>
-
                       <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
                         View Edit History
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {workProgress.length ? (
+                    {workProgress.length > 0 ? (
                       workProgress.map((progressItem, index) => {
-                        const pmStatus = progressItem.Pm?.status;
-                        const pmApproved =
-                          pmStatus === "Approved" || pmStatus === "Completed";
-                        const pmHasActed = pmStatus && pmStatus !== "Pending";
+                        const typeData = progressItem.type;
 
-                        const dhStatus = progressItem.oops?.status;
-                        const dhApproved =
-                          dhStatus === "Approved" || dhStatus === "Completed";
+                        // Status codes are numbers: 0 = PENDING, 1 = APPROVED, 2 = REJECTED
+                        const pmStatus = typeData.pm?.status;
+                        const pmApproved = pmStatus === 1; // 1 means APPROVED
+                        const pmHasActed =
+                          pmStatus !== 0 && pmStatus !== undefined; // 0 means PENDING
 
+                        const dhStatus = typeData.ops?.status;
+                        const dhApproved = dhStatus === 1; // 1 means APPROVED
+
+                        // Convert numeric status to string for display
+                        const getStatusText = (
+                          status: number | undefined | null
+                        ) => {
+                          if (status === 0) return "Pending";
+                          if (status === 1) return "Approved";
+                          if (status === 2) return "Rejected";
+                          return "Pending";
+                        };
                         return (
                           <tr
-                            key={progressItem.id}
+                            key={typeData.id} // Use type.id instead of progressItem.id
                             className="bg-white border-b border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200"
                           >
                             <td className="px-2 py-3 text-center">
                               <input
                                 type="checkbox"
                                 className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                                checked={checkedRows.includes(progressItem.id)}
-                                onChange={handleRowCheck(progressItem.id)}
+                                checked={checkedRows.includes(typeData.id)} // Use typeData.id
+                                onChange={handleRowCheck(typeData.id)} // Use typeData.id
                                 aria-label={`Select row ${index + 1}`}
                               />
                             </td>
@@ -1774,22 +1692,26 @@ const AttendanceDetail: React.FC = () => {
                               {index + 1}
                             </td>
                             <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
-                              {progressItem.type_name || "-"}
+                              {typeData.name || "-"}{" "}
+                              {/* Use typeData.name instead of type_name */}
                             </td>
                             <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50 max-w-[200px]">
-                              {progressItem.activities
-                                ?.map((a) => a.name)
+                              {typeData.activities
+                                ?.map((activity) => activity.name) // Add parameter name
                                 .join(", ") || "-"}
                             </td>
 
                             <td className="px-1 py-2 text-center">
                               <div className="flex justify-center">
-                                <StatusDropdown
-                                  initialStatus={
-                                    progressItem.status || "Pending"
-                                  }
-                                  disabled={false}
-                                />
+                                {typeData.status === 0 ? (
+                                  <span className="text-[14px] font-normal text-[#E9AC12]">
+                                    Pending
+                                  </span>
+                                ) : (
+                                  <span className="text-[14px] font-normal text-[#48952A]">
+                                    Completed
+                                  </span>
+                                )}
                               </div>
                             </td>
                             <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
@@ -1797,79 +1719,93 @@ const AttendanceDetail: React.FC = () => {
                             </td>
 
                             {/* --- PM STATUS COLUMN --- */}
+                            {/* --- PM STATUS COLUMN --- */}
                             <td className="px-2 py-3 text-center">
                               <div className="flex justify-center items-center">
-                                {isDH || isHR ? (
-                                  <span
-                                    className={`text-[14px] font-medium ${pmApproved ? "text-[#57A566]" : "text-[#E74242]"}`}
-                                  >
-                                    {pmStatus || "Pending"}
-                                  </span>
+                                {pmStatus === 0 && isPM ? ( // If status is 0 (PENDING)
+                                  <SliderToggle />
                                 ) : (
-                                  <SmallToggle
-                                    value={pmApproved}
-                                    onChange={(v) =>
-                                      console.log("PM Toggle", v)
-                                    }
-                                    disabled={!isPM && !pmHasActed}
-                                  />
+                                  // If status is not pending (1 = APPROVED, 2 = REJECTED), show text
+                                  <span
+                                    className={`text-[14px] font-medium ${
+                                      pmStatus === 1
+                                        ? "text-[#57A566]" // Green for approved
+                                        : pmStatus === 2
+                                          ? "text-[#E74242]" // Red for rejected
+                                          : "text-gray-500" // Gray for pending (shouldn't reach here)
+                                    }`}
+                                  >
+                                    {getStatusText(pmStatus)}
+                                  </span>
                                 )}
                               </div>
                             </td>
 
                             {/* --- PM REMARKS COLUMN --- */}
+                            {/* --- PM REMARKS COLUMN --- */}
                             <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
-                              {isPM && !pmHasActed ? (
-                                <input
-                                  type="text"
-                                  placeholder="PM Remarks"
-                                  className="border border-gray-300 rounded px-2 py-1 text-xs w-full focus:outline-none"
-                                />
+                              {pmStatus === 0 && isPM ? ( // Show input when status is pending AND user is PM
+                                <div className="relative">
+                                  <input
+                                    type="text"
+                                    placeholder="Enter remarks..."
+                                    className="w-full px-0 py-1.5 text-xs bg-transparent focus:outline-none border-0 border-b border-gray-300 focus:border-blue-500 transition-colors"
+                                  />
+                                  {/* Optional underline effect on focus */}
+                                  <div className="absolute bottom-0 left-0 w-0 h-0.5 bg-blue-500 transition-all duration-300 group-focus-within:w-full"></div>
+                                </div>
                               ) : (
-                                <span>
-                                  {progressItem.Pm?.remarks_by_pm || "-"}
+                                <span className="text-[#071C50] font-normal opacity-50">
+                                  {typeData.pm?.remarks || "-"}
                                 </span>
                               )}
                             </td>
+
+                            {/* --- DH STATUS COLUMN --- */}
                             {/* --- DH STATUS COLUMN --- */}
                             <td className="px-2 py-3 text-center">
                               <div className="flex justify-center items-center">
-                                {/* {isHR ? (
-                                  <span
-                                    className={`text-[14px] font-medium ${dhApproved ? "text-[#57A566]" : "text-[#E74242]"}`}
-                                  >
-                                    {dhStatus || "Pending"}
-                                  </span>
+                                {dhStatus === 0 && isDH ? ( // Only show slider if status is pending AND user is DH
+                                  <SliderToggle />
                                 ) : (
-                                  <SmallToggle
-                                    value={!!dhApproved}
-                                    onChange={(v) =>
-                                      console.log("DH Toggle", v)
-                                    }
-                                    disabled={isPM || (isDH && !pmApproved)}
-                                  />
-                                )} */}{" "}
-                                <SliderToggle />
+                                  // Show status text for all other cases
+                                  <span
+                                    className={`text-[14px] font-medium ${
+                                      dhStatus === 1
+                                        ? "text-[#57A566]"
+                                        : dhStatus === 2
+                                          ? "text-[#E74242]"
+                                          : "text-gray-500"
+                                    }`}
+                                  >
+                                    {getStatusText(dhStatus)}
+                                  </span>
+                                )}
                               </div>
                             </td>
+
+                            {/* --- DH REMARKS COLUMN --- */}
                             {/* --- DH REMARKS COLUMN --- */}
                             <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
-                              {isDH && pmApproved && !dhStatus ? (
-                                <input
-                                  type="text"
-                                  placeholder="DH Remarks"
-                                  className="border border-gray-300 rounded px-2 py-1 text-xs w-full focus:outline-none"
-                                />
+                              {dhStatus === 0 && isDH ? ( // Show input when status is pending AND user is DH
+                                <div className="relative">
+                                  <input
+                                    type="text"
+                                    placeholder="Enter remarks..."
+                                    className="w-full px-0 py-1.5 text-xs bg-transparent focus:outline-none border-0 border-b border-gray-300 focus:border-blue-500 transition-colors"
+                                  />
+                                  {/* Optional underline effect on focus */}
+                                  <div className="absolute bottom-0 left-0 w-0 h-0.5 bg-blue-500 transition-all duration-300 group-focus-within:w-full"></div>
+                                </div>
                               ) : (
-                                <span>
-                                  {progressItem.oops?.remarks_by_oops || "-"}
+                                <span className="text-[#071C50] font-normal opacity-50">
+                                  {typeData.ops?.remarks || "-"}
                                 </span>
                               )}
                             </td>
+
                             <td className="px-2 py-3 text-center relative">
-                              <HistoryPopover
-                                history={progressItem.history || []}
-                              />
+                              <HistoryPopover history={[]} />
                             </td>
                           </tr>
                         );
@@ -1880,7 +1816,7 @@ const AttendanceDetail: React.FC = () => {
                           colSpan={11}
                           className="text-center text-gray-400 text-sm py-6"
                         >
-                          No activities available
+                          No work progress data available
                         </td>
                       </tr>
                     )}
@@ -1891,31 +1827,82 @@ const AttendanceDetail: React.FC = () => {
           </div>
         )}
       </div>
-      \
+
       {checkedRows.length > 0 && (
-        <div className="sticky bottom-0 z-30 bg-[#F3F3F3]  p-2 ">
+        <div className="sticky bottom-0 z-30 bg-[#F3F3F3]  p-2 -mb-2 ">
           <div className="flex justify-between items-center">
             <div className="flex gap-3">
               <button
-                onClick={() => {
-                  console.log("Approve selected:", checkedRows);
-                  toast.success(`Approved ${checkedRows.length} item(s)`);
-                  setCheckedRows([]);
-                }}
-                className="px-4 py-1 text-sm font-medium text-white bg-[#57A566] rounded-md hover:bg-gray-50 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                onClick={handleApprove}
+                disabled={isActionLoading || shouldDisableButtons()}
+                className={`px-3 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
+                  isActionLoading || shouldDisableButtons()
+                    ? "bg-gray-400 cursor-not-allowed opacity-50"
+                    : "bg-[#57A566] hover:bg-[#1763D0]"
+                }`}
               >
-                Approve
+                {isActionLoading && actionType === "approve" ? (
+                  <>
+                    <svg
+                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    Approving...
+                  </>
+                ) : (
+                  "Approve"
+                )}
               </button>
-
               <button
-                onClick={() => {
-                  console.log("Reject selected:", checkedRows);
-                  toast.error(`Rejected ${checkedRows.length} item(s)`);
-                  setCheckedRows([]);
-                }}
-                className="px-6 py-1 text-sm font-medium text-white bg-[#E74242]  rounded-md hover:bg-gray-50 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
+                onClick={handleReject}
+                disabled={isActionLoading || shouldDisableButtons()}
+                className={`px-4.5 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
+                  isActionLoading || shouldDisableButtons()
+                    ? "bg-gray-400 cursor-not-allowed opacity-50"
+                    : "bg-[#E74242] hover:bg-[#1763D0]"
+                }`}
               >
-                Reject
+                {isActionLoading && actionType === "reject" ? (
+                  <>
+                    <svg
+                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    Rejecting...
+                  </>
+                ) : (
+                  "Reject"
+                )}
               </button>
             </div>
           </div>
