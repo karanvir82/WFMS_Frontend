@@ -7,6 +7,10 @@ export interface WorkSiteResponse {
   success: boolean;
   data: WorkSiteData;
 }
+export interface AttendanceLog {
+  action: string | null;
+  approval_status: number | null;
+}
 
 // =====================
 // DATA WRAPPER
@@ -14,7 +18,8 @@ export interface WorkSiteResponse {
 export interface WorkSiteData {
   employee: Employee;
   work_sites: WorkSite[];
-  approval_status: Record<number, string>;
+  approval_status_obj: Record<number, string>;
+  attendance_logs: AttendanceLog;
 }
 
 // =====================
@@ -100,7 +105,6 @@ export interface GeoTrackingResponse {
   success: boolean;
   data: GeoTracking[];
 }
-
 export interface WorkSiteActivitiesResponse {
   code: number;
   message: string;
@@ -108,19 +112,14 @@ export interface WorkSiteActivitiesResponse {
   data: WorkSiteActivitiesData;
 }
 
-// =====================
-// DATA OBJECT
-// =====================
 export interface WorkSiteActivitiesData {
+  work_site_id: number;
   project: Project;
   circle: Circle;
-  work_progress: WorkProgressItem[];
+  work_type: WorkType[];
   approval_status: Record<number, string>;
 }
 
-// =====================
-// COMMON ENTITIES
-// =====================
 export interface Project {
   id: number;
   name: string;
@@ -131,62 +130,53 @@ export interface Circle {
   name: string | null;
 }
 
-// =====================
-// WORK PROGRESS ITEM (CORRECTED)
-// =====================
-export interface WorkProgressItem {
-  type: WorkType; // Changed from individual properties to nested "type" object
-}
-
 export interface WorkType {
   id: number;
+  po_type_id: number;
   name: string;
   activities: WorkSiteActivityDetail[];
-  status: number; // Changed from string to number (0, 1, 2)
-  pm: ApprovalStatus; // Changed from PMStatus to ApprovalStatus
-  ops: ApprovalStatus; // Changed from OpsStatus to ApprovalStatus
+  status: number; // 0, 1, 2
+  employee_remarks: string | null;
+  work_started_at: string | null;
+  work_ended_at: string | null;
+
+  pm: ApprovalStatus;
+  ops: ApprovalStatus;
   admin: ApprovalStatus;
 }
 
-// =====================
-// ACTIVITY
-// =====================
 export interface WorkSiteActivityDetail {
   id: number;
   name: string;
 }
 
-// =====================
-// APPROVAL STATUS (CORRECTED - matches API structure)
-// =====================
 export interface ApprovalStatus {
   status: number; // 0, 1, 2
   remarks: string | null;
-  // Note: API doesn't have "is_approved" or "approved_by_x" fields
-  // If you need derived fields, you can add them as optional
-  is_approved?: boolean; // Derived from status === 1
-  approved_by?: string; // "pm", "ops", "admin"
+  approved_at: string | null;
 }
 
-// =====================
-// HISTORY (API doesn't seem to have this field in the response)
-// =====================
 export interface WorkProgressHistory {
   role: string;
   status: string;
   date: string;
 }
-
-export interface WorkApproveData {
+// Change from single object to array
+export interface WorkApproveItem {
   work_site_id: number;
   employee_id: number;
   status: number;
   remarks: string;
+  type_id: number;
 }
 
+// The data sent to API should be an array
+export type WorkApproveData = WorkApproveItem[]; // Array type!
+
+// Response might still be single or array - check your API
 export interface WorkApproveResponse {
   code: number;
   success: boolean;
   message: string;
-  data: WorkApproveData | null;
+  data: WorkApproveItem | WorkApproveItem[] | null; // Can be single or array
 }

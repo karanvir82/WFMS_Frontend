@@ -50,6 +50,20 @@ import {
   pm,
   Submitted,
 } from "@/utils/constants";
+import {
+  SortSvg,
+  DropdownHeaderIcon,
+  CircleLoaderIcon,
+  MenuButtonIcon,
+  ImportIcon,
+  ExportIcon,
+  SearchIcon,
+  PermissionIcon,
+  ViewIcon,
+  EditIcon,
+  TraingleDropdownIcon,
+  DateIcon,
+} from "../svg/svg";
 
 interface AttendanceRecord {
   id: number;
@@ -119,7 +133,7 @@ type SortDirection = "asc" | "desc";
 const AttendanceStatus: React.FC = () => {
   const { token, userInfo, status: sessionStatus } = useAuthSession();
   const { hasPermission } = usePermissions();
-
+  const [isProcessingAttendance, setIsProcessingAttendance] = useState(false);
   // Permission checks
   const canView = hasPermission(Attendance, view);
   const canCreate = hasPermission(Attendance, create);
@@ -309,37 +323,40 @@ const AttendanceStatus: React.FC = () => {
   ): boolean => {
     // All status options should be enabled when dropdown is enabled
     // No business logic restrictions for now
+    if (optionStatusCode === 0) return true;
     return false;
   };
 
   // Get all available status options
   const getStatusOptions = () => {
-    if (approvalStatuses.length === 0) {
-      return [
-        { code: 1, name: "Present" },
-        { code: 2, name: "Absent" },
-        { code: 3, name: "Leave" },
-        { code: 4, name: "Idle" },
-        { code: 5, name: "Holiday" },
-        { code: 6, name: "Week Off" },
-      ];
-    }
+    const options =
+      approvalStatuses.length === 0
+        ? [
+            { code: 1, name: "Present" },
+            { code: 2, name: "Absent" },
+            { code: 3, name: "Leave" },
+            { code: 4, name: "Idle" },
+            { code: 5, name: "Holiday" },
+            { code: 6, name: "Week Off" },
+          ]
+        : approvalStatuses.map((status) => {
+            const displayNameMap: { [key: string]: string } = {
+              P: "Present",
+              A: "Absent",
+              L: "Leave",
+              IDLE: "Idle",
+              H: "Holiday",
+              WO: "Week Off",
+            };
 
-    return approvalStatuses.map((status) => {
-      const displayNameMap: { [key: string]: string } = {
-        P: "Present",
-        A: "Absent",
-        L: "Leave",
-        IDLE: "Idle",
-        H: "Holiday",
-        WO: "Week Off",
-      };
+            return {
+              code: status.code,
+              name: displayNameMap[status.name] || status.name,
+            };
+          });
 
-      return {
-        ...status,
-        name: displayNameMap[status.name] || status.name,
-      };
-    });
+    // 🔥 CRITICAL LINE — remove Required Action completely
+    return options.filter((status) => status.code !== 0);
   };
 
   // Restore highlighted row from sessionStorage
@@ -543,6 +560,7 @@ const AttendanceStatus: React.FC = () => {
       return;
     }
 
+    setIsProcessingAttendance(true);
     try {
       const location = await getCurrentLocation();
       if (!location?.latitude || !location?.longitude) {
@@ -554,6 +572,8 @@ const AttendanceStatus: React.FC = () => {
       });
     } catch (err) {
       console.error("Check-in failed:", err);
+    } finally {
+      setIsProcessingAttendance(false); // End loading
     }
   };
 
@@ -581,6 +601,7 @@ const AttendanceStatus: React.FC = () => {
       return;
     }
 
+    setIsProcessingAttendance(true);
     try {
       const location = await getCurrentLocation();
       await checkOut({
@@ -589,11 +610,13 @@ const AttendanceStatus: React.FC = () => {
       });
     } catch (err) {
       console.error("Check-out error:", err);
+    } finally {
+      setIsProcessingAttendance(false); // End loading
     }
   };
 
   const handleAttendanceClick = () => {
-    if (dayCompleted) return;
+    if (dayCompleted || isProcessingAttendance) return;
     if (isCheckedIn) {
       handleCheckOut();
     } else {
@@ -642,18 +665,28 @@ const AttendanceStatus: React.FC = () => {
   const handleRowClick = (
     employeeId: number,
     date: string,
-    recordId: number
+    recordId: number,
+    action?: string,
+    approvalStatus?: number
   ) => {
     if (!canView && !hasFullAccess) {
       toast.error("You don't have permission to view attendance details");
       return;
     }
 
-    // Update context state (no sessionStorage needed)
+    // Update context state
     setSelectedRowId(recordId);
 
-    // Navigate to detail page
-    router.push(`/admin/attendance/${employeeId}?date=${date}`);
+    // Create query parameters
+    const params = new URLSearchParams();
+    params.set("date", date);
+
+    if (recordId) {
+      params.set("id", recordId.toString());
+    }
+
+    // Navigate to detail page with query parameters
+    router.push(`/admin/attendance/${employeeId}?${params.toString()}`);
   };
 
   // NEW - CORRECT:
@@ -701,8 +734,6 @@ const AttendanceStatus: React.FC = () => {
     setPageSize(size);
   };
 
-  // Add this function near your other handler functions
-  // Update the toggleActionDropdown function
   const toggleActionDropdown = (recordId: number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation(); // Prevent row click when clicking action button
 
@@ -725,19 +756,7 @@ const AttendanceStatus: React.FC = () => {
       <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className=" flex items-center justify-center h-24 w-24 rounded-full bg-red-100 dark:bg-red-900 mb-4">
-            <svg
-              className="h-12 w-12 text-red-600 dark:text-red-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-              />
-            </svg>
+            <PermissionIcon className="w-12 h-12 text-[#5C5C5C] mb-2" />
           </div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
             Access Denied
@@ -797,18 +816,7 @@ const AttendanceStatus: React.FC = () => {
         <div className="flex cursor-pointer items-center space-x-0.5">
           <span className="align-middle">{children}</span>
           <span className="flex items-center">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              className="text-[#2d2d2d] hover:text-black text-[10px] font-medium 2xl:text-xs"
-            >
-              <path d="M12 3v18M8 8l4-4 4 4M16 16l-4 4-4-4" />
-            </svg>
+            <SortSvg />
           </span>
         </div>
       </th>
@@ -849,11 +857,6 @@ const AttendanceStatus: React.FC = () => {
     setIsAttendanceDropdownOpen(!isAttendanceDropdownOpen);
   };
 
-  const handleAttendanceSelect = (value: string) => {
-    setSelectedAttendance(value);
-    setIsAttendanceDropdownOpen(false);
-  };
-
   const highlightMatch = (text: string) => {
     if (!searchQuery) return text;
     const regex = new RegExp(`(${searchQuery})`, "gi");
@@ -876,7 +879,6 @@ const AttendanceStatus: React.FC = () => {
   };
 
   const handleImport = () => {
-    router.push("/admin/site/SiteUploadWizard");
     console.log("Import clicked");
     setIsMenuOpen(false);
   };
@@ -885,16 +887,13 @@ const AttendanceStatus: React.FC = () => {
     console.log("Export clicked");
     setIsMenuOpen(false);
   };
-  // Add this custom select component near your other components
+
   interface CustomStatusSelectProps {
     record: AttendanceRecord;
     currentStatus: number;
     dropdownEnabled: boolean;
     onStatusSelect: (statusCode: number, statusName: string) => void;
   }
-
-  // Update the CustomStatusSelect component
-  // Update the CustomStatusSelect component
 
   const CustomStatusSelect: React.FC<CustomStatusSelectProps> = ({
     record,
@@ -906,6 +905,10 @@ const AttendanceStatus: React.FC = () => {
 
     const handleSelect = (statusCode: number, statusName: string) => {
       onStatusSelect(statusCode, statusName);
+      if (statusCode === 0 || statusName === "Required Action") {
+        setIsOpen(true);
+        return;
+      }
       setIsOpen(false);
     };
 
@@ -932,31 +935,36 @@ const AttendanceStatus: React.FC = () => {
   `}
         >
           {getStatusDisplay(currentStatus)}
-          {/* Always show the SVG arrow, but adjust opacity and color for disabled state */}
+
           <div className="absolute pl-1 right-1 top-1/2 -translate-y-1/2 pointer-events-none">
-            <svg
+            <TraingleDropdownIcon
               className={`w-2 h-2 mt-0.5 ${!dropdownEnabled ? "text-gray-400" : getStatusClasses(currentStatus).replace("border", "").split(" ")[0]} border-none mr-1`}
-              viewBox="0 0 10 6"
-              fill="currentColor"
-            >
-              <polygon points="0,0 10,0 5,6" />
-            </svg>
+            />
           </div>
         </button>
 
         {isOpen && dropdownEnabled && (
-          <div className="absolute left-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-md shadow-lg z-50 min-w-[120px]">
+          <div className="absolute left-0 mt-1 bg-white  dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-md shadow-lg z-50 min-w-[120px]">
             {getStatusOptions().map((status) => (
-              <button
-                key={status.code}
-                onClick={() =>
-                  handleSelect(status.code, getStatusDisplay(status.code))
-                }
-                disabled={isStatusDisabled(currentStatus, status.code, record)}
-                className={`w-full text-left px-3  text-xs 2xl:text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 first:rounded-t-md last:rounded-b-md ${getStatusClasses(status.code)} ${isStatusDisabled(currentStatus, status.code, record) ? "opacity-50 cursor-not-allowed" : ""} border-none`}
-              >
-                {getStatusDisplay(status.code)}
-              </button>
+              <div className="flex gap-[6px] items-center px-2">
+                {/* <div
+                  className={`${status.code === 0 ? "bg-[#4b5563] border-[#4b5563]" : "bg-black/50 border-black"}  border-[2px] w-[3px] h-[3px]  rounded-full `}
+                ></div> */}
+                <button
+                  key={status.code}
+                  onClick={() =>
+                    handleSelect(status.code, getStatusDisplay(status.code))
+                  }
+                  disabled={isStatusDisabled(
+                    currentStatus,
+                    status.code,
+                    record
+                  )}
+                  className={`w-full text-left  text-xs 2xl:text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 first:rounded-t-md last:rounded-b-md ${getStatusClasses(status.code)} ${isStatusDisabled(currentStatus, status.code, record) ? "opacity-50 cursor-not-allowed" : ""} text-black font-light border-none`}
+                >
+                  {getStatusDisplay(status.code)}
+                </button>
+              </div>
             ))}
           </div>
         )}
@@ -1043,6 +1051,7 @@ const AttendanceStatus: React.FC = () => {
             statusCode: number,
             statusName: string
           ) => {
+            if (statusCode === 0 || statusName === "Required Action") return;
             // Always update status
             handleStatusChange(record.id, statusCode);
 
@@ -1181,21 +1190,11 @@ const AttendanceStatus: React.FC = () => {
               className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
             >
               <span>{selectedAttendance}</span>
-              <svg
+              <DropdownHeaderIcon
                 className={`w-5 h-5 text-black transform transition-transform ${
                   isAttendanceDropdownOpen ? "rotate-180" : ""
                 }`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M19 9l-7 7-7-7"
-                />
-              </svg>
+              />
             </button>
             {isAttendanceDropdownOpen && (
               <div className="absolute left-0 w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
@@ -1226,20 +1225,7 @@ const AttendanceStatus: React.FC = () => {
               className="px-2 py-0.5 flex bg-[#FAFAFA] items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-[#e3e3e3] border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200"
               title="Select Month and Year"
             >
-              <svg
-                className="w-4 h-4 mr-1"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                />
-              </svg>
+              <DateIcon className="w-4 h-3.5 mr-1 text-gray-500 dark:text-gray-300" />
               <span className="text-sm">
                 {months[selectedMonth]} {selectedYear}
               </span>
@@ -1259,19 +1245,9 @@ const AttendanceStatus: React.FC = () => {
                       className="flex items-center justify-between w-full px-2 py-1 text-xs 2xl:text-sm border border-gray-300 dark:border-gray-600 rounded cursor-pointer dark:bg-gray-700 dark:text-white"
                     >
                       <span>{tempSelectedYear}</span>
-                      <svg
+                      <DropdownHeaderIcon
                         className={`w-3 h-3 text-gray-600 transform transition-transform ${isYearDropdownOpen ? "rotate-180" : ""}`}
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M19 9l-7 7-7-7"
-                        />
-                      </svg>
+                      />
                     </button>
 
                     {isYearDropdownOpen && (
@@ -1311,19 +1287,9 @@ const AttendanceStatus: React.FC = () => {
                       className="flex items-center justify-between w-full px-2 py-1 text-xs 2xl:text-sm border border-gray-300 dark:border-gray-600 rounded cursor-pointer dark:bg-gray-700 dark:text-white"
                     >
                       <span>{months[tempSelectedMonth]}</span>
-                      <svg
+                      <DropdownHeaderIcon
                         className={`w-3 h-3 text-gray-600 transform transition-transform ${isMonthDropdownOpen ? "rotate-180" : ""}`}
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M19 9l-7 7-7-7"
-                        />
-                      </svg>
+                      />
                     </button>
 
                     {isMonthDropdownOpen && (
@@ -1384,7 +1350,7 @@ const AttendanceStatus: React.FC = () => {
           {(canCreate || hasFullAccess) && (
             <button
               onClick={handleAttendanceClick}
-              disabled={isLoading || dayCompleted}
+              disabled={dayCompleted || isProcessingAttendance || isLoading}
               className={`px-2 py-0.5 gap-1 ${
                 dayCompleted
                   ? "bg-gray-400 cursor-not-allowed"
@@ -1394,29 +1360,12 @@ const AttendanceStatus: React.FC = () => {
               }font-medium rounded-[3px] flex items-center text-sm text-white
     disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200`}
             >
-              {isLoading ? (
+              {isLoading || isProcessingAttendance ? (
                 <>
-                  <svg
-                    className="animate-spin h-4 w-4 text-white"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  <span>Loading...</span>
+                  <CircleLoaderIcon />
+                  <span>
+                    {isProcessingAttendance ? "Processing..." : "Loading..."}
+                  </span>
                 </>
               ) : (
                 <>
@@ -1445,9 +1394,7 @@ const AttendanceStatus: React.FC = () => {
               onClick={toggleMenu}
               className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
             >
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-              </svg>
+              <MenuButtonIcon className="w-4 h-4" />
             </button>
 
             {isMenuOpen && (
@@ -1459,20 +1406,7 @@ const AttendanceStatus: React.FC = () => {
                   >
                     <div className="flex gap-2">
                       <div>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="w-3.5 h-3.5 font-normal mt-1 text-blue-600"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"
-                          />
-                        </svg>
+                        <ImportIcon className="w-3.5 h-3.5 font-normal mt-1 text-blue-600" />
                       </div>
                       <div>Import</div>
                     </div>
@@ -1483,20 +1417,7 @@ const AttendanceStatus: React.FC = () => {
                   >
                     <div className="flex gap-2">
                       <div>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"
-                          />
-                        </svg>
+                        <ExportIcon className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal" />
                       </div>
                       <div>Export</div>
                     </div>
@@ -1510,7 +1431,10 @@ const AttendanceStatus: React.FC = () => {
       <Filter />
 
       {/* Table Container */}
-      <div ref={tableContainerRef} className="border border-[#f1f1f1]">
+      <div
+        ref={tableContainerRef}
+        className="border-t border-r border-l border-b-0 border-[#f1f1f1]"
+      >
         <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1.5 ">
           <thead className="bg-[#Eaeaea]/60 ">
             <tr>
@@ -1540,18 +1464,10 @@ const AttendanceStatus: React.FC = () => {
 
               <th className="px-2 w-20 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] dark:text-gray-300 relative">
                 <div className="flex items-center gap-1">
-                  <svg
+                  <SearchIcon
                     onClick={() => setIsSearchOpen(!isSearchOpen)}
                     className="w-4 h-4 text-[#2D2D2D] cursor-pointer hover:text-gray-800"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
+                  />
 
                   {isSearchOpen && (
                     <>
@@ -1577,19 +1493,8 @@ const AttendanceStatus: React.FC = () => {
                   className="px-4 py-8 text-center text-[#5C5C5C] dark:text-gray-400"
                 >
                   <div className="flex flex-col items-center justify-center">
-                    <svg
-                      className="w-12 h-12 text-[#5C5C5C] mb-2"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                      />
-                    </svg>
+                    <PermissionIcon className="w-12 h-12 text-[#5C5C5C] mb-2" />
+
                     <p className="text-base font-medium text-[#5C5C5C] dark:text-gray-300">
                       You don't have permission to view attendance data
                     </p>
@@ -1613,7 +1518,13 @@ const AttendanceStatus: React.FC = () => {
           ${selectedRowId === record.id ? "bg-blue-50 dark:bg-blue-900" : ""} // <-- Use context selectedRowId
       `}
                   onClick={() =>
-                    handleRowClick(record.employee_id, record.date, record.id)
+                    handleRowClick(
+                      record.employee_id,
+                      record.date,
+                      record.id,
+                      record.action, // Pass action
+                      record.approval_status // Pass approval status
+                    )
                   }
                 >
                   <td className="pl-2"></td>
@@ -1651,28 +1562,26 @@ const AttendanceStatus: React.FC = () => {
                border border-gray-300 dark:border-gray-600 rounded-[3px] 
                hover:bg-gray-100 dark:hover:bg-gray-700"
                       >
-                        <svg
-                          className="w-3 h-3"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM18 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
+                        <MenuButtonIcon className="w-3 h-3" />
                       </button>
 
                       {/* Action Dropdown Menu */}
                       {openActionDropdownId === record.id &&
                         !showStatusCard && (
                           <div
-                            className={`absolute top-full mt-1 w-32 py-1 bg-white rounded-md shadow-lg border text-[#5C5C5C] z-50 ${showStatusCard ? "left-1/2 transform -translate-x-1/2" : ""}`}
+                            className={`absolute top-full mt-1 w-26  bg-white rounded-md shadow-lg border text-[#5C5C5C] z-50 ${showStatusCard ? "left-1/2 transform -translate-x-1/2" : ""}`}
                           >
                             <div className="flex flex-col">
                               {/* Always show View */}
                               <button
                                 onClick={(e) => handleView(record, e)}
-                                className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                className="w-full flex  items-center text-left px-2 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
                               >
-                                View
+                                <div className="mt-2">
+                                  {" "}
+                                  <ViewIcon />
+                                </div>
+                                <div className="-ml-1">View </div>
                               </button>
                               {/* Role-based Edit logic */}
                               {(() => {
@@ -1727,9 +1636,12 @@ const AttendanceStatus: React.FC = () => {
                                   showEdit && (
                                     <button
                                       onClick={(e) => handleEdit(record, e)}
-                                      className="w-full text-left px-4 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
+                                      className="w-full flex gap-2 items-center text-left px-2 py-1 text-xs 2xl:text-sm text-[#5C5C5C] hover:bg-gray-100"
                                     >
-                                      Edit
+                                      <div className="-mt-1">
+                                        <EditIcon />
+                                      </div>
+                                      <div className="">Edit</div>
                                     </button>
                                   )
                                 );
@@ -1972,13 +1884,9 @@ const AttendanceStatus: React.FC = () => {
                           ))}
                         </select>
                         <div className="absolute pl-1 right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                          <svg
+                          <TraingleDropdownIcon
                             className={`w-2.5 h-2.5 ${getStatusClasses(getStatusCodeFromName(selectedStatus))} border-none`}
-                            viewBox="0 0 10 6"
-                            fill="currentColor"
-                          >
-                            <polygon points="0,0 10,0 5,6" />
-                          </svg>
+                          />
                         </div>
                       </div>
                     ) : (
@@ -2037,7 +1945,9 @@ const AttendanceStatus: React.FC = () => {
             </div>
           </div>
         )}
-
+      </div>
+      <div className="border-r border-l border-b border-t-0 border-[#f1f1f1]">
+        {" "}
         {!isAttendanceloading && canView && currentRecords.length > 0 && (
           <Pagination
             currentPage={currentPage}
