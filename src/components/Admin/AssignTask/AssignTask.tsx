@@ -16,7 +16,8 @@ import {
   ChevronRight,
   X
 } from "lucide-react";
-import { useTasks } from "@/hooks/useAssign"; 
+// Import new hooks
+import { useTasks, useEmployees, useReassignTask } from "@/hooks/useAssign"; 
 import { useAuthSession } from "@/hooks/useAuthSession";
 import Pagination from "@/components/TableComponent/pagination";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -28,35 +29,19 @@ import {
 } from "@/utils/routerConstant ";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import { assignTaskHref, assignTaskLabel } from "@/utils/breadCrumbsConstant";
+import { toast } from 'sonner';
+import Image from "next/image";
 
-// --- USERS FOR POPUP ---
-const dummyUsers = [
-  { name: "Akshay Kumar", id: "AK" },
-  { name: "Akhil Verma", id: "AV" },
-  { name: "Ashish Mehra", id: "AM" },
-  { name: "Balbir Singh", id: "BS" },
-  { name: "Bhupinder Singh", id: "BSS" },
-  { name: "Gagandeep Singh", id: "GS" },
-  { name: "Gaurav Sharma", id: "GSS" },
-  { name: "Gautam Tyagi", id: "GT" },
-  { name: "Guri Verma", id: "GV" },
-  { name: "Mandeep Singh", id: "MS" },
-  { name: "Rahul Sharma", id: "RS" },
-  { name: "Rohan Kumar", id: "RK" },
-  { name: "Sahil Deep", id: "SD" },
-  { name: "Samit Kumar", id: "SK" },
-  { name: "Varun Dhawan", id: "VD" },
-  { name: "Zahir Khan", id: "ZK" },
-];
+// --- REMOVE DUMMY USERS ARRAY ---
 
 const alphabets = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
-// Types
+// Types (Keep existing types)
 type SortField = "startDate" | "employee" | "project" | "siteId" | "type" | "status";
 type SortDirection = "asc" | "desc";
 type DateFilterOption = "All Time" | "Today" | "Last 7 days" | "This Month" | "Previous Month" | "Previous Quarter" | "Previous Year" | "Custom Date";
 
-// --- CUSTOM CALENDAR COMPONENT ---
+// --- KEEP SingleCalendarDateRangePicker COMPONENT AS IS ---
 const SingleCalendarDateRangePicker = ({ 
     onClose, 
     onApply 
@@ -64,31 +49,27 @@ const SingleCalendarDateRangePicker = ({
     onClose: () => void; 
     onApply: (start: Date, end: Date) => void; 
 }) => {
+    // ... (Keep existing implementation) ...
+    // Note: I am omitting the body of this component for brevity as it remains unchanged
+    // Please ensure the original code for the calendar stays here.
     const [currentDate, setCurrentDate] = useState(new Date());
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const [selectingField, setSelectingField] = useState<'start' | 'end'>('start');
-
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
-
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const firstDay = new Date(year, month, 1).getDay(); // 0 = Sunday
-
+    const firstDay = new Date(year, month, 1).getDay(); 
     const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
     const handleDateClick = (day: number) => {
         const clickedDate = new Date(year, month, day);
         clickedDate.setHours(0,0,0,0);
-
         if (selectingField === 'start') {
             setStartDate(clickedDate);
-            setEndDate(null); // Reset end date if start changes
+            setEndDate(null); 
             setSelectingField('end');
         } else {
-            // Selecting End Date
             if (startDate && clickedDate < startDate) {
-                // If clicked date is before start, make it the new start
                 setStartDate(clickedDate);
                 setEndDate(null);
             } else {
@@ -96,20 +77,15 @@ const SingleCalendarDateRangePicker = ({
             }
         }
     };
-
     const handleApply = () => {
         if (startDate && endDate) {
             onApply(startDate, endDate);
         } else if (startDate) {
-            // If only start date, assume single day range or handle as needed
             onApply(startDate, startDate);
         }
     };
-
     const nextMonth = () => setCurrentDate(new Date(year, month + 1, 1));
     const prevMonth = () => setCurrentDate(new Date(year, month - 1, 1));
-
-    // Helper to format for display input
     const formatDisplayDate = (d: Date | null) => {
         if (!d) return "Please select";
         return d.toLocaleDateString("en-GB", { day: 'numeric', month: 'short', year: 'numeric' });
@@ -117,31 +93,20 @@ const SingleCalendarDateRangePicker = ({
 
     return (
         <div className="bg-white rounded-lg shadow-xl border border-gray-200 w-[320px] overflow-hidden select-none animate-in fade-in zoom-in-95 duration-200">
-            {/* Header Actions */}
             <div className="flex justify-between items-center px-4 py-3 border-b border-gray-100">
                 <button onClick={onClose} className="text-blue-500 text-sm font-medium hover:text-blue-700">Cancel</button>
                 <button onClick={handleApply} className={`text-sm font-medium ${startDate && endDate ? 'text-blue-500 hover:text-blue-700' : 'text-gray-300 cursor-not-allowed'}`}>Set</button>
             </div>
-
-            {/* Selection Display */}
             <div className="bg-gray-100 p-4 flex gap-3">
-                <div 
-                    className={`flex-1 bg-white rounded p-2 border cursor-pointer transition-colors ${selectingField === 'start' ? 'border-blue-500 ring-1 ring-blue-100' : 'border-gray-200'}`}
-                    onClick={() => setSelectingField('start')}
-                >
+                <div className={`flex-1 bg-white rounded p-2 border cursor-pointer transition-colors ${selectingField === 'start' ? 'border-blue-500 ring-1 ring-blue-100' : 'border-gray-200'}`} onClick={() => setSelectingField('start')}>
                     <div className="text-[10px] text-gray-500 font-semibold mb-0.5">Start</div>
                     <div className={`text-xs ${startDate ? 'text-gray-900' : 'text-gray-400'}`}>{formatDisplayDate(startDate)}</div>
                 </div>
-                <div 
-                    className={`flex-1 bg-white rounded p-2 border cursor-pointer transition-colors ${selectingField === 'end' ? 'border-blue-500 ring-1 ring-blue-100' : 'border-gray-200'}`}
-                    onClick={() => setSelectingField('end')}
-                >
+                <div className={`flex-1 bg-white rounded p-2 border cursor-pointer transition-colors ${selectingField === 'end' ? 'border-blue-500 ring-1 ring-blue-100' : 'border-gray-200'}`} onClick={() => setSelectingField('end')}>
                     <div className="text-[10px] text-gray-500 font-semibold mb-0.5">End</div>
                     <div className={`text-xs ${endDate ? 'text-gray-900' : 'text-gray-400'}`}>{formatDisplayDate(endDate)}</div>
                 </div>
             </div>
-
-            {/* Calendar Grid */}
             <div className="p-4">
                 <div className="flex justify-between items-center mb-4">
                     <span className="text-blue-600 text-sm font-medium">{monthNames[month]} {year}</span>
@@ -150,28 +115,20 @@ const SingleCalendarDateRangePicker = ({
                         <button onClick={nextMonth}><ChevronRight className="w-4 h-4 text-blue-500" /></button>
                     </div>
                 </div>
-
                 <div className="grid grid-cols-7 mb-2">
-                    {['S','M','T','W','T','F','S'].map((d, i) => (
-                        <div key={i} className="text-center text-[10px] text-gray-400 font-medium">{d}</div>
-                    ))}
+                    {['S','M','T','W','T','F','S'].map((d, i) => (<div key={i} className="text-center text-[10px] text-gray-400 font-medium">{d}</div>))}
                 </div>
-
                 <div className="grid grid-cols-7 gap-y-1">
                     {Array.from({ length: firstDay }).map((_, i) => <div key={`empty-${i}`} />)}
-                    
                     {Array.from({ length: daysInMonth }).map((_, i) => {
                         const d = i + 1;
                         const thisDate = new Date(year, month, d);
                         thisDate.setHours(0,0,0,0);
-                        
                         const isStart = startDate && thisDate.getTime() === startDate.getTime();
                         const isEnd = endDate && thisDate.getTime() === endDate.getTime();
                         const isInRange = startDate && endDate && thisDate > startDate && thisDate < endDate;
-
                         let bgClass = "";
                         let textClass = "text-gray-700 hover:bg-gray-100";
-
                         if (isStart || isEnd) {
                             bgClass = "bg-blue-500 rounded-full";
                             textClass = "text-white";
@@ -179,12 +136,9 @@ const SingleCalendarDateRangePicker = ({
                             bgClass = "bg-blue-50";
                             textClass = "text-blue-600";
                         }
-
                         return (
                             <div key={d} className={`h-8 flex items-center justify-center cursor-pointer relative p-[1px]`} onClick={() => handleDateClick(d)}>
-                                <div className={`w-full h-full flex items-center justify-center text-xs font-medium transition-all ${bgClass} ${textClass}`}>
-                                    {d}
-                                </div>
+                                <div className={`w-full h-full flex items-center justify-center text-xs font-medium transition-all ${bgClass} ${textClass}`}>{d}</div>
                             </div>
                         );
                     })}
@@ -193,7 +147,6 @@ const SingleCalendarDateRangePicker = ({
         </div>
     );
 };
-
 
 const TaskDashboard: React.FC = () => {
   const { token, status: sessionStatus } = useAuthSession();
@@ -242,16 +195,23 @@ const TaskDashboard: React.FC = () => {
   const canCreate = hasPermission(AssignTask, create);
   const hasFullAccess = hasPermission(AssignTask, full_access);
 
+  // Add this inside the TaskDashboard component state section
+const [pendingReassignPayload, setPendingReassignPayload] = useState<any>(null);
+
+  // --- API HOOKS ---
+  // Fetch Employees
+  const { data: employeesData, isLoading: isEmployeesLoading } = useEmployees();
+
+  // Reassign Mutation
+  const reassignMutation = useReassignTask();
+
   useEffect(() => {
     if (!token) router.push("/");
   }, [token, router]);
 
   // Calculate Date Range on Filter Change
   useEffect(() => {
-    if (selectedDateFilter === "Custom Date") {
-        // Handled by the modal logic
-        return;
-    }
+    if (selectedDateFilter === "Custom Date") return;
 
     const calculateDateRange = () => {
         const today = new Date();
@@ -310,7 +270,6 @@ const TaskDashboard: React.FC = () => {
       const formatDate = (d: Date) => d.toISOString().split('T')[0];
       setDateRange({ from: formatDate(start), to: formatDate(end) });
       setIsCustomDateOpen(false);
-      // Keep "Custom Date" as label but close dropdown if open
       setIsDateDropdownOpen(false);
   };
 
@@ -386,22 +345,83 @@ const TaskDashboard: React.FC = () => {
     setReassignSearch("");
     setPopoverState({
         isOpen: true,
-        position: { top: rect.bottom + window.scrollY + 2, left: rect.left + window.scrollX - 250 },
+        position: { top: rect.bottom + window.scrollY + 2, left: rect.left + window.scrollX - 350 },
         task: task
     });
   };
 
+  // --- UPDATED SUBMIT LOGIC ---
   const handleReassignSubmit = () => {
-      if (!selectedUserForReassign || !popoverState.task) return;
+      // 1. Validation
+      if (!selectedUserForReassign || !popoverState.task) {
+          toast.error("Please select an employee to reassign.");
+          return;
+      }
+
+      // 2. Extract Data
+      const typeId = popoverState.task.id; 
+      const workSiteId = popoverState.task.siteDbId; 
+      const newEmployeeId = selectedUserForReassign.employee_id;
+
+      if (!workSiteId) {
+          toast.error("Missing Site DB ID. Cannot reassign.");
+          return;
+      }
+
+      // 3. Store Payload for the "DONE" button to use later
+      setPendingReassignPayload({
+          new_employee_id: newEmployeeId,
+          type_id: typeId,
+          work_site_id: workSiteId
+      });
+
+      // 4. Set Display Data for the Modal
       setSuccessModalData({
           employee: selectedUserForReassign.name,
-          siteId: popoverState.task.siteId, 
+          siteId: popoverState.task.siteIdDisplay, 
           poNumber: popoverState.task.poNumber,
           project: popoverState.task.project,
           type: popoverState.task.name
       });
+
+      // 5. Close Popover & Open Modal
+      // Note: No API call happens here yet.
       setPopoverState({ isOpen: false, position: null, task: null });
       setShowSuccessModal(true);
+  };
+
+  const handleFinalReassign = () => {
+      if (!pendingReassignPayload) return;
+
+      // 1. Call API
+      reassignMutation.mutate(
+        pendingReassignPayload,
+        {
+          onSuccess: (response: any) => {
+            // 2. Handle Logic Failure
+            if (response.success === false) {
+                toast.error(response.message || "Failed to reassign task.");
+                // We do NOT close the modal if it fails, or you can choose to close it.
+                // Usually, on error, we might want to keep it open or close it. 
+                // Given the flow, let's close it to reset.
+                setShowSuccessModal(false);
+                return;
+            }
+
+            // 3. Handle Success
+            toast.success(response.message || "Task reassigned successfully!");
+            setShowSuccessModal(false); // Close the modal
+            setPendingReassignPayload(null); // Clear payload
+          },
+          onError: (error: any) => {
+            // 4. Handle Network Errors
+            console.error("Reassign API Error:", error);
+            const errorMsg = error?.response?.data?.message || "Network error. Please try again.";
+            toast.error(errorMsg);
+            setShowSuccessModal(false); 
+          }
+        }
+      );
   };
 
   const getStatusStyle = (status: string) => {
@@ -431,36 +451,40 @@ const TaskDashboard: React.FC = () => {
   ];
 
   const dateOptions: DateFilterOption[] = [
-      "All Time", 
-      "Today", 
-      "Last 7 days", 
-      "This Month", 
-      "Previous Month", 
-      "Previous Quarter", 
-      "Previous Year", 
-      "Custom Date"
+      "All Time", "Today", "Last 7 days", "This Month", 
+      "Previous Month", "Previous Quarter", "Previous Year", "Custom Date"
   ];
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 min-h-screen relative">
       
       {/* --- SUCCESS MODAL --- */}
+      {/* --- SUCCESS MODAL --- */}
       {showSuccessModal && successModalData && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
             <div className="bg-white rounded-lg shadow-xl overflow-hidden w-[430px] animate-in fade-in zoom-in-95 duration-200">
                 <div className="bg-[#1455B2] text-white py-3 px-6 text-center">
-                    <h2 className="text-lg font-medium">Task Reassigned Successfully</h2>
+                    {/* You might want to change this text to 'Confirm Reassignment' since it hasn't happened yet, 
+                        but keeping it as is per request */}
+                    <h2 className="text-lg font-medium">Task Reassigned Successfully</h2> 
                 </div>
                 <div className="p-6">
-                    <div className="space-y-3 mb-6">
+                    <div className="space-y-3 mb-4">
                         <div className="flex"><span className="font-semibold text-gray-800 w-24">Employee:</span><span className="text-gray-600">{successModalData.employee}</span></div>
                         <div className="flex"><span className="font-semibold text-gray-800 w-24">Site ID/PO:</span><span className="text-gray-600">{successModalData.siteId} / {successModalData.poNumber}</span></div>
                         <div className="flex"><span className="font-semibold text-gray-800 w-24">Project:</span><span className="text-gray-600">{successModalData.project}</span></div>
                         <div className="flex"><span className="font-semibold text-gray-800 w-24">Types:</span><span className="text-gray-600">{successModalData.type}</span></div>
                     </div>
-                    <div className="flex justify-center mb-6"><SuccessCheckIcon /></div>
+                    <div className="flex justify-center mb-4"><Image src="/images/icon/success.svg" alt="Success" width={80} height={80} /></div>
                     <div className="flex justify-center">
-                        <button onClick={() => setShowSuccessModal(false)} className="bg-[#1455B2] hover:bg-blue-700 text-white px-8 py-2 rounded font-medium text-sm transition-colors">DONE</button>
+                        {/* UPDATE: Change onClick to handleFinalReassign */}
+                        <button 
+                            onClick={handleFinalReassign} 
+                            disabled={reassignMutation.isPending}
+                            className={`bg-[#1455B2] hover:bg-blue-700 text-white px-8 py-2 rounded font-medium text-sm transition-colors ${reassignMutation.isPending ? 'opacity-70 cursor-wait' : ''}`}
+                        >
+                            {reassignMutation.isPending ? "PROCESSING..." : "DONE"}
+                        </button>
                     </div>
                 </div>
             </div>
@@ -481,25 +505,40 @@ const TaskDashboard: React.FC = () => {
                         <div className="p-2 border-b border-gray-100">
                              <div className="relative">
                                 <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-gray-400" />
-                                <input autoFocus type="text" placeholder="Search" className="w-full pl-7 pr-2 py-1.5 bg-gray-50 border border-gray-200 rounded text-xs focus:outline-none focus:border-blue-500" value={reassignSearch} onChange={(e) => setReassignSearch(e.target.value)} />
+                                <input autoFocus type="text" placeholder="Search Employee" className="w-full pl-7 pr-2 py-1.5 bg-gray-50 border border-gray-200 rounded text-xs focus:outline-none focus:border-blue-500" value={reassignSearch} onChange={(e) => setReassignSearch(e.target.value)} />
                              </div>
                         </div>
                         <div className="overflow-y-auto flex-1 p-1 custom-scrollbar">
-                            {dummyUsers.filter(u => u.name.toLowerCase().includes(reassignSearch.toLowerCase())).map(user => {
-                                    const isCurrent = user.name === popoverState.task.assignedTo;
-                                    const isSelected = selectedUserForReassign?.id === user.id;
-                                    return (
-                                        <div key={user.id} className={`flex items-center gap-2 p-1.5 rounded cursor-pointer mb-0.5 transition-colors ${isSelected ? "bg-blue-600 text-white" : isCurrent ? "bg-blue-50 border border-blue-100" : "hover:bg-gray-50"}`} onClick={() => setSelectedUserForReassign(user)}>
-                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-medium ${isSelected ? "bg-white text-blue-600" : isCurrent ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-500"}`}>{user.id}</div>
-                                            <div className="flex flex-col"><span className={`text-xs ${isSelected ? "text-white" : isCurrent ? "font-semibold text-blue-700" : "text-gray-600"}`}>{user.name}</span></div>
-                                        </div>
-                                    )
-                                })
-                            }
+                            {isEmployeesLoading ? (
+                                <div className="text-xs text-gray-500 text-center py-4">Loading employees...</div>
+                            ) : (
+                                employeesData?.data?.employees
+                                    ?.filter(u => u.name.toLowerCase().includes(reassignSearch.toLowerCase()))
+                                    .map(user => {
+                                        const isCurrent = user.name === popoverState.task.assignedTo;
+                                        const isSelected = selectedUserForReassign?.employee_id === user.employee_id;
+                                        
+                                        // Generate Initials
+                                        const initials = user.name.split(' ').map((n: string) => n[0]).join('').substring(0,2).toUpperCase();
+
+                                        return (
+                                            <div key={user.employee_id} className={`flex items-center gap-2 p-1.5 rounded cursor-pointer mb-0.5 transition-colors ${isSelected ? "bg-blue-600 text-white" : isCurrent ? "bg-blue-50 border border-blue-100" : "hover:bg-gray-50"}`} onClick={() => setSelectedUserForReassign(user)}>
+                                                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-medium ${isSelected ? "bg-white text-blue-600" : isCurrent ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-500"}`}>{initials}</div>
+                                                <div className="flex flex-col"><span className={`text-xs ${isSelected ? "text-white" : isCurrent ? "font-semibold text-blue-700" : "text-gray-600"}`}>{user.name}</span></div>
+                                            </div>
+                                        )
+                                    })
+                            )}
                         </div>
                         <div className="p-2 border-t border-gray-100 flex justify-end gap-2 bg-gray-50">
                             <button onClick={() => setPopoverState({...popoverState, isOpen: false})} className="px-3 py-1 text-xs font-medium text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded transition-colors">Cancel</button>
-                            <button onClick={handleReassignSubmit} disabled={!selectedUserForReassign} className={`px-3 py-1 text-xs font-medium text-white rounded transition-colors ${selectedUserForReassign ? "bg-blue-600 hover:bg-blue-700 shadow-sm" : "bg-blue-300 cursor-not-allowed"}`}>Submit</button>
+                            <button 
+                                onClick={handleReassignSubmit} 
+                                disabled={!selectedUserForReassign || reassignMutation.isPending} 
+                                className={`px-3 py-1 text-xs font-medium text-white rounded transition-colors ${selectedUserForReassign && !reassignMutation.isPending ? "bg-blue-600 hover:bg-blue-700 shadow-sm" : "bg-blue-300 cursor-not-allowed"}`}
+                            >
+                                {reassignMutation.isPending ? "Saving..." : "Submit"}
+                            </button>
                         </div>
                     </div>
                  </div>
@@ -554,10 +593,7 @@ const TaskDashboard: React.FC = () => {
                 {/* Custom Date Popover - Anchored to button/dropdown */}
                 {isCustomDateOpen && (
                     <>
-                        {/* Overlay to close when clicking outside */}
                         <div className="fixed inset-0 z-40 bg-transparent" onClick={() => setIsCustomDateOpen(false)}></div>
-                        
-                        {/* Calendar positioned absolutely relative to the container */}
                         <div className="absolute top-full right-0 mt-2 z-50">
                             <SingleCalendarDateRangePicker 
                                 onClose={() => setIsCustomDateOpen(false)}
@@ -587,6 +623,7 @@ const TaskDashboard: React.FC = () => {
       </div>
 
       <div className=" bg-white">
+        {/* ... (Search and View Mode Controls remain the same) ... */}
         <div className="flex justify-between items-center p-2 border-b border-gray-200">
             <div className="flex gap-1">
               {tabs.map((tab) => (
@@ -604,9 +641,9 @@ const TaskDashboard: React.FC = () => {
                   <button onClick={() => setViewMode('list')} className={`p-1 ${viewMode === 'list' ? 'bg-gray-200 text-gray-600' : 'text-gray-600'}`}><List className="w-4 h-4" /></button>
                   <div className="w-[1px] h-4 bg-gray-300"></div>
                   <button onClick={() => setViewMode('grid')} className={`p-1 ${viewMode === 'grid' ? 'bg-gray-200 text-gray-800' : 'text-gray-400 hover:text-gray-600'}`}>
-                      <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg"><path fillRule="evenodd" clipRule="evenodd" d="M2.53373 8.55493e-07C2.54288 8.55493e-07 2.55205 8.55493e-07 2.56125 8.55493e-07H4.21628C4.51301 -1.41445e-05 4.78002 -2.91844e-05 5.00207 0.0184058C5.23993 0.0381608 5.49252 0.0828909 5.73933 0.211103C6.08175 0.388996 6.36098 0.668221 6.53888 1.01068C6.66713 1.25749 6.71183 1.51007 6.73163 1.74794C6.75 1.96998 6.75 2.23699 6.75 2.53371V5.71629C6.75 6.01305 6.75 6.28005 6.73163 6.50205C6.71183 6.73995 6.66713 6.99255 6.53888 7.2393C6.36098 7.58175 6.08175 7.86098 5.73933 8.03888C5.49252 8.16712 5.23993 8.21183 5.00207 8.23163C4.78003 8.25 4.51301 8.25 4.21629 8.25H2.53371C2.23699 8.25 1.96998 8.25 1.74794 8.23163C1.51008 8.21183 1.25749 8.16712 1.01068 8.03888C0.668221 7.86098 0.388996 7.58175 0.211103 7.2393C0.0828909 6.99255 0.0381608 6.73995 0.0184058 6.50205C-2.91844e-05 6.28005 -1.41445e-05 6.01298 8.55493e-07 5.71628V2.56125C8.55493e-07 2.55205 8.55493e-07 2.54288 8.55493e-07 2.53373C-1.41445e-05 2.237 -2.91844e-05 1.96998 0.0184058 1.74794C0.0381608 1.51007 0.0828909 1.25749 0.211103 1.01068C0.388996 0.668221 0.668221 0.388996 1.01068 0.211103C1.25749 0.0828909 1.51007 0.0381608 1.74794 0.0184058C1.96998 -2.91844e-05 2.237 -1.41445e-05 2.53373 8.55493e-07ZM1.70814 1.53973C1.7042 1.54116 1.70214 1.54223 1.70214 1.54223C1.63364 1.5778 1.5778 1.63364 1.54223 1.70214C1.54223 1.70214 1.54116 1.7042 1.53973 1.70814C1.53824 1.71224 1.53575 1.71984 1.53279 1.73221C1.52656 1.7582 1.51916 1.80109 1.51326 1.87208C1.50061 2.02449 1.5 2.22833 1.5 2.56125V5.68875C1.5 6.02168 1.50061 6.22552 1.51326 6.37792C1.51916 6.44895 1.52656 6.49178 1.53279 6.5178C1.53575 6.53018 1.53824 6.53775 1.53973 6.54187C1.54116 6.54577 1.54223 6.54788 1.54223 6.54788C1.5778 6.61635 1.63364 6.67222 1.70214 6.70778C1.70214 6.70778 1.7042 6.70882 1.70814 6.71025C1.71224 6.71175 1.71984 6.71422 1.73221 6.71723C1.7582 6.72345 1.80109 6.73088 1.87208 6.73672C2.02449 6.7494 2.22833 6.75 2.56125 6.75H4.18875C4.52168 6.75 4.72551 6.7494 4.87792 6.73672C4.94891 6.73088 4.99181 6.72345 5.0178 6.71723C5.03016 6.71422 5.03776 6.71175 5.04187 6.71025C5.04581 6.70882 5.04787 6.70778 5.04787 6.70778C5.11636 6.67222 5.1722 6.61635 5.20778 6.54788C5.20778 6.54788 5.20885 6.54577 5.21028 6.54187C5.21177 6.53775 5.21426 6.53018 5.21722 6.5178C5.22344 6.49178 5.23084 6.44895 5.23674 6.37792C5.2494 6.22552 5.25 6.02168 5.25 5.68875V2.56125C5.25 2.22833 5.2494 2.02449 5.23674 1.87208C5.23084 1.80109 5.22344 1.7582 5.21722 1.73221C5.21426 1.71984 5.21177 1.71224 5.21028 1.70814C5.20885 1.7042 5.20778 1.70214 5.20778 1.70214C5.1722 1.63364 5.11636 1.5778 5.04787 1.54223C5.04787 1.54223 5.04581 1.54116 5.04187 1.53973C5.03776 1.53824 5.03016 1.53575 5.0178 1.53279C4.99181 1.52656 4.94891 1.51916 4.87792 1.51326C4.72551 1.50061 4.52168 1.5 4.18875 1.5H2.56125C2.22833 1.5 2.02449 1.50061 1.87208 1.51326C1.80109 1.51916 1.7582 1.52656 1.73221 1.53279C1.71984 1.53575 1.71224 1.53824 1.70814 1.53973ZM10.7837 6.75H12.4663C12.763 6.75 13.0301 6.75 13.252 6.76837C13.49 6.78818 13.7425 6.83288 13.9893 6.96112C14.3317 7.13903 14.611 7.41825 14.7889 7.7607C14.9171 8.00745 14.9618 8.26005 14.9816 8.49795C15 8.71995 15 8.98703 15 9.28372V12.4663C15 12.763 15 13.0301 14.9816 13.252C14.9618 13.49 14.9171 13.7425 14.7889 13.9893C14.611 14.3317 14.3317 14.611 13.9893 14.7889C13.7425 14.9171 13.49 14.9618 13.252 14.9816C13.0301 15 12.763 15 12.4663 15H10.7837C10.487 15 10.2199 15 9.99795 14.9816C9.76005 14.9618 9.50745 14.9171 9.2607 14.7889C8.91825 14.611 8.63902 14.3317 8.46113 13.9893C8.33288 13.7425 8.28817 13.49 8.26838 13.252C8.25 13.0301 8.25 12.7631 8.25 12.4663V9.28372C8.25 8.98703 8.25 8.71995 8.26838 8.49795C8.28817 8.26005 8.33288 8.00745 8.46113 7.7607C8.63902 7.41825 8.91825 7.13903 9.2607 6.96112C9.50745 6.83288 9.76005 6.78818 9.99795 6.76837C10.2199 6.75 10.487 6.75 10.7837 6.75ZM9.95813 8.28975C9.95422 8.29118 9.95212 8.29222 9.95212 8.29222C9.88365 8.32778 9.82778 8.38365 9.79222 8.45212C9.79222 8.45212 9.79117 8.45423 9.78975 8.45813C9.78825 8.46225 9.78578 8.46982 9.78277 8.4822C9.77655 8.50822 9.76912 8.55113 9.76328 8.62208C9.7506 8.77448 9.75 8.97832 9.75 9.31125V12.4387C9.75 12.7717 9.7506 12.9755 9.76328 13.1279C9.76912 13.199 9.77655 13.2418 9.78277 13.2678C9.78578 13.2802 9.78825 13.2878 9.78975 13.2919C9.79117 13.2958 9.79222 13.2979 9.79222 13.2979C9.82778 13.3664 9.88365 13.4222 9.95212 13.4578C9.95212 13.4578 9.95422 13.4588 9.95813 13.4603C9.96225 13.4618 9.96982 13.4642 9.9822 13.4672C10.0082 13.4735 10.0511 13.4809 10.1221 13.4867C10.2745 13.4994 10.4783 13.5 10.8113 13.5H12.4387C12.7717 13.5 12.9755 13.4994 13.1279 13.4867C13.199 13.4809 13.2418 13.4735 13.2678 13.4672C13.2802 13.4642 13.2878 13.4618 13.2919 13.4603C13.2958 13.4588 13.2979 13.4578 13.2979 13.4578C13.3664 13.4222 13.4222 13.3664 13.4578 13.2979C13.4578 13.2979 13.4588 13.2958 13.4603 13.2919C13.4618 13.2878 13.4642 13.2802 13.4672 13.2678C13.4735 13.2418 13.4809 13.199 13.4867 13.1279C13.4994 12.9755 13.5 12.7717 13.5 12.4387V9.31125C13.5 8.97832 13.4994 8.77448 13.4867 8.62208C13.4809 8.55113 13.4735 8.50822 13.4672 8.4822C13.4642 8.46982 13.4618 8.46225 13.4603 8.45813C13.4588 8.45423 13.4578 8.45212 13.4578 8.45212C13.4222 8.38365 13.3664 8.32778 13.2979 8.29222C13.2979 8.29222 13.2958 8.29118 13.2919 8.28975C13.2878 8.28825 13.2802 8.28578 13.2678 8.28277C13.2418 8.27655 13.199 8.26912 13.1279 8.26328C12.9755 8.2506 12.7717 8.25 12.4387 8.25H10.8113C10.4783 8.25 10.2745 8.2506 10.1221 8.26328C10.0511 8.26912 10.0082 8.27655 9.9822 8.28277C9.96982 8.28578 9.96225 8.28825 9.95813 8.28975ZM2.53371 9.75H4.21629C4.51301 9.75 4.78003 9.75 5.00207 9.76837C5.23993 9.78817 5.49252 9.83288 5.73933 9.96112C6.08175 10.139 6.36098 10.4183 6.53888 10.7607C6.66713 11.0075 6.71183 11.2601 6.73163 11.498C6.75 11.72 6.75 11.987 6.75 12.2837V12.4663C6.75 12.7631 6.75 13.0301 6.73163 13.252C6.71183 13.49 6.66713 13.7425 6.53888 13.9893C6.36098 14.3317 6.08175 14.611 5.73933 14.7889C5.49252 14.9171 5.23993 14.9618 5.00207 14.9816C4.78002 15 4.513 15 4.21626 15H2.53374C2.237 15 1.96999 15 1.74794 14.9816C1.51007 14.9618 1.25749 14.9171 1.01068 14.7889C0.668221 14.611 0.388996 14.3317 0.211103 13.9893C0.0828909 13.7425 0.0381608 13.49 0.0184058 13.252C-2.91844e-05 13.0301 -1.41445e-05 12.763 8.55493e-07 12.4663V12.2837C-1.41445e-05 11.987 -2.91844e-05 11.72 0.0184058 11.498C0.0381608 11.2601 0.0828909 11.0075 0.211103 10.7607C0.388996 10.4183 0.668221 10.139 1.01068 9.96112C1.25749 9.83288 1.51008 9.78817 1.74794 9.76837C1.96998 9.75 2.23699 9.75 2.53371 9.75ZM1.70814 11.2897C1.7042 11.2912 1.70214 11.2922 1.70214 11.2922C1.63364 11.3278 1.5778 11.3837 1.54223 11.4521C1.54223 11.4521 1.54116 11.4542 1.53973 11.4581C1.53824 11.4622 1.53575 11.4698 1.53279 11.4822C1.52656 11.5082 1.51916 11.5511 1.51326 11.6221C1.50061 11.7745 1.5 11.9783 1.5 12.3113V12.4387C1.5 12.7717 1.50061 12.9755 1.51326 13.1279C1.51916 13.199 1.52656 13.2418 1.53279 13.2678C1.53575 13.2802 1.53824 13.2878 1.53973 13.2919C1.54116 13.2958 1.54223 13.2979 1.54223 13.2979C1.5778 13.3664 1.63364 13.4222 1.70214 13.4578C1.70214 13.4578 1.7042 13.4588 1.70814 13.4603C1.71224 13.4618 1.71984 13.4642 1.73221 13.4672C1.7582 13.4735 1.80109 13.4809 1.87208 13.4867C2.02449 13.4994 2.22833 13.5 2.56125 13.5H4.18875C4.52168 13.5 4.72551 13.4994 4.87792 13.4867C4.94891 13.4809 4.9918 13.4735 5.0178 13.4672C5.03016 13.4642 5.03776 13.4618 5.04187 13.4603C5.04581 13.4588 5.04787 13.4578 5.04787 13.4578C5.11636 13.4222 5.1722 13.3664 5.20778 13.2979C5.20778 13.2979 5.20885 13.2958 5.21028 13.2919C5.21177 13.2878 5.21426 13.2802 5.21722 13.2678C5.22344 13.2418 5.23084 13.199 5.23674 13.1279C5.2494 12.9755 5.25 12.7717 5.25 12.4387V12.3113C5.25 11.9783 5.2494 11.7745 5.23674 11.6221C5.23084 11.5511 5.22344 11.5082 5.21722 11.4822C5.21426 11.4698 5.21177 11.4622 5.21028 11.4581C5.20885 11.4542 5.20778 11.4521 5.20778 11.4521C5.1722 11.3837 5.11636 11.3278 5.04787 11.2922C5.04787 11.2922 5.04581 11.2912 5.04187 11.2897C5.03776 11.2882 5.03016 11.2858 5.0178 11.2828C4.99181 11.2765 4.94891 11.2691 4.87792 11.2633C4.72551 11.2506 4.52168 11.25 4.18875 11.25H2.56125C2.22833 11.25 2.02449 11.2506 1.87208 11.2633C1.80109 11.2691 1.7582 11.2765 1.73221 11.2828C1.71984 11.2858 1.71224 11.2882 1.70814 11.2897Z" fill="#767676"/>
+                    <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M2.53373 8.55493e-07C2.54288 8.55493e-07 2.55205 8.55493e-07 2.56125 8.55493e-07H4.21628C4.51301 -1.41445e-05 4.78002 -2.91844e-05 5.00207 0.0184058C5.23993 0.0381608 5.49252 0.0828909 5.73933 0.211103C6.08175 0.388996 6.36098 0.668221 6.53888 1.01068C6.66713 1.25749 6.71183 1.51007 6.73163 1.74794C6.75 1.96998 6.75 2.23699 6.75 2.53371V5.71629C6.75 6.01305 6.75 6.28005 6.73163 6.50205C6.71183 6.73995 6.66713 6.99255 6.53888 7.2393C6.36098 7.58175 6.08175 7.86098 5.73933 8.03888C5.49252 8.16712 5.23993 8.21183 5.00207 8.23163C4.78003 8.25 4.51301 8.25 4.21629 8.25H2.53371C2.23699 8.25 1.96998 8.25 1.74794 8.23163C1.51008 8.21183 1.25749 8.16712 1.01068 8.03888C0.668221 7.86098 0.388996 7.58175 0.211103 7.2393C0.0828909 6.99255 0.0381608 6.73995 0.0184058 6.50205C-2.91844e-05 6.28005 -1.41445e-05 6.01298 8.55493e-07 5.71628V2.56125C8.55493e-07 2.55205 8.55493e-07 2.54288 8.55493e-07 2.53373C-1.41445e-05 2.237 -2.91844e-05 1.96998 0.0184058 1.74794C0.0381608 1.51007 0.0828909 1.25749 0.211103 1.01068C0.388996 0.668221 0.668221 0.388996 1.01068 0.211103C1.25749 0.0828909 1.51007 0.0381608 1.74794 0.0184058C1.96998 -2.91844e-05 2.237 -1.41445e-05 2.53373 8.55493e-07ZM1.70814 1.53973C1.7042 1.54116 1.70214 1.54223 1.70214 1.54223C1.63364 1.5778 1.5778 1.63364 1.54223 1.70214C1.54223 1.70214 1.54116 1.7042 1.53973 1.70814C1.53824 1.71224 1.53575 1.71984 1.53279 1.73221C1.52656 1.7582 1.51916 1.80109 1.51326 1.87208C1.50061 2.02449 1.5 2.22833 1.5 2.56125V5.68875C1.5 6.02168 1.50061 6.22552 1.51326 6.37792C1.51916 6.44895 1.52656 6.49178 1.53279 6.5178C1.53575 6.53018 1.53824 6.53775 1.53973 6.54187C1.54116 6.54577 1.54223 6.54788 1.54223 6.54788C1.5778 6.61635 1.63364 6.67222 1.70214 6.70778C1.70214 6.70778 1.7042 6.70882 1.70814 6.71025C1.71224 6.71175 1.71984 6.71422 1.73221 6.71723C1.7582 6.72345 1.80109 6.73088 1.87208 6.73672C2.02449 6.7494 2.22833 6.75 2.56125 6.75H4.18875C4.52168 6.75 4.72551 6.7494 4.87792 6.73672C4.94891 6.73088 4.99181 6.72345 5.0178 6.71723C5.03016 6.71422 5.03776 6.71175 5.04187 6.71025C5.04581 6.70882 5.04787 6.70778 5.04787 6.70778C5.11636 6.67222 5.1722 6.61635 5.20778 6.54788C5.20778 6.54788 5.20885 6.54577 5.21028 6.54187C5.21177 6.53775 5.21426 6.53018 5.21722 6.5178C5.22344 6.49178 5.23084 6.44895 5.23674 6.37792C5.2494 6.22552 5.25 6.02168 5.25 5.68875V2.56125C5.25 2.22833 5.2494 2.02449 5.23674 1.87208C5.23084 1.80109 5.22344 1.7582 5.21722 1.73221C5.21426 1.71984 5.21177 1.71224 5.21028 1.70814C5.20885 1.7042 5.20778 1.70214 5.20778 1.70214C5.1722 1.63364 5.11636 1.5778 5.04787 1.54223C5.04787 1.54223 5.04581 1.54116 5.04187 1.53973C5.03776 1.53824 5.03016 1.53575 5.0178 1.53279C4.99181 1.52656 4.94891 1.51916 4.87792 1.51326C4.72551 1.50061 4.52168 1.5 4.18875 1.5H2.56125C2.22833 1.5 2.02449 1.50061 1.87208 1.51326C1.80109 1.51916 1.7582 1.52656 1.73221 1.53279C1.71984 1.53575 1.71224 1.53824 1.70814 1.53973ZM10.7837 8.55493e-07H12.4663C12.763 -1.41445e-05 13.0301 -2.91844e-05 13.252 0.0184058C13.49 0.0381608 13.7425 0.0828909 13.9893 0.211103C14.3317 0.388996 14.611 0.668221 14.7889 1.01068C14.9171 1.25749 14.9618 1.51007 14.9816 1.74794C15 1.96999 15 2.237 15 2.53374V2.71626C15 3.013 15 3.28002 14.9816 3.50207C14.9618 3.73993 14.9171 3.99252 14.7889 4.23933C14.611 4.58179 14.3317 4.86101 13.9893 5.03891C13.7425 5.16711 13.49 5.21184 13.252 5.2316C13.0301 5.25004 12.763 5.25002 12.4663 5.25H10.7837C10.487 5.25002 10.2199 5.25004 9.99795 5.2316C9.76005 5.21184 9.50745 5.16711 9.2607 5.03891C8.91825 4.86101 8.63902 4.58179 8.46113 4.23933C8.33288 3.99252 8.28817 3.73993 8.26838 3.50207C8.25 3.28003 8.25 3.01301 8.25 2.71629V2.53371C8.25 2.23699 8.25 1.96998 8.26838 1.74794C8.28817 1.51008 8.33288 1.25749 8.46113 1.01068C8.63902 0.668221 8.91825 0.388996 9.2607 0.211103C9.50745 0.0828909 9.76005 0.0381608 9.99795 0.0184058C10.2199 -2.91844e-05 10.487 -1.41445e-05 10.7837 8.55493e-07ZM9.95813 1.53973C9.95422 1.54116 9.95212 1.54223 9.95212 1.54223C9.88365 1.5778 9.82778 1.63364 9.79222 1.70214C9.79222 1.70214 9.79117 1.7042 9.78975 1.70814C9.78825 1.71224 9.78578 1.71984 9.78277 1.73221C9.77655 1.7582 9.76912 1.80109 9.76328 1.87208C9.7506 2.02449 9.75 2.22833 9.75 2.56125V2.68875C9.75 3.02168 9.7506 3.22551 9.76328 3.37793C9.76912 3.44891 9.77655 3.49181 9.78277 3.5178C9.78578 3.53016 9.78825 3.53776 9.78975 3.54187C9.79117 3.54581 9.79222 3.54787 9.79222 3.54787C9.82778 3.61636 9.88365 3.6722 9.95212 3.70778C9.95212 3.70778 9.95422 3.70884 9.95813 3.71028C9.96225 3.71177 9.96982 3.71426 9.9822 3.71722C10.0082 3.72344 10.0511 3.73085 10.1221 3.73674C10.2745 3.7494 10.4783 3.75 10.8113 3.75H12.4387C12.7717 3.75 12.9755 3.7494 13.1279 3.73674C13.199 3.73085 13.2418 3.72344 13.2678 3.71722C13.2802 3.71426 13.2878 3.71177 13.2919 3.71028C13.2958 3.70884 13.2979 3.70778 13.2979 3.70778C13.3664 3.6722 13.4222 3.61636 13.4578 3.54787C13.4578 3.54787 13.4588 3.54581 13.4603 3.54187C13.4618 3.53776 13.4642 3.53016 13.4672 3.5178C13.4735 3.4918 13.4809 3.44891 13.4867 3.37793C13.4994 3.22551 13.5 3.02168 13.5 2.68875V2.56125C13.5 2.22833 13.4994 2.02449 13.4867 1.87208C13.4809 1.80109 13.4735 1.7582 13.4672 1.73221C13.4642 1.71984 13.4618 1.71224 13.4603 1.70814C13.4588 1.7042 13.4578 1.70214 13.4578 1.70214C13.4222 1.63364 13.3664 1.5778 13.2979 1.54223C13.2979 1.54223 13.2958 1.54116 13.2919 1.53973C13.2878 1.53824 13.2802 1.53575 13.2678 1.53279C13.2418 1.52656 13.199 1.51916 13.1279 1.51326C12.9755 1.50061 12.7717 1.5 12.4387 1.5H10.8113C10.4783 1.5 10.2745 1.50061 10.1221 1.51326C10.0511 1.51916 10.0082 1.52656 9.9822 1.53279C9.96982 1.53575 9.96225 1.53824 9.95813 1.53973ZM10.7837 6.75H12.4663C12.763 6.75 13.0301 6.75 13.252 6.76837C13.49 6.78818 13.7425 6.83288 13.9893 6.96112C14.3317 7.13903 14.611 7.41825 14.7889 7.7607C14.9171 8.00745 14.9618 8.26005 14.9816 8.49795C15 8.71995 15 8.98703 15 9.28372V12.4663C15 12.763 15 13.0301 14.9816 13.252C14.9618 13.49 14.9171 13.7425 14.7889 13.9893C14.611 14.3317 14.3317 14.611 13.9893 14.7889C13.7425 14.9171 13.49 14.9618 13.252 14.9816C13.0301 15 12.763 15 12.4663 15H10.7837C10.487 15 10.2199 15 9.99795 14.9816C9.76005 14.9618 9.50745 14.9171 9.2607 14.7889C8.91825 14.611 8.63902 14.3317 8.46113 13.9893C8.33288 13.7425 8.28817 13.49 8.26838 13.252C8.25 13.0301 8.25 12.7631 8.25 12.4663V9.28372C8.25 8.98703 8.25 8.71995 8.26838 8.49795C8.28817 8.26005 8.33288 8.00745 8.46113 7.7607C8.63902 7.41825 8.91825 7.13903 9.2607 6.96112C9.50745 6.83288 9.76005 6.78818 9.99795 6.76837C10.2199 6.75 10.487 6.75 10.7837 6.75ZM9.95813 8.28975C9.95422 8.29118 9.95212 8.29222 9.95212 8.29222C9.88365 8.32778 9.82778 8.38365 9.79222 8.45212C9.79222 8.45212 9.79117 8.45423 9.78975 8.45813C9.78825 8.46225 9.78578 8.46982 9.78277 8.4822C9.77655 8.50822 9.76912 8.55113 9.76328 8.62208C9.7506 8.77448 9.75 8.97832 9.75 9.31125V12.4387C9.75 12.7717 9.7506 12.9755 9.76328 13.1279C9.76912 13.199 9.77655 13.2418 9.78277 13.2678C9.78578 13.2802 9.78825 13.2878 9.78975 13.2919C9.79117 13.2958 9.79222 13.2979 9.79222 13.2979C9.82778 13.3664 9.88365 13.4222 9.95212 13.4578C9.95212 13.4578 9.95422 13.4588 9.95813 13.4603C9.96225 13.4618 9.96982 13.4642 9.9822 13.4672C10.0082 13.4735 10.0511 13.4809 10.1221 13.4867C10.2745 13.4994 10.4783 13.5 10.8113 13.5H12.4387C12.7717 13.5 12.9755 13.4994 13.1279 13.4867C13.199 13.4809 13.2418 13.4735 13.2678 13.4672C13.2802 13.4642 13.2878 13.4618 13.2919 13.4603C13.2958 13.4588 13.2979 13.4578 13.2979 13.4578C13.3664 13.4222 13.4222 13.3664 13.4578 13.2979C13.4578 13.2979 13.4588 13.2958 13.4603 13.2919C13.4618 13.2878 13.4642 13.2802 13.4672 13.2678C13.4735 13.2418 13.4809 13.199 13.4867 13.1279C13.4994 12.9755 13.5 12.7717 13.5 12.4387V9.31125C13.5 8.97832 13.4994 8.77448 13.4867 8.62208C13.4809 8.55113 13.4735 8.50822 13.4672 8.4822C13.4642 8.46982 13.4618 8.46225 13.4603 8.45813C13.4588 8.45423 13.4578 8.45212 13.4578 8.45212C13.4222 8.38365 13.3664 8.32778 13.2979 8.29222C13.2979 8.29222 13.2958 8.29118 13.2919 8.28975C13.2878 8.28825 13.2802 8.28578 13.2678 8.28277C13.2418 8.27655 13.199 8.26912 13.1279 8.26328C12.9755 8.2506 12.7717 8.25 12.4387 8.25H10.8113C10.4783 8.25 10.2745 8.2506 10.1221 8.26328C10.0511 8.26912 10.0082 8.27655 9.9822 8.28277C9.96982 8.28578 9.96225 8.28825 9.95813 8.28975ZM2.53371 9.75H4.21629C4.51301 9.75 4.78003 9.75 5.00207 9.76837C5.23993 9.78817 5.49252 9.83288 5.73933 9.96112C6.08175 10.139 6.36098 10.4183 6.53888 10.7607C6.66713 11.0075 6.71183 11.2601 6.73163 11.498C6.75 11.72 6.75 11.987 6.75 12.2837V12.4663C6.75 12.7631 6.75 13.0301 6.73163 13.252C6.71183 13.49 6.66713 13.7425 6.53888 13.9893C6.36098 14.3317 6.08175 14.611 5.73933 14.7889C5.49252 14.9171 5.23993 14.9618 5.00207 14.9816C4.78002 15 4.513 15 4.21626 15H2.53374C2.237 15 1.96999 15 1.74794 14.9816C1.51007 14.9618 1.25749 14.9171 1.01068 14.7889C0.668221 14.611 0.388996 14.3317 0.211103 13.9893C0.0828909 13.7425 0.0381608 13.49 0.0184058 13.252C-2.91844e-05 13.0301 -1.41445e-05 12.763 8.55493e-07 12.4663V12.2837C-1.41445e-05 11.987 -2.91844e-05 11.72 0.0184058 11.498C0.0381608 11.2601 0.0828909 11.0075 0.211103 10.7607C0.388996 10.4183 0.668221 10.139 1.01068 9.96112C1.25749 9.83288 1.51008 9.78817 1.74794 9.76837C1.96998 9.75 2.23699 9.75 2.53371 9.75ZM1.70814 11.2897C1.7042 11.2912 1.70214 11.2922 1.70214 11.2922C1.63364 11.3278 1.5778 11.3837 1.54223 11.4521C1.54223 11.4521 1.54116 11.4542 1.53973 11.4581C1.53824 11.4622 1.53575 11.4698 1.53279 11.4822C1.52656 11.5082 1.51916 11.5511 1.51326 11.6221C1.50061 11.7745 1.5 11.9783 1.5 12.3113V12.4387C1.5 12.7717 1.50061 12.9755 1.51326 13.1279C1.51916 13.199 1.52656 13.2418 1.53279 13.2678C1.53575 13.2802 1.53824 13.2878 1.53973 13.2919C1.54116 13.2958 1.54223 13.2979 1.54223 13.2979C1.5778 13.3664 1.63364 13.4222 1.70214 13.4578C1.70214 13.4578 1.7042 13.4588 1.70814 13.4603C1.71224 13.4618 1.71984 13.4642 1.73221 13.4672C1.7582 13.4735 1.80109 13.4809 1.87208 13.4867C2.02449 13.4994 2.22833 13.5 2.56125 13.5H4.18875C4.52168 13.5 4.72551 13.4994 4.87792 13.4867C4.94891 13.4809 4.9918 13.4735 5.0178 13.4672C5.03016 13.4642 5.03776 13.4618 5.04187 13.4603C5.04581 13.4588 5.04787 13.4578 5.04787 13.4578C5.11636 13.4222 5.1722 13.3664 5.20778 13.2979C5.20778 13.2979 5.20885 13.2958 5.21028 13.2919C5.21177 13.2878 5.21426 13.2802 5.21722 13.2678C5.22344 13.2418 5.23084 13.199 5.23674 13.1279C5.2494 12.9755 5.25 12.7717 5.25 12.4387V12.3113C5.25 11.9783 5.2494 11.7745 5.23674 11.6221C5.23084 11.5511 5.22344 11.5082 5.21722 11.4822C5.21426 11.4698 5.21177 11.4622 5.21028 11.4581C5.20885 11.4542 5.20778 11.4521 5.20778 11.4521C5.1722 11.3837 5.11636 11.3278 5.04787 11.2922C5.04787 11.2922 5.04581 11.2912 5.04187 11.2897C5.03776 11.2882 5.03016 11.2858 5.0178 11.2828C4.99181 11.2765 4.94891 11.2691 4.87792 11.2633C4.72551 11.2506 4.52168 11.25 4.18875 11.25H2.56125C2.22833 11.25 2.02449 11.2506 1.87208 11.2633C1.80109 11.2691 1.7582 11.2765 1.73221 11.2828C1.71984 11.2858 1.71224 11.2882 1.70814 11.2897Z" fill="#767676"/>
 </svg>
-
                   </button>
                 </div>
             </div>
@@ -707,16 +744,16 @@ const TaskDashboard: React.FC = () => {
                                                             <span className="text-sm text-[#5C5C5C] leading-tight">{sub.name}</span>
                                                         </div>
                                                         <div className="flex-1 px-2 relative ml-8 flex items-center gap-4">
-                                                            <span className={`text-xs ${getStatusStyle(sub.status)}`}>{sub.status}</span>
                                                             
                                                             {sub.status !== 'COMPLETED' && (
                                                                 <button 
                                                                     onClick={(e) => handleReassignClick(e, sub)}
                                                                     className="flex items-center gap-1 text-blue-600 hover:text-blue-800 transition-colors"
                                                                 >
-                                                                    <div className="w-5 h-5 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center">
-                                                                        <RotateCcw className="w-3 h-3" />
-                                                                    </div>
+                                                                        <svg width="11" height="12" viewBox="0 0 11 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M3.79736 1.29105C3.79335 1.46253 3.82226 1.54505 3.97128 1.54525H7.55621C8.20533 1.59613 8.78628 1.76712 9.27739 2.10032C9.6184 2.33167 9.86723 2.60647 10.055 2.91106C10.3882 3.45177 10.5765 4.23146 10.6785 4.86094C10.7224 5.13311 10.743 5.3875 10.696 5.50547C10.6738 5.56103 10.6409 5.59853 10.5961 5.61631C10.3496 5.71504 10.0891 5.37568 9.95023 5.21328C9.28911 4.44005 8.32818 4.12013 7.19518 4.06007H3.91786C3.80058 4.08038 3.75898 4.1671 3.7707 4.30089V5.22383C3.76386 5.53057 3.60917 5.63496 3.30254 5.53144L0.480586 3.31691L0.203049 3.09904L0.132054 3.04338C-0.0947998 2.83938 -0.00153888 2.65364 0.202073 2.49329L0.417501 2.32376L3.12158 0.19516C3.45156 -0.0647011 3.79736 -0.134232 3.79736 0.425822V1.29105ZM6.93776 10.7088C6.94176 10.5373 6.91296 10.4547 6.76393 10.4545H3.179C2.52989 10.4037 1.94893 10.2328 1.45782 9.89948C1.11466 9.66667 0.86486 9.39001 0.676776 9.08327C0.336447 8.528 0.114573 7.6242 0.0331288 6.97557C0.00715244 6.76864 0.00178139 6.58827 0.0392811 6.49443C0.0614489 6.43886 0.0944564 6.40136 0.139085 6.38349C0.385567 6.28476 0.646112 6.62411 0.784978 6.78651C1.4462 7.55975 2.40713 7.87967 3.54013 7.93973H6.81745C6.93463 7.91951 6.97633 7.8327 6.96461 7.69891V6.77597C6.97145 6.46923 7.12614 6.36484 7.43278 6.46835L10.2546 8.68288L10.5323 8.90075L10.6033 8.95642C10.8301 9.16042 10.7368 9.34616 10.5331 9.50651L10.3178 9.67604L7.61383 11.8046C7.28375 12.0645 6.93795 12.134 6.93795 11.574V10.7088H6.93776Z" fill="#3A5DCF"/>
+</svg>
+
                                                                     <span className="text-sm font-medium">Reassign</span>
                                                                 </button>
                                                             )}
@@ -748,18 +785,18 @@ const TaskDashboard: React.FC = () => {
                           <MoreVertical className="w-4 h-4 text-gray-400 cursor-pointer" />
                       </div>
                       <div>
-                         <span className="text-blue-500 text-xs font-medium">{task.typeDisplay}</span>
+                          <span className="text-blue-500 text-xs font-medium">{task.typeDisplay}</span>
                       </div>
                       <div className="flex items-center gap-2 mt-1">
-                         <div className="border border-gray-300 rounded-full px-2 py-[0.5px] text-[10px] text-gray-600">Date: {task.startDate}</div>
-                         <div className="bg-[#FEF9C3] text-[#CA8A04] border border-[#FEF08A] rounded-2xl px-2 py-[0.5px] text-[10px]">High</div>
+                          <div className="border border-gray-300 rounded-full px-2 py-[0.5px] text-[10px] text-gray-600">Date: {task.startDate}</div>
+                          <div className="bg-[#FEF9C3] text-[#CA8A04] border border-[#FEF08A] rounded-2xl px-2 py-[0.5px] text-[10px]">High</div>
                       </div>
                       <div className="flex justify-between items-center mt-2 pt-2 border-t border-gray-50">
-                         <div className="flex -space-x-2">
-                             <div className="w-6 h-6 rounded-full bg-gray-200 border border-white text-center">A</div>
-                             <div className="w-6 h-6 rounded-full bg-gray-300 border border-white text-center">N</div>
-                         </div>
-                         <button className="text-[#16A34A] border border-[#16A34A] hover:bg-green-50 px-3 py-0.5 rounded-full text-[10px] font-medium">Accept</button>
+                          <div className="flex -space-x-2">
+                              <div className="w-6 h-6 rounded-full bg-gray-200 border border-white text-center">A</div>
+                              <div className="w-6 h-6 rounded-full bg-gray-300 border border-white text-center">N</div>
+                          </div>
+                          <button className="text-[#16A34A] border border-[#16A34A] hover:bg-green-50 px-3 py-0.5 rounded-full text-[10px] font-medium">Accept</button>
                       </div>
                  </div>
               ))}
@@ -784,8 +821,10 @@ const TaskDashboard: React.FC = () => {
   );
 };
 
-
-// --- Icons & Helper Components ---
+// --- Icons (Keep existing icons) ---
+// Note: Omitting icon code blocks for brevity as they are unchanged from your original input. 
+// Please ensure SuccessCheckIcon, TotalTasksIcon, PendingIcon, InProgressIcon, CompletedIcon, 
+// SortableHeader, and SummaryCard are present here.
 
 const SuccessCheckIcon = () => (
     <svg width="80" height="80" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">

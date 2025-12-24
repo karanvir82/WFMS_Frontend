@@ -1,6 +1,7 @@
 // hooks/useTasks.ts
-import { useQuery } from "@tanstack/react-query";
-import { getAssign } from "@/lib/api/assign/assignApi";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getAssign, getEmployees, reassignWork } from "@/lib/api/assign/assignApi";
+import { ReassignParams } from "@/types/assign";
 
 // Helper to format date dd-mm-yyyy
 const formatDate = (dateString: string) => {
@@ -68,7 +69,6 @@ export function useTasks(
 
       const data = response?.data;
 
-      // Default Summary structure
       const taskSummary = {
         total: data?.total_tasks || 0,
         pending: data?.pending || 0,
@@ -76,7 +76,6 @@ export function useTasks(
         completed: data?.completed || 0
       };
 
-      // Validate response records
       if (!data?.records || !Array.isArray(data.records)) {
         return {
           records: [],
@@ -84,16 +83,13 @@ export function useTasks(
           currentPage: page,
           totalPages: 0,
           pageSize: page_size,
-          taskSummary // Return summary even if records are empty
+          taskSummary
         };
       }
 
-      // Map API data to UI format
       const mappedTasks = data.records.map((task: any) => {
-        // Handle Types Array
         const rawTypes = Array.isArray(task.type) ? task.type : [];
         
-        // Construct display string for Type column
         let typeDisplay = "N/A";
         if (rawTypes.length > 0) {
             const firstType = rawTypes[0].name;
@@ -102,30 +98,30 @@ export function useTasks(
                 : firstType;
         }
 
-        // Map sub-types for Expanded Row
         const allSubTypes = rawTypes.map((t: any, index: number) => ({
-            id: t.id || `type-${task.id}-${index}`,
+            id: t.id, // This is the work_id
             name: t.name,
-            status: t.status?.label || "PENDING", // Use individual type status
-            // Pass parent details for Reassign modal
-            siteId: task.site?.site_id,
+            status: t.status?.label || "PENDING",
+            
+            // MAPPING FOR REASSIGN API
+            siteIdDisplay: task.site?.site_id, // Visual ID (e.g., SITE-001)
+            siteDbId: task.site?.id,           // Database ID for API (e.g., 45)
             poNumber: task.po?.po_number,
             project: task.project?.name,
-            assignedTo: task.employee?.name
+            assignedTo: task.employee?.name,
+            assignedToId: task.employee?.id
         }));
 
         return {
           id: task.id,
           startDate: formatDate(task.created_at),
           employee: task.employee?.name || "-",
-          // Specific fields for table
           signIn: formatTime(task.employee?.check_in),
           signOut: formatTime(task.employee?.check_out),
           siteId: task.site?.site_id || "-",
           visitNo: task.visit_no || "-",
           poNumber: task.po?.po_number || "-",
           project: task.project?.name || "-",
-          // Main Status object handling
           mainTypeStatus: task.status?.label || "OPEN",
           typeDisplay: typeDisplay,
           allSubTypes: allSubTypes
@@ -138,10 +134,32 @@ export function useTasks(
         currentPage: data.page || page,
         totalPages: data.data?.total_pages || Math.ceil((data.total_records || 0) / page_size),
         pageSize: data.page_size || page_size,
-        taskSummary // Include summary in return data
+        taskSummary 
       };
     },
     enabled,
     meta: callbacks,
+  });
+}
+
+// 2. Hook to fetch Employees
+export function useEmployees() {
+  return useQuery({
+    queryKey: ["employees"],
+    queryFn: getEmployees,
+    staleTime: 1000 * 60 * 5, // Cache for 5 mins
+  });
+}
+
+// 3. Hook for Reassign Mutation
+export function useReassignTask() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (params: ReassignParams) => reassignWork(params),
+    onSuccess: () => {
+      // Refresh tasks list after successful reassignment
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+    },
   });
 }
