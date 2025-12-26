@@ -87,14 +87,15 @@ export function useAttendanceSummary(
   });
 }
 
-////////////////////////////////////
-
-// useSummary.ts
 
 export function useEmployeeAttendanceCount(
   params?: {
     year?: number;
     month?: number;
+    date_filter?: string;
+    from_date?: string;
+    to_date?: string;
+    keyword?: string;
   },
   callbacks: {
     onError?: (error: Error) => void;
@@ -106,17 +107,17 @@ export function useEmployeeAttendanceCount(
   const month = params?.month ?? 12;
 
   return useQuery<EmployeeAttendanceResponse, Error>({
-    queryKey: ["employee-attendance-count", year, month],
+    queryKey: [
+      "employee-attendance-count",
+      year,
+      month,
+      params?.date_filter,
+      params?.from_date,
+      params?.to_date,
+      params?.keyword,
+    ],
     queryFn: async () => {
-      try {
-        return await getEmployeeAttendanceCount({ year, month });
-      } catch (error: any) {
-        console.error(
-          "Error fetching employee attendance count:",
-          error.message || error
-        );
-        throw error;
-      }
+      return await getEmployeeAttendanceCount(params);
     },
     enabled: true, // Always enabled since we have defaults
     ...(callbacks.onError && {

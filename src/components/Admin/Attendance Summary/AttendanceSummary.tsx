@@ -57,18 +57,22 @@ const SummarizeRecord: React.FC = () => {
       }
 
       const exportFields = [
-        { label: "Employee Name", get: (r: any) => r.employee_name || "" },
-        { label: "Circle", get: (r: any) => r.circle || "" },
-        { label: "Reporting Manager", get: (r: any) => r.reporting_manager?.name || "" },
-        { label: "Total Working Days", get: (r: any) => r.total_working_days ?? "" },
-        { label: "Present Days", get: (r: any) => r.days_present ?? "" },
-        { label: "Absent Days", get: (r: any) => r.days_absent ?? "" },
+        { label: "Employee Name", get: (r: any) => r.employee_name || "N/A" },
+        { label: "Circle", get: (r: any) => r.circle || "N/A" },
+        { label: "Reporting Manager", get: (r: any) => (r.reporting_manager?.name ? r.reporting_manager.name : "N/A") },
+        { label: "Total Working Days", get: (r: any) => (r.total_working_days !== undefined && r.total_working_days !== null && r.total_working_days !== "" ? r.total_working_days : "N/A") },
+        { label: "Present Days", get: (r: any) => (r.days_present !== undefined && r.days_present !== null && r.days_present !== "" ? r.days_present : "N/A") },
+        { label: "Absent Days", get: (r: any) => (r.days_absent !== undefined && r.days_absent !== null && r.days_absent !== "" ? r.days_absent : "N/A") },
       ];
 
       if (file_type === "csv") {
         const headers = exportFields.map(f => f.label);
         const rows = records.map((r: any) =>
-          exportFields.map(f => `"${String(f.get(r) ?? "").replace(/"/g, '""')}"`).join(",")
+          exportFields.map(f => {
+            let value = f.get(r);
+            if (value === undefined || value === null || value === "") value = "N/A";
+            return `"${String(value).replace(/"/g, '""')}"`;
+          }).join(",")
         );
         const csv = [headers.join(","), ...rows].join("\n");
         const blob = new Blob([csv], { type: "text/csv" });
@@ -86,7 +90,9 @@ const SummarizeRecord: React.FC = () => {
         records.forEach((r: any) => {
           table += "<tr>";
           exportFields.forEach(f => {
-            table += `<td>${f.get(r) ?? ""}</td>`;
+            let value = f.get(r);
+            if (value === undefined || value === null || value === "") value = "N/A";
+            table += `<td>${value}</td>`;
           });
           table += "</tr>";
         });
@@ -155,14 +161,20 @@ const SummarizeRecord: React.FC = () => {
         employee: employeeString,
         absent: absentDays ? `${absentDays} days` : "N/A",
         originalData: record,
-      };
+      }; 
     });
   }, [data, currentPage, itemsPerPage]);
 
   const {
-    data: employeeAttendanceData,
-    isLoading: isEmployeeAttendanceLoading,
-  } = useEmployeeAttendanceCount();
+  data: employeeAttendanceData,
+  isLoading: isEmployeeAttendanceLoading,
+} = useEmployeeAttendanceCount({
+  date_filter: filters.date_filter,
+  from_date: filters.from_date,
+  to_date: filters.to_date,
+  keyword: filters.keyword,
+});
+
   const employeeList = useMemo(() => {
     if (!employeeAttendanceData?.data) return [];
 
@@ -347,9 +359,9 @@ const SummarizeRecord: React.FC = () => {
 
   // Always show all columns, but hide some in detail view using CSS
   const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
-    "circle",
-    "manager",
     "employee",
+    "manager",
+    "circle",
     "absent",
   ]);
 

@@ -1,9 +1,12 @@
 import { CreateActivityResponse } from "@/types/activity";
 import httpClient from "../httpClient";
 
-export async function getActivity(): Promise<CreateActivityResponse> {
-  const response =
-    await httpClient.get<CreateActivityResponse>("/activity/all");
+export async function getActivity(params?: { is_all?: boolean }): Promise<CreateActivityResponse> {
+  let url = "/activity/all";
+  if (params?.is_all) {
+    url += "?is_all=true";
+  }
+  const response = await httpClient.get<CreateActivityResponse>(url);
   return response.data;
 }
 
