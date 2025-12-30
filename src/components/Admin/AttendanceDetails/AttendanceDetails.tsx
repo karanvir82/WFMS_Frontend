@@ -1888,6 +1888,7 @@ const AttendanceDetail: React.FC = () => {
         </div>
       )}
     </div>
+    </div>
   );
 };
 
