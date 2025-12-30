@@ -10,10 +10,13 @@ export async function getAttendanceSummary(params?: {
   limit?: number;
   is_all?: boolean;
   is_export?: boolean;
+  date_filter?: string;
+  from_date?: string;
+  to_date?: string;
+  keyword?: string;
 }): Promise<AttendanceSummaryResponse> {
   const searchParams = new URLSearchParams();
 
-  // Handle pagination parameters
   if (params?.page !== undefined) {
     searchParams.append("page", params.page.toString());
   }
@@ -31,6 +34,20 @@ export async function getAttendanceSummary(params?: {
     searchParams.append("is_export", params.is_export.toString());
   }
 
+  // Add filter params
+  if (params?.date_filter) {
+    searchParams.append("date_filter", params.date_filter);
+  }
+  if (params?.from_date) {
+    searchParams.append("from_date", params.from_date);
+  }
+  if (params?.to_date) {
+    searchParams.append("to_date", params.to_date);
+  }
+  if (params?.keyword) {
+    searchParams.append("keyword", params.keyword);
+  }
+
   const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
   const response = await httpClient.get<AttendanceSummaryResponse>(
     `/attendance/summarize${query}`
@@ -38,23 +55,37 @@ export async function getAttendanceSummary(params?: {
   return response.data;
 }
 
-//////////////////////////////////////
-
 export async function getEmployeeAttendanceCount(params?: {
   year?: number;
   month?: number;
+  date_filter?: string;
+  from_date?: string;
+  to_date?: string;
+  keyword?: string;
 }): Promise<EmployeeAttendanceResponse> {
   const searchParams = new URLSearchParams();
 
-  // Set default values: year=2025, month=12
-  const year = params?.year ?? 2025;
-  const month = params?.month ?? 12;
+  if (params?.date_filter) {
+    searchParams.append("date_filter", params.date_filter);
+  }
+  if (params?.from_date) {
+    searchParams.append("from_date", params.from_date);
+  }
+  if (params?.to_date) {
+    searchParams.append("to_date", params.to_date);
+  }
+  if (params?.keyword) {
+    searchParams.append("keyword", params.keyword);
+  }
 
-  // Required parameters with defaults
-  searchParams.append("year", year.toString());
-  searchParams.append("month", month.toString());
+  if (!params?.date_filter && params?.year !== undefined) {
+    searchParams.append("year", params.year.toString());
+  }
+  if (!params?.date_filter && params?.month !== undefined) {
+    searchParams.append("month", params.month.toString());
+  }
 
-  const query = `?${searchParams.toString()}`;
+  const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
   const response = await httpClient.get<EmployeeAttendanceResponse>(
     `/attendance/employees/attendance-count${query}`
   );

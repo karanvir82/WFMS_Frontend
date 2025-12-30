@@ -14,7 +14,7 @@ import {
 import { getAttendanceStatus } from "@/lib/api/attendance/attendanceApi";
 
 // Fix the useAttendance hook implementation
-
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 export function useAttendance(
   year?: number,
   month?: number,
@@ -23,26 +23,49 @@ export function useAttendance(
     page_size?: number;
     fetchAll?: boolean;
     enabled?: boolean;
+    date_filter?: string;
+    from_date?: string;
+    to_date?: string;
+    keyword?: string;
   },
   callbacks: {
     onError?: (error: Error) => void;
     onSuccess?: (data: PaginatedAttendanceResponse) => void;
   } = {}
 ) {
-  const {
+const {
     page = 1,
     page_size = 10,
     fetchAll = false,
     enabled = true,
+    date_filter,
+    from_date,
+    to_date,
+    keyword,
   } = options || {};
 
   return useQuery<PaginatedAttendanceResponse, Error>({
-    queryKey: ["attendance", year, month, page, page_size, fetchAll],
-    queryFn: async (): Promise<PaginatedAttendanceResponse> => {
+     queryKey: [
+      "attendance",
+      year,
+      month,
+      page,
+      page_size,
+      fetchAll,
+      date_filter,
+      from_date,
+      to_date,
+      keyword,
+    ],
+    queryFn: async () => {
       const data = await getAttendanceDetails(year, month, {
         page,
         page_size,
         fetchAll,
+        date_filter,
+        from_date,
+        to_date,
+        keyword,
       });
 
       if (data.success && data.code === 200) {
@@ -100,7 +123,7 @@ export function useAttendance(
     meta: callbacks,
   });
 }
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+
 
 export function useCheckIn({
   onSuccess,

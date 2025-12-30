@@ -1,8 +1,8 @@
 import httpClient from "../httpClient";
 import { CircleResponse } from "@/types/circle";
 import { Circle } from "@/types/circle";
+import { BulkUploadResponse } from "@/types/POBulkUpload";
 
-// ✅ 1️⃣ Update API to support optional pagination
 export async function getCircle(params?: {
   page?: number;
   limit?: number;
@@ -10,14 +10,11 @@ export async function getCircle(params?: {
 }): Promise<CircleResponse> {
   const searchParams = new URLSearchParams();
 
-  // Only add is_active parameter when is_all is true
   if (params?.is_all === true) {
     searchParams.append("is_all", "true");
-    searchParams.append("is_active", "1"); // Only active circles when fetching all
+    searchParams.append("is_active", "1");
   }
 
-  // For pagination mode (is_all is false or undefined)
-  // We should still send page and limit parameters
   if (params?.page !== undefined) {
     searchParams.append("page", params.page.toString());
   }
@@ -76,3 +73,19 @@ export async function createCircle(payload: {
   );
   return response.data;
 }
+
+
+export const uploadPOFile = async (
+  file: File
+): Promise<BulkUploadResponse> => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await httpClient.post<BulkUploadResponse>(
+    "/po/bulk/upload",
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
+
+  return response.data;
+};
