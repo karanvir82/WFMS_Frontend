@@ -35,6 +35,8 @@ export default function LoginPage() {
           setUserInfo(response.data.user, values.rememberMe);
           setToken(response.data.access_token, values.rememberMe);
           toast.success(response.message || "Login successful!");
+          // Ensure sidebar highlights dashboard after login
+          localStorage.setItem("selectedMenu", "dashboard");
           router.push("/admin/dashboard");
         } else {
           toast.error(response.message || "Something went wrong!");

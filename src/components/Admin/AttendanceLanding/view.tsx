@@ -94,10 +94,10 @@ export default function StatusCard({
   return (
     <div
       ref={positionRef}
-      className="status-card-container p-4 rounded-[20px] border border-[#cecece] w-60 bg-white shadow-lg"
+      className="status-card-container p-2 rounded-[16px] border border-[#cecece] w-60 bg-white shadow-lg"
     >
       {/* Header with employee info */}
-      <div className="flex justify-between items-center mb-4">
+      <div className="flex justify-between gap-4 mb-4">
         <div>
           <h3 className="text-sm font-normal text-[12px] text-[#071C50] ">
             {data.employee_name}

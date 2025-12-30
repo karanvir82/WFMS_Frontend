@@ -46,7 +46,7 @@ const SidebarItem = ({
           className={`${
             pageName === item.label.toLowerCase()
               ? "bg-[#0763D0] text-white dark:bg-white/10 dark:text-white"
-              : "text-[#0E3A7A] hover:bg-gray-2 hover:text-dark dark:text-gray-5 dark:hover:bg-white/10 dark:hover:text-white"
+              : "text-[#0E3A7A] hover:bg-gray-200 hover:text-dark dark:text-gray-5 dark:hover:bg-white/10 dark:hover:text-white"
           } group relative flex items-center gap-3 rounded-[7px] ${isCollapsed ? "px-1 py-1 my-1" : "px-2 py-2"} duration-300 ease-in-out`}
         >
           <span
@@ -61,7 +61,7 @@ const SidebarItem = ({
                   className: `${item.icon.props.className || ""} ${
                     pageName === item.label.toLowerCase()
                       ? "text-white fill-white"
-                      : "text-[#0E3A7A] dark:text-gray-200"
+                      : "text-[#0E3A7A] hover:text-black dark:text-gray-200 dark:hover:text-white"
                   }`.trim(),
                 })
               : item.icon}
