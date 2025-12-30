@@ -70,7 +70,7 @@ const Pagination: React.FC<PaginationProps> = ({
             </button>
 
             {showPageSizeDropdown && (
-              <div className="absolute cursor-pointer left-0 mt-[6px] w-14 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
+              <div className="absolute cursor-pointer left-0 mt-[6px] w-14 bg-white dark:bg-gray-800 rounded-md  border border-[#e3e3e3] dark:border-[#e5e5e5] z-50">
                 <div className="py-1">
                   {pageSizeOptions.map((size) => (
                     <button

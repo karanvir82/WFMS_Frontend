@@ -5,8 +5,12 @@ import {
 } from "@/types/type";
 import httpClient from "./httpClient";
 
-export async function getType(): Promise<CreateTypeResponse> {
-  const response = await httpClient.get<CreateTypeResponse>("/type/all");
+export async function getType(params?: { is_all?: boolean }): Promise<CreateTypeResponse> {
+  let url = "/type/all";
+  if (params?.is_all) {
+    url += "?is_all=true";
+  }
+  const response = await httpClient.get<CreateTypeResponse>(url);
   return response.data;
 }
 export async function createType(name: string): Promise<CreateTypeResponse> {

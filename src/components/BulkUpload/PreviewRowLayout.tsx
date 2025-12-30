@@ -23,16 +23,18 @@ export const PreviewRowLayout: React.FC<PreviewRowProps> = ({
     if (rows.length === 0) return;
 
     const headers = Object.keys(previewData?.mapped_columns || {});
-    headers.push("errors"); 
+    headers.push("errors");  
 
     const csvRows = [headers.join(",")];
 
     rows.forEach((row: any) => {
       const rowData = headers.map((h) => {
         if (h === "errors") {
-          return `"${row.error?.join(" | ") || ""}"`;
+          return `"${row.error?.join(" | ") || "N/A"}"`;
         }
-        return `"${row[h] ?? ""}"`;
+        // Show 'N/A' if value is undefined, null, or empty string
+        const val = row[h];
+        return `"${val === undefined || val === null || val === "" ? "N/A" : val}"`;
       });
       csvRows.push(rowData.join(","));
     });

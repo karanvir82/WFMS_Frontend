@@ -1,15 +1,30 @@
+// =====================
+// API RESPONSE
+// =====================
 export interface WorkSiteResponse {
   code: number;
   message: string;
   success: boolean;
   data: WorkSiteData;
 }
-
-export interface WorkSiteData {
-  employee: Employee;
-  work_sites: WorkSite[]; // plural
+export interface AttendanceLog {
+  action: string | null;
+  approval_status: number | null;
 }
 
+// =====================
+// DATA WRAPPER
+// =====================
+export interface WorkSiteData {
+  employee: Employee;
+  work_sites: WorkSite[];
+  approval_status_obj: Record<number, string>;
+  attendance_logs: AttendanceLog;
+}
+
+// =====================
+// EMPLOYEE
+// =====================
 export interface Employee {
   id: number;
   name: string;
@@ -17,10 +32,17 @@ export interface Employee {
   designation: string;
   circle: Circle;
   reporting_manager: ReportingManager;
+
+  signin_time: string | null;
+  signout_time: string | null;
+
   date_of_joining: string;
-  total_working_hours?: string;
+  total_working_hours: string | null;
 }
 
+// =====================
+// COMMON
+// =====================
 export interface Circle {
   id: number;
   name: string | null;
@@ -35,24 +57,32 @@ export interface WorkSite {
   id: number;
   start_time: string | null;
   end_time: string | null;
+
+  emp_marked_latitude: number | null;
+  emp_marked_longitude: number | null;
+  visit_number: number;
+
   site: Site;
   project: Project;
   circle: Circle;
-  total_working_hours?: string;
-  pm?: {
-    status: number | null;
-    remarks: string | null;
-  };
-  ops?: {
-    status: number | null;
-    remarks: string | null;
-  };
+
+  total_working_hours?: string | null;
+
+  pm: Approval | null;
+  ops: Approval | null;
+}
+
+export interface Approval {
+  status: number | null;
+  remarks: string | null;
 }
 
 export interface Site {
   id: number;
   site_id: string;
   name: string;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface Project {
@@ -75,78 +105,78 @@ export interface GeoTrackingResponse {
   success: boolean;
   data: GeoTracking[];
 }
-
-// Type definitions for Work Site Activities API response
-
-// Type definitions for Work Site Activities API response
-
 export interface WorkSiteActivitiesResponse {
   code: number;
   message: string;
-  data: WorkSiteData;
   success: boolean;
+  data: WorkSiteActivitiesData;
 }
 
-export interface WorkSiteData {
+export interface WorkSiteActivitiesData {
+  work_site_id: number;
   project: Project;
   circle: Circle;
-  // work_progress: WorkProgress[]; // Deprecated, replaced by activities
-  activities: WorkSiteActivity[];
-  pm: {
-    status: number | null;
-    remarks: string | null;
-  };
-  ops: {
-    status: number | null;
-    remarks: string | null;
-  };
+  work_type: WorkType[];
+  approval_status: Record<number, string>;
 }
 
-export interface WorkProgress {
+export interface Project {
   id: number;
+  name: string;
+}
+
+export interface Circle {
+  id: number;
+  name: string | null;
+}
+
+export interface WorkType {
+  id: number;
+  po_type_id: number;
+  name: string;
+  activities: WorkSiteActivityDetail[];
+  status: number; // 0, 1, 2
+  employee_remarks: string | null;
+  work_started_at: string | null;
+  work_ended_at: string | null;
+
+  pm: ApprovalStatus;
+  ops: ApprovalStatus;
+  admin: ApprovalStatus;
+}
+
+export interface WorkSiteActivityDetail {
+  id: number;
+  name: string;
+}
+
+export interface ApprovalStatus {
+  status: number; // 0, 1, 2
+  remarks: string | null;
+  approved_at: string | null;
+}
+
+export interface WorkProgressHistory {
+  role: string;
   status: string;
-  type_id: number;
-  type_name: string;
-  activities: { id: number; name: string }[];
-  pm: {
-    remarks_by_pm: string;
-    status: string;
-    approved_by_pm: boolean;
-  };
-  oops: {
-    remarks_by_oops: string;
-    status: string;
-    approved_by_oops: boolean;
-  };
-  history: {
-    role: string;
-    status: string;
-    date: string;
-  }[];
+  date: string;
 }
-
-export interface WorkSiteActivity {
-  id: number;
-  status: "PENDING" | "IN_PROGRESS" | "COMPLETED" | string; // allows flexibility
-  type_id: number;
-  type_name: string;
-  activity_id: number;
-  activity_name: string;
-}
-
-// aprove
-// models/WorkApproveResponse.ts
-
-export interface WorkApproveData {
+// Change from single object to array
+export interface WorkApproveItem {
   work_site_id: number;
   employee_id: number;
   status: number;
   remarks: string;
+  type_id: number;
 }
 
+// The data sent to API should be an array
+export type WorkApproveData = WorkApproveItem[]; // Array type!
+
+// Response might still be single or array - check your API
 export interface WorkApproveResponse {
   code: number;
   success: boolean;
   message: string;
-  data: WorkApproveData | null;
+  data: WorkApproveItem | WorkApproveItem[] | null; // Can be single or array
 }
