@@ -1433,7 +1433,7 @@ const AttendanceStatus: React.FC = () => {
       {/* Table Container */}
       <div
         ref={tableContainerRef}
-        className="border-t border-r border-l border-b-0 border-[#f1f1f1]"
+        className="border-t border-r border-l border-b-0 border-[#f1f1f1] "
       >
         <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1.5 ">
           <thead className="bg-[#Eaeaea]/60 ">
@@ -1561,6 +1561,7 @@ const AttendanceStatus: React.FC = () => {
                hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 
                border border-gray-300 dark:border-gray-600 rounded-[3px] 
                hover:bg-gray-100 dark:hover:bg-gray-700"
+                        title="View | Edit"
                       >
                         <MenuButtonIcon className="w-3 h-3" />
                       </button>

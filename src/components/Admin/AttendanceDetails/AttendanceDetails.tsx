@@ -329,7 +329,7 @@ const AttendanceDetail: React.FC = () => {
 
   const isPM = userRole === pm || userRole === "PM";
   const isDH = userRole === ops || userRole === "OOPS" || userRole === "DH";
-  const isHR = userRole === "hr" || userRole === "HR" || userRole === "Admin";
+  const isHR = userRole === "Admin";
 
   const [checkedRows, setCheckedRows] = useState<number[]>([]);
 
@@ -1435,8 +1435,8 @@ const AttendanceDetail: React.FC = () => {
                     const dhStatus = typeData.ops?.status;
                     return dhStatus === 0 || dhStatus === undefined;
                   } else if (isHR) {
-                    // Admin/HR can select any row regardless of status
-                    return true;
+                    // Admin can only select if admin.status === 0
+                    return typeData.admin?.status === 0;
                   }
 
                   return false;
@@ -1472,8 +1472,9 @@ const AttendanceDetail: React.FC = () => {
                           const dhStatus = typeData.ops?.status;
                           return dhStatus === 0 || dhStatus === undefined;
                         } else if (isHR) {
-                          // Admin/HR can select any row
-                          return true;
+                          // Admin/HR: only select if admin status is pending (0)
+                          const adminStatus = typeData.admin?.status;
+                          return adminStatus === 0 || adminStatus === undefined;
                         }
                         return false;
                       })
@@ -1482,8 +1483,8 @@ const AttendanceDetail: React.FC = () => {
                     setCheckedRows(eligibleIds);
 
                     // Show message if not all rows were selected (only for PM/DH, not admin)
-                    if (!isHR && eligibleIds.length < workTypes.length) {
-                      toast.info(`Selected items already processed.`);
+                    if (eligibleIds.length < workTypes.length) {
+                      toast.info(` items already processed.`);
                     }
                   } else {
                     setCheckedRows([]);
@@ -1610,9 +1611,9 @@ const AttendanceDetail: React.FC = () => {
                             isCheckboxDisabled =
                               dhStatus !== 0 && dhStatus !== undefined;
                           } else if (isHR) {
-                            // Admin/HR: always show checkbox and never disable it
+                            // Admin: show checkbox only if admin.status === 0
                             showCheckbox = true;
-                            isCheckboxDisabled = false;
+                            isCheckboxDisabled = typeData.admin?.status !== 0;
                           }
 
                           return (
