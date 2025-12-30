@@ -35,7 +35,6 @@ import { AttendanceHref, attendanceLabel } from "@/utils/breadCrumbsConstant";
 import { formatTime } from "@/utils/helper";
 
 import { useAttendanceContext } from "../context/AttendanceContext";
-import Filter from "../ComponentPO/Filter";
 import StatusCard from "./view";
 import {
   admin,
@@ -64,6 +63,10 @@ import {
   TraingleDropdownIcon,
   DateIcon,
 } from "../svg/svg";
+import { getAttendanceDetails } from "@/lib/api/attendance/attendanceApi";
+import type { AttendanceDetail } from "@/types/attendance";
+import ExportAttendanceModal from "@/components/Attendance/ExportAttendanceModal";
+import Filter from "@/components/common/Filter";
 
 interface AttendanceRecord {
   id: number;
@@ -142,6 +145,15 @@ const AttendanceStatus: React.FC = () => {
   const canApprove = hasPermission(Attendance, approve);
   const hasFullAccess = hasPermission(Attendance, full_access);
   const [showStatusCard, setShowStatusCard] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+
+  const [filters, setFilters] = useState<{
+    date_filter?: string;
+    from_date?: string;
+    to_date?: string;
+    keyword?: string;
+  }>({});
+
   const [statusCardPosition, setStatusCardPosition] = useState({ x: 0, y: 0 });
   const [openActionDropdownId, setOpenActionDropdownId] = useState<
     number | null
@@ -251,6 +263,30 @@ const AttendanceStatus: React.FC = () => {
     "November",
     "December",
   ];
+  const handleFilterChange = useCallback((newFilters: {
+    date_filter?: string;
+    from_date?: string;
+    to_date?: string;
+    keyword?: string;
+  }) => {
+    // If clear, reset all filters
+    if (
+      Object.keys(newFilters).length === 0 ||
+      (Object.values(newFilters).every((v) => !v))
+    ) {
+      setFilters({});
+      setCurrentPage(1);
+      setSelectedYear(new Date().getFullYear());
+      setSelectedMonth(new Date().getMonth());
+      return;
+    }
+
+    setFilters((prev) => ({
+      ...prev,
+      ...newFilters,
+    }));
+    setCurrentPage(1);
+  }, [setCurrentPage]);
 
   // Handle Apply button click
   const handleApplyDateSelection = () => {
@@ -312,6 +348,110 @@ const AttendanceStatus: React.FC = () => {
       6: "text-[#FF4646] border border-[#FF4646]",
     };
     return classMap[statusCode] || "text-gray-600 border border-gray-300";
+  };
+
+  // Update the shouldShowDropdown function
+  const shouldShowDropdown = (
+    statusCode: number,
+    record: AttendanceRecord
+  ): boolean => {
+    const originalStatus = (record as any).status;
+    const currentSelectedStatus = selectedStatuses[record.id];
+
+    if (currentSelectedStatus === undefined) {
+      return originalStatus === 0;
+    }
+
+    return currentSelectedStatus === 0;
+  };
+  const handleConfirmExport = async ({
+    from_date,
+    to_date,
+    file_type,
+  }: {
+    from_date: string;
+    to_date: string;
+    file_type: "csv" | "xls";
+  }) => {
+    try {
+      const res = await getAttendanceDetails(selectedYear, selectedMonth + 1, {
+        from_date,
+        to_date,
+        fetchAll: true,
+        is_export: true,
+      });
+
+      const records = res?.data?.records || [];
+      if (!records.length) {
+        toast.error("No data found");
+        return;
+      }
+
+      // Define the export fields and extractors (with N/A for empty values)
+      const exportFields = [
+        { key: "date", label: "Date", get: (r: any) => r.created_at ? r.created_at.split("T")[0] : "N/A" },
+        { key: "employee_name", label: "Employee Name", get: (r: any) => r.employee?.name || "N/A" },
+        { key: "employee_code", label: "Employee Code", get: (r: any) => r.employee?.code || "N/A" },
+        { key: "checkin_time", label: "Checkin Time", get: (r: any) => r.checkin?.time ? r.checkin.time.replace("T", " ") : "N/A" },
+        { key: "checkin_latitude", label: "Checkin Latitude", get: (r: any) => (r.checkin?.latitude !== undefined && r.checkin?.latitude !== null && r.checkin?.latitude !== "" ? r.checkin.latitude : "N/A") },
+        { key: "checkin_logitude", label: "Checkin Logitude", get: (r: any) => (r.checkin?.logitude !== undefined && r.checkin?.logitude !== null && r.checkin?.logitude !== "" ? r.checkin.logitude : "N/A") },
+        { key: "checkout_time", label: "Checkout Time", get: (r: any) => r.checkout?.time ? r.checkout.time.replace("T", " ") : "N/A" },
+        { key: "checkout_latitude", label: "Checkout Latitude", get: (r: any) => (r.checkout?.latitude !== undefined && r.checkout?.latitude !== null && r.checkout?.latitude !== "" ? r.checkout.latitude : "N/A") },
+        { key: "checkout_logitude", label: "Checkout Logitude", get: (r: any) => (r.checkout?.logitude !== undefined && r.checkout?.logitude !== null && r.checkout?.logitude !== "" ? r.checkout.logitude : "N/A") },
+        { key: "work_hours", label: "Work Hours", get: (r: any) => (r.work_hours !== undefined && r.work_hours !== null && r.work_hours !== "" ? r.work_hours : "N/A") },
+      ];
+
+      if (file_type === "csv") {
+        const headers = exportFields.map(f => f.label);
+        const rows = records.map((r: any) =>
+          exportFields.map(f => {
+            let value = f.get(r);
+            if (value === undefined || value === null || value === "") value = "N/A";
+            return `"${String(value).replace(/"/g, '""')}"`;
+          }).join(",")
+        );
+
+        const csv = [headers.join(","), ...rows].join("\n");
+        const blob = new Blob([csv], { type: "text/csv" });
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "attendance.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        // XLS (simple HTML table approach)
+        let table = "<table><tr>";
+        exportFields.forEach(f => (table += `<th>${f.label}</th>`));
+        table += "</tr>";
+
+        records.forEach((r: any) => {
+          table += "<tr>";
+          exportFields.forEach(f => {
+            let value = f.get(r);
+            if (value === undefined || value === null || value === "") value = "N/A";
+            table += `<td>${value}</td>`;
+          });
+          table += "</tr>";
+        });
+        table += "</table>";
+
+        const blob = new Blob([table], {
+          type: "application/vnd.ms-excel",
+        });
+
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "attendance.xls";
+        a.click();
+      }
+
+      toast.success("Exported successfully");
+      setIsExportModalOpen(false);
+    } catch {
+      toast.error("Export failed");
+    }
   };
 
   // console.log(selectedRowId);
@@ -376,7 +516,6 @@ const AttendanceStatus: React.FC = () => {
     attendanceStatus?.data?.checked_in === true &&
     attendanceStatus?.data?.checked_out === true;
 
-  // Updated useAttendance hook with pagination
   const {
     data: attendanceData = {
       records: [],
@@ -391,7 +530,13 @@ const AttendanceStatus: React.FC = () => {
     page: currentPage,
     page_size: pageSize,
     fetchAll: false,
+
+    date_filter: filters.date_filter,
+    from_date: filters.from_date,
+    to_date: filters.to_date,
+    keyword: filters.keyword,
   });
+
 
   // Extract records and pagination info
   const { records: attendanceRecords, totalCount, totalPages } = attendanceData;
@@ -879,13 +1024,13 @@ const AttendanceStatus: React.FC = () => {
   };
 
   const handleImport = () => {
-    console.log("Import clicked");
+    router.push("/admin/site/SiteUploadWizard");
     setIsMenuOpen(false);
   };
 
-  const handleExport = () => {
-    console.log("Export clicked");
+  const handleExportClick = () => {
     setIsMenuOpen(false);
+    setIsExportModalOpen(true);
   };
 
   interface CustomStatusSelectProps {
@@ -1157,8 +1302,6 @@ const AttendanceStatus: React.FC = () => {
       setSelectedRecord(null);
       setSelectedStatus("");
       setIsEditMode(false);
-
-      // Clear remarks
       const updatedRemarks = { ...remarks };
       delete updatedRemarks[selectedRecord.id];
       setRemarks(updatedRemarks);
@@ -1173,7 +1316,14 @@ const AttendanceStatus: React.FC = () => {
   }, [showColumnModal, selectedColumns]);
 
   return (
+
     <div className="container bg-white dark:bg-gray-900 pb-1.5">
+      <ExportAttendanceModal
+        open={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onExport={handleConfirmExport}
+      />
+
       <link
         rel="preload"
         href="/animations/loading-spinner.json"
@@ -1261,11 +1411,10 @@ const AttendanceStatus: React.FC = () => {
                                 setTempSelectedYear(year);
                                 setIsYearDropdownOpen(false);
                               }}
-                              className={`block w-full text-left px-2 py-1 text-xs 2xl:text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                                tempSelectedYear === year
-                                  ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
-                                  : "text-gray-700 dark:text-gray-300"
-                              }`}
+                              className={`block w-full text-left px-2 py-1 text-xs 2xl:text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 ${tempSelectedYear === year
+                                ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
+                                : "text-gray-700 dark:text-gray-300"
+                                }`}
                             >
                               {year}
                             </button>
@@ -1308,15 +1457,13 @@ const AttendanceStatus: React.FC = () => {
                                 }
                               }}
                               disabled={isFutureMonth}
-                              className={`block w-full text-left px-2 py-1 text-xs 2xl:text-sm cursor-pointer ${
-                                isFutureMonth
-                                  ? "text-gray-400 cursor-not-allowed"
-                                  : "hover:bg-gray-100 dark:hover:bg-gray-700"
-                              } ${
-                                tempSelectedMonth === index
+                              className={`block w-full text-left px-2 py-1 text-xs 2xl:text-sm cursor-pointer ${isFutureMonth
+                                ? "text-gray-400 cursor-not-allowed"
+                                : "hover:bg-gray-100 dark:hover:bg-gray-700"
+                                } ${tempSelectedMonth === index
                                   ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
                                   : "text-gray-700 dark:text-gray-300"
-                              }`}
+                                }`}
                             >
                               {month}
                             </button>
@@ -1412,7 +1559,7 @@ const AttendanceStatus: React.FC = () => {
                     </div>
                   </button>
                   <button
-                    onClick={handleExport}
+                    onClick={handleExportClick}
                     className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
                     <div className="flex gap-2">
@@ -1428,7 +1575,13 @@ const AttendanceStatus: React.FC = () => {
           </div>
         </div>
       </div>
-      <Filter />
+      <div className="mt-2 mb-4" >
+        <Filter
+          onFilterChange={handleFilterChange}
+          showKeyword={false}
+          showAddFilter={false}
+        />
+      </div>
 
       {/* Table Container */}
       <div
