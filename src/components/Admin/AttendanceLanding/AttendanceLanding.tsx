@@ -263,30 +263,33 @@ const AttendanceStatus: React.FC = () => {
     "November",
     "December",
   ];
-  const handleFilterChange = useCallback((newFilters: {
-    date_filter?: string;
-    from_date?: string;
-    to_date?: string;
-    keyword?: string;
-  }) => {
-    // If clear, reset all filters
-    if (
-      Object.keys(newFilters).length === 0 ||
-      (Object.values(newFilters).every((v) => !v))
-    ) {
-      setFilters({});
-      setCurrentPage(1);
-      setSelectedYear(new Date().getFullYear());
-      setSelectedMonth(new Date().getMonth());
-      return;
-    }
+  const handleFilterChange = useCallback(
+    (newFilters: {
+      date_filter?: string;
+      from_date?: string;
+      to_date?: string;
+      keyword?: string;
+    }) => {
+      // If clear, reset all filters
+      if (
+        Object.keys(newFilters).length === 0 ||
+        Object.values(newFilters).every((v) => !v)
+      ) {
+        setFilters({});
+        setCurrentPage(1);
+        setSelectedYear(new Date().getFullYear());
+        setSelectedMonth(new Date().getMonth());
+        return;
+      }
 
-    setFilters((prev) => ({
-      ...prev,
-      ...newFilters,
-    }));
-    setCurrentPage(1);
-  }, [setCurrentPage]);
+      setFilters((prev) => ({
+        ...prev,
+        ...newFilters,
+      }));
+      setCurrentPage(1);
+    },
+    [setCurrentPage]
+  );
 
   // Handle Apply button click
   const handleApplyDateSelection = () => {
@@ -389,26 +392,96 @@ const AttendanceStatus: React.FC = () => {
 
       // Define the export fields and extractors (with N/A for empty values)
       const exportFields = [
-        { key: "date", label: "Date", get: (r: any) => r.created_at ? r.created_at.split("T")[0] : "N/A" },
-        { key: "employee_name", label: "Employee Name", get: (r: any) => r.employee?.name || "N/A" },
-        { key: "employee_code", label: "Employee Code", get: (r: any) => r.employee?.code || "N/A" },
-        { key: "checkin_time", label: "Checkin Time", get: (r: any) => r.checkin?.time ? r.checkin.time.replace("T", " ") : "N/A" },
-        { key: "checkin_latitude", label: "Checkin Latitude", get: (r: any) => (r.checkin?.latitude !== undefined && r.checkin?.latitude !== null && r.checkin?.latitude !== "" ? r.checkin.latitude : "N/A") },
-        { key: "checkin_logitude", label: "Checkin Logitude", get: (r: any) => (r.checkin?.logitude !== undefined && r.checkin?.logitude !== null && r.checkin?.logitude !== "" ? r.checkin.logitude : "N/A") },
-        { key: "checkout_time", label: "Checkout Time", get: (r: any) => r.checkout?.time ? r.checkout.time.replace("T", " ") : "N/A" },
-        { key: "checkout_latitude", label: "Checkout Latitude", get: (r: any) => (r.checkout?.latitude !== undefined && r.checkout?.latitude !== null && r.checkout?.latitude !== "" ? r.checkout.latitude : "N/A") },
-        { key: "checkout_logitude", label: "Checkout Logitude", get: (r: any) => (r.checkout?.logitude !== undefined && r.checkout?.logitude !== null && r.checkout?.logitude !== "" ? r.checkout.logitude : "N/A") },
-        { key: "work_hours", label: "Work Hours", get: (r: any) => (r.work_hours !== undefined && r.work_hours !== null && r.work_hours !== "" ? r.work_hours : "N/A") },
+        {
+          key: "date",
+          label: "Date",
+          get: (r: any) => (r.created_at ? r.created_at.split("T")[0] : "N/A"),
+        },
+        {
+          key: "employee_name",
+          label: "Employee Name",
+          get: (r: any) => r.employee?.name || "N/A",
+        },
+        {
+          key: "employee_code",
+          label: "Employee Code",
+          get: (r: any) => r.employee?.code || "N/A",
+        },
+        {
+          key: "checkin_time",
+          label: "Checkin Time",
+          get: (r: any) =>
+            r.checkin?.time ? r.checkin.time.replace("T", " ") : "N/A",
+        },
+        {
+          key: "checkin_latitude",
+          label: "Checkin Latitude",
+          get: (r: any) =>
+            r.checkin?.latitude !== undefined &&
+            r.checkin?.latitude !== null &&
+            r.checkin?.latitude !== ""
+              ? r.checkin.latitude
+              : "N/A",
+        },
+        {
+          key: "checkin_logitude",
+          label: "Checkin Logitude",
+          get: (r: any) =>
+            r.checkin?.logitude !== undefined &&
+            r.checkin?.logitude !== null &&
+            r.checkin?.logitude !== ""
+              ? r.checkin.logitude
+              : "N/A",
+        },
+        {
+          key: "checkout_time",
+          label: "Checkout Time",
+          get: (r: any) =>
+            r.checkout?.time ? r.checkout.time.replace("T", " ") : "N/A",
+        },
+        {
+          key: "checkout_latitude",
+          label: "Checkout Latitude",
+          get: (r: any) =>
+            r.checkout?.latitude !== undefined &&
+            r.checkout?.latitude !== null &&
+            r.checkout?.latitude !== ""
+              ? r.checkout.latitude
+              : "N/A",
+        },
+        {
+          key: "checkout_logitude",
+          label: "Checkout Logitude",
+          get: (r: any) =>
+            r.checkout?.logitude !== undefined &&
+            r.checkout?.logitude !== null &&
+            r.checkout?.logitude !== ""
+              ? r.checkout.logitude
+              : "N/A",
+        },
+        {
+          key: "work_hours",
+          label: "Work Hours",
+          get: (r: any) =>
+            r.work_hours !== undefined &&
+            r.work_hours !== null &&
+            r.work_hours !== ""
+              ? r.work_hours
+              : "N/A",
+        },
       ];
 
       if (file_type === "csv") {
-        const headers = exportFields.map(f => f.label);
+        const headers = exportFields.map((f) => f.label);
         const rows = records.map((r: any) =>
-          exportFields.map(f => {
-            let value = f.get(r);
-            if (value === undefined || value === null || value === "") value = "N/A";
-            return `"${String(value).replace(/"/g, '""')}"`;
-          }).join(",")
+          exportFields
+            .map((f) => {
+              let value = f.get(r);
+              if (value === undefined || value === null || value === "")
+                value = "N/A";
+              return `"${String(value).replace(/"/g, '""')}"`;
+            })
+            .join(",")
         );
 
         const csv = [headers.join(","), ...rows].join("\n");
@@ -423,14 +496,15 @@ const AttendanceStatus: React.FC = () => {
       } else {
         // XLS (simple HTML table approach)
         let table = "<table><tr>";
-        exportFields.forEach(f => (table += `<th>${f.label}</th>`));
+        exportFields.forEach((f) => (table += `<th>${f.label}</th>`));
         table += "</tr>";
 
         records.forEach((r: any) => {
           table += "<tr>";
-          exportFields.forEach(f => {
+          exportFields.forEach((f) => {
             let value = f.get(r);
-            if (value === undefined || value === null || value === "") value = "N/A";
+            if (value === undefined || value === null || value === "")
+              value = "N/A";
             table += `<td>${value}</td>`;
           });
           table += "</tr>";
@@ -536,7 +610,6 @@ const AttendanceStatus: React.FC = () => {
     to_date: filters.to_date,
     keyword: filters.keyword,
   });
-
 
   // Extract records and pagination info
   const { records: attendanceRecords, totalCount, totalPages } = attendanceData;
@@ -1316,7 +1389,6 @@ const AttendanceStatus: React.FC = () => {
   }, [showColumnModal, selectedColumns]);
 
   return (
-
     <div className="container bg-white dark:bg-gray-900 pb-1.5">
       <ExportAttendanceModal
         open={isExportModalOpen}
@@ -1411,10 +1483,11 @@ const AttendanceStatus: React.FC = () => {
                                 setTempSelectedYear(year);
                                 setIsYearDropdownOpen(false);
                               }}
-                              className={`block w-full text-left px-2 py-1 text-xs 2xl:text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 ${tempSelectedYear === year
-                                ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
-                                : "text-gray-700 dark:text-gray-300"
-                                }`}
+                              className={`block w-full text-left px-2 py-1 text-xs 2xl:text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                                tempSelectedYear === year
+                                  ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
+                                  : "text-gray-700 dark:text-gray-300"
+                              }`}
                             >
                               {year}
                             </button>
@@ -1457,13 +1530,15 @@ const AttendanceStatus: React.FC = () => {
                                 }
                               }}
                               disabled={isFutureMonth}
-                              className={`block w-full text-left px-2 py-1 text-xs 2xl:text-sm cursor-pointer ${isFutureMonth
-                                ? "text-gray-400 cursor-not-allowed"
-                                : "hover:bg-gray-100 dark:hover:bg-gray-700"
-                                } ${tempSelectedMonth === index
+                              className={`block w-full text-left px-2 py-1 text-xs 2xl:text-sm cursor-pointer ${
+                                isFutureMonth
+                                  ? "text-gray-400 cursor-not-allowed"
+                                  : "hover:bg-gray-100 dark:hover:bg-gray-700"
+                              } ${
+                                tempSelectedMonth === index
                                   ? "bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
                                   : "text-gray-700 dark:text-gray-300"
-                                }`}
+                              }`}
                             >
                               {month}
                             </button>
@@ -1575,7 +1650,7 @@ const AttendanceStatus: React.FC = () => {
           </div>
         </div>
       </div>
-      <div className="mt-2 mb-4" >
+      <div className=" mb-2">
         <Filter
           onFilterChange={handleFilterChange}
           showKeyword={false}

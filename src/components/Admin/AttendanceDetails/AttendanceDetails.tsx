@@ -455,13 +455,14 @@ const AttendanceDetail: React.FC = () => {
       const action = actionFromParams || "";
 
       if (role === pm) {
-        return action === Submitted;
+        return action === Submitted || action === "Submitted";
       } else if (role === ops) {
         return action === approvedByPm;
       } else if (role === hr) {
         return action === approvedByOps;
       } else if (role === admin) {
         return (
+          action === "Submitted" ||
           action === Submitted ||
           action === approvedByPm ||
           action === approvedByOps ||
@@ -1050,7 +1051,7 @@ const AttendanceDetail: React.FC = () => {
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
           <button className="flex items-center text-xl 2xl:text2xl font-medium bg-transparent border-none outline-none appearance-none cursor-pointer text-black">
-            <span>Attendance Record</span>
+            <span>Work Detail</span>
           </button>
         </div>
         <div className="flex items-center space-x-1">
@@ -1147,7 +1148,6 @@ const AttendanceDetail: React.FC = () => {
           </div>
 
           <div className="flex flex-col py-1 text-[#071c50] pl-18 border-l border-[#e5edf9] pr-6">
-          <div className="flex flex-col py-1 text-[#071c50] pl-18 border-l border-[#e5edf9] pr-6">
             <div className="">
               <div className="grid grid-cols-[120px_1fr] items-center mb-1">
                 <span className="text-[16px] text-[#0E3A7A] font-semibold ">
@@ -1212,7 +1212,7 @@ const AttendanceDetail: React.FC = () => {
       </div>
       <div className="flex flex-col border border-[#E5EDF9] rounded-[8px]">
         <div className="  px-2 py-3   bg-white mb-1  ">
-          <h3 className="text-md font-semibold text-[#071C50] mb-1  mx-2 w-[180px] ">
+          <h3 className="text-base font-semibold text-[#071C50] mb-1  mx-2 w-[200px] ">
             <div
               className="relative 
       after:content-['']
@@ -1220,7 +1220,6 @@ const AttendanceDetail: React.FC = () => {
       after:w-1/4 after:h-[1px]
       after:bg-[#F77E16]"
             >
-              {" "}
               Sites Visit Today
             </div>
           </h3>
@@ -1340,7 +1339,7 @@ const AttendanceDetail: React.FC = () => {
             </div>
           </div>
         </div>
-        <div className="border border-[#E5EDF9] rounded-[8px] mx-2 px-2 py-3">
+        <div className="border border-[#E5EDF9] rounded-[8px] mx-2 px-2 py-3 mb-2">
           {/* Tabs */}
           <div className="flex space-x-6 justify-between">
             <div className="flex space-x-6">
@@ -1887,7 +1886,6 @@ const AttendanceDetail: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
     </div>
   );
 };

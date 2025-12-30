@@ -1,6 +1,10 @@
 // hooks/useTasks.ts
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getAssign, getEmployees, reassignWork } from "@/lib/api/assign/assignApi";
+import {
+  getAssign,
+  getEmployees,
+  reassignWork,
+} from "@/lib/api/assign/assignApi";
 import { ReassignParams } from "@/types/assign";
 
 // Helper to format date dd-mm-yyyy
@@ -8,11 +12,13 @@ const formatDate = (dateString: string) => {
   if (!dateString) return "-";
   try {
     const date = new Date(dateString);
-    return date.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).replace(/\//g, "-");
+    return date
+      .toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+      .replace(/\//g, "-");
   } catch (e) {
     return "-";
   }
@@ -24,9 +30,9 @@ const formatTime = (dateString: string) => {
   try {
     const date = new Date(dateString);
     return date.toLocaleTimeString("en-GB", {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
     });
   } catch (e) {
     return "-";
@@ -73,7 +79,7 @@ export function useTasks(
         total: data?.total_tasks || 0,
         pending: data?.pending || 0,
         inProgress: data?.in_progress || 0,
-        completed: data?.completed || 0
+        completed: data?.completed || 0,
       };
 
       if (!data?.records || !Array.isArray(data.records)) {
@@ -83,33 +89,34 @@ export function useTasks(
           currentPage: page,
           totalPages: 0,
           pageSize: page_size,
-          taskSummary
+          taskSummary,
         };
       }
 
       const mappedTasks = data.records.map((task: any) => {
         const rawTypes = Array.isArray(task.type) ? task.type : [];
-        
+
         let typeDisplay = "N/A";
         if (rawTypes.length > 0) {
-            const firstType = rawTypes[0].name;
-            typeDisplay = rawTypes.length > 1 
-                ? `${firstType} (+${rawTypes.length - 1})` 
-                : firstType;
+          const firstType = rawTypes[0].name;
+          typeDisplay =
+            rawTypes.length > 1
+              ? `${firstType} (+${rawTypes.length - 1})`
+              : firstType;
         }
 
         const allSubTypes = rawTypes.map((t: any, index: number) => ({
-            id: t.id, // This is the work_id
-            name: t.name,
-            status: t.status?.label || "PENDING",
-            
-            // MAPPING FOR REASSIGN API
-            siteIdDisplay: task.site?.site_id, // Visual ID (e.g., SITE-001)
-            siteDbId: task.site?.id,           // Database ID for API (e.g., 45)
-            poNumber: task.po?.po_number,
-            project: task.project?.name,
-            assignedTo: task.employee?.name,
-            assignedToId: task.employee?.id
+          id: t.id, // This is the work_id
+          name: t.name,
+          status: t.status?.label || "PENDING",
+
+          // MAPPING FOR REASSIGN API
+          siteIdDisplay: task.site?.site_id, // Visual ID (e.g., SITE-001)
+          siteDbId: task.site?.id, // Database ID for API (e.g., 45)
+          poNumber: task.po?.po_number,
+          project: task.project?.name,
+          assignedTo: task.employee?.name,
+          assignedToId: task.employee?.id,
         }));
 
         return {
@@ -124,7 +131,7 @@ export function useTasks(
           project: task.project?.name || "-",
           mainTypeStatus: task.status?.label || "OPEN",
           typeDisplay: typeDisplay,
-          allSubTypes: allSubTypes
+          allSubTypes: allSubTypes,
         };
       });
 
@@ -132,9 +139,10 @@ export function useTasks(
         records: mappedTasks,
         totalCount: data.total_records || data.total_count || 0,
         currentPage: data.page || page,
-        totalPages: data.data?.total_pages || Math.ceil((data.total_records || 0) / page_size),
+        totalPages:
+          data?.total_pages || Math.ceil((data.total_records || 0) / page_size),
         pageSize: data.page_size || page_size,
-        taskSummary 
+        taskSummary,
       };
     },
     enabled,
