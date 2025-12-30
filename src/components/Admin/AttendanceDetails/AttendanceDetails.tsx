@@ -1147,6 +1147,7 @@ const AttendanceDetail: React.FC = () => {
           </div>
 
           <div className="flex flex-col py-1 text-[#071c50] pl-18 border-l border-[#e5edf9] pr-6">
+          <div className="flex flex-col py-1 text-[#071c50] pl-18 border-l border-[#e5edf9] pr-6">
             <div className="">
               <div className="grid grid-cols-[120px_1fr] items-center mb-1">
                 <span className="text-[16px] text-[#0E3A7A] font-semibold ">
