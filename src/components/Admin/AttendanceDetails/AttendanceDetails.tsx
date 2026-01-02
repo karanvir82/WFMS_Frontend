@@ -43,17 +43,16 @@ interface MaterialItem {
 
 import { useRef } from "react";
 import {
-  CircleLoaderIcon,
   DateIcon,
   DropdownHeaderIcon,
   ExportIcon,
   ImportIcon,
   ListIcon,
-  MenuButtonIcon,
   SignInIcon,
   SignOutIcon,
 } from "../svg/svg";
 import { useQueryClient } from "@tanstack/react-query";
+import { Loader2, MoreHorizontal } from "lucide-react";
 
 const SliderToggle = ({
   value,
@@ -368,6 +367,14 @@ const AttendanceDetail: React.FC = () => {
         onSuccess: async (data) => {
           if (data.success && data.code === 200) {
             toast.success("Attendance status updated successfully");
+            // Invalidate both queries
+            queryClient.invalidateQueries({
+              queryKey: ["workSites"],
+            });
+
+            queryClient.invalidateQueries({
+              queryKey: ["workSiteProgress"],
+            });
             setIsModalOpen(false);
             setRemarks("");
           } else {
@@ -467,7 +474,7 @@ const AttendanceDetail: React.FC = () => {
           action === approvedByPm ||
           action === approvedByOps ||
           action === ApprovedByHR
-          // ||
+          //  ||
           // action === approvedByAdmin
         );
       }
@@ -646,7 +653,7 @@ const AttendanceDetail: React.FC = () => {
                 >
                   {isPending ? (
                     <>
-                      <CircleLoaderIcon />
+                      <Loader2 className="animate-spin mr-2" size={16} />
                       Updating...
                     </>
                   ) : (
@@ -770,6 +777,8 @@ const AttendanceDetail: React.FC = () => {
     employeeId,
     formattedDate
   );
+
+  const [tripKm, setTripKm] = useState<number>(0);
 
   const fetchMaterialData = () => {
     const mockMaterials: MaterialItem[] = [
@@ -998,17 +1007,13 @@ const AttendanceDetail: React.FC = () => {
     const history: any[] = [];
 
     // Field User (based on main status)
-    if (workType.status !== 0) {
+    if (workType.status?.code === 5) {
       history.push({
         role: "employee",
-        status:
-          approvalStatusMap[workType.status] === "APPROVED"
-            ? "Completed"
-            : approvalStatusMap[workType.status],
-        date: workType?.work_ended_at || "", // no date for now
+        status: "Completed",
+        date: workType?.work_ended_at || "",
       });
     }
-
     // PM
     if (workType.pm && workType.pm.status !== 0) {
       history.push({
@@ -1047,845 +1052,879 @@ const AttendanceDetail: React.FC = () => {
   }
 
   return (
-    <div className="container bg-white dark:bg-gray-900 ">
-      <div className="flex justify-between items-center mb-1 mt-[-10px]">
-        <div className="flex items-center space-x-2">
-          <button className="flex items-center text-xl 2xl:text2xl font-medium bg-transparent border-none outline-none appearance-none cursor-pointer text-black">
-            <span>Work Detail</span>
-          </button>
-        </div>
-        <div className="flex items-center space-x-1">
-          <div>
-            <Breadcrumbs
-              items={[
-                { label: attendanceLabel, href: AttendanceHref },
-                {
-                  label: attendanceDetailLabel,
-                  href: attendanceDetailHref(employeeId, selectedDate),
-                },
-              ]}
-            />
-          </div>
-
-          <div className="relative bg-[#fafafa] main-menu">
-            <button
-              onClick={toggleMenu}
-              className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
-            >
-              <MenuButtonIcon className="w-4 h-4" />
-            </button>
-
-            {isMenuOpen && (
-              <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
-                <div className="py-1">
-                  <button
-                    onClick={handleImport}
-                    className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                  >
-                    <div className="flex gap-2">
-                      <div>
-                        <ImportIcon className="w-3.5 h-3.5 font-normal mt-1 text-blue-600" />
-                      </div>
-                      <div>Import</div>
-                    </div>
-                  </button>
-                  <button
-                    onClick={handleExport}
-                    className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                  >
-                    <div className="flex gap-2">
-                      <div>
-                        <ExportIcon className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal" />
-                      </div>
-                      <div>Export</div>
-                    </div>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className="border border-[#E5EDF9] rounded-[8px] mb-1 ">
-        <div className="flex justify-between px-2">
-          <div className="flex flex-col py-2">
-            <div className="flex items-start gap-3">
-              <div className="w-14 h-14 bg-[rgba(100,121,171,0.19)]  rounded-full flex items-center justify-center text-xl font-semibold text-[rgba(7, 28, 80, 0.44)] ">
-                {getInitials(users?.name) || ""}
-              </div>
+    <div>
+      <div className="flex-1">
+        <div className=" bg-white dark:bg-gray-900 ">
+          <div className="flex justify-between items-center mb-1 mt-[-10px]">
+            <div className="flex items-center space-x-2">
+              <button className="flex items-center text-xl 2xl:text2xl font-medium bg-transparent border-none outline-none appearance-none cursor-pointer text-black">
+                <span>Work Detail</span>
+              </button>
+            </div>
+            <div className="flex items-center space-x-1">
               <div>
-                <h4 className="text-[18px] font-semibold text-[#000000] mb-1 mt-1">
-                  {users?.name || ""}
-                </h4>
-                <p className="text-[14px] mt-1 leading-[100%] tracking-[0] text-black/50 font-normal">
-                  {users?.designation || ""}
-                </p>
-                <p className="text-[#000000]/50 mt-1 text-[14px] leading-[100%] tracking-[0] ">
-                  {users?.phone || ""}
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-1 mt-3 pr-[1px]">
-              <span className="text-[14px] leading-[100%] tracking-[0] text-[#071c50] font-normal opacity-50">
-                Reported to:
-              </span>
-              <div className="flex items-center gap-1 bg-[#EDEDED] rounded-full h-5 -mt-1 text-[11.68px] ">
-                <div className="w-4.5 h-4.5 bg-gray-300 rounded-full overflow-hidden">
-                  <img
-                    src={"/api/placeholder/22/21"}
-                    alt="Profile"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <span className="text-[11.68px] font-semibold pr-1">
-                  {users?.reporting_manager?.name}
-                </span>
-              </div>
-              <div className="text-[#7d9be7] leading-[100%]  tracking-[0] font-semibold text-[14px] ml-1">
-                {users?.circle?.name}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col py-1 text-[#071c50] pl-18 border-l border-[#e5edf9] pr-6">
-            <div className="">
-              <div className="grid grid-cols-[120px_1fr] items-center mb-1">
-                <span className="text-[16px] text-[#0E3A7A] font-semibold ">
-                  Today Status
-                </span>
-                <div className="text-[14px] font-normal  flex items-center gap-1">
-                  <div>
-                    {" "}
-                    <DateIcon className="w-3.5 h-3.5 text-[rgb(14,58,122)]" />
-                  </div>
-                  <div>{selectedDate}</div>
-                </div>
+                <Breadcrumbs
+                  items={[
+                    { label: attendanceLabel, href: AttendanceHref },
+                    {
+                      label: attendanceDetailLabel,
+                      href: attendanceDetailHref(employeeId, selectedDate),
+                    },
+                  ]}
+                />
               </div>
 
-              <div className="grid grid-cols-[120px_1fr] items-center mb-1">
-                <div className="text-[14px]  leading-[100%] text-[#071c50] tracking-[0] font-normal opacity-50">
-                  Sign In Time
-                </div>
-                <div className=" flex items-center gap-1 text-[11.68px] mb-0.5 text-[#0E3A7A] font-semibold  bg-[#EDEDED] rounded-full h-4 px-2">
-                  <div>
-                    <SignInIcon />
-                  </div>
-                  <div>
-                    {" "}
-                    {users?.signin_time
-                      ? formatTime(users?.signin_time)
-                      : "N/A"}
-                  </div>
-                </div>
-              </div>
-              <div className="grid grid-cols-[120px_1fr] items-center ">
-                <div className="text-[14px]  leading-[100%] text-[#071c50]  tracking-[0] font-normal opacity-50">
-                  Sign Out Time
-                </div>
-                <div className="flex items-center gap-1 text-[11.68px] mb-0.5  bg-[#EDEDED] rounded-full h-4 px-2 text-[#0E3A7A] font-semibold">
-                  <div>
-                    {" "}
-                    <SignOutIcon />
-                  </div>
-                  <div>
-                    {" "}
-                    {users?.signout_time
-                      ? formatTime(users?.signout_time)
-                      : "N/A"}
-                  </div>
-                </div>
-              </div>
-              <div className="grid grid-cols-[120px_1fr] items-center">
-                {/* Label */}
-                <span className="text-[14px] text-[#071c50]  tracking-[0] font-normal opacity-50">
-                  Approval
-                </span>
-
-                {/* Custom Dropdown Component */}
-                <div className="flex justify-start mt-1">
-                  <ApprovalDropdown />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex flex-col border border-[#E5EDF9] rounded-[8px]">
-        <div className="  px-2 py-3   bg-white mb-1  ">
-          <h3 className="text-base font-semibold text-[#071C50] mb-1  mx-2 w-[200px] ">
-            <div
-              className="relative 
-      after:content-['']
-      after:absolute after:left-0 after:-bottom-0.5
-      after:w-1/4 after:h-[1px]
-      after:bg-[#F77E16]"
-            >
-              Sites Visit Today
-            </div>
-          </h3>
-          <div className="flex gap-1 ">
-            <div className="flex-1 mt-1">
-              {workSites.map((visit, index) => (
-                <div
-                  key={visit.id}
-                  onClick={() => setSelectedId(visit.id)}
-                  className={`mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]
-           `}
+              <div className="relative bg-[#fafafa] main-menu">
+                <button
+                  onClick={toggleMenu}
+                  className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
                 >
-                  <div className="flex items-center gap-3 mb-1">
-                    <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
-                      {index + 1}
-                    </span>
-                    <span className="text-[#F77E16] font-medium text-[15.71px]">
-                      {visit?.site?.site_id}
+                  <MoreHorizontal className="w-4 h-4 rotate-90" />
+                </button>
+
+                {isMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
+                    <div className="py-1">
+                      <button
+                        onClick={handleImport}
+                        className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                      >
+                        <div className="flex gap-2">
+                          <div>
+                            <ImportIcon className="w-3.5 h-3.5 font-normal mt-1 text-blue-600" />
+                          </div>
+                          <div>Import</div>
+                        </div>
+                      </button>
+                      <button
+                        onClick={handleExport}
+                        className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                      >
+                        <div className="flex gap-2">
+                          <div>
+                            <ExportIcon className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal" />
+                          </div>
+                          <div>Export</div>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="border border-[#E5EDF9] rounded-[8px] mb-1 ">
+            <div className="flex justify-between px-2">
+              <div className="flex flex-col py-2">
+                <div className="flex items-start gap-3">
+                  <div className="w-14 h-14 bg-[rgba(100,121,171,0.19)]  rounded-full flex items-center justify-center text-xl font-semibold text-[rgba(7, 28, 80, 0.44)] ">
+                    {getInitials(users?.name) || ""}
+                  </div>
+                  <div>
+                    <h4 className="text-[18px] font-semibold text-[#000000] mb-1 mt-1">
+                      {users?.name || ""}
+                    </h4>
+                    <p className="text-[14px] mt-1 leading-[100%] tracking-[0] text-black/50 font-normal">
+                      {users?.designation || ""}
+                    </p>
+                    <p className="text-[#000000]/50 mt-1 text-[14px] leading-[100%] tracking-[0] ">
+                      {users?.phone || ""}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-1 mt-3 pr-[1px]">
+                  <span className="text-[14px] leading-[100%] tracking-[0] text-[#071c50] font-normal opacity-50">
+                    Reported to:
+                  </span>
+                  <div className="flex items-center gap-1 bg-[#EDEDED] rounded-full h-5 -mt-1 text-[11.68px] ">
+                    <div className="w-4.5 h-4.5 bg-gray-300 rounded-full overflow-hidden">
+                      <img
+                        src={"/api/placeholder/22/21"}
+                        alt="Profile"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <span className="text-[11.68px] font-semibold pr-1">
+                      {users?.reporting_manager?.name}
                     </span>
                   </div>
+                  <div className="text-[#7d9be7] leading-[100%]  tracking-[0] font-semibold text-[14px] ml-1">
+                    {users?.circle?.name}
+                  </div>
+                </div>
+              </div>
 
-                  <div className="flex justify-between text-[13.75px] text-black">
-                    <div className="ml-9">
-                      <div className=" text-[13.75px] font-normal">Project</div>
-                      <div className="font-light text-[13.75px]">
-                        {visit?.project?.name || ""}
+              <div className="flex flex-col py-1 text-[#071c50] pl-18 border-l border-[#e5edf9] pr-6">
+                <div className="">
+                  <div className="grid grid-cols-[120px_1fr] items-center mb-1">
+                    <span className="text-[16px] text-[#0E3A7A] font-semibold ">
+                      Today Status
+                    </span>
+                    <div className="text-[14px] font-normal  flex items-center gap-1">
+                      <div>
+                        {" "}
+                        <DateIcon className="w-3.5 h-3.5 text-[rgb(14,58,122)]" />
                       </div>
+                      <div>{selectedDate}</div>
                     </div>
+                  </div>
 
-                    <div>
-                      <div className=" text-[13.75px] font-normal">
-                        Visit No
+                  <div className="grid grid-cols-[120px_1fr] items-center mb-1">
+                    <div className="text-[14px]  leading-[100%] text-[#071c50] tracking-[0] font-normal opacity-50">
+                      Sign In Time
+                    </div>
+                    <div className=" flex items-center gap-1 text-[11.68px] mb-0.5 text-[#0E3A7A] font-semibold  bg-[#EDEDED] rounded-full h-4 px-2">
+                      <div>
+                        <SignInIcon />
                       </div>
-                      <div className="font-light text-[13.75px]">
-                        {visit?.visit_number}
+                      <div>
+                        {" "}
+                        {users?.signin_time
+                          ? formatTime(users?.signin_time)
+                          : "N/A"}
                       </div>
                     </div>
+                  </div>
+                  <div className="grid grid-cols-[120px_1fr] items-center ">
+                    <div className="text-[14px]  leading-[100%] text-[#071c50]  tracking-[0] font-normal opacity-50">
+                      Sign Out Time
+                    </div>
+                    <div className="flex items-center gap-1 text-[11.68px] mb-0.5  bg-[#EDEDED] rounded-full h-4 px-2 text-[#0E3A7A] font-semibold">
+                      <div>
+                        {" "}
+                        <SignOutIcon />
+                      </div>
+                      <div>
+                        {" "}
+                        {users?.signout_time
+                          ? formatTime(users?.signout_time)
+                          : "N/A"}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-[120px_1fr] items-center">
+                    {/* Label */}
+                    <span className="text-[14px] text-[#071c50]  tracking-[0] font-normal opacity-50">
+                      Approval
+                    </span>
 
-                    <div>
-                      <div className=" text-[13.75px] font-normal">
-                        Start Time
-                      </div>
-                      <div className="font-light text-[13.75px]">
-                        {formatTimeOnly(visit?.start_time)}
-                      </div>
-                    </div>
-                    <div>
-                      <div className=" text-[13.75px] font-normal">
-                        End Time
-                      </div>
-                      <div className="font-light text-[13.75px]">
-                        {formatTimeOnly(visit?.end_time)}
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                        Lat.
-                      </div>
-                      <div className="font-light text-[13.75px] whitespace-nowrap">
-                        {visit?.site?.latitude}
-                      </div>
-                    </div>
-                    <div>
-                      <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                        Lat. Actual
-                      </div>
-                      <div className="font-light text-[13.75px] whitespace-nowrap">
-                        {visit?.emp_marked_latitude}
-                      </div>
-                    </div>
-                    <div className="">
-                      <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                        Long.
-                      </div>
-                      <div className="font-light text-[13.75px] whitespace-nowrap">
-                        {visit?.site?.longitude}
-                      </div>
-                    </div>
-                    <div className="mr-2">
-                      <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                        Long. Actual
-                      </div>
-                      <div className="font-light text-[13.75px] whitespace-nowrap">
-                        {visit?.emp_marked_longitude}
-                      </div>
+                    {/* Custom Dropdown Component */}
+                    <div className="flex justify-start mt-1">
+                      <ApprovalDropdown />
                     </div>
                   </div>
                 </div>
-              ))}
+              </div>
             </div>
-
-            <div className="w-[340px]  ">
-              <div className="text-black font-medium text-[15.71px] flex justify-between -mt-7 mb-2">
+          </div>
+          <div className="flex flex-col border border-[#E5EDF9] rounded-[8px]">
+            <div className="  px-2 py-3   bg-white mb-1  ">
+              <h3 className="text-base font-semibold text-[#071C50] mb-1  mx-2 w-[200px] ">
                 <div
                   className="relative 
       after:content-['']
       after:absolute after:left-0 after:-bottom-0.5
-      after:w-1/2 after:h-[1px]
+      after:w-1/4 after:h-[1px]
       after:bg-[#F77E16]"
                 >
-                  Trip Km : 105
+                  Sites Visit Today
                 </div>
-
-                <div className="text-[14px] font-normal">
-                  Total Hours : {users?.total_working_hours || "0:00"} hrs
-                </div>
-              </div>
-
-              <div className="mt-1">
-                <GoogleMapComponent
-                  coords={geoTrackingCoords}
-                  zoom={14}
-                  className="h-[220px] border border-[#E5EDF9]"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="border border-[#E5EDF9] rounded-[8px] mx-2 px-2 py-3 mb-2">
-          {/* Tabs */}
-          <div className="flex space-x-6 justify-between">
-            <div className="flex space-x-6">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`relative pb-1 text-[15.71px] font-normal transition-colors ${
-                    activeTab === tab.key
-                      ? "text-black after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#F77E16]"
-                      : "text-gray-500 hover:text-black"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Description */}
-          <p className="text-sm text-black mb-2 mx-1 mt-2">
-            Description from the employee or user regarding the material use
-            will mention in this place.
-          </p>
-
-          {/* Conditional Rendering */}
-          {activeTab === "material" ? (
-            <div>
-              <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1 border border-[#E5EDF9]">
-                <thead className="border-b border-[#E5EDF9]">
-                  <tr>
-                    <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                      Sr.No.
-                    </th>
-                    <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                      Material Name
-                    </th>
-                    <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                      Unit
-                    </th>
-                    <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                      Material Code
-                    </th>
-                    <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                      Consumed Quantity
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {materialList.map((item, index) => (
-                    <tr
-                      key={item.id}
-                      className="bg-white border-b border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200"
+              </h3>
+              <div className="flex gap-1 ">
+                <div className="flex-1 mt-1">
+                  {workSites.map((visit, index) => (
+                    <div
+                      key={visit.id}
+                      onClick={() => setSelectedId(visit.id)}
+                      className={`mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]
+           `}
                     >
-                      <td className="px-2 text-[15.71px] text-[#071C50] font-semibold text-center">
-                        {index + 1}
-                      </td>
-                      <td className="px-2 text-[15.71px] text-[#071C50] font-normal opacity-50 text-center">
-                        {item.materialName || ""}
-                      </td>
-                      <td className="px-2 text-[15.71px] text-[#071C50] font-normal opacity-50 text-center">
-                        {item.unit}
-                      </td>
-                      <td className="px-2 text-[15.71px] text-[#071C50] font-normal opacity-50 text-center">
-                        {item.materialCode || ""}
-                      </td>
-                      <td className="px-2 text-[15.71px] text-[#071C50] font-normal opacity-50 text-center">
-                        {item.consumedQuantity || ""}
-                      </td>
-                    </tr>
+                      <div className="flex items-center gap-3 mb-1">
+                        <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
+                          {index + 1}
+                        </span>
+                        <span className="text-[#F77E16] font-medium text-[15.71px]">
+                          {visit?.site?.site_id}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between text-[13.75px] text-black">
+                        <div className="ml-9">
+                          <div className=" text-[13.75px] font-normal">
+                            Project
+                          </div>
+                          <div className="font-light text-[13.75px]">
+                            {visit?.project?.name || ""}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className=" text-[13.75px] font-normal">
+                            Visit No
+                          </div>
+                          <div className="font-light text-[13.75px]">
+                            {visit?.visit_number}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className=" text-[13.75px] font-normal">
+                            Start Time
+                          </div>
+                          <div className="font-light text-[13.75px]">
+                            {formatTimeOnly(visit?.start_time)}
+                          </div>
+                        </div>
+                        <div>
+                          <div className=" text-[13.75px] font-normal">
+                            End Time
+                          </div>
+                          <div className="font-light text-[13.75px]">
+                            {formatTimeOnly(visit?.end_time)}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                            Lat.
+                          </div>
+                          <div className="font-light text-[13.75px] whitespace-nowrap">
+                            {visit?.site?.latitude}
+                          </div>
+                        </div>
+                        <div>
+                          <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                            Lat. Actual
+                          </div>
+                          <div className="font-light text-[13.75px] whitespace-nowrap">
+                            {visit?.emp_marked_latitude}
+                          </div>
+                        </div>
+                        <div className="">
+                          <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                            Long.
+                          </div>
+                          <div className="font-light text-[13.75px] whitespace-nowrap">
+                            {visit?.site?.longitude}
+                          </div>
+                        </div>
+                        <div className="mr-2">
+                          <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                            Long. Actual
+                          </div>
+                          <div className="font-light text-[13.75px] whitespace-nowrap">
+                            {visit?.emp_marked_longitude}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+
+                <div className="w-[340px]  ">
+                  <div className="text-black font-medium text-[15.71px] flex justify-between -mt-7 mb-2">
+                    <div
+                      className="relative 
+      after:content-['']
+      after:absolute after:left-0 after:-bottom-0.5
+      after:w-1/2 after:h-[1px]
+      after:bg-[#F77E16]"
+                    >
+                      Trip Km : {tripKm.toFixed(2)}
+                    </div>
+
+                    <div className="text-[14px] font-normal">
+                      Total Hours : {users?.total_working_hours || "0:00"} hrs
+                    </div>
+                  </div>
+
+                  <div className="mt-1">
+                    <GoogleMapComponent
+                      coords={geoTrackingCoords}
+                      zoom={14}
+                      onDistanceCalculated={(km) => {
+                        setTripKm(km);
+                      }}
+                      className="h-[220px] border border-[#E5EDF9]"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-          ) : (
-            // Replace the entire Type/Activity table section (from line 1118 to the end) with this:
+            <div className="border border-[#E5EDF9] rounded-[8px] mx-2 px-2 py-3 mb-2">
+              {/* Tabs */}
+              <div className="flex space-x-6 justify-between">
+                <div className="flex space-x-6">
+                  {tabs.map((tab) => (
+                    <button
+                      key={tab.key}
+                      onClick={() => setActiveTab(tab.key)}
+                      className={`relative pb-1 text-[15.71px] font-normal transition-colors ${
+                        activeTab === tab.key
+                          ? "text-black after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#F77E16]"
+                          : "text-gray-500 hover:text-black"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-            <div>
-              {/* Select All/Row Checkbox Logic */}
-              {(() => {
-                // Get work type data
-                const workTypes = workSiteProgressData?.data?.work_type || [];
-                const allIds = workTypes.map((item) => item.id);
+              {/* Description */}
+              <p className="text-sm text-black mb-2 mx-1 mt-2">
+                Description from the employee or user regarding the material use
+                will mention in this place.
+              </p>
 
-                // Helper function to check if a row is eligible for selection
-                const isRowEligibleForSelection = (typeData: any): boolean => {
-                  if (!typeData) return false;
-
-                  if (isPM) {
-                    const pmStatus = typeData.pm?.status;
-                    return pmStatus === 0 || pmStatus === undefined;
-                  } else if (isDH) {
-                    const dhStatus = typeData.ops?.status;
-                    return dhStatus === 0 || dhStatus === undefined;
-                  } else if (isHR) {
-                    // Admin can only select if admin.status === 0
-                    return typeData.admin?.status === 0;
-                  }
-
-                  return false;
-                };
-
-                // Helper function to check if all rows are eligible
-                const areAllRowsEligible = (): boolean => {
-                  if (workTypes.length === 0) return false;
-
-                  return workTypes.every((typeData) =>
-                    isRowEligibleForSelection(typeData)
-                  );
-                };
-
-                const allEligible = areAllRowsEligible();
-                const allChecked =
-                  allEligible && checkedRows.length === allIds.length;
-
-                // --- Handlers ---
-                const handleHeaderCheck = (
-                  e: React.ChangeEvent<HTMLInputElement>
-                ) => {
-                  if (e.target.checked) {
-                    // Only select rows that are eligible based on current user role
-                    const eligibleIds = workTypes
-                      .filter((typeData) => {
-                        if (isPM) {
-                          // For PM: only select if PM status is pending (0)
-                          const pmStatus = typeData.pm?.status;
-                          return pmStatus === 0 || pmStatus === undefined;
-                        } else if (isDH) {
-                          // For DH: only select if DH status is pending (0)
-                          const dhStatus = typeData.ops?.status;
-                          return dhStatus === 0 || dhStatus === undefined;
-                        } else if (isHR) {
-                          // Admin/HR: only select if admin status is pending (0)
-                          const adminStatus = typeData.admin?.status;
-                          return adminStatus === 0 || adminStatus === undefined;
-                        }
-                        return false;
-                      })
-                      .map((item) => item.id);
-
-                    setCheckedRows(eligibleIds);
-
-                    // Show message if not all rows were selected (only for PM/DH, not admin)
-                    if (eligibleIds.length < workTypes.length) {
-                      toast.info(` items already processed.`);
-                    }
-                  } else {
-                    setCheckedRows([]);
-                  }
-                };
-
-                const handleRowCheck =
-                  (id: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
-                    // Find the type data for this row
-                    const typeData = workTypes.find((item) => item.id === id);
-
-                    if (!typeData) {
-                      e.preventDefault();
-                      return;
-                    }
-
-                    // Check if checkbox should be disabled based on role
-                    if (isPM) {
-                      // For PM: disable if PM status is not pending (0)
-                      const pmStatus = typeData.pm?.status;
-                      if (pmStatus !== 0 && pmStatus !== undefined) {
-                        e.preventDefault();
-                        toast.error(
-                          "This item has already been processed by PM"
-                        );
-                        return;
-                      }
-                    } else if (isDH) {
-                      // For DH: disable if DH status is not pending (0)
-                      const dhStatus = typeData.ops?.status;
-                      if (dhStatus !== 0 && dhStatus !== undefined) {
-                        e.preventDefault();
-                        toast.error(
-                          "This item has already been processed by DH"
-                        );
-                        return;
-                      }
-                    } else if (isHR) {
-                      // Admin/HR can check any checkbox, no restrictions
-                      // No need to check status
-                    }
-
-                    // If all checks pass, update the checked rows
-                    if (e.target.checked) {
-                      setCheckedRows((prev) => [...prev, id]);
-                    } else {
-                      setCheckedRows((prev) =>
-                        prev.filter((rowId) => rowId !== id)
-                      );
-                    }
-                  };
-
-                // Get status text helper
-                const getStatusText = (status: number | undefined | null) => {
-                  if (status === 0) return "Pending";
-                  if (status === 1) return "Approved";
-                  if (status === 2) return "Rejected";
-                  return "Pending";
-                };
-
-                return (
-                  <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1 border border-[#E5EDF9] ">
-                    <thead className=" border-b border-[#E5EDF9]">
+              {/* Conditional Rendering */}
+              {activeTab === "material" ? (
+                <div>
+                  <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1 border border-[#E5EDF9]">
+                    <thead className="border-b border-[#E5EDF9]">
                       <tr>
-                        <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50] ">
-                          {(isPM || isDH || isHR) && (
-                            <input
-                              type="checkbox"
-                              checked={allChecked}
-                              onChange={handleHeaderCheck}
-                              aria-label="Select all rows"
-                            />
-                          )}
-                        </th>
-                        <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50] ">
+                        <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
                           Sr.No.
                         </th>
                         <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                          Type
+                          Material Name
                         </th>
                         <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                          Activity
+                          Unit
                         </th>
                         <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                          Status
+                          Material Code
                         </th>
                         <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                          Remarks
-                        </th>
-                        <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                          PM Status
-                        </th>
-                        <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                          PM Remarks
-                        </th>
-                        <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                          DH Status
-                        </th>
-                        <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                          DH Remarks
-                        </th>
-                        <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
-                          View Edit History
+                          Consumed Quantity
                         </th>
                       </tr>
                     </thead>
                     <tbody>
-                      {workTypes.length > 0 ? (
-                        workTypes.map((typeData, index) => {
-                          // Status codes are numbers: 0 = PENDING, 1 = APPROVED, 2 = REJECTED
-                          const pmStatus = typeData.pm?.status;
-                          const dhStatus = typeData.ops?.status;
-                          let isCheckboxDisabled = false;
-                          let showCheckbox = false;
-
-                          if (isPM) {
-                            // For PM: show checkbox and disable if PM status is not pending
-                            showCheckbox = true;
-                            isCheckboxDisabled =
-                              pmStatus !== 0 && pmStatus !== undefined;
-                          } else if (isDH) {
-                            // For DH: show checkbox and disable if DH status is not pending
-                            showCheckbox = true;
-                            isCheckboxDisabled =
-                              dhStatus !== 0 && dhStatus !== undefined;
-                          } else if (isHR) {
-                            // Admin: show checkbox only if admin.status === 0
-                            showCheckbox = true;
-                            isCheckboxDisabled = typeData.admin?.status !== 0;
-                          }
-
-                          return (
-                            <tr
-                              key={typeData.id}
-                              className="bg-white border-b border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200"
-                            >
-                              <td className="px-2 py-3 text-center">
-                                {showCheckbox && (
-                                  <input
-                                    type="checkbox"
-                                    className={`rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${
-                                      isCheckboxDisabled
-                                        ? "cursor-not-allowed opacity-50"
-                                        : ""
-                                    }`}
-                                    checked={checkedRows.includes(typeData.id)}
-                                    onChange={handleRowCheck(typeData.id)}
-                                    disabled={isCheckboxDisabled}
-                                    aria-label={`Select row ${index + 1}`}
-                                    aria-disabled={isCheckboxDisabled}
-                                  />
-                                )}
-                              </td>
-                              <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-semibold">
-                                {index + 1}
-                              </td>
-                              <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
-                                {typeData.name || "-"}
-                              </td>
-                              <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50 max-w-[200px]">
-                                {typeData.activities
-                                  ?.map((activity) => activity.name)
-                                  .join(", ") || "-"}
-                              </td>
-
-                              <td className="px-1 py-2 text-center">
-                                <div className="flex justify-center">
-                                  {typeData.status === 0 ? (
-                                    <span className="text-[14px] font-normal text-[#E9AC12]">
-                                      Pending
-                                    </span>
-                                  ) : (
-                                    <span className="text-[14px] font-normal text-[#48952A]">
-                                      Completed
-                                    </span>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
-                                {typeData?.employee_remarks || "-"}
-                              </td>
-
-                              {/* --- PM STATUS COLUMN --- */}
-                              <td className="px-2 py-3 text-center">
-                                <div className="flex justify-center items-center">
-                                  {pmStatus === 0 &&
-                                  isPM &&
-                                  typeData.status !== 0 ? (
-                                    <SliderToggle
-                                      value={
-                                        typeStatuses[typeData.id] === 1
-                                          ? true
-                                          : typeStatuses[typeData.id] === 2
-                                            ? false
-                                            : null
-                                      }
-                                      onChange={(val) => {
-                                        // This is for visual feedback
-                                      }}
-                                      onStatusChange={handleTypeStatusChange}
-                                      typeId={typeData.id}
-                                      onRemarksChange={handleTypeRemarksChange}
-                                      currentRemarks={
-                                        typeRemarks[typeData.id] || ""
-                                      }
-                                      disabled={
-                                        checkedRows.length > 0 ||
-                                        isActionLoading
-                                      }
-                                    />
-                                  ) : (
-                                    <span
-                                      className={`text-[14px] font-medium ${
-                                        pmStatus === 1
-                                          ? "text-[#57A566]"
-                                          : pmStatus === 2
-                                            ? "text-[#E74242]"
-                                            : "text-gray-500"
-                                      }`}
-                                    >
-                                      {getStatusText(pmStatus)}
-                                    </span>
-                                  )}
-                                </div>
-                              </td>
-
-                              {/* --- PM REMARKS COLUMN --- */}
-                              <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
-                                {pmStatus === 0 &&
-                                isPM &&
-                                typeData.status !== 0 ? (
-                                  <div className="relative">
-                                    <input
-                                      type="text"
-                                      placeholder="Enter remarks..."
-                                      value={typeRemarks[typeData.id] || ""}
-                                      onChange={(e) =>
-                                        handleTypeRemarksChange(
-                                          typeData.id,
-                                          e.target.value
-                                        )
-                                      }
-                                      className="w-full px-0 py-1.5 text-xs bg-transparent focus:outline-none border-0 border-b border-gray-300 focus:border-blue-500 transition-colors"
-                                    />
-                                    <div className="absolute bottom-0 left-0 w-0 h-0.5 bg-blue-500 transition-all duration-300 group-focus-within:w-full"></div>
-                                  </div>
-                                ) : (
-                                  <span className="text-[#071C50] font-normal opacity-50">
-                                    {typeData.pm?.remarks || "-"}
-                                  </span>
-                                )}
-                              </td>
-
-                              {/* --- DH STATUS COLUMN --- */}
-                              <td className="px-2 py-3 text-center">
-                                <div className="flex justify-center items-center">
-                                  {dhStatus === 0 && isDH && pmStatus !== 0 ? (
-                                    <SliderToggle
-                                      value={
-                                        typeStatuses[typeData.id] === 1
-                                          ? true
-                                          : typeStatuses[typeData.id] === 2
-                                            ? false
-                                            : null
-                                      }
-                                      onChange={(val) => {}}
-                                      onStatusChange={handleTypeStatusChange}
-                                      typeId={typeData.id}
-                                      onRemarksChange={handleTypeRemarksChange}
-                                      currentRemarks={
-                                        typeRemarks[typeData.id] || ""
-                                      }
-                                      disabled={
-                                        checkedRows.length > 0 ||
-                                        isActionLoading
-                                      }
-                                    />
-                                  ) : (
-                                    <span
-                                      className={`text-[14px] font-medium ${
-                                        dhStatus === 1
-                                          ? "text-[#57A566]"
-                                          : dhStatus === 2
-                                            ? "text-[#E74242]"
-                                            : "text-gray-500"
-                                      }`}
-                                    >
-                                      {getStatusText(dhStatus)}
-                                    </span>
-                                  )}
-                                </div>
-                              </td>
-
-                              {/* --- DH REMARKS COLUMN --- */}
-                              <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
-                                {dhStatus === 0 && isDH && pmStatus !== 0 ? (
-                                  <div className="relative">
-                                    <input
-                                      type="text"
-                                      placeholder="Enter remarks..."
-                                      value={typeRemarks[typeData.id] || ""}
-                                      onChange={(e) =>
-                                        handleTypeRemarksChange(
-                                          typeData.id,
-                                          e.target.value
-                                        )
-                                      }
-                                      className="w-full px-0 py-1.5 text-xs bg-transparent focus:outline-none border-0 border-b border-gray-300 focus:border-blue-500 transition-colors"
-                                    />
-                                    <div className="absolute bottom-0 left-0 w-0 h-0.5 bg-blue-500 transition-all duration-300 group-focus-within:w-full"></div>
-                                  </div>
-                                ) : (
-                                  <span className="text-[#071C50] font-normal opacity-50">
-                                    {typeData.ops?.remarks || "-"}
-                                  </span>
-                                )}
-                              </td>
-
-                              <td className="px-2 py-3 text-center relative">
-                                <HistoryPopover
-                                  history={buildHistory(
-                                    typeData,
-                                    workSiteProgressData?.data
-                                      ?.approval_status || {
-                                      0: "PENDING",
-                                      1: "APPROVED",
-                                      2: "REJECTED",
-                                      3: "COMPLETED",
-                                    }
-                                  )}
-                                />
-                              </td>
-                            </tr>
-                          );
-                        })
-                      ) : (
-                        <tr>
-                          <td
-                            colSpan={11}
-                            className="text-center text-gray-400 text-sm py-6"
-                          >
-                            No work progress data available
+                      {materialList.map((item, index) => (
+                        <tr
+                          key={item.id}
+                          className="bg-white border-b border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200"
+                        >
+                          <td className="px-2 text-[15.71px] text-[#071C50] font-semibold text-center">
+                            {index + 1}
+                          </td>
+                          <td className="px-2 text-[15.71px] text-[#071C50] font-normal opacity-50 text-center">
+                            {item.materialName || ""}
+                          </td>
+                          <td className="px-2 text-[15.71px] text-[#071C50] font-normal opacity-50 text-center">
+                            {item.unit}
+                          </td>
+                          <td className="px-2 text-[15.71px] text-[#071C50] font-normal opacity-50 text-center">
+                            {item.materialCode || ""}
+                          </td>
+                          <td className="px-2 text-[15.71px] text-[#071C50] font-normal opacity-50 text-center">
+                            {item.consumedQuantity || ""}
                           </td>
                         </tr>
-                      )}
+                      ))}
                     </tbody>
                   </table>
-                );
-              })()}
+                </div>
+              ) : (
+                // Replace the entire Type/Activity table section (from line 1118 to the end) with this:
+
+                <div>
+                  {/* Select All/Row Checkbox Logic */}
+                  {(() => {
+                    // Get work type data
+                    const workTypes =
+                      workSiteProgressData?.data?.work_type || [];
+                    const allIds = workTypes.map((item) => item.id);
+
+                    // Helper function to check if a row is eligible for selection
+                    const isRowEligibleForSelection = (
+                      typeData: any
+                    ): boolean => {
+                      if (!typeData) return false;
+
+                      if (isPM) {
+                        const pmStatus = typeData.pm?.status;
+                        return pmStatus === 0 || pmStatus === undefined;
+                      } else if (isDH) {
+                        const dhStatus = typeData.ops?.status;
+                        return dhStatus === 0 || dhStatus === undefined;
+                      } else if (isHR) {
+                        // Admin can only select if admin.status === 0
+                        return typeData.admin?.status === 0;
+                      }
+
+                      return false;
+                    };
+
+                    // Helper function to check if all rows are eligible
+                    const areAllRowsEligible = (): boolean => {
+                      if (workTypes.length === 0) return false;
+
+                      return workTypes.every((typeData) =>
+                        isRowEligibleForSelection(typeData)
+                      );
+                    };
+
+                    const allEligible = areAllRowsEligible();
+                    const allChecked =
+                      allEligible && checkedRows.length === allIds.length;
+
+                    // --- Handlers ---
+                    const handleHeaderCheck = (
+                      e: React.ChangeEvent<HTMLInputElement>
+                    ) => {
+                      if (e.target.checked) {
+                        // Only select rows that are eligible based on current user role
+                        const eligibleIds = workTypes
+                          .filter((typeData) => {
+                            if (isPM) {
+                              // For PM: only select if PM status is pending (0)
+                              const pmStatus = typeData.pm?.status;
+                              return pmStatus === 0 || pmStatus === undefined;
+                            } else if (isDH) {
+                              // For DH: only select if DH status is pending (0)
+                              const dhStatus = typeData.ops?.status;
+                              return dhStatus === 0 || dhStatus === undefined;
+                            } else if (isHR) {
+                              // Admin/HR: only select if admin status is pending (0)
+                              const adminStatus = typeData.admin?.status;
+                              return (
+                                adminStatus === 0 || adminStatus === undefined
+                              );
+                            }
+                            return false;
+                          })
+                          .map((item) => item.id);
+
+                        setCheckedRows(eligibleIds);
+
+                        // Show message if not all rows were selected (only for PM/DH, not admin)
+                        if (eligibleIds.length < workTypes.length) {
+                          toast.info(` items already processed.`);
+                        }
+                      } else {
+                        setCheckedRows([]);
+                      }
+                    };
+
+                    const handleRowCheck =
+                      (id: number) =>
+                      (e: React.ChangeEvent<HTMLInputElement>) => {
+                        // Find the type data for this row
+                        const typeData = workTypes.find(
+                          (item) => item.id === id
+                        );
+
+                        if (!typeData) {
+                          e.preventDefault();
+                          return;
+                        }
+
+                        // Check if checkbox should be disabled based on role
+                        if (isPM) {
+                          // For PM: disable if PM status is not pending (0)
+                          const pmStatus = typeData.pm?.status;
+                          if (pmStatus !== 0 && pmStatus !== undefined) {
+                            e.preventDefault();
+                            toast.error(
+                              "This item has already been processed by PM"
+                            );
+                            return;
+                          }
+                        } else if (isDH) {
+                          // For DH: disable if DH status is not pending (0)
+                          const dhStatus = typeData.ops?.status;
+                          if (dhStatus !== 0 && dhStatus !== undefined) {
+                            e.preventDefault();
+                            toast.error(
+                              "This item has already been processed by DH"
+                            );
+                            return;
+                          }
+                        } else if (isHR) {
+                          // Admin/HR can check any checkbox, no restrictions
+                          // No need to check status
+                        }
+
+                        // If all checks pass, update the checked rows
+                        if (e.target.checked) {
+                          setCheckedRows((prev) => [...prev, id]);
+                        } else {
+                          setCheckedRows((prev) =>
+                            prev.filter((rowId) => rowId !== id)
+                          );
+                        }
+                      };
+
+                    // Get status text helper
+                    const getStatusText = (
+                      status: number | undefined | null
+                    ) => {
+                      if (status === 0) return "Pending";
+                      if (status === 1) return "Approved";
+                      if (status === 2) return "Rejected";
+                      return "Pending";
+                    };
+
+                    return (
+                      <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1 border border-[#E5EDF9] ">
+                        <thead className=" border-b border-[#E5EDF9]">
+                          <tr>
+                            <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50] ">
+                              {(isPM || isDH || isHR) && (
+                                <input
+                                  type="checkbox"
+                                  checked={allChecked}
+                                  onChange={handleHeaderCheck}
+                                  aria-label="Select all rows"
+                                />
+                              )}
+                            </th>
+                            <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50] ">
+                              Sr.No.
+                            </th>
+                            <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                              Type
+                            </th>
+                            <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                              Activity
+                            </th>
+                            <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                              Status
+                            </th>
+                            <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                              Remarks
+                            </th>
+                            <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                              PM Status
+                            </th>
+                            <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                              PM Remarks
+                            </th>
+                            <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                              DH Status
+                            </th>
+                            <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                              DH Remarks
+                            </th>
+                            <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50]">
+                              View Edit History
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {workTypes.length > 0 ? (
+                            workTypes.map((typeData, index) => {
+                              // Status codes are numbers: 0 = PENDING, 1 = APPROVED, 2 = REJECTED
+                              const pmStatus = typeData.pm?.status;
+                              const dhStatus = typeData.ops?.status;
+                              let isCheckboxDisabled = false;
+                              let showCheckbox = false;
+
+                              if (isPM) {
+                                // For PM: show checkbox and disable if PM status is not pending
+                                showCheckbox = true;
+                                isCheckboxDisabled =
+                                  pmStatus !== 0 && pmStatus !== undefined;
+                              } else if (isDH) {
+                                // For DH: show checkbox and disable if DH status is not pending
+                                showCheckbox = true;
+                                isCheckboxDisabled =
+                                  dhStatus !== 0 && dhStatus !== undefined;
+                              } else if (isHR) {
+                                // Admin: show checkbox only if admin.status === 0
+                                showCheckbox = true;
+                                isCheckboxDisabled =
+                                  typeData.admin?.status !== 0;
+                              }
+
+                              return (
+                                <tr
+                                  key={typeData.id}
+                                  className="bg-white border-b border-[#E5EDF9] hover:bg-gray-50 text-xs transition-colors duration-200"
+                                >
+                                  <td className="px-2 py-3 text-center">
+                                    {showCheckbox && (
+                                      <input
+                                        type="checkbox"
+                                        className={`rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${
+                                          isCheckboxDisabled
+                                            ? "cursor-not-allowed opacity-50"
+                                            : ""
+                                        }`}
+                                        checked={checkedRows.includes(
+                                          typeData.id
+                                        )}
+                                        onChange={handleRowCheck(typeData.id)}
+                                        disabled={isCheckboxDisabled}
+                                        aria-label={`Select row ${index + 1}`}
+                                        aria-disabled={isCheckboxDisabled}
+                                      />
+                                    )}
+                                  </td>
+                                  <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-semibold">
+                                    {index + 1}
+                                  </td>
+                                  <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
+                                    {typeData.name || "-"}
+                                  </td>
+                                  <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50 max-w-[200px]">
+                                    {typeData.activities
+                                      ?.map((activity) => activity.name)
+                                      .join(", ") || "-"}
+                                  </td>
+
+                                  <td className="px-1 py-2 text-center">
+                                    <div className="flex justify-center">
+                                      {typeData.status.code === 3 ? (
+                                        <span className="text-[14px] font-normal text-[#E9AC12]">
+                                          Pending
+                                        </span>
+                                      ) : (
+                                        <span className="text-[14px] font-normal text-[#48952A]">
+                                          Completed
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="px-2 py-3 text-center text-[14px] text-[#071C50] font-normal opacity-50">
+                                    {typeData?.employee_remarks || "-"}
+                                  </td>
+
+                                  {/* --- PM STATUS COLUMN --- */}
+                                  <td className="px-2 py-3 text-center">
+                                    <div className="flex justify-center items-center">
+                                      {pmStatus === 0 &&
+                                      isPM &&
+                                      typeData.status?.code !== 3 ? (
+                                        <SliderToggle
+                                          value={
+                                            typeStatuses[typeData.id] === 1
+                                              ? true
+                                              : typeStatuses[typeData.id] === 2
+                                                ? false
+                                                : null
+                                          }
+                                          onChange={(val) => {
+                                            // This is for visual feedback
+                                          }}
+                                          onStatusChange={
+                                            handleTypeStatusChange
+                                          }
+                                          typeId={typeData.id}
+                                          onRemarksChange={
+                                            handleTypeRemarksChange
+                                          }
+                                          currentRemarks={
+                                            typeRemarks[typeData.id] || ""
+                                          }
+                                          disabled={
+                                            checkedRows.length > 0 ||
+                                            isActionLoading
+                                          }
+                                        />
+                                      ) : (
+                                        <span
+                                          className={`text-[14px] font-medium ${
+                                            pmStatus === 1
+                                              ? "text-[#57A566]"
+                                              : pmStatus === 2
+                                                ? "text-[#E74242]"
+                                                : "text-gray-500"
+                                          }`}
+                                        >
+                                          {getStatusText(pmStatus)}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+
+                                  {/* --- PM REMARKS COLUMN --- */}
+                                  <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
+                                    {pmStatus === 0 &&
+                                    isPM &&
+                                    typeData.status?.code !== 3 ? (
+                                      <div className="relative">
+                                        <input
+                                          type="text"
+                                          placeholder="Enter remarks..."
+                                          value={typeRemarks[typeData.id] || ""}
+                                          onChange={(e) =>
+                                            handleTypeRemarksChange(
+                                              typeData.id,
+                                              e.target.value
+                                            )
+                                          }
+                                          className="w-full px-0 py-1.5 text-xs bg-transparent focus:outline-none border-0 border-b border-gray-300 focus:border-blue-500 transition-colors"
+                                        />
+                                        <div className="absolute bottom-0 left-0 w-0 h-0.5 bg-blue-500 transition-all duration-300 group-focus-within:w-full"></div>
+                                      </div>
+                                    ) : (
+                                      <span className="text-[#071C50] font-normal opacity-50">
+                                        {typeData.pm?.remarks || "-"}
+                                      </span>
+                                    )}
+                                  </td>
+
+                                  {/* --- DH STATUS COLUMN --- */}
+                                  <td className="px-2 py-3 text-center">
+                                    <div className="flex justify-center items-center">
+                                      {dhStatus === 0 &&
+                                      isDH &&
+                                      pmStatus !== 0 ? (
+                                        <SliderToggle
+                                          value={
+                                            typeStatuses[typeData.id] === 1
+                                              ? true
+                                              : typeStatuses[typeData.id] === 2
+                                                ? false
+                                                : null
+                                          }
+                                          onChange={(val) => {}}
+                                          onStatusChange={
+                                            handleTypeStatusChange
+                                          }
+                                          typeId={typeData.id}
+                                          onRemarksChange={
+                                            handleTypeRemarksChange
+                                          }
+                                          currentRemarks={
+                                            typeRemarks[typeData.id] || ""
+                                          }
+                                          disabled={
+                                            checkedRows.length > 0 ||
+                                            isActionLoading
+                                          }
+                                        />
+                                      ) : (
+                                        <span
+                                          className={`text-[14px] font-medium ${
+                                            dhStatus === 1
+                                              ? "text-[#57A566]"
+                                              : dhStatus === 2
+                                                ? "text-[#E74242]"
+                                                : "text-gray-500"
+                                          }`}
+                                        >
+                                          {getStatusText(dhStatus)}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+
+                                  {/* --- DH REMARKS COLUMN --- */}
+                                  <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
+                                    {dhStatus === 0 &&
+                                    isDH &&
+                                    pmStatus !== 0 ? (
+                                      <div className="relative">
+                                        <input
+                                          type="text"
+                                          placeholder="Enter remarks..."
+                                          value={typeRemarks[typeData.id] || ""}
+                                          onChange={(e) =>
+                                            handleTypeRemarksChange(
+                                              typeData.id,
+                                              e.target.value
+                                            )
+                                          }
+                                          className="w-full px-0 py-1.5 text-xs bg-transparent focus:outline-none border-0 border-b border-gray-300 focus:border-blue-500 transition-colors"
+                                        />
+                                        <div className="absolute bottom-0 left-0 w-0 h-0.5 bg-blue-500 transition-all duration-300 group-focus-within:w-full"></div>
+                                      </div>
+                                    ) : (
+                                      <span className="text-[#071C50] font-normal opacity-50">
+                                        {typeData.ops?.remarks || "-"}
+                                      </span>
+                                    )}
+                                  </td>
+
+                                  <td className="px-2 py-3 text-center relative">
+                                    <HistoryPopover
+                                      history={buildHistory(
+                                        typeData,
+                                        workSiteProgressData?.data
+                                          ?.approval_status || {
+                                          0: "PENDING",
+                                          1: "APPROVED",
+                                          2: "REJECTED",
+                                          3: "COMPLETED",
+                                        }
+                                      )}
+                                    />
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          ) : (
+                            <tr>
+                              <td
+                                colSpan={11}
+                                className="text-center text-gray-400 text-sm py-6"
+                              >
+                                No work progress data available
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    );
+                  })()}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {checkedRows.length > 0 && (
+            <div className="sticky bottom-0 z-30 bg-[#F3F3F3] p-2 -mb-2">
+              <div className="flex justify-between items-center">
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => handleBatchAction(1)}
+                    disabled={isActionLoading || shouldDisableButtons()}
+                    className={`px-3 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
+                      isActionLoading || shouldDisableButtons()
+                        ? "bg-gray-400 cursor-not-allowed opacity-50"
+                        : "bg-[#57A566] hover:bg-[#48952A]"
+                    }`}
+                  >
+                    {isActionLoading && actionType === "approve" ? (
+                      <>
+                        <Loader2 className="animate-spin" size={16} />
+                        Approving...
+                      </>
+                    ) : (
+                      `Approve (${checkedRows.length})`
+                    )}
+                  </button>
+                  <button
+                    onClick={() => handleBatchAction(2)}
+                    disabled={isActionLoading || shouldDisableButtons()}
+                    className={`px-4.5 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
+                      isActionLoading || shouldDisableButtons()
+                        ? "bg-gray-400 cursor-not-allowed opacity-50"
+                        : "bg-[#E74242] hover:bg-[#d63030]"
+                    }`}
+                  >
+                    {isActionLoading && actionType === "reject" ? (
+                      <>
+                        <Loader2 className="animate-spin" size={16} />
+                        Rejecting...
+                      </>
+                    ) : (
+                      `Reject (${checkedRows.length})`
+                    )}
+                  </button>
+                </div>
+                <div className="text-sm text-gray-600">
+                  {checkedRows.length} item(s) selected
+                </div>
+              </div>
             </div>
           )}
         </div>
       </div>
-
-      {checkedRows.length > 0 && (
-        <div className="sticky bottom-0 z-30 bg-[#F3F3F3] p-2 -mb-2">
-          <div className="flex justify-between items-center">
-            <div className="flex gap-3">
-              <button
-                onClick={() => handleBatchAction(1)}
-                disabled={isActionLoading || shouldDisableButtons()}
-                className={`px-3 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
-                  isActionLoading || shouldDisableButtons()
-                    ? "bg-gray-400 cursor-not-allowed opacity-50"
-                    : "bg-[#57A566] hover:bg-[#48952A]"
-                }`}
-              >
-                {isActionLoading && actionType === "approve" ? (
-                  <>
-                    <CircleLoaderIcon />
-                    Approving...
-                  </>
-                ) : (
-                  `Approve (${checkedRows.length})`
-                )}
-              </button>
-              <button
-                onClick={() => handleBatchAction(2)}
-                disabled={isActionLoading || shouldDisableButtons()}
-                className={`px-4.5 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
-                  isActionLoading || shouldDisableButtons()
-                    ? "bg-gray-400 cursor-not-allowed opacity-50"
-                    : "bg-[#E74242] hover:bg-[#d63030]"
-                }`}
-              >
-                {isActionLoading && actionType === "reject" ? (
-                  <>
-                    <CircleLoaderIcon />
-                    Rejecting...
-                  </>
-                ) : (
-                  `Reject (${checkedRows.length})`
-                )}
-              </button>
-            </div>
-            <div className="text-sm text-gray-600">
-              {checkedRows.length} item(s) selected
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

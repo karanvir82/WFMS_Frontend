@@ -52,7 +52,6 @@ import {
 import {
   SortSvg,
   DropdownHeaderIcon,
-  CircleLoaderIcon,
   MenuButtonIcon,
   ImportIcon,
   ExportIcon,
@@ -64,9 +63,10 @@ import {
   DateIcon,
 } from "../svg/svg";
 import { getAttendanceDetails } from "@/lib/api/attendance/attendanceApi";
-import type { AttendanceDetail } from "@/types/attendance";
+
 import ExportAttendanceModal from "@/components/Attendance/ExportAttendanceModal";
 import Filter from "@/components/common/Filter";
+import { Loader2, MoreHorizontal } from "lucide-react";
 
 interface AttendanceRecord {
   id: number;
@@ -1389,7 +1389,7 @@ const AttendanceStatus: React.FC = () => {
   }, [showColumnModal, selectedColumns]);
 
   return (
-    <div className="container bg-white dark:bg-gray-900 pb-1.5">
+    <div className=" bg-white dark:bg-gray-900 pb-1.5">
       <ExportAttendanceModal
         open={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
@@ -1584,7 +1584,7 @@ const AttendanceStatus: React.FC = () => {
             >
               {isLoading || isProcessingAttendance ? (
                 <>
-                  <CircleLoaderIcon />
+                  <Loader2 className="animate-spin" size={16} />
                   <span>
                     {isProcessingAttendance ? "Processing..." : "Loading..."}
                   </span>
@@ -1616,7 +1616,7 @@ const AttendanceStatus: React.FC = () => {
               onClick={toggleMenu}
               className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
             >
-              <MenuButtonIcon className="w-4 h-4" />
+              <MoreHorizontal className="w-4 h-4 rotate-90" />
             </button>
 
             {isMenuOpen && (
@@ -1791,7 +1791,7 @@ const AttendanceStatus: React.FC = () => {
                hover:bg-gray-100 dark:hover:bg-gray-700"
                         title="View | Edit"
                       >
-                        <MenuButtonIcon className="w-3 h-3" />
+                        <MoreHorizontal className="w-3 h-3 rotate-90" />
                       </button>
 
                       {/* Action Dropdown Menu */}
