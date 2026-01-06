@@ -67,6 +67,7 @@ import { getAttendanceDetails } from "@/lib/api/attendance/attendanceApi";
 import ExportAttendanceModal from "@/components/Attendance/ExportAttendanceModal";
 import Filter from "@/components/common/Filter";
 import { Loader2, MoreHorizontal } from "lucide-react";
+import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 
 interface AttendanceRecord {
   id: number;
@@ -154,7 +155,6 @@ const AttendanceStatus: React.FC = () => {
     keyword?: string;
   }>({});
 
-  const [statusCardPosition, setStatusCardPosition] = useState({ x: 0, y: 0 });
   const [openActionDropdownId, setOpenActionDropdownId] = useState<
     number | null
   >(null);
@@ -206,9 +206,7 @@ const AttendanceStatus: React.FC = () => {
   const [approvalStatuses, setApprovalStatuses] = useState<ApprovalStatus[]>(
     []
   );
-  const [isAnimationReady, setIsAnimationReady] = useState(false);
 
-  const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const [isAttendanceDropdownOpen, setIsAttendanceDropdownOpen] =
@@ -231,18 +229,15 @@ const AttendanceStatus: React.FC = () => {
   // Add this state near your other state declarations
   const [openStatusCardId, setOpenStatusCardId] = useState<number | null>(null);
   const tableContainerRef = useRef<HTMLDivElement>(null);
-
-  const user: User = {
-    name: "Vishal Kumar",
-    phone: "+91 67686-52551",
-    designation: "Technical",
-    reported_to: {
-      name: "Raghav Menon",
-      avatar: "/api/placeholder/22/21",
-    },
-    avatar_initials: "VK",
-    circle: "Circle-HP",
-  };
+  const columnConfigs = [
+    { key: "date" as SortField, label: "Date" },
+    { key: "employee_name" as SortField, label: "Employee Name" },
+    { key: "clock_in" as SortField, label: "Clock In" },
+    { key: "clock_out" as SortField, label: "Clock Out" },
+    { key: "working_hours" as SortField, label: "Working Hours" },
+    { key: "action" as SortField, label: "Status" },
+    { key: "status" as SortField, label: "Approval" },
+  ];
 
   // Current date for restrictions
   const currentYear = new Date().getFullYear();
@@ -681,35 +676,6 @@ const AttendanceStatus: React.FC = () => {
     },
   });
 
-  // const handleApproveAttendance = (attendanceId: number) => {
-  //   if (sessionStatus !== "authenticated") {
-  //     toast.error("Please wait or log in.");
-  //     return;
-  //   }
-
-  //   if (!canApprove && !hasFullAccess) {
-  //     toast.error("You don't have permission to approve attendance");
-  //     return;
-  //   }
-
-  //   const selectedStatus = selectedStatuses[attendanceId];
-  //   const remark = remarks[attendanceId] || "";
-
-  //   const isRejectedStatus = selectedStatus === 3;
-
-  //   if (isRejectedStatus && !remark.trim()) {
-  //     toast.error("Remarks are required when marking as Leave.");
-  //     return;
-  //   }
-
-  //   approveAttendanceMutation({
-  //     attendanceId,
-  //     status: selectedStatus,
-  //     remarks: remark,
-  //   });
-  // };
-
-  // Add this new useEffect for completion checking
   useEffect(() => {
     if (attendanceRecords && attendanceRecords.length > 0) {
       checkTodayAttendanceCompletion();
@@ -1915,144 +1881,13 @@ const AttendanceStatus: React.FC = () => {
           </tbody>
         </table>
 
-        {showColumnModal && (
-          <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
-            <div className="bg-white rounded-lg shadow-lg w-[550px] h-[80vh] pt-4  flex flex-col">
-              {/* Header */}
-              <div className="flex justify-between items-center mb-1 mx-4">
-                <h2 className="text-[18px] text-[#1763D0] font-medium">
-                  Customize Columns
-                </h2>
-                <button
-                  className="text-[#A7A7A7] hover:text-gray-600 text-sm py-[2px] border border-[#e3e3e3] rounded px-2"
-                  onClick={() => setShowColumnModal(false)}
-                >
-                  ✕
-                </button>
-              </div>
-
-              {/* Divider below heading */}
-              <div className="h-px bg-[#e5edf9] mb-2"></div>
-
-              {/* Main Content */}
-              <div className="flex gap-3 flex-1 overflow-y-auto mx-4">
-                {/* Available Columns */}
-                <div className="w-1/2">
-                  <h3 className="font-normal text-black mb-3 text-md">
-                    Available Columns
-                  </h3>
-
-                  <div className="space-y-1 max-h-64 overflow-y-auto  p-2 ">
-                    {allColumns.map((col) => (
-                      <label
-                        key={col.key}
-                        className="flex items-center space-x-2 text-[14px]  text-black font-normal"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={tempColumns.includes(col.key)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setTempColumns((prev) => [...prev, col.key]);
-                            } else {
-                              setTempColumns((prev) =>
-                                prev.filter((c) => c !== col.key)
-                              );
-                            }
-                          }}
-                          className="border border-[#B5B5B5] shadow-[0px_4px_4px_0px_#BBBBBB]"
-                        />
-
-                        <span>{col.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Vertical Divider */}
-                <div className="w-px bg-[#e5edf9]"></div>
-
-                {/* Selected Columns */}
-                <div className="w-1/2">
-                  <h3 className="font-normal text-black text-[16px] mb-0">
-                    Selected Columns
-                  </h3>
-                  <div className="text-[10px] text-black font-ligh mb-1.5 mt-[-6px]">
-                    Drag to Reorder
-                  </div>
-                  <div className="space-y-1 max-h-64 overflow-y-auto  ">
-                    {tempColumns.map((colKey, idx) => {
-                      const col = allColumns.find((c) => c.key === colKey);
-                      return (
-                        <span
-                          key={colKey}
-                          className="flex w-fit gap-2 text-black border border-[#e3e3e3] font-normal text-[10px] items-center px-2 rounded-full cursor-move"
-                          draggable
-                          onDragStart={(e) => {
-                            e.dataTransfer.effectAllowed = "move";
-                            e.dataTransfer.setData(
-                              "text/plain",
-                              idx.toString()
-                            );
-                          }}
-                          onDragOver={(e) => {
-                            e.preventDefault();
-                            e.dataTransfer.dropEffect = "move";
-                          }}
-                          onDrop={(e) => {
-                            e.preventDefault();
-                            const fromIdx = Number(
-                              e.dataTransfer.getData("text/plain")
-                            );
-                            const toIdx = idx;
-                            if (fromIdx === toIdx) return;
-                            setTempColumns((prev) => {
-                              const updated = [...prev];
-                              const [removed] = updated.splice(fromIdx, 1);
-                              updated.splice(toIdx, 0, removed);
-                              return updated;
-                            });
-                          }}
-                        >
-                          <span className="cursor-move">{col?.label}</span>
-                          <button
-                            onClick={() =>
-                              setTempColumns((prev) =>
-                                prev.filter((c) => c !== colKey)
-                              )
-                            }
-                            className="text-[#A7A7A7] text-[8px]"
-                          >
-                            ✕
-                          </button>
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer Buttons */}
-              <div className="flex justify-end gap-2 mt-4 px-4 pb-2">
-                <button
-                  className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-[#e5e5e5] border border-[#e3e3e3] dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
-                  onClick={() => setShowColumnModal(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  onClick={() => {
-                    setSelectedColumns(tempColumns as SortField[]);
-                    setShowColumnModal(false);
-                  }}
-                >
-                  Submit
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <CustomizeColumnsModal
+          isOpen={showColumnModal}
+          onClose={() => setShowColumnModal(false)}
+          columns={columnConfigs}
+          selectedColumns={selectedColumns}
+          onSave={(newColumns) => setSelectedColumns(newColumns as SortField[])}
+        />
 
         {/* Approval/Rejection Modal */}
         {isModalOpen && selectedRecord && (

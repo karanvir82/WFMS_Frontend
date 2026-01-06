@@ -137,10 +137,9 @@ export function useTasks(
 
       return {
         records: mappedTasks,
-        totalCount: data.total_records || data.total_count || 0,
+        totalCount: data.total_count || 0,
         currentPage: data.page || page,
-        totalPages:
-          data?.total_pages || Math.ceil((data.total_records || 0) / page_size),
+        totalPages: data?.total_pages,
         pageSize: data.page_size || page_size,
         taskSummary,
       };
