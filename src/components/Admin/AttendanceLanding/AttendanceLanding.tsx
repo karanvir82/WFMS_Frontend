@@ -321,17 +321,19 @@ const AttendanceStatus: React.FC = () => {
     }
   }, [approvalStatusesData]);
 
-  // Map API status codes to display names
   const getStatusDisplay = (statusCode: number): string => {
     const statusMap: { [key: number]: string } = {
+      0: "Submitted", // Code 0 is Submitted
       1: "Present",
       2: "Absent",
       3: "Leave",
       4: "Idle",
       5: "Holiday",
       6: "Week Off",
+      7: "Absent_NA",
+      8: "Incomplete",
     };
-    return statusMap[statusCode] || "Required Action";
+    return statusMap[statusCode] || "Submitted";
   };
 
   // Map API status codes to CSS classes
@@ -344,6 +346,8 @@ const AttendanceStatus: React.FC = () => {
       4: "text-[#E9AC12] border border-[#E9AC12]",
       5: "text-[#E9AC12] border border-[#E9AC12]",
       6: "text-[#FF4646] border border-[#FF4646]",
+      7: "text-[#FF4646] border border-[#FF4646]",
+      8: "text-[#E9AC12] border border-[#E9AC12]",
     };
     return classMap[statusCode] || "text-gray-600 border border-gray-300";
   };
@@ -538,34 +542,35 @@ const AttendanceStatus: React.FC = () => {
 
   // Get all available status options
   const getStatusOptions = () => {
-    const options =
-      approvalStatuses.length === 0
-        ? [
-            { code: 1, name: "Present" },
-            { code: 2, name: "Absent" },
-            { code: 3, name: "Leave" },
-            { code: 4, name: "Idle" },
-            { code: 5, name: "Holiday" },
-            { code: 6, name: "Week Off" },
-          ]
-        : approvalStatuses.map((status) => {
-            const displayNameMap: { [key: string]: string } = {
-              P: "Present",
-              A: "Absent",
-              L: "Leave",
-              IDLE: "Idle",
-              H: "Holiday",
-              WO: "Week Off",
-            };
+    if (approvalStatuses.length > 0) {
+      return approvalStatuses
+        .filter((status) => {
+          // Only include status codes 1-6 (Present, Absent, Leave, Idle, Holiday, Week Off)
+          // Exclude code 0 (Submitted) and any others
+          return status.code >= 1 && status.code <= 6;
+        })
+        .map((status) => {
+          const displayNameMap: { [key: string]: string } = {
+            P: "Present",
+            A: "Absent",
+            L: "Leave",
+            IDLE: "Idle",
+            H: "Holiday",
+            WO: "Week Off",
+          };
 
-            return {
-              code: status.code,
-              name: displayNameMap[status.name] || status.name,
-            };
-          });
+          const displayName =
+            displayNameMap[status.name] || getStatusDisplay(status.code);
 
-    // 🔥 CRITICAL LINE — remove Required Action completely
-    return options.filter((status) => status.code !== 0);
+          return {
+            code: status.code,
+            name: displayName,
+          };
+        });
+    }
+
+    // Return empty array if no API data instead of fallback
+    return [];
   };
 
   // Restore highlighted row from sessionStorage
@@ -1063,7 +1068,6 @@ const AttendanceStatus: React.FC = () => {
   };
 
   const handleImport = () => {
-    router.push("/admin/site/SiteUploadWizard");
     setIsMenuOpen(false);
   };
 
@@ -1087,12 +1091,11 @@ const AttendanceStatus: React.FC = () => {
   }) => {
     const [isOpen, setIsOpen] = useState(false);
 
+    // Get the status options
+    const statusOptions = getStatusOptions();
+
     const handleSelect = (statusCode: number, statusName: string) => {
       onStatusSelect(statusCode, statusName);
-      if (statusCode === 0 || statusName === "Required Action") {
-        setIsOpen(true);
-        return;
-      }
       setIsOpen(false);
     };
 
@@ -1105,21 +1108,20 @@ const AttendanceStatus: React.FC = () => {
           onClick={() => dropdownEnabled && setIsOpen(!isOpen)}
           disabled={!dropdownEnabled}
           className={`pl-2 pr-5 text-xs 2xl:text-sm font-medium rounded-full
-    focus:outline-none transition-colors
-    ${
-      dropdownEnabled
-        ? getStatusClasses(currentStatus)
-        : "text-gray-400 border border-gray-400"
-    }
-    ${
-      dropdownEnabled
-        ? "bg-white hover:bg-gray-50 cursor-pointer"
-        : "bg-gray-50 cursor-not-allowed"
-    }
-  `}
+          focus:outline-none transition-colors
+          ${
+            dropdownEnabled
+              ? getStatusClasses(currentStatus)
+              : "text-gray-400 border border-gray-400"
+          }
+          ${
+            dropdownEnabled
+              ? "bg-white hover:bg-gray-50 cursor-pointer"
+              : "bg-gray-50 cursor-not-allowed"
+          }
+        `}
         >
-          {getStatusDisplay(currentStatus)}
-
+          {getStatusDisplay(currentStatus)} {/* This shows in the button */}
           <div className="absolute pl-1 right-1 top-1/2 -translate-y-1/2 pointer-events-none">
             <TraingleDropdownIcon
               className={`w-2 h-2 mt-0.5 ${!dropdownEnabled ? "text-gray-400" : getStatusClasses(currentStatus).replace("border", "").split(" ")[0]} border-none mr-1`}
@@ -1128,25 +1130,22 @@ const AttendanceStatus: React.FC = () => {
         </button>
 
         {isOpen && dropdownEnabled && (
-          <div className="absolute left-0 mt-1 bg-white  dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-md shadow-lg z-50 min-w-[120px]">
-            {getStatusOptions().map((status) => (
-              <div className="flex gap-[6px] items-center px-2">
-                {/* <div
-                  className={`${status.code === 0 ? "bg-[#4b5563] border-[#4b5563]" : "bg-black/50 border-black"}  border-[2px] w-[3px] h-[3px]  rounded-full `}
-                ></div> */}
+          <div className="absolute left-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-md shadow-lg z-50 min-w-[120px]">
+            {statusOptions.map((status) => (
+              <div
+                className="flex gap-[6px] items-center px-2"
+                key={status.code}
+              >
                 <button
-                  key={status.code}
-                  onClick={() =>
-                    handleSelect(status.code, getStatusDisplay(status.code))
-                  }
+                  onClick={() => handleSelect(status.code, status.name)}
                   disabled={isStatusDisabled(
                     currentStatus,
                     status.code,
                     record
                   )}
-                  className={`w-full text-left  text-xs 2xl:text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 first:rounded-t-md last:rounded-b-md ${getStatusClasses(status.code)} ${isStatusDisabled(currentStatus, status.code, record) ? "opacity-50 cursor-not-allowed" : ""} text-black font-light border-none`}
+                  className={`w-full text-left text-xs 2xl:text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 first:rounded-t-md last:rounded-b-md ${getStatusClasses(status.code)} ${isStatusDisabled(currentStatus, status.code, record) ? "opacity-50 cursor-not-allowed" : ""} text-black font-light border-none`}
                 >
-                  {getStatusDisplay(status.code)}
+                  {status.name} {/* Use the name from options array */}
                 </button>
               </div>
             ))}
@@ -1235,7 +1234,7 @@ const AttendanceStatus: React.FC = () => {
             statusCode: number,
             statusName: string
           ) => {
-            if (statusCode === 0 || statusName === "Required Action") return;
+            if (statusCode === 0 || statusName === "Submitted") return;
             // Always update status
             handleStatusChange(record.id, statusCode);
 
@@ -1266,46 +1265,24 @@ const AttendanceStatus: React.FC = () => {
   const getStatusCodeFromName = (statusName: string): number => {
     if (!statusName) return 0;
 
-    if (approvalStatuses.length > 0) {
-      const status = approvalStatuses.find(
-        (s) => getStatusDisplay(s.code) === statusName
-      );
-      return status?.code || 0;
-    }
-
-    const fallbackMap: { [key: string]: number } = {
-      Present: 1,
-      Absent: 2,
-      Leave: 3,
-      Idle: 4,
-      Holiday: 5,
-      "Week Off": 6,
-    };
-
-    return fallbackMap[statusName] || 0;
+    // Use only the status options from API
+    const statusOptions = getStatusOptions();
+    const status = statusOptions.find((s) => s.name === statusName);
+    return status?.code || 0;
   };
   const handleModalSubmit = async () => {
     if (!selectedRecord || !selectedStatus) return;
     try {
-      let statusCode: number;
+      // Get status code from the selected status name using only API options
+      const statusOptions = getStatusOptions();
+      const statusObj = statusOptions.find((s) => s.name === selectedStatus);
 
-      if (approvalStatuses.length > 0) {
-        const status = approvalStatuses.find(
-          (s) => getStatusDisplay(s.code) === selectedStatus
-        );
-        statusCode = status?.code || selectedRecord.approval_status;
-      } else {
-        const fallbackMap: { [key: string]: number } = {
-          Present: 1,
-          Absent: 2,
-          Leave: 3,
-          Idle: 4,
-          Holiday: 5,
-          "Week Off": 6,
-        };
-        statusCode =
-          fallbackMap[selectedStatus] || selectedRecord.approval_status;
+      if (!statusObj) {
+        toast.error("Invalid status selected");
+        return;
       }
+
+      const statusCode = statusObj.code;
 
       console.log(
         "Submitting with status:",
@@ -1333,7 +1310,7 @@ const AttendanceStatus: React.FC = () => {
       // Call mutation directly
       approveAttendanceMutation({
         attendanceId: selectedRecord.id,
-        status: statusCode, // Use the status code we calculated
+        status: statusCode,
         remarks: remark,
       });
 
@@ -1929,13 +1906,16 @@ const AttendanceStatus: React.FC = () => {
                           value={getStatusCodeFromName(selectedStatus)}
                           onChange={(e) => {
                             const statusCode = parseInt(e.target.value);
-                            const statusName = getStatusDisplay(statusCode);
-                            setSelectedStatus(statusName);
+                            // Find the status object to get its name
+                            const statusObj = getStatusOptions().find(
+                              (s) => s.code === statusCode
+                            );
+                            setSelectedStatus(statusObj?.name || "");
                           }}
                           className={`pl-2 pr-6 text-sm font-medium rounded-full cursor-pointer 
-          focus:outline-none transition-colors appearance-none 
-          ${getStatusClasses(getStatusCodeFromName(selectedStatus))} 
-          bg-white hover:bg-gray-50`}
+    focus:outline-none transition-colors appearance-none 
+    ${getStatusClasses(getStatusCodeFromName(selectedStatus))} 
+    bg-white hover:bg-gray-50`}
                         >
                           {getStatusOptions().map((status) => (
                             <option
@@ -1943,7 +1923,8 @@ const AttendanceStatus: React.FC = () => {
                               value={status.code}
                               className="text-gray-600"
                             >
-                              {getStatusDisplay(status.code)}
+                              {status.name}{" "}
+                              {/* Use status.name instead of getStatusDisplay */}
                             </option>
                           ))}
                         </select>

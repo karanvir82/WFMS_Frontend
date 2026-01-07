@@ -348,7 +348,7 @@ const AttendanceDetail: React.FC = () => {
     attendanceId,
   }) => {
     const [isOpen, setIsOpen] = useState(false);
-    const [selected, setSelected] = useState("Req Action");
+    const [selected, setSelected] = useState("Submitted");
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedStatusName, setSelectedStatusName] = useState("");
     const [remarks, setRemarks] = useState("");
@@ -387,35 +387,42 @@ const AttendanceDetail: React.FC = () => {
         },
       });
 
+    // Define all possible status options (exclude Absent_NA)
     const options = [
-      "Req Action",
+      // "Submitted",
       "Present",
       "Absent",
       "Leave",
       "Week Off",
       "Holiday",
+      // "Absent_NA", // Add mapping for status code 7
+      // "Incomplete",
     ];
 
     const getStatusName = (statusCode: number): string => {
       const statusMap: { [key: number]: string } = {
-        0: "Req Action",
+        0: "Submitted",
         1: "Present",
         2: "Absent",
         3: "Leave",
         6: "Week Off",
         5: "Holiday",
+        7: "Absent_NA", // Add mapping for status code 7
+        8: "Incomplete",
       };
-      return statusMap[statusCode] || "Req Action";
+      return statusMap[statusCode] || "Submitted";
     };
 
     const getStatusCode = (statusName: string): number => {
       const statusMap: { [key: string]: number } = {
-        "Req Action": 0,
+        Submitted: 0,
         Present: 1,
         Absent: 2,
         Leave: 3,
         "Week Off": 6,
         Holiday: 5,
+        Absent_NA: 7,
+        Incomplete: 8,
       };
       return statusMap[statusName] || 0;
     };
@@ -428,6 +435,8 @@ const AttendanceDetail: React.FC = () => {
         3: "text-[#E9AC12] border border-[#E9AC12]",
         6: "text-gray-600 border border-gray-300",
         5: "text-[#E9AC12] border border-[#E9AC12]",
+        7: "text-[#FF4646] border border-[#FF4646]",
+        8: "text-[#E9AC12] border border-[#E9AC12]", // Style for status 8
       };
       return classMap[statusCode] || "text-gray-600 border border-gray-300";
     };
@@ -444,10 +453,10 @@ const AttendanceDetail: React.FC = () => {
           statusCode = parseInt(approvalStatusFromParams, 10);
           // Handle NaN case
           if (isNaN(statusCode)) {
-            statusCode = 0; // Default to "Req Action"
+            statusCode = 0;
           }
         } else {
-          statusCode = 0; // Default to "Req Action"
+          statusCode = 0;
         }
 
         const statusName = getStatusName(statusCode);
@@ -474,8 +483,6 @@ const AttendanceDetail: React.FC = () => {
           action === approvedByPm ||
           action === approvedByOps ||
           action === ApprovedByHR
-          //  ||
-          // action === approvedByAdmin
         );
       }
 
@@ -486,7 +493,7 @@ const AttendanceDetail: React.FC = () => {
 
     const getStyles = (status: string) => {
       switch (status) {
-        case "Req Action":
+        case "Submitted":
           return "bg-gray-600 hover:bg-gray-700";
         case "Present":
           return "bg-[#4BAF47] hover:bg-[#3d9139]";
@@ -498,6 +505,10 @@ const AttendanceDetail: React.FC = () => {
           return "bg-[#6c757d] hover:bg-[#5a6268]";
         case "Holiday":
           return "bg-[#6f42c1] hover:bg-[#5a32a3]";
+        case "Absent_NA":
+          return "bg-[#E74242] hover:bg-[#d63030]";
+        case "Incomplete":
+          return "bg-[#FFA000] hover:bg-[#e69000]";
         default:
           return "bg-gray-600 hover:bg-gray-700";
       }
@@ -1219,7 +1230,7 @@ const AttendanceDetail: React.FC = () => {
           </div>
           <div className="flex flex-col border border-[#E5EDF9] rounded-[8px]">
             <div className="  px-2 py-3   bg-white mb-1  ">
-              <h3 className="text-base font-semibold text-[#071C50] mb-1  mx-2 w-[200px] ">
+              <h3 className="text-base font-medium text-[#071C50] mb-1  mx-2 w-[200px] ">
                 <div
                   className="relative 
       after:content-['']
@@ -1475,33 +1486,53 @@ const AttendanceDetail: React.FC = () => {
                       e: React.ChangeEvent<HTMLInputElement>
                     ) => {
                       if (e.target.checked) {
-                        // Only select rows that are eligible based on current user role
+                        // Get only eligible rows (not disabled) based on current user role
                         const eligibleIds = workTypes
                           .filter((typeData) => {
+                            // Check if row is disabled based on role
+                            const isWorkPending =
+                              typeData.status?.code === 3 ||
+                              typeData.status === null;
+
                             if (isPM) {
-                              // For PM: only select if PM status is pending (0)
+                              // For PM: row is disabled if PM has already processed OR work is pending
                               const pmStatus = typeData.pm?.status;
-                              return pmStatus === 0 || pmStatus === undefined;
+                              return !(
+                                (pmStatus !== 0 && pmStatus !== undefined) ||
+                                isWorkPending
+                              );
                             } else if (isDH) {
-                              // For DH: only select if DH status is pending (0)
+                              // For DH: row is disabled if DH has already processed OR PM hasn't processed OR work is pending
+                              const pmStatus = typeData.pm?.status;
                               const dhStatus = typeData.ops?.status;
-                              return dhStatus === 0 || dhStatus === undefined;
+                              return !(
+                                (dhStatus !== 0 && dhStatus !== undefined) ||
+                                pmStatus === 0 ||
+                                isWorkPending
+                              );
                             } else if (isHR) {
-                              // Admin/HR: only select if admin status is pending (0)
+                              // For Admin: row is disabled if admin has already processed OR work is pending
                               const adminStatus = typeData.admin?.status;
-                              return (
-                                adminStatus === 0 || adminStatus === undefined
+                              return !(
+                                (adminStatus !== 0 &&
+                                  adminStatus !== undefined) ||
+                                isWorkPending
                               );
                             }
+
                             return false;
                           })
                           .map((item) => item.id);
 
                         setCheckedRows(eligibleIds);
 
-                        // Show message if not all rows were selected (only for PM/DH, not admin)
+                        // Show message if not all rows were selected
                         if (eligibleIds.length < workTypes.length) {
-                          toast.info(` items already processed.`);
+                          const disabledCount =
+                            workTypes.length - eligibleIds.length;
+                          toast.info(
+                            `${disabledCount} of ${workTypes.length} items cannot be selected (already processed or pending).`
+                          );
                         }
                       } else {
                         setCheckedRows([]);
@@ -1521,30 +1552,39 @@ const AttendanceDetail: React.FC = () => {
                           return;
                         }
 
-                        // Check if checkbox should be disabled based on role
+                        // Check if row is disabled based on role
+                        const isWorkPending =
+                          typeData.status?.code === 3 ||
+                          typeData.status === null;
+
+                        let isDisabled = false;
+
                         if (isPM) {
-                          // For PM: disable if PM status is not pending (0)
                           const pmStatus = typeData.pm?.status;
-                          if (pmStatus !== 0 && pmStatus !== undefined) {
-                            e.preventDefault();
-                            toast.error(
-                              "This item has already been processed by PM"
-                            );
-                            return;
-                          }
+                          isDisabled =
+                            (pmStatus !== 0 && pmStatus !== undefined) ||
+                            isWorkPending;
                         } else if (isDH) {
-                          // For DH: disable if DH status is not pending (0)
+                          const pmStatus = typeData.pm?.status;
                           const dhStatus = typeData.ops?.status;
-                          if (dhStatus !== 0 && dhStatus !== undefined) {
-                            e.preventDefault();
-                            toast.error(
-                              "This item has already been processed by DH"
-                            );
-                            return;
-                          }
+                          isDisabled =
+                            (dhStatus !== 0 && dhStatus !== undefined) ||
+                            pmStatus === 0 ||
+                            isWorkPending;
                         } else if (isHR) {
-                          // Admin/HR can check any checkbox, no restrictions
-                          // No need to check status
+                          const adminStatus = typeData.admin?.status;
+                          isDisabled =
+                            (adminStatus !== 0 && adminStatus !== undefined) ||
+                            isWorkPending;
+                        }
+
+                        // Prevent checking if row is disabled
+                        if (isDisabled) {
+                          e.preventDefault();
+                          toast.error(
+                            "This item cannot be selected (already processed or pending)."
+                          );
+                          return;
                         }
 
                         // If all checks pass, update the checked rows
@@ -1572,14 +1612,72 @@ const AttendanceDetail: React.FC = () => {
                         <thead className=" border-b border-[#E5EDF9]">
                           <tr>
                             <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50] ">
-                              {(isPM || isDH || isHR) && (
-                                <input
-                                  type="checkbox"
-                                  checked={allChecked}
-                                  onChange={handleHeaderCheck}
-                                  aria-label="Select all rows"
-                                />
-                              )}
+                              {(() => {
+                                if (isPM || isDH || isHR) {
+                                  // Calculate which rows are selectable (not disabled)
+                                  const selectableRows = workTypes.filter(
+                                    (typeData) => {
+                                      const isWorkPending =
+                                        typeData.status?.code === 3 ||
+                                        typeData.status === null;
+
+                                      if (isPM) {
+                                        const pmStatus = typeData.pm?.status;
+                                        return !(
+                                          (pmStatus !== 0 &&
+                                            pmStatus !== undefined) ||
+                                          isWorkPending
+                                        );
+                                      } else if (isDH) {
+                                        const pmStatus = typeData.pm?.status;
+                                        const dhStatus = typeData.ops?.status;
+                                        return !(
+                                          (dhStatus !== 0 &&
+                                            dhStatus !== undefined) ||
+                                          pmStatus === 0 ||
+                                          isWorkPending
+                                        );
+                                      } else if (isHR) {
+                                        const adminStatus =
+                                          typeData.admin?.status;
+                                        return !(
+                                          (adminStatus !== 0 &&
+                                            adminStatus !== undefined) ||
+                                          isWorkPending
+                                        );
+                                      }
+
+                                      return false;
+                                    }
+                                  );
+
+                                  const selectableIds = selectableRows.map(
+                                    (item) => item.id
+                                  );
+                                  const allSelectableChecked =
+                                    selectableIds.length > 0 &&
+                                    selectableIds.every((id) =>
+                                      checkedRows.includes(id)
+                                    );
+
+                                  // Check if any rows are disabled
+                                  const anyRowDisabled =
+                                    workTypes.length > selectableIds.length;
+
+                                  return (
+                                    <input
+                                      type="checkbox"
+                                      checked={allSelectableChecked}
+                                      onChange={handleHeaderCheck}
+                                      aria-label="Select all rows"
+                                      disabled={selectableIds.length === 0}
+                                      aria-disabled={selectableIds.length === 0}
+                                    />
+                                  );
+                                }
+
+                                return null;
+                              })()}
                             </th>
                             <th className="px-2 text-center text-[15.71px] font-semiBold text-[#071C50] ">
                               Sr.No.
@@ -1626,17 +1724,24 @@ const AttendanceDetail: React.FC = () => {
                                 // For PM: show checkbox and disable if PM status is not pending
                                 showCheckbox = true;
                                 isCheckboxDisabled =
-                                  pmStatus !== 0 && pmStatus !== undefined;
+                                  (pmStatus !== 0 && pmStatus !== undefined) ||
+                                  typeData.status?.code === 3 ||
+                                  typeData.status === null;
                               } else if (isDH) {
                                 // For DH: show checkbox and disable if DH status is not pending
                                 showCheckbox = true;
                                 isCheckboxDisabled =
-                                  dhStatus !== 0 && dhStatus !== undefined;
+                                  (dhStatus !== 0 && dhStatus !== undefined) ||
+                                  pmStatus === 0 ||
+                                  typeData.status?.code === 3 ||
+                                  typeData.status === null;
                               } else if (isHR) {
                                 // Admin: show checkbox only if admin.status === 0
                                 showCheckbox = true;
                                 isCheckboxDisabled =
-                                  typeData.admin?.status !== 0;
+                                  typeData.admin?.status !== 0 ||
+                                  typeData.status?.code === 3 ||
+                                  typeData.status === null;
                               }
 
                               return (
