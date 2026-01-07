@@ -109,10 +109,11 @@ export function useTasks(
           id: t.id, // This is the work_id
           name: t.name,
           status: t.status?.label || "PENDING",
+          employeeId: task.employee?.id,
 
           // MAPPING FOR REASSIGN API
           siteIdDisplay: task.site?.site_id, // Visual ID (e.g., SITE-001)
-          siteDbId: task.site?.id, // Database ID for API (e.g., 45)
+          siteDbId: task.site?.work_site_id, // Database ID for API (e.g., 45)
           poNumber: task.po?.po_number,
           project: task.project?.name,
           assignedTo: task.employee?.name,

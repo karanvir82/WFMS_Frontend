@@ -27,6 +27,8 @@ import { assignTaskHref, assignTaskLabel } from "@/utils/breadCrumbsConstant";
 import { toast } from "sonner";
 import Image from "next/image";
 import { GridIcon } from "../svg/svg";
+import { ReassignParams } from "@/types/assign";
+import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 
 // --- REMOVE DUMMY USERS ARRAY ---
 
@@ -36,6 +38,8 @@ const alphabets = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 type SortField =
   | "startDate"
   | "employee"
+  | "signIn"
+  | "signOut"
   | "project"
   | "siteId"
   | "type"
@@ -271,8 +275,9 @@ const TaskDashboard: React.FC = () => {
   const [popoverState, setPopoverState] = useState<{
     isOpen: boolean;
     position: { top: number; left: number } | null;
-    task: any | null;
-  }>({ isOpen: false, position: null, task: null });
+    task: any | null; // This is the sub-task (activity type)
+    oldEmployeeId: number | null; // New field to track current owner
+  }>({ isOpen: false, position: null, task: null, oldEmployeeId: null });
 
   const [reassignSearch, setReassignSearch] = useState("");
   const [selectedUserForReassign, setSelectedUserForReassign] =
@@ -291,12 +296,27 @@ const TaskDashboard: React.FC = () => {
   const [pendingReassignPayload, setPendingReassignPayload] =
     useState<any>(null);
 
+  // Column Customization State
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
+    "startDate",
+    "employee",
+    "signIn",
+    "signOut",
+    "project",
+    "siteId",
+    "type",
+    "status",
+  ]);
+  const [tempColumns, setTempColumns] = useState<SortField[]>([]);
+
   // --- API HOOKS ---
   // Fetch Employees
   const { data: employeesData, isLoading: isEmployeesLoading } = useEmployees();
 
   // Reassign Mutation
   const reassignMutation = useReassignTask();
+  
 
   useEffect(() => {
     if (!token) router.push("/");
@@ -410,7 +430,7 @@ const TaskDashboard: React.FC = () => {
     if (activeTab === "In Progress") return task.mainTypeStatus === "WIP";
     if (activeTab === "Pending")
       return (
-        task.mainTypeStatus === "OPEN" || task.mainTypeStatus === "PENDING"
+        task.mainTypeStatus === "OPEN" || task.mainTypeStatus === "REJECTED"|| task.mainTypeStatus === "ACCEPTED"
       );
     return true;
   });
@@ -437,59 +457,73 @@ const TaskDashboard: React.FC = () => {
 
   const handleReassignClick = (
     e: React.MouseEvent<HTMLButtonElement>,
-    task: any
+    subTask: any,   // The specific activity type being reassigned
+    parentTask: any // The parent row containing the current employee info
   ) => {
     e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
     setSelectedUserForReassign(null);
     setReassignSearch("");
+    
     setPopoverState({
       isOpen: true,
       position: {
         top: rect.bottom + window.scrollY + 2,
         left: rect.left + window.scrollX - 350,
       },
-      task: task,
+      task: subTask,
+      // Assuming parentTask has 'employeeId' or 'employee_id'. 
+      // Adjust property name based on your actual API response for the list.
+      oldEmployeeId: subTask.employeeId,
     });
   };
 
   // --- UPDATED SUBMIT LOGIC ---
   const handleReassignSubmit = () => {
-    // 1. Validation
+    // Validation
     if (!selectedUserForReassign || !popoverState.task) {
       toast.error("Please select an employee to reassign.");
       return;
     }
 
-    // 2. Extract Data
-    const typeId = popoverState.task.id;
-    const workSiteId = popoverState.task.siteDbId;
-    const newEmployeeId = selectedUserForReassign.employee_id;
+    // Extract Data
+    const subTask = popoverState.task;
+    const workSiteId = subTask.siteDbId; // Ensure this exists on the subTask object
+    const newEmployeeId = selectedUserForReassign.id; // Changed from employee_id to id based on your previous code
+    const oldEmployeeId = popoverState.oldEmployeeId;
 
     if (!workSiteId) {
       toast.error("Missing Site DB ID. Cannot reassign.");
       return;
     }
 
-    // 3. Store Payload for the "DONE" button to use later
-    setPendingReassignPayload({
-      new_employee_id: newEmployeeId,
-      type_id: typeId,
-      work_site_id: workSiteId,
-    });
+    // Construct Payload matching the new JSON structure
+    const payload: ReassignParams = {
+      old_employee_id: Number(oldEmployeeId),
+      new_employee_id: Number(newEmployeeId),
+      work_site_id: Number(workSiteId),
+      type_id: [
+        {
+          id: Number(subTask.id),
+          name: String(subTask.name)
+        }
+      ]
+    };
 
-    // 4. Set Display Data for the Modal
+    // Store Payload
+    setPendingReassignPayload(payload);
+
+    // Set Display Data for the Modal
     setSuccessModalData({
       employee: selectedUserForReassign.name,
-      siteId: popoverState.task.siteIdDisplay,
-      poNumber: popoverState.task.poNumber,
-      project: popoverState.task.project,
-      type: popoverState.task.name,
+      siteId: subTask.siteIdDisplay || "N/A", // Verify property name
+      poNumber: subTask.poNumber || "N/A",    // Verify property name
+      project: subTask.project || "N/A",      // Verify property name
+      type: subTask.name,
     });
 
-    // 5. Close Popover & Open Modal
-    // Note: No API call happens here yet.
-    setPopoverState({ isOpen: false, position: null, task: null });
+    // Close Popover & Open Modal
+    setPopoverState({ isOpen: false, position: null, task: null, oldEmployeeId: null });
     setShowSuccessModal(true);
   };
 
@@ -569,9 +603,42 @@ const TaskDashboard: React.FC = () => {
     "Custom Date",
   ];
 
+  // Column Configurations
+  const columnConfigs = [
+    { key: "startDate" as SortField, label: "Start Date" },
+    { key: "employee" as SortField, label: "Employee" },
+    { key: "signIn" as SortField, label: "Sign In" },
+    { key: "signOut" as SortField, label: "Sign Out" },
+    { key: "project" as SortField, label: "Project" },
+    { key: "siteId" as SortField, label: "Site ID" },
+    { key: "type" as SortField, label: "Type" },
+    { key: "status" as SortField, label: "Status" },
+  ];
+
+  // Column rendering map
+  const columnRendererMap: Record<SortField, (task: any) => React.ReactNode> = {
+    startDate: (task) => <span>{highlightMatch(task.startDate)}</span>,
+    employee: (task) => <span>{highlightMatch(task.employee)}</span>,
+    signIn: (task) => <span>{task.signIn || "-"}</span>,
+    signOut: (task) => <span>{task.signOut || "-"}</span>,
+    project: (task) => <span>{highlightMatch(task.project)}</span>,
+    siteId: (task) => <span>{highlightMatch(task.siteId)}</span>,
+    type: (task) => <span>{task.typeDisplay}</span>,
+    status: (task) => <span className={getStatusStyle(task.mainTypeStatus)}>{task.mainTypeStatus}</span>,
+  };
+
   return (
     <div className="bg-white dark:bg-gray-900 pb-1.5  relative">
-      {/* --- SUCCESS MODAL --- */}
+      {/* --- CUSTOMIZE COLUMNS MODAL --- */}
+      <CustomizeColumnsModal
+        isOpen={showColumnModal}
+        onClose={() => setShowColumnModal(false)}
+        columns={columnConfigs}
+        selectedColumns={selectedColumns}
+        onSave={(newColumns) => setSelectedColumns(newColumns as SortField[])}
+        title="Customize Task Columns"
+      />
+
       {/* --- SUCCESS MODAL --- */}
       {showSuccessModal && successModalData && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
@@ -682,55 +749,72 @@ const TaskDashboard: React.FC = () => {
                   </div>
                 </div>
                 <div className="overflow-y-auto flex-1 p-1 custom-scrollbar">
-                  {isEmployeesLoading ? (
-                    <div className="text-xs text-gray-500 text-center py-4">
-                      Loading employees...
-                    </div>
-                  ) : (
-                    employeesData?.data?.employees
-                      ?.filter((u) =>
-                        u.name
-                          .toLowerCase()
-                          .includes(reassignSearch.toLowerCase())
-                      )
-                      .map((user) => {
-                        const isCurrent =
-                          user.name === popoverState.task.assignedTo;
-                        const isSelected =
-                          selectedUserForReassign?.employee_id ===
-                          user.employee_id;
+  {isEmployeesLoading ? (
+    <div className="text-xs text-gray-500 text-center py-4">
+      Loading employees...
+    </div>
+  ) : (
+    /* CHANGE 1: Access .data directly, remove .employees */
+    employeesData?.data
+      ?.filter((u) =>
+        u.name.toLowerCase().includes(reassignSearch.toLowerCase())
+      )
+      .map((user) => {
+        const isCurrent = user.name === popoverState.task.assignedTo;
+        
+        /* CHANGE 2: Use user.id instead of user.employee_id */
+        const isSelected = selectedUserForReassign?.id === user.id;
 
-                        // Generate Initials
-                        const initials = user.name
-                          .split(" ")
-                          .map((n: string) => n[0])
-                          .join("")
-                          .substring(0, 2)
-                          .toUpperCase();
+        // Generate Initials
+        const initials = user.name
+          .split(" ")
+          .map((n) => n[0])
+          .join("")
+          .substring(0, 2)
+          .toUpperCase();
 
-                        return (
-                          <div
-                            key={user.employee_id}
-                            className={`flex items-center gap-2 p-1.5 rounded cursor-pointer mb-0.5 transition-colors ${isSelected ? "bg-blue-600 text-white" : isCurrent ? "bg-blue-50 border border-blue-100" : "hover:bg-gray-50"}`}
-                            onClick={() => setSelectedUserForReassign(user)}
-                          >
-                            <div
-                              className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-medium ${isSelected ? "bg-white text-blue-600" : isCurrent ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-500"}`}
-                            >
-                              {initials}
-                            </div>
-                            <div className="flex flex-col">
-                              <span
-                                className={`text-xs ${isSelected ? "text-white" : isCurrent ? "font-semibold text-blue-700" : "text-gray-600"}`}
-                              >
-                                {user.name}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })
-                  )}
-                </div>
+        return (
+          <div
+            /* CHANGE 3: Use user.id for key */
+            key={user.id} 
+            className={`flex items-center gap-2 p-1.5 rounded cursor-pointer mb-0.5 transition-colors ${
+              isSelected
+                ? "bg-blue-600 text-white"
+                : isCurrent
+                ? "bg-blue-50 border border-blue-100"
+                : "hover:bg-gray-50"
+            }`}
+            onClick={() => setSelectedUserForReassign(user)}
+          >
+            <div
+              className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-medium ${
+                isSelected
+                  ? "bg-white text-blue-600"
+                  : isCurrent
+                  ? "bg-blue-500 text-white"
+                  : "bg-gray-100 text-gray-500"
+              }`}
+            >
+              {initials}
+            </div>
+            <div className="flex flex-col">
+              <span
+                className={`text-xs ${
+                  isSelected
+                    ? "text-white"
+                    : isCurrent
+                    ? "font-semibold text-blue-700"
+                    : "text-gray-600"
+                }`}
+              >
+                {user.name}
+              </span>
+            </div>
+          </div>
+        );
+      })
+  )}
+</div>
                 <div className="p-2 border-t border-gray-100 flex justify-end gap-2 bg-gray-50">
                   <button
                     onClick={() =>
@@ -927,78 +1011,27 @@ const TaskDashboard: React.FC = () => {
               <thead className="bg-[#Eaeaea]/60">
                 <tr>
                   <th className="pl-2 w-8 py-1.5 text-right">
+                    <button
+                      className="flex items-center space-x-1 text-sm 2xl:text-base font-normal text-[#2D2D2D] hover:text-black"
+                      onClick={() => setShowColumnModal(true)}
+                    >
                     <img
                       src="/images/icon/customize-icon.svg"
                       alt="customize"
                       className="w-3 h-3 cursor-pointer"
                     />
-                  </th>
-                  <SortableHeader
-                    field="startDate"
-                    currentSort={sortField}
-                    onSort={handleSort}
-                  >
-                    Date
-                  </SortableHeader>
-                  <th className="px-2 py-1.5 text-left relative">
-                    <button
-                      className="flex items-center space-x-1 text-sm 2xl:text-base font-normal text-[#2D2D2D] hover:text-black"
-                      onClick={() =>
-                        setIsFilterDropdownOpen(!isFilterDropdownOpen)
-                      }
-                    >
-                      <span>{filterColumnLabel}</span>
-                      <ChevronDown className="w-3 h-3 text-[#2D2D2D]" />
                     </button>
-                    {isFilterDropdownOpen && (
-                      <div className="absolute top-full left-0 mt-1 w-32 bg-white border border-gray-200 shadow-lg rounded z-10">
-                        {["All", "Employee Name", "Vendor"].map((opt) => (
-                          <div
-                            key={opt}
-                            className="px-3 py-1.5 text-sm hover:bg-gray-100 cursor-pointer text-[#2D2D2D] font-normal"
-                            onClick={() => {
-                              setFilterColumnLabel(opt);
-                              setIsFilterDropdownOpen(false);
-                            }}
-                          >
-                            {opt}
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </th>
-                  <th className="px-2 py-1.5 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
-                    Sign In
-                  </th>
-                  <th className="px-2 py-1.5 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
-                    Sign Out
-                  </th>
-                  <SortableHeader
-                    field="siteId"
-                    currentSort={sortField}
-                    onSort={handleSort}
-                  >
-                    Site ID
-                  </SortableHeader>
-                  <th className="px-2 py-1.5 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
-                    Visit No.
-                  </th>
-                  <th className="px-2 py-1.5 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
-                    PO Number
-                  </th>
-                  <SortableHeader
-                    field="project"
-                    currentSort={sortField}
-                    onSort={handleSort}
-                  >
-                    Project
-                  </SortableHeader>
-                  <th className="px-2 py-1.5 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
-                    Type
-                  </th>
-                  <th className="px-2 py-1.5 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]">
-                    Status
-                  </th>
+                  {selectedColumns.map((col) => (
+                    <SortableHeader
+                      key={col}
+                      field={col}
+                      currentSort={sortField}
+                      onSort={handleSort}
+                    >
+                      {columnConfigs.find((c) => c.key === col)?.label || col}
+                    </SortableHeader>
+                  ))}
                   <th className="px-2 py-1.5 text-left w-10">
                     <div className="flex items-center">
                       {isSearchOpen ? (
@@ -1031,7 +1064,7 @@ const TaskDashboard: React.FC = () => {
               <tbody className="bg-white divide-y divide-[#f1f1f1]">
                 {loading ? (
                   <tr>
-                    <td colSpan={12} className="text-center py-4">
+                    <td colSpan={selectedColumns.length + 2} className="text-center py-4">
                       Loading...
                     </td>
                   </tr>
@@ -1053,41 +1086,12 @@ const TaskDashboard: React.FC = () => {
                               )}
                             </button>
                           </td>
-                          <td className="px-2 py-1.5 text-sm text-[#000000]">
-                            {highlightMatch(task.startDate)}
-                          </td>
-                          <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">
-                            {highlightMatch(task.employee)}
-                          </td>
-                          <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">
-                            {task.signIn}
-                          </td>
-                          <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">
-                            {task.signOut}
-                          </td>
-                          <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">
-                            {highlightMatch(task.siteId)}
-                          </td>
-                          <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">
-                            {task.visitNo}
-                          </td>
-                          <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">
-                            {task.poNumber}
-                          </td>
-                          <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">
-                            {highlightMatch(task.project)}
-                          </td>
-                          <td className="px-2 py-1.5 text-sm text-[#5c5c5c]">
-                            {task.typeDisplay}
-                          </td>
-                          <td
-                            className={`px-2 py-1.5 text-sm mt-1 ${getStatusStyle(task.mainTypeStatus)}`}
-                          >
-                            {task.mainTypeStatus}
-                          </td>
-                          <td
-                            className={`px-2 py-1.5 ${isExpanded ? "w-25" : ""}`}
-                          ></td>
+                          {selectedColumns.map((col) => (
+                            <td key={col} className="px-2 py-1.5 text-sm text-[#5c5c5c]">
+                              {columnRendererMap[col]?.(task) || "-"}
+                            </td>
+                          ))}
+                          <td className="px-2 py-1.5"></td>
                         </tr>
 
                         {/* --- EXPANDED ROW --- */}
@@ -1097,13 +1101,13 @@ const TaskDashboard: React.FC = () => {
                               key={sub.id}
                               className="bg-white border-b border-gray-100 last:border-b-0 hover:bg-gray-50/50"
                             >
-                              {/* Empty first column spanning 9 columns */}
-                              <td colSpan={9} className="py-2"></td>
+                              {/* Empty columns spanning selected columns + 1 */}
+                              <td colSpan={selectedColumns.length - 1} className="py-2"></td>
 
                               {/* Activity Type Name */}
                               <td className="py-2 px-2">
                                 <div className="flex items-center gap-1">
-                                  {(sub.status === "WIP" ||
+                                  {(sub.status === "OPEN" ||
                                     sub.status === "REJECTED") && (
                                     <input
                                       type="checkbox"
@@ -1128,11 +1132,11 @@ const TaskDashboard: React.FC = () => {
                               {/* Actions */}
                               <td className="py-2 px-2">
                                 <div className="flex items-center gap-4">
-                                  {(sub.status === "WIP" ||
+                                  {(sub.status === "OPEN" ||
                                     sub.status === "REJECTED") && (
                                     <button
                                       onClick={(e) =>
-                                        handleReassignClick(e, sub)
+                                        handleReassignClick(e, sub, task)
                                       }
                                       className="flex items-center gap-1 text-blue-600 hover:text-blue-800 transition-colors"
                                     >
@@ -1163,7 +1167,7 @@ const TaskDashboard: React.FC = () => {
                         {isExpanded && task.allSubTypes.length === 0 && (
                           <tr className="bg-white">
                             <td
-                              colSpan={12}
+                              colSpan={selectedColumns.length + 2}
                               className="py-2 text-center text-gray-500 text-sm"
                             >
                               No activity types found.
@@ -1246,46 +1250,6 @@ const TaskDashboard: React.FC = () => {
 // Please ensure SuccessCheckIcon, TotalTasksIcon, PendingIcon, InProgressIcon, CompletedIcon,
 // SortableHeader, and SummaryCard are present here.
 
-const SuccessCheckIcon = () => (
-  <svg
-    width="80"
-    height="80"
-    viewBox="0 0 100 100"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <circle
-      cx="50"
-      cy="50"
-      r="45"
-      stroke="#E0E7FF"
-      strokeWidth="2"
-      fill="white"
-    />
-    <path
-      d="M30 50L45 65L70 35"
-      stroke="#0055D4"
-      strokeWidth="8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M70 35L80 25"
-      stroke="#F59E0B"
-      strokeWidth="4"
-      strokeLinecap="round"
-      opacity="0.5"
-    />
-    <circle cx="75" cy="30" r="3" fill="#F59E0B" />
-    <path
-      d="M35 65L25 75"
-      stroke="#F59E0B"
-      strokeWidth="4"
-      strokeLinecap="round"
-      opacity="0.5"
-    />
-  </svg>
-);
 
 const TotalTasksIcon = () => (
   <svg

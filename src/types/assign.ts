@@ -103,35 +103,28 @@ export interface PaginatedTasksResponse {
   pageSize: number;
 }
 
+
 export interface Employee {
-  employee_id: number;
-  employee_code: string;
-  first_name: string;
-  last_name: string | null;
+  id: number|null;
+  code: string;
   name: string;
-  short_name: string;
   email: string;
-  role: string;
-  job_details?: {
-    designation: string;
-    circle: string;
-    branch: string;
-    department: string;
-  };
 }
 
 export interface EmployeeResponse {
-  data: {
-    employees: Employee[];
-    total_count: number;
-    total_pages: number;
-  };
+  code: number;
+  data: Employee[]; 
+  message: string;
   success: boolean;
 }
 
 // Add for Reassign API
 export interface ReassignParams {
+  old_employee_id: number;
   new_employee_id: number;
   work_site_id: number;
-  type_id: number;
+  type_id: {
+    id: number;
+    name: string;
+  }[];
 }
