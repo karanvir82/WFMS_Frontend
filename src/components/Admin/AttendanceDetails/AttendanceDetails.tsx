@@ -358,7 +358,7 @@ const AttendanceDetail: React.FC = () => {
     const userRole = userInfo?.role;
 
     const searchParams = useSearchParams();
-    const approvalStatusFromParams = attendanceLogs?.approval_status || "";
+    const approvalStatusFromParams = attendanceLogs?.status?.code || "";
     const actionFromParams = attendanceLogs?.action || "";
     const recordIdFromParams = searchParams.get("id");
 
@@ -393,6 +393,7 @@ const AttendanceDetail: React.FC = () => {
       "Present",
       "Absent",
       "Leave",
+      "Idle",
       "Week Off",
       "Holiday",
       // "Absent_NA", // Add mapping for status code 7
@@ -405,6 +406,7 @@ const AttendanceDetail: React.FC = () => {
         1: "Present",
         2: "Absent",
         3: "Leave",
+        4: "Idle",
         6: "Week Off",
         5: "Holiday",
         7: "Absent_NA", // Add mapping for status code 7
@@ -419,6 +421,7 @@ const AttendanceDetail: React.FC = () => {
         Present: 1,
         Absent: 2,
         Leave: 3,
+        Idle: 4,
         "Week Off": 6,
         Holiday: 5,
         Absent_NA: 7,
@@ -433,6 +436,7 @@ const AttendanceDetail: React.FC = () => {
         1: "text-[#48952A] border border-[#48952A]",
         2: "text-[#FF4646] border border-[#FF4646]",
         3: "text-[#E9AC12] border border-[#E9AC12]",
+        4: "text-[#E9AC12] border border-[#E9AC12]",
         6: "text-gray-600 border border-gray-300",
         5: "text-[#E9AC12] border border-[#E9AC12]",
         7: "text-[#FF4646] border border-[#FF4646]",
@@ -500,6 +504,8 @@ const AttendanceDetail: React.FC = () => {
         case "Absent":
           return "bg-[#E74242] hover:bg-[#d63030]";
         case "Leave":
+          return "bg-[#FFA000] hover:bg-[#e69000]";
+        case "Idle":
           return "bg-[#FFA000] hover:bg-[#e69000]";
         case "Week Off":
           return "bg-[#6c757d] hover:bg-[#5a6268]";
@@ -963,10 +969,13 @@ const AttendanceDetail: React.FC = () => {
 
         if (isPM) {
           const pmStatus = typeData.pm?.status;
-          return pmStatus !== 0 && pmStatus !== undefined;
+          return (
+            pmStatus !== 0 &&
+            pmStatus !== undefined &&
+            typeData.admin?.status !== 0
+          );
         } else if (isDH) {
-          const dhStatus = typeData.ops?.status;
-          return dhStatus !== 0 && dhStatus !== undefined;
+          return typeData.admin?.status !== 0;
         }
         return true;
       });
@@ -1459,10 +1468,10 @@ const AttendanceDetail: React.FC = () => {
                         return pmStatus === 0 || pmStatus === undefined;
                       } else if (isDH) {
                         const dhStatus = typeData.ops?.status;
-                        return dhStatus === 0 || dhStatus === undefined;
+                        return true;
                       } else if (isHR) {
                         // Admin can only select if admin.status === 0
-                        return typeData.admin?.status === 0;
+                        return true;
                       }
 
                       return false;
@@ -1490,9 +1499,7 @@ const AttendanceDetail: React.FC = () => {
                         const eligibleIds = workTypes
                           .filter((typeData) => {
                             // Check if row is disabled based on role
-                            const isWorkPending =
-                              typeData.status?.code === 3 ||
-                              typeData.status === null;
+                            const isWorkPending = typeData.status === null;
 
                             if (isPM) {
                               // For PM: row is disabled if PM has already processed OR work is pending
@@ -1505,19 +1512,11 @@ const AttendanceDetail: React.FC = () => {
                               // For DH: row is disabled if DH has already processed OR PM hasn't processed OR work is pending
                               const pmStatus = typeData.pm?.status;
                               const dhStatus = typeData.ops?.status;
-                              return !(
-                                (dhStatus !== 0 && dhStatus !== undefined) ||
-                                pmStatus === 0 ||
-                                isWorkPending
-                              );
+                              return !(pmStatus === 0 || isWorkPending);
                             } else if (isHR) {
                               // For Admin: row is disabled if admin has already processed OR work is pending
-                              const adminStatus = typeData.admin?.status;
-                              return !(
-                                (adminStatus !== 0 &&
-                                  adminStatus !== undefined) ||
-                                isWorkPending
-                              );
+
+                              return !isWorkPending;
                             }
 
                             return false;
@@ -1530,9 +1529,9 @@ const AttendanceDetail: React.FC = () => {
                         if (eligibleIds.length < workTypes.length) {
                           const disabledCount =
                             workTypes.length - eligibleIds.length;
-                          toast.info(
-                            `${disabledCount} of ${workTypes.length} items cannot be selected (already processed or pending).`
-                          );
+                          // toast.info(
+                          //   `${disabledCount} of ${workTypes.length} items cannot be selected (already processed or pending).`
+                          // );
                         }
                       } else {
                         setCheckedRows([]);
@@ -1553,9 +1552,7 @@ const AttendanceDetail: React.FC = () => {
                         }
 
                         // Check if row is disabled based on role
-                        const isWorkPending =
-                          typeData.status?.code === 3 ||
-                          typeData.status === null;
+                        const isWorkPending = typeData.status === null;
 
                         let isDisabled = false;
 
@@ -1567,15 +1564,9 @@ const AttendanceDetail: React.FC = () => {
                         } else if (isDH) {
                           const pmStatus = typeData.pm?.status;
                           const dhStatus = typeData.ops?.status;
-                          isDisabled =
-                            (dhStatus !== 0 && dhStatus !== undefined) ||
-                            pmStatus === 0 ||
-                            isWorkPending;
+                          isDisabled = pmStatus === 0 || isWorkPending;
                         } else if (isHR) {
-                          const adminStatus = typeData.admin?.status;
-                          isDisabled =
-                            (adminStatus !== 0 && adminStatus !== undefined) ||
-                            isWorkPending;
+                          isDisabled = isWorkPending;
                         }
 
                         // Prevent checking if row is disabled
@@ -1618,7 +1609,6 @@ const AttendanceDetail: React.FC = () => {
                                   const selectableRows = workTypes.filter(
                                     (typeData) => {
                                       const isWorkPending =
-                                        typeData.status?.code === 3 ||
                                         typeData.status === null;
 
                                       if (isPM) {
@@ -1638,13 +1628,7 @@ const AttendanceDetail: React.FC = () => {
                                           isWorkPending
                                         );
                                       } else if (isHR) {
-                                        const adminStatus =
-                                          typeData.admin?.status;
-                                        return !(
-                                          (adminStatus !== 0 &&
-                                            adminStatus !== undefined) ||
-                                          isWorkPending
-                                        );
+                                        return !isWorkPending;
                                       }
 
                                       return false;
@@ -1721,27 +1705,23 @@ const AttendanceDetail: React.FC = () => {
                               let showCheckbox = false;
 
                               if (isPM) {
-                                // For PM: show checkbox and disable if PM status is not pending
+                                // For PM: show checkbox and disable if PM status is not pending or admin status !== 0
                                 showCheckbox = true;
                                 isCheckboxDisabled =
                                   (pmStatus !== 0 && pmStatus !== undefined) ||
-                                  typeData.status?.code === 3 ||
-                                  typeData.status === null;
+                                  typeData.status === null ||
+                                  typeData.admin?.status !== 0;
                               } else if (isDH) {
-                                // For DH: show checkbox and disable if DH status is not pending
+                                // For DH: show checkbox and disable if DH status is not pending or admin status !== 0
                                 showCheckbox = true;
                                 isCheckboxDisabled =
-                                  (dhStatus !== 0 && dhStatus !== undefined) ||
                                   pmStatus === 0 ||
-                                  typeData.status?.code === 3 ||
-                                  typeData.status === null;
+                                  typeData.status === null ||
+                                  typeData.admin?.status !== 0;
                               } else if (isHR) {
                                 // Admin: show checkbox only if admin.status === 0
                                 showCheckbox = true;
-                                isCheckboxDisabled =
-                                  typeData.admin?.status !== 0 ||
-                                  typeData.status?.code === 3 ||
-                                  typeData.status === null;
+                                isCheckboxDisabled = typeData.status === null;
                               }
 
                               return (
@@ -1782,14 +1762,17 @@ const AttendanceDetail: React.FC = () => {
 
                                   <td className="px-1 py-2 text-center">
                                     <div className="flex justify-center">
-                                      {typeData.status?.code === 3 ||
-                                      typeData.status === null ? (
+                                      {typeData.status?.code === 3 ? (
                                         <span className="text-[14px] font-normal text-[#E9AC12]">
                                           Pending
                                         </span>
-                                      ) : (
+                                      ) : typeData.status?.code === 5 ? (
                                         <span className="text-[14px] font-normal text-[#48952A]">
                                           Completed
+                                        </span>
+                                      ) : (
+                                        <span className="text-[14px] font-normal text-gray-500">
+                                          Work yet to start
                                         </span>
                                       )}
                                     </div>
@@ -1803,7 +1786,7 @@ const AttendanceDetail: React.FC = () => {
                                     <div className="flex justify-center items-center">
                                       {pmStatus === 0 &&
                                       isPM &&
-                                      typeData.status?.code !== 3 &&
+                                      typeData.admin?.status === 0 &&
                                       typeData.status !== null ? (
                                         <SliderToggle
                                           value={
@@ -1828,7 +1811,8 @@ const AttendanceDetail: React.FC = () => {
                                           }
                                           disabled={
                                             checkedRows.length > 0 ||
-                                            isActionLoading
+                                            isActionLoading ||
+                                            typeData.admin?.status !== 0
                                           }
                                         />
                                       ) : (
@@ -1851,7 +1835,7 @@ const AttendanceDetail: React.FC = () => {
                                   <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
                                     {pmStatus === 0 &&
                                     isPM &&
-                                    typeData.status?.code !== 3 &&
+                                    typeData.admin?.status === 0 &&
                                     typeData.status !== null ? (
                                       <div className="relative">
                                         <input
@@ -1880,6 +1864,7 @@ const AttendanceDetail: React.FC = () => {
                                     <div className="flex justify-center items-center">
                                       {dhStatus === 0 &&
                                       isDH &&
+                                      typeData.admin?.status === 0 &&
                                       pmStatus !== 0 ? (
                                         <SliderToggle
                                           value={
@@ -1902,7 +1887,8 @@ const AttendanceDetail: React.FC = () => {
                                           }
                                           disabled={
                                             checkedRows.length > 0 ||
-                                            isActionLoading
+                                            isActionLoading ||
+                                            typeData.admin?.status !== 0
                                           }
                                         />
                                       ) : (
@@ -1925,6 +1911,7 @@ const AttendanceDetail: React.FC = () => {
                                   <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
                                     {dhStatus === 0 &&
                                     isDH &&
+                                    typeData.admin?.status === 0 &&
                                     pmStatus !== 0 ? (
                                       <div className="relative">
                                         <input

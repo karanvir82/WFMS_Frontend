@@ -9,7 +9,7 @@ export interface WorkSiteResponse {
 }
 export interface AttendanceLog {
   action: string | null;
-  approval_status: number | null;
+  status: { code: number; label: string };
 }
 
 // =====================

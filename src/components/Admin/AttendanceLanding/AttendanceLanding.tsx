@@ -77,10 +77,10 @@ interface AttendanceRecord {
   clock_in: string;
   clock_out: string | null;
   working_hours: string;
-  status: number;
+  status: { code: number; label: string };
   can_hr_mark_attendance: boolean;
   action?: string;
-  approval_status: number;
+
   employee_remarks?: string | null;
   logs?: {
     PM?: {
@@ -661,7 +661,7 @@ const AttendanceStatus: React.FC = () => {
     e.stopPropagation();
     setOpenActionDropdownId(null);
     setSelectedRecord(record);
-    setSelectedStatus(getStatusDisplay(record.approval_status));
+    setSelectedStatus(getStatusDisplay(record.status.code));
     setIsEditMode(true); // Set edit mode to true
     setIsModalOpen(true);
   };
@@ -898,7 +898,7 @@ const AttendanceStatus: React.FC = () => {
     if (attendanceRecords && attendanceRecords.length > 0) {
       const initialStatuses: Record<number, number> = {};
       attendanceRecords.forEach((record) => {
-        initialStatuses[record.id] = record.approval_status;
+        initialStatuses[record.id] = record.status.code;
       });
       setSelectedStatuses(initialStatuses);
     }
@@ -1208,7 +1208,7 @@ const AttendanceStatus: React.FC = () => {
           const currentStatus =
             selectedStatuses[record.id] !== undefined
               ? selectedStatuses[record.id]
-              : (record as any).approval_status;
+              : record.status.code;
 
           // Role-based dropdown enable/disable logic
           const actionValue = record.action || "";
@@ -1265,10 +1265,25 @@ const AttendanceStatus: React.FC = () => {
   const getStatusCodeFromName = (statusName: string): number => {
     if (!statusName) return 0;
 
-    // Use only the status options from API
+    // First check API options
     const statusOptions = getStatusOptions();
-    const status = statusOptions.find((s) => s.name === statusName);
-    return status?.code || 0;
+    const statusFromApi = statusOptions.find((s) => s.name === statusName);
+    if (statusFromApi) return statusFromApi.code;
+
+    // Fallback to manual mapping for statuses not in API
+    const statusMap: { [key: string]: number } = {
+      Submitted: 0,
+      Present: 1,
+      Absent: 2,
+      Leave: 3,
+      Idle: 4,
+      Holiday: 5,
+      "Week Off": 6,
+      Absent_NA: 7,
+      Incomplete: 8, // <-- Add this mapping
+    };
+
+    return statusMap[statusName] || 0;
   };
   const handleModalSubmit = async () => {
     if (!selectedRecord || !selectedStatus) return;
@@ -1694,7 +1709,7 @@ const AttendanceStatus: React.FC = () => {
                       record.date,
                       record.id,
                       record.action, // Pass action
-                      record.approval_status // Pass approval status
+                      record.status.code // Pass status code
                     )
                   }
                 >
@@ -1895,45 +1910,21 @@ const AttendanceStatus: React.FC = () => {
 
                 {/* Modal Status Section */}
                 {/* Modal Status Section */}
+                {/* Modal Status Section */}
                 <div className="flex gap-10 mt-5">
                   <div className="text-sm text-black font-normal mb-2">
                     New Status:
                   </div>
                   <div className="text-sm text-[#636363] font-normal">
                     {isEditMode ? (
-                      <div className="relative inline-block">
-                        <select
-                          value={getStatusCodeFromName(selectedStatus)}
-                          onChange={(e) => {
-                            const statusCode = parseInt(e.target.value);
-                            // Find the status object to get its name
-                            const statusObj = getStatusOptions().find(
-                              (s) => s.code === statusCode
-                            );
-                            setSelectedStatus(statusObj?.name || "");
-                          }}
-                          className={`pl-2 pr-6 text-sm font-medium rounded-full cursor-pointer 
-    focus:outline-none transition-colors appearance-none 
-    ${getStatusClasses(getStatusCodeFromName(selectedStatus))} 
-    bg-white hover:bg-gray-50`}
-                        >
-                          {getStatusOptions().map((status) => (
-                            <option
-                              key={status.code}
-                              value={status.code}
-                              className="text-gray-600"
-                            >
-                              {status.name}{" "}
-                              {/* Use status.name instead of getStatusDisplay */}
-                            </option>
-                          ))}
-                        </select>
-                        <div className="absolute pl-1 right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                          <TraingleDropdownIcon
-                            className={`w-2.5 h-2.5 ${getStatusClasses(getStatusCodeFromName(selectedStatus))} border-none`}
-                          />
-                        </div>
-                      </div>
+                      <CustomStatusSelect
+                        record={selectedRecord}
+                        currentStatus={getStatusCodeFromName(selectedStatus)}
+                        dropdownEnabled={true}
+                        onStatusSelect={(statusCode, statusName) => {
+                          setSelectedStatus(statusName);
+                        }}
+                      />
                     ) : (
                       <span
                         className={`px-2 text-sm font-medium rounded-full inline-block ${getStatusClasses(getStatusCodeFromName(selectedStatus))}`}
@@ -1978,7 +1969,7 @@ const AttendanceStatus: React.FC = () => {
                     if (selectedRecord) {
                       handleStatusChange(
                         selectedRecord.id,
-                        selectedRecord.status
+                        selectedRecord.status.code
                       );
                     }
                     setIsEditMode(false);

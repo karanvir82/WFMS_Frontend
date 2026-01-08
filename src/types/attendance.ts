@@ -36,7 +36,7 @@ export interface AttendanceDetail {
   };
 
   work_hours: string;
-  status: number;
+  status: { code: number; label: string };
   can_hr_mark_attendance: boolean;
 
   action?: string;
@@ -78,7 +78,7 @@ export interface FormattedAttendance {
   clock_out: string | null;
   working_hours: string;
   apply_waiver: string;
-  status: number;
+  status: { code: number; label: string };
   can_hr_mark_attendance: boolean;
   action?: string;
   approval_status: number;
