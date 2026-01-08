@@ -636,16 +636,15 @@ const TaskDashboard: React.FC = () => {
         columns={columnConfigs}
         selectedColumns={selectedColumns}
         onSave={(newColumns) => setSelectedColumns(newColumns as SortField[])}
-        title="Customize Task Columns"
-      />
+        title="Customize Task Columns" />
 
       {/* --- SUCCESS MODAL --- */}
       {showSuccessModal && successModalData && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <div className="bg-white rounded-lg shadow-xl overflow-hidden w-[430px] animate-in fade-in zoom-in-95 duration-200">
             <div className="bg-[#1455B2] text-white py-3 px-6 text-center">
-              {/* You might want to change this text to 'Confirm Reassignment' since it hasn't happened yet, 
-                        but keeping it as is per request */}
+              {/* You might want to change this text to 'Confirm Reassignment' since it hasn't happened yet,
+                      but keeping it as is per request */}
               <h2 className="text-lg font-medium">
                 Task Reassigned Successfully
               </h2>
@@ -688,8 +687,7 @@ const TaskDashboard: React.FC = () => {
                   src="/images/icon/success.svg"
                   alt="Success"
                   width={80}
-                  height={80}
-                />
+                  height={80} />
               </div>
               <div className="flex justify-center">
                 {/* UPDATE: Change onClick to handleFinalReassign */}
@@ -725,9 +723,7 @@ const TaskDashboard: React.FC = () => {
                 Reassign
               </span>
               <button
-                onClick={() =>
-                  setPopoverState({ ...popoverState, isOpen: false })
-                }
+                onClick={() => setPopoverState({ ...popoverState, isOpen: false })}
                 className="text-gray-400 hover:text-gray-600"
               >
                 <span className="text-lg leading-none">&times;</span>
@@ -744,91 +740,79 @@ const TaskDashboard: React.FC = () => {
                       placeholder="Search Employee"
                       className="w-full pl-7 pr-2 py-1.5 bg-gray-50 border border-gray-200 rounded text-xs focus:outline-none focus:border-blue-500"
                       value={reassignSearch}
-                      onChange={(e) => setReassignSearch(e.target.value)}
-                    />
+                      onChange={(e) => setReassignSearch(e.target.value)} />
                   </div>
                 </div>
                 <div className="overflow-y-auto flex-1 p-1 custom-scrollbar">
-  {isEmployeesLoading ? (
-    <div className="text-xs text-gray-500 text-center py-4">
-      Loading employees...
-    </div>
-  ) : (
-    /* CHANGE 1: Access .data directly, remove .employees */
-    employeesData?.data
-      ?.filter((u) =>
-        u.name.toLowerCase().includes(reassignSearch.toLowerCase())
-      )
-      .map((user) => {
-        const isCurrent = user.name === popoverState.task.assignedTo;
-        
-        /* CHANGE 2: Use user.id instead of user.employee_id */
-        const isSelected = selectedUserForReassign?.id === user.id;
+                  {isEmployeesLoading ? (
+                    <div className="text-xs text-gray-500 text-center py-4">
+                      Loading employees...
+                    </div>
+                  ) : (
+                    /* CHANGE 1: Access .data directly, remove .employees */
+                    employeesData?.data
+                      ?.filter((u) => u.name.toLowerCase().includes(reassignSearch.toLowerCase())
+                      )
+                      .map((user) => {
+                        const isCurrent = user.name === popoverState.task.assignedTo;
 
-        // Generate Initials
-        const initials = user.name
-          .split(" ")
-          .map((n) => n[0])
-          .join("")
-          .substring(0, 2)
-          .toUpperCase();
+                        /* CHANGE 2: Use user.id instead of user.employee_id */
+                        const isSelected = selectedUserForReassign?.id === user.id;
 
-        return (
-          <div
-            /* CHANGE 3: Use user.id for key */
-            key={user.id} 
-            className={`flex items-center gap-2 p-1.5 rounded cursor-pointer mb-0.5 transition-colors ${
-              isSelected
-                ? "bg-blue-600 text-white"
-                : isCurrent
-                ? "bg-blue-50 border border-blue-100"
-                : "hover:bg-gray-50"
-            }`}
-            onClick={() => setSelectedUserForReassign(user)}
-          >
-            <div
-              className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-medium ${
-                isSelected
-                  ? "bg-white text-blue-600"
-                  : isCurrent
-                  ? "bg-blue-500 text-white"
-                  : "bg-gray-100 text-gray-500"
-              }`}
-            >
-              {initials}
-            </div>
-            <div className="flex flex-col">
-              <span
-                className={`text-xs ${
-                  isSelected
-                    ? "text-white"
-                    : isCurrent
-                    ? "font-semibold text-blue-700"
-                    : "text-gray-600"
-                }`}
-              >
-                {user.name}
-              </span>
-            </div>
-          </div>
-        );
-      })
-  )}
-</div>
+                        // Generate Initials
+                        const initials = user.name
+                          .split(" ")
+                          .map((n) => n[0])
+                          .join("")
+                          .substring(0, 2)
+                          .toUpperCase();
+
+                        return (
+                          <div
+                            /* CHANGE 3: Use user.id for key */
+                            key={user.id}
+                            className={`flex items-center gap-2 p-1.5 rounded cursor-pointer mb-0.5 transition-colors ${isSelected
+                                ? "bg-blue-600 text-white"
+                                : isCurrent
+                                  ? "bg-blue-50 border border-blue-100"
+                                  : "hover:bg-gray-50"}`}
+                            onClick={() => setSelectedUserForReassign(user)}
+                          >
+                            <div
+                              className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-medium ${isSelected
+                                  ? "bg-white text-blue-600"
+                                  : isCurrent
+                                    ? "bg-blue-500 text-white"
+                                    : "bg-gray-100 text-gray-500"}`}
+                            >
+                              {initials}
+                            </div>
+                            <div className="flex flex-col">
+                              <span
+                                className={`text-xs ${isSelected
+                                    ? "text-white"
+                                    : isCurrent
+                                      ? "font-semibold text-blue-700"
+                                      : "text-gray-600"}`}
+                              >
+                                {user.name}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })
+                  )}
+                </div>
                 <div className="p-2 border-t border-gray-100 flex justify-end gap-2 bg-gray-50">
                   <button
-                    onClick={() =>
-                      setPopoverState({ ...popoverState, isOpen: false })
-                    }
+                    onClick={() => setPopoverState({ ...popoverState, isOpen: false })}
                     className="px-3 py-1 text-xs font-medium text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleReassignSubmit}
-                    disabled={
-                      !selectedUserForReassign || reassignMutation.isPending
-                    }
+                    disabled={!selectedUserForReassign || reassignMutation.isPending}
                     className={`px-3 py-1 text-xs font-medium text-white rounded transition-colors ${selectedUserForReassign && !reassignMutation.isPending ? "bg-blue-600 hover:bg-blue-700 shadow-sm" : "bg-blue-300 cursor-not-allowed"}`}
                   >
                     {reassignMutation.isPending ? "Saving..." : "Submit"}
@@ -852,8 +836,7 @@ const TaskDashboard: React.FC = () => {
         </div>
         <div className="flex items-center space-x-1">
           <Breadcrumbs
-            items={[{ label: assignTaskLabel, href: assignTaskHref }]}
-          />
+            items={[{ label: assignTaskLabel, href: assignTaskHref }]} />
 
           {/* DATE FILTER DROPDOWN */}
           <div className="relative">
@@ -886,7 +869,7 @@ const TaskDashboard: React.FC = () => {
                           setIsCustomDateOpen(false);
                           setIsDateDropdownOpen(false);
                         }
-                      }}
+                      } }
                     >
                       {option}
                     </div>
@@ -905,8 +888,7 @@ const TaskDashboard: React.FC = () => {
                 <div className="absolute top-full right-0 mt-2 z-50">
                   <SingleCalendarDateRangePicker
                     onClose={() => setIsCustomDateOpen(false)}
-                    onApply={handleCustomDateApply}
-                  />
+                    onApply={handleCustomDateApply} />
                 </div>
               </>
             )}
@@ -937,26 +919,22 @@ const TaskDashboard: React.FC = () => {
             icon={<TotalTasksIcon />}
             bg="bg-orange-100"
             title="Total Tasks"
-            count={taskSummary.total}
-          />
+            count={taskSummary.total} />
           <SummaryCard
             icon={<PendingIcon />}
             bg="bg-blue-100"
             title="Pending"
-            count={taskSummary.pending}
-          />
+            count={taskSummary.pending} />
           <SummaryCard
             icon={<InProgressIcon />}
             bg="bg-pink-100"
             title="In Progress"
-            count={taskSummary.inProgress}
-          />
+            count={taskSummary.inProgress} />
           <SummaryCard
             icon={<CompletedIcon />}
             bg="bg-green-100"
             title="Completed"
-            count={taskSummary.completed}
-          />
+            count={taskSummary.completed} />
         </div>
       </div>
 
@@ -974,170 +952,161 @@ const TaskDashboard: React.FC = () => {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
-            {viewMode === "grid" && (
-              <div className="relative">
-                <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 pr-2 py-0.5 text-sm border border-gray-200 rounded-[3px] focus:outline-none focus:border-blue-500 w-48"
-                />
-              </div>
-            )}
-            <div className="flex items-center  bg-[#FAFAFA]">
-              <button
-                onClick={() => setViewMode("list")}
-                className={`p-1 ${viewMode === "list" ? "bg-[#Eaeaea]/60 text-gray-600" : "text-gray-600"}`}
-              >
-                <List className="w-4 h-4" />
-              </button>
+          {/* <div className="flex items-center gap-2">
+      {viewMode === "grid" && (
+        <div className="relative">
+          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-8 pr-2 py-0.5 text-sm border border-gray-200 rounded-[3px] focus:outline-none focus:border-blue-500 w-48"
+          />
+        </div>
+      )}
+      <div className="flex items-center  bg-[#FAFAFA]">
+        <button
+          onClick={() => setViewMode("list")}
+          className={`p-1 ${viewMode === "list" ? "bg-[#Eaeaea]/60 text-gray-600" : "text-gray-600"}`}
+        >
+          <List className="w-4 h-4" />
+        </button>
 
-              <button
-                onClick={() => setViewMode("grid")}
-                className={`p-1 ${viewMode === "grid" ? "bg-[#Eaeaea]/60 text-gray-800" : "text-gray-400 hover:text-gray-600"}`}
-              >
-                <GridIcon />
-              </button>
-            </div>
-          </div>
+        <button
+          onClick={() => setViewMode("grid")}
+          className={`p-1 ${viewMode === "grid" ? "bg-[#Eaeaea]/60 text-gray-800" : "text-gray-400 hover:text-gray-600"}`}
+        >
+          <GridIcon />
+        </button>
+      </div>
+    </div> */}
         </div>
 
-        {viewMode === "list" ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-[#Eaeaea]/60">
-                <tr>
-                  <th className="pl-2 w-8 py-1.5 text-right">
-                    <button
-                      className="flex items-center space-x-1 text-sm 2xl:text-base font-normal text-[#2D2D2D] hover:text-black"
-                      onClick={() => setShowColumnModal(true)}
-                    >
+        {/* {viewMode === "list" ? ( */}
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-[#Eaeaea]/60">
+              <tr>
+                <th className="pl-2 w-8 py-1.5 text-right">
+                  <button
+                    className="flex items-center space-x-1 text-sm 2xl:text-base font-normal text-[#2D2D2D] hover:text-black"
+                    onClick={() => setShowColumnModal(true)}
+                  >
                     <img
                       src="/images/icon/customize-icon.svg"
                       alt="customize"
-                      className="w-3 h-3 cursor-pointer"
-                    />
-                    </button>
-                  </th>
-                  {selectedColumns.map((col) => (
-                    <SortableHeader
-                      key={col}
-                      field={col}
-                      currentSort={sortField}
-                      onSort={handleSort}
-                    >
-                      {columnConfigs.find((c) => c.key === col)?.label || col}
-                    </SortableHeader>
-                  ))}
-                  <th className="px-2 py-1.5 text-left w-10">
-                    <div className="flex items-center">
-                      {isSearchOpen ? (
-                        <div className="flex items-center bg-white border border-gray-300 rounded px-1">
-                          <input
-                            autoFocus
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            onBlur={() =>
-                              !searchQuery && setIsSearchOpen(false)
-                            }
-                            className="w-24 text-xs outline-none py-0.5"
-                          />
-                          <Search
-                            className="w-3 h-3 text-gray-500 ml-1 cursor-pointer"
-                            onClick={() => setIsSearchOpen(false)}
-                          />
-                        </div>
-                      ) : (
+                      className="w-3 h-3 cursor-pointer" />
+                  </button>
+                </th>
+                {selectedColumns.map((col) => (
+                  <SortableHeader
+                    key={col}
+                    field={col}
+                    currentSort={sortField}
+                    onSort={handleSort}
+                  >
+                    {columnConfigs.find((c) => c.key === col)?.label || col}
+                  </SortableHeader>
+                ))}
+                <th className="px-2 py-1.5 text-left w-10">
+                  <div className="flex items-center">
+                    {isSearchOpen ? (
+                      <div className="flex items-center bg-white border border-gray-300 rounded px-1">
+                        <input
+                          autoFocus
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          onBlur={() => !searchQuery && setIsSearchOpen(false)}
+                          className="w-24 text-xs outline-none py-0.5" />
                         <Search
-                          className="w-3.5 h-3.5 text-[#2D2D2D] cursor-pointer hover:text-black"
-                          onClick={() => setIsSearchOpen(true)}
-                        />
-                      )}
-                    </div>
-                  </th>
+                          className="w-3 h-3 text-gray-500 ml-1 cursor-pointer"
+                          onClick={() => setIsSearchOpen(false)} />
+                      </div>
+                    ) : (
+                      <Search
+                        className="w-3.5 h-3.5 text-[#2D2D2D] cursor-pointer hover:text-black"
+                        onClick={() => setIsSearchOpen(true)} />
+                    )}
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-[#f1f1f1]">
+              {loading ? (
+                <tr>
+                  <td colSpan={selectedColumns.length + 2} className="text-center py-4">
+                    Loading...
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-[#f1f1f1]">
-                {loading ? (
-                  <tr>
-                    <td colSpan={selectedColumns.length + 2} className="text-center py-4">
-                      Loading...
-                    </td>
-                  </tr>
-                ) : (
-                  filteredTasks.map((task: any) => {
-                    const isExpanded = expandedRowIds.has(task.id);
-                    return (
-                      <React.Fragment key={task.id}>
-                        <tr className="hover:bg-gray-50 transition-colors">
-                          <td className="pl-2 py-1.5 text-right">
-                            <button
-                              onClick={() => toggleRow(task.id)}
-                              className={`w-4 h-4 rounded text-white flex items-center justify-center ${isExpanded ? "bg-red-500 hover:bg-red-600" : "bg-green-500 hover:bg-green-600"}`}
-                            >
-                              {isExpanded ? (
-                                <Minus className="w-3 h-3" />
-                              ) : (
-                                <Plus className="w-3 h-3" />
-                              )}
-                            </button>
+              ) : (
+                filteredTasks.map((task: any) => {
+                  const isExpanded = expandedRowIds.has(task.id);
+                  return (
+                    <React.Fragment key={task.id}>
+                      <tr className="hover:bg-gray-50 transition-colors">
+                        <td className="pl-2 py-1.5 text-right">
+                          <button
+                            onClick={() => toggleRow(task.id)}
+                            className={`w-4 h-4 rounded text-white flex items-center justify-center ${isExpanded ? "bg-red-500 hover:bg-red-600" : "bg-green-500 hover:bg-green-600"}`}
+                          >
+                            {isExpanded ? (
+                              <Minus className="w-3 h-3" />
+                            ) : (
+                              <Plus className="w-3 h-3" />
+                            )}
+                          </button>
+                        </td>
+                        {selectedColumns.map((col) => (
+                          <td key={col} className="px-2 py-1.5 text-sm text-[#5c5c5c]">
+                            {columnRendererMap[col]?.(task) || "-"}
                           </td>
-                          {selectedColumns.map((col) => (
-                            <td key={col} className="px-2 py-1.5 text-sm text-[#5c5c5c]">
-                              {columnRendererMap[col]?.(task) || "-"}
-                            </td>
-                          ))}
-                          <td className="px-2 py-1.5"></td>
-                        </tr>
+                        ))}
+                        <td className="px-2 py-1.5"></td>
+                      </tr>
 
-                        {/* --- EXPANDED ROW --- */}
-                        {isExpanded &&
-                          task.allSubTypes.map((sub: any) => (
-                            <tr
-                              key={sub.id}
-                              className="bg-white border-b border-gray-100 last:border-b-0 hover:bg-gray-50/50"
-                            >
-                              {/* Empty columns spanning selected columns + 1 */}
-                              <td colSpan={selectedColumns.length - 1} className="py-2"></td>
+                      {/* --- EXPANDED ROW --- */}
+                      {isExpanded &&
+                        task.allSubTypes.map((sub: any) => (
+                          <tr
+                            key={sub.id}
+                            className="bg-white border-b border-gray-100 last:border-b-0 hover:bg-gray-50/50"
+                          >
+                            {/* Empty columns spanning selected columns + 1 */}
+                            <td colSpan={selectedColumns.length - 1} className="py-2"></td>
 
-                              {/* Activity Type Name */}
-                              <td className="py-2 px-2">
-                                <div className="flex items-center gap-1">
-                                  {(sub.status === "OPEN" ||
-                                    sub.status === "REJECTED") && (
+                            {/* Activity Type Name */}
+                            <td className="py-2 px-2">
+                              <div className="flex items-center gap-1">
+                                {(sub.status === "OPEN" ||
+                                  sub.status === "REJECTED") && (
                                     <input
                                       type="checkbox"
-                                      className="w-3.5 h-3.5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
-                                    />
+                                      className="w-3.5 h-3.5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer" />
                                   )}
-                                  <span className="text-sm text-[#5C5C5C] leading-tight">
-                                    {sub.name}
-                                  </span>
-                                </div>
-                              </td>
+                                <span className="text-sm text-[#5C5C5C] leading-tight">
+                                  {sub.name}
+                                </span>
+                              </div>
+                            </td>
 
-                              {/* Status */}
-                              <td
-                                className={`py-2 px-2 ${getStatusStyle(sub.status)}`}
-                              >
-                                <div className="flex items-center text-sm">
-                                  {sub.status}
-                                </div>
-                              </td>
+                            {/* Status */}
+                            <td
+                              className={`py-2 px-2 ${getStatusStyle(sub.status)}`}
+                            >
+                              <div className="flex items-center text-sm">
+                                {sub.status}
+                              </div>
+                            </td>
 
-                              {/* Actions */}
-                              <td className="py-2 px-2">
-                                <div className="flex items-center gap-4">
-                                  {(sub.status === "OPEN" ||
-                                    sub.status === "REJECTED") && (
+                            {/* Actions */}
+                            <td className="py-2 px-2">
+                              <div className="flex items-center gap-4">
+                                {(sub.status === "OPEN" ||
+                                  sub.status === "REJECTED") && (
                                     <button
-                                      onClick={(e) =>
-                                        handleReassignClick(e, sub, task)
-                                      }
+                                      onClick={(e) => handleReassignClick(e, sub, task)}
                                       className="flex items-center gap-1 text-blue-600 hover:text-blue-800 transition-colors"
                                     >
                                       <svg
@@ -1151,85 +1120,83 @@ const TaskDashboard: React.FC = () => {
                                           fillRule="evenodd"
                                           clipRule="evenodd"
                                           d="M3.79736 1.29105C3.79335 1.46253 3.82226 1.54505 3.97128 1.54525H7.55621C8.20533 1.59613 8.78628 1.76712 9.27739 2.10032C9.6184 2.33167 9.86723 2.60647 10.055 2.91106C10.3882 3.45177 10.5765 4.23146 10.6785 4.86094C10.7224 5.13311 10.743 5.3875 10.696 5.50547C10.6738 5.56103 10.6409 5.59853 10.5961 5.61631C10.3496 5.71504 10.0891 5.37568 9.95023 5.21328C9.28911 4.44005 8.32818 4.12013 7.19518 4.06007H3.91786C3.80058 4.08038 3.75898 4.1671 3.7707 4.30089V5.22383C3.76386 5.53057 3.60917 5.63496 3.30254 5.53144L0.480586 3.31691L0.203049 3.09904L0.132054 3.04338C-0.0947998 2.83938 -0.00153888 2.65364 0.202073 2.49329L0.417501 2.32376L3.12158 0.19516C3.45156 -0.0647011 3.79736 -0.134232 3.79736 0.425822V1.29105ZM6.93776 10.7088C6.94176 10.5373 6.91296 10.4547 6.76393 10.4545H3.179C2.52989 10.4037 1.94893 10.2328 1.45782 9.89948C1.11466 9.66667 0.86486 9.39001 0.676776 9.08327C0.336447 8.528 0.114573 7.6242 0.0331288 6.97557C0.00715244 6.76864 0.00178139 6.58827 0.0392811 6.49443C0.0614489 6.43886 0.0944564 6.40136 0.139085 6.38349C0.385567 6.28476 0.646112 6.62411 0.784978 6.78651C1.4462 7.55975 2.40713 7.87967 3.54013 7.93973H6.81745C6.93463 7.91951 6.97633 7.8327 6.96461 7.69891V6.77597C6.97145 6.46923 7.12614 6.36484 7.43278 6.46835L10.2546 8.68288L10.5323 8.90075L10.6033 8.95642C10.8301 9.16042 10.7368 9.34616 10.5331 9.50651L10.3178 9.67604L7.61383 11.8046C7.28375 12.0645 6.93795 12.134 6.93795 11.574V10.7088H6.93776Z"
-                                          fill="#3A5DCF"
-                                        />
+                                          fill="#3A5DCF" />
                                       </svg>
                                       <span className="text-sm font-medium">
                                         Reassign
                                       </span>
                                     </button>
                                   )}
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-
-                        {isExpanded && task.allSubTypes.length === 0 && (
-                          <tr className="bg-white">
-                            <td
-                              colSpan={selectedColumns.length + 2}
-                              className="py-2 text-center text-gray-500 text-sm"
-                            >
-                              No activity types found.
+                              </div>
                             </td>
                           </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="bg-[#F8F9FC] p-4 min-h-[400px]">
-            {/* Grid View Content */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-              {filteredTasks.map((task: any) => (
-                <div
-                  key={task.id}
-                  className="bg-white rounded-lg p-2 shadow-sm border border-gray-100 flex flex-col"
-                >
-                  <div className="flex justify-between items-start">
-                    <h4 className="font-bold text-gray-800 text-sm">
-                      SiteID {task.siteId}
-                    </h4>
-                    <MoreVertical className="w-4 h-4 text-gray-400 cursor-pointer" />
+                        ))}
+
+                      {isExpanded && task.allSubTypes.length === 0 && (
+                        <tr className="bg-white">
+                          <td
+                            colSpan={selectedColumns.length + 2}
+                            className="py-2 text-center text-gray-500 text-sm"
+                          >
+                            No activity types found.
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+        {/* ) : (
+      <div className="bg-[#F8F9FC] p-4 min-h-[400px]">
+        {/* Grid View Content */}
+        {/*<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+          {filteredTasks.map((task: any) => (
+            <div
+              key={task.id}
+              className="bg-white rounded-lg p-2 shadow-sm border border-gray-100 flex flex-col"
+            >
+              <div className="flex justify-between items-start">
+                <h4 className="font-bold text-gray-800 text-sm">
+                  SiteID {task.siteId}
+                </h4>
+                <MoreVertical className="w-4 h-4 text-gray-400 cursor-pointer" />
+              </div>
+              <div>
+                <span className="text-blue-500 text-xs font-medium">
+                  {task.typeDisplay}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 mt-1">
+                <div className="border border-gray-300 rounded-full px-2 py-[0.5px] text-[10px] text-gray-600">
+                  Date: {task.startDate}
+                </div>
+                <div className="bg-[#FEF9C3] text-[#CA8A04] border border-[#FEF08A] rounded-2xl px-2 py-[0.5px] text-[10px]">
+                  High
+                </div>
+              </div>
+              <div className="flex justify-between items-center mt-2 pt-2 border-t border-gray-50">
+                <div className="flex -space-x-2">
+                  <div className="w-6 h-6 rounded-full bg-gray-200 border border-white text-center">
+                    A
                   </div>
-                  <div>
-                    <span className="text-blue-500 text-xs font-medium">
-                      {task.typeDisplay}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 mt-1">
-                    <div className="border border-gray-300 rounded-full px-2 py-[0.5px] text-[10px] text-gray-600">
-                      Date: {task.startDate}
-                    </div>
-                    <div className="bg-[#FEF9C3] text-[#CA8A04] border border-[#FEF08A] rounded-2xl px-2 py-[0.5px] text-[10px]">
-                      High
-                    </div>
-                  </div>
-                  <div className="flex justify-between items-center mt-2 pt-2 border-t border-gray-50">
-                    <div className="flex -space-x-2">
-                      <div className="w-6 h-6 rounded-full bg-gray-200 border border-white text-center">
-                        A
-                      </div>
-                      <div className="w-6 h-6 rounded-full bg-gray-300 border border-white text-center">
-                        N
-                      </div>
-                    </div>
-                    <button className="text-[#16A34A] border border-[#16A34A] hover:bg-green-50 px-3 py-0.5 rounded-full text-[10px] font-medium">
-                      Accept
-                    </button>
+                  <div className="w-6 h-6 rounded-full bg-gray-300 border border-white text-center">
+                    N
                   </div>
                 </div>
-              ))}
+                <button className="text-[#16A34A] border border-[#16A34A] hover:bg-green-50 px-3 py-0.5 rounded-full text-[10px] font-medium">
+                  Accept
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          ))}
+        </div>
       </div>
-
-      <div className=" border-t border-b border-[#f1f1f1] bg-white rounded-b-lg">
+      )} 
+      */}
+    </div><div className=" border-t border-b border-[#f1f1f1] bg-white rounded-b-lg">
         <Pagination
           currentPage={currentPage}
           totalCount={totalCount}
@@ -1238,10 +1205,9 @@ const TaskDashboard: React.FC = () => {
           isLoading={loading}
           pageSizeOptions={[10, 20, 50, 100]}
           onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
-        />
+          onPageSizeChange={handlePageSizeChange} />
       </div>
-    </div>
+      </div>
   );
 };
 
