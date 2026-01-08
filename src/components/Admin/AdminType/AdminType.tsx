@@ -19,6 +19,7 @@ import {
   assignTaskHref,
   assignTaskLabel,
 } from "@/utils/breadCrumbsConstant";
+import { EmployeeWorkAssign } from "@/types/type";
 
 interface ActivityObject {
   id: number;
@@ -633,130 +634,134 @@ const TypeActivityCreation: React.FC = () => {
   const { mutate: createWorkAssign, isPending } = useCreateWorkAssignment();
 
   const handleSubmit = async () => {
-    try {
-      setIsSubmitting(true);
-      setApiError(null);
-      await new Promise((resolve) => setTimeout(resolve, 300));
+  try {
+    setIsSubmitting(true);
+    setApiError(null);
+    await new Promise((resolve) => setTimeout(resolve, 300));
 
-      // Validation checks
-      if (!selectedClient || !selectedProject || !selectedCircle) {
-        toast.error("Please select Client, Project, and Circle");
-        setIsSubmitting(false); // Reset submitting state
-        return; // Return early without clearing state
-      }
+    // --- Validation Checks ---
+    if (!selectedClient || !selectedProject || !selectedCircle) {
+      toast.error("Please select Client, Project, and Circle");
+      setIsSubmitting(false);
+      return;
+    }
 
-      if (taskCards.length === 0) {
-        toast.error("Please create at least one task card");
-        setIsSubmitting(false); // Reset submitting state
-        return; // Return early without clearing state
-      }
+    if (taskCards.length === 0) {
+      toast.error("Please create at least one task card");
+      setIsSubmitting(false);
+      return;
+    }
 
-      // Check if all task cards have at least one site
-      const cardsWithoutSites = taskCards.filter(
-        (card) => card.sites.length === 0
-      );
-      if (cardsWithoutSites.length > 0) {
-        toast.error("Please assign at least one site to each task card");
-        setIsSubmitting(false); // Reset submitting state
-        return; // Return early without clearing state
-      }
+    const cardsWithoutSites = taskCards.filter(
+      (card) => card.sites.length === 0
+    );
+    if (cardsWithoutSites.length > 0) {
+      toast.error("Please assign at least one site to each task card");
+      setIsSubmitting(false);
+      return;
+    }
 
-      const selectedClientObj = clients.find(
-        (c) => c.company_name === selectedClient
-      );
-      const selectedProjectObj = projects.find(
-        (p) => p.name === selectedProject
-      );
-      const selectedCircleObj = circles.find((c) => c.code === selectedCircle);
-      const selectedPOObj = purchaseOrders.find(
-        (po) => po.po_number === selectedPO
-      );
+    const selectedClientObj = clients.find(
+      (c) => c.company_name === selectedClient
+    );
+    const selectedProjectObj = projects.find(
+      (p) => p.name === selectedProject
+    );
+    const selectedCircleObj = circles.find((c) => c.code === selectedCircle);
+    const selectedPOObj = purchaseOrders.find(
+      (po) => po.po_number === selectedPO
+    );
 
-      if (!selectedClientObj || !selectedProjectObj || !selectedCircleObj) {
-        toast.error("Invalid Client, Project, or Circle selection");
-        setIsSubmitting(false); // Reset submitting state
-        return; // Return early without clearing state
-      }
+    if (!selectedClientObj || !selectedProjectObj || !selectedCircleObj) {
+      toast.error("Invalid Client, Project, or Circle selection");
+      setIsSubmitting(false);
+      return;
+    }
 
-      // Validate that all sites exist
-      for (const card of taskCards) {
-        for (const siteName of card.sites) {
-          const siteObj = sites.find(
-            (s) => `${s.site_id} - ${s.name}` === siteName
-          );
-          if (!siteObj) {
-            toast.error(`Site "${siteName}" not found`);
-            setIsSubmitting(false); // Reset submitting state
-            return; // Return early without clearing state
-          }
+    // Validate that all sites exist
+    for (const card of taskCards) {
+      for (const siteName of card.sites) {
+        const siteObj = sites.find(
+          (s) => `${s.site_id} - ${s.name}` === siteName
+        );
+        if (!siteObj) {
+          toast.error(`Site "${siteName}" not found`);
+          setIsSubmitting(false);
+          return;
         }
       }
-
-      const employeePayload = taskCards.map((card) => {
-        const siteIds = card.sites.map((siteName) => {
-          const siteObj = sites.find(
-            (s) => `${s.site_id} - ${s.name}` === siteName
-          );
-          // We already validated above, so this should always find a site
-          return { id: siteObj!.id };
-        });
-
-        const typePayload = card.types.map((type) => ({
-          id: type.typeId,
-          activity: type.activities.map((activity) => ({ id: activity.id })),
-        }));
-
-        return {
-          id: card.employeeId,
-          site: siteIds,
-          type: typePayload,
-        };
-      });
-
-      const payload = {
-        po_id: selectedPOObj?.id || null,
-        client_id: selectedClientObj.id,
-        project_id: selectedProjectObj.id,
-        circle_id: selectedCircleObj.id,
-        employee: employeePayload,
-      };
-
-      console.log("Submitting payload:", payload);
-
-      createWorkAssign(payload, {
-        onSuccess: async (data) => {
-          // ONLY clear state on successful submission
-          if (data?.code === 400) {
-            toast.error(data.message);
-            // Don't clear state on API error
-          } else {
-            toast.success("Work assignment created successfully");
-            // Clear state only on success
-            setSelectedClient("");
-            setSelectedProject("");
-            setSelectedPO("");
-            setSelectedCircle("");
-            setSelectedTypeActivity("");
-            setTaskCards([]);
-            setSiteActivityMap({});
-            setCurrentActivitiesByType({});
-            router.push("/admin/assigntask");
-          }
-        },
-        onError: (error) => {
-          toast.error("Failed to create work assignment");
-          console.error("Submit error:", error);
-          // Don't clear state on error
-        },
-      });
-    } catch (error) {
-      toast.error("Failed to create work assignment");
-      console.error("Submit error:", error);
-      // Don't clear state on unexpected error
-    } finally {
-      setIsSubmitting(false);
     }
-  };
+
+    // --- Payload Construction ---
+
+    // 1. Build the Employee Payload structure
+    const employeePayload: EmployeeWorkAssign[] = taskCards.map((card) => {
+      // Map Sites
+      const siteIds = card.sites.map((siteName) => {
+        const siteObj = sites.find(
+          (s) => `${s.site_id} - ${s.name}` === siteName
+        );
+        return { id: siteObj!.id };
+      });
+
+      // Map Types and Activities
+      const typePayload = card.types.map((type) => ({
+        id: type.typeId,
+        activity: type.activities.map((activity) => ({ id: activity.id })),
+      }));
+
+      return {
+        id: card.employeeId,
+        site: siteIds,
+        type: typePayload,
+      };
+    });
+
+    // 2. Build the Main Object
+    const workAssignmentObject = {
+      po_id: selectedPOObj?.id || 0, // Changed null to 0 based on your JSON sample
+      client_id: selectedClientObj.id,
+      project_id: selectedProjectObj.id,
+      circle_id: selectedCircleObj.id,
+      employee: employeePayload,
+    };
+
+    // 3. Wrap in Array to match target JSON structure: [ { ... } ]
+    const payload = [workAssignmentObject];
+
+    console.log("Submitting payload:", JSON.stringify(payload, null, 2));
+
+    // --- API Call ---
+    createWorkAssign(payload, {
+      onSuccess: async (data) => {
+        if (data?.code === 400) {
+          toast.error(data.message);
+        } else {
+          toast.success("Work assignment created successfully");
+          // Clear state only on success
+          setSelectedClient("");
+          setSelectedProject("");
+          setSelectedPO("");
+          setSelectedCircle("");
+          setSelectedTypeActivity("");
+          setTaskCards([]);
+          setSiteActivityMap({});
+          setCurrentActivitiesByType({});
+          router.push("/admin/assigntask");
+        }
+      },
+      onError: (error) => {
+        toast.error("Failed to create work assignment");
+        console.error("Submit error:", error);
+      },
+    });
+  } catch (error) {
+    toast.error("Failed to create work assignment");
+    console.error("Submit error:", error);
+  } finally {
+    setIsSubmitting(false);
+  }
+};
 
   useEffect(() => {
     // Close Type/Activity dropdown when Client, Project, or PO changes

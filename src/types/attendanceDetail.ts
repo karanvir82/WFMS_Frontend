@@ -9,7 +9,7 @@ export interface WorkSiteResponse {
 }
 export interface AttendanceLog {
   action: string | null;
-  approval_status: number | null;
+  status: { code: number; label: string };
 }
 
 // =====================
@@ -132,10 +132,10 @@ export interface Circle {
 
 export interface WorkType {
   id: number;
-  po_type_id: number;
+
   name: string;
   activities: WorkSiteActivityDetail[];
-  status: number; // 0, 1, 2
+  status: { code: number; label: string }; // 0, 1, 2
   employee_remarks: string | null;
   work_started_at: string | null;
   work_ended_at: string | null;

@@ -1078,12 +1078,18 @@ const Users = () => {
           {(canCreate || hasFullAccess) && (
             <div className="flex items-center space-x-1">
               <Breadcrumbs items={[{ label: userLabel, href: userHref }]} />
-              <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm">
-                <Link href="/admin/add">Add User</Link>
-                <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
-                  +
-                </span>
-              </button>
+              <Link
+                href="/admin/add"
+                className="!no-underline hover:!no-underline active:!no-underline"
+                style={{ textDecoration: "none !important" }}
+              >
+                <button className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm">
+                  Add User
+                  <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
+                    +
+                  </span>
+                </button>
+              </Link>
               <div className="relative bg-[#fafafa] main-menu">
                 <button
                   onClick={toggleMenu}

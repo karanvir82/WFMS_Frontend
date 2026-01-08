@@ -3,6 +3,8 @@ import React, { useState, useMemo, useCallback } from "react";
 import { useEmployeeAttendanceDetails } from "@/hooks/useSummary";
 import Pagination from "@/components/TableComponent/pagination";
 import { AttendanceRecord as ApiAttendanceRecord } from "@/types/Summarize";
+import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
+import TableSearch from "@/components/common/TableSearch";
 
 // Helper function to get status text and color
 const getStatusInfo = (status: number): { text: string; color: string } => {
@@ -75,7 +77,13 @@ const AbsentList: React.FC<AbsentListProps> = ({ employeeId }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempColumns, setTempColumns] = useState<SortField[]>([]);
-
+  const AbsentListColumns = [
+    { key: "date" as SortField, label: "Date" },
+    { key: "clockIn" as SortField, label: "Clock In" },
+    { key: "clockOut" as SortField, label: "Clock Out" },
+    { key: "workingHours" as SortField, label: "Working Hours" },
+    { key: "status" as SortField, label: "Approval Status" },
+  ];
   // Use the hook to fetch employee attendance details
   const {
     data: attendanceDetails,
@@ -376,28 +384,11 @@ const AbsentList: React.FC<AbsentListProps> = ({ employeeId }) => {
 
             <th className="px-2 w-20 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] relative">
               <div className="flex items-center gap-1">
-                <svg
-                  onClick={() => setIsSearchOpen(!isSearchOpen)}
-                  className="w-4 h-4 text-[#2D2D2D] cursor-pointer hover:text-gray-800"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-
-                {isSearchOpen && (
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search..."
-                    className="ml-1 px-2 py-0.5 text-sm border border-[#e3e3e3] rounded focus:outline-none"
-                  />
-                )}
+                <TableSearch
+                  placeholder="Search..."
+                  onSearch={(query) => setSearchQuery(query)}
+                  debounceDelay={300}
+                />
               </div>
             </th>
           </tr>
@@ -465,132 +456,13 @@ const AbsentList: React.FC<AbsentListProps> = ({ employeeId }) => {
         </tbody>
       </table>
 
-      {showColumnModal && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
-          <div className="bg-white rounded-lg shadow-lg w-[550px] h-[80vh] pt-4 flex flex-col">
-            <div className="flex justify-between items-center mb-1 mx-4">
-              <h2 className="text-[18px] text-[#1763D0] font-medium">
-                Customize Columns
-              </h2>
-              <button
-                className="text-[#A7A7A7] hover:text-gray-600 text-sm py-[2px] border border-[#e3e3e3] rounded px-2"
-                onClick={() => setShowColumnModal(false)}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="h-px bg-[#e5edf9] mb-2"></div>
-
-            <div className="flex gap-3 flex-1 overflow-y-auto mx-4">
-              <div className="w-1/2">
-                <h3 className="font-normal text-black mb-3 text-md">
-                  Available Columns
-                </h3>
-                <div className="space-y-1 max-h-64 overflow-y-auto p-2">
-                  {allColumns.map((col) => (
-                    <label
-                      key={col.key}
-                      className="flex items-center space-x-2 text-[14px] text-black font-normal"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={tempColumns.includes(col.key)}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setTempColumns((prev) => [...prev, col.key]);
-                          } else {
-                            setTempColumns((prev) =>
-                              prev.filter((c) => c !== col.key)
-                            );
-                          }
-                        }}
-                        className="border border-[#B5B5B5] shadow-[0px_4px_4px_0px_#BBBBBB]"
-                      />
-                      <span>{col.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="w-px bg-[#e5edf9]"></div>
-
-              <div className="w-1/2">
-                <h3 className="font-normal text-black text-[16px] mb-0">
-                  Selected Columns
-                </h3>
-                <div className="text-[10px] text-black font-ligh mb-1.5 mt-[-6px]">
-                  Drag to Reorder
-                </div>
-                <div className="space-y-1 max-h-64 overflow-y-auto">
-                  {tempColumns.map((colKey, idx) => {
-                    const col = allColumns.find((c) => c.key === colKey);
-                    return (
-                      <span
-                        key={colKey}
-                        className="flex w-fit gap-2 text-black border border-[#e3e3e3] font-normal text-[10px] items-center px-2 rounded-full cursor-move"
-                        draggable
-                        onDragStart={(e) => {
-                          e.dataTransfer.effectAllowed = "move";
-                          e.dataTransfer.setData("text/plain", idx.toString());
-                        }}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          e.dataTransfer.dropEffect = "move";
-                        }}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          const fromIdx = Number(
-                            e.dataTransfer.getData("text/plain")
-                          );
-                          const toIdx = idx;
-                          if (fromIdx === toIdx) return;
-                          setTempColumns((prev) => {
-                            const updated = [...prev];
-                            const [removed] = updated.splice(fromIdx, 1);
-                            updated.splice(toIdx, 0, removed);
-                            return updated;
-                          });
-                        }}
-                      >
-                        <span className="cursor-move">{col?.label}</span>
-                        <button
-                          onClick={() =>
-                            setTempColumns((prev) =>
-                              prev.filter((c) => c !== colKey)
-                            )
-                          }
-                          className="text-[#A7A7A7] text-[8px]"
-                        >
-                          ✕
-                        </button>
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 mt-4 px-4 pb-2">
-              <button
-                className="px-4 py-1 text-sm font-medium text-black dark:text-gray-300 bg-white dark:bg-[#e5e5e5] border border-[#e3e3e3] dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
-                onClick={() => setShowColumnModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                onClick={() => {
-                  setSelectedColumns(tempColumns);
-                  setShowColumnModal(false);
-                }}
-              >
-                Submit
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CustomizeColumnsModal
+        isOpen={showColumnModal}
+        onClose={() => setShowColumnModal(false)}
+        columns={AbsentListColumns}
+        selectedColumns={selectedColumns}
+        onSave={setSelectedColumns}
+      />
 
       <div className="border-t border-[#f1f1f1]">
         {currentRecords.length !== 0 && (

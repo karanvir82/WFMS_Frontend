@@ -50,9 +50,9 @@ const DropdownUser = () => {
       setTimeout(() => {
         window.location.replace("/");
       }, 100);
-
     } catch (error: any) {
-      const message = error?.response?.data?.message || "Logout failed. Please try again.";
+      const message =
+        error?.response?.data?.message || "Logout failed. Please try again.";
       toast.error(message);
     } finally {
       setLoading(false);
@@ -65,7 +65,9 @@ const DropdownUser = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-white bg-opacity-100">
           <div className="flex flex-col items-center">
             <Loader />
-            <span className="mt-4 text-lg font-semibold text-dark">Logging out...</span>
+            <span className="mt-4 text-lg font-semibold text-dark">
+              Logging out...
+            </span>
           </div>
         </div>
       )}
@@ -105,7 +107,7 @@ const DropdownUser = () => {
         </Link>
 
         {dropdownOpen && (
-          <div className="absolute right-0 mt-7.5 flex w-[280px] flex-col rounded-lg border-[0.5px] border-stroke bg-white shadow-default dark:border-dark-3 dark:bg-gray-dark">
+          <div className="absolute right-0 mt-3 flex w-[280px] flex-col rounded-lg border-[0.5px] border-stroke bg-white shadow-default dark:border-dark-3 dark:bg-gray-dark">
             <div className="flex items-center gap-2.5 px-5 pb-5.5 pt-3.5">
               <span className="relative block h-12 w-12 rounded-full">
                 <Image
@@ -130,9 +132,12 @@ const DropdownUser = () => {
 
             <hr />
             <div className="p-1 border-b border-gray-200 dark:border-dark-3">
-            <Link href="/admin/applyleave" className="flex w-full items-center   gap-2.5 rounded-[7px] p-2.5 text-sm font-medium text-dark-4 duration-300 ease-in-out hover:bg-gray-200 dark:text-dark-6 dark:hover:bg-dark-3 dark:hover:text-white">
-            <div className="">Apply For Leave</div>
-            </Link>
+              <Link
+                href="/admin/applyleave"
+                className="flex w-full items-center   gap-2.5 rounded-[7px] p-2.5 text-sm font-medium text-dark-4 duration-300 ease-in-out hover:bg-gray-200 dark:text-dark-6 dark:hover:bg-dark-3 dark:hover:text-white"
+              >
+                <div className="">Apply For Leave</div>
+              </Link>
             </div>
             <div className="p-1">
               <button
