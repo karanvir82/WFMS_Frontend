@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, ChangeEvent } from "react";
+import { useRouter } from "next/navigation"; 
 import {
   PlusCircle,
   MoreHorizontal,
@@ -11,11 +12,11 @@ import {
   RefreshCw,
   XCircle,
   Loader2,
-  Calendar, // Imported for loading state
+  Calendar,
 } from "lucide-react";
 
-import { useApplyLeave } from "@/hooks/useApplyLeave"; // Import the hook
-import { toast } from "sonner"; // Assuming you use sonner or similar for toasts
+import { useApplyLeave } from "@/hooks/useApplyLeave";
+import { toast } from "sonner";
 import { ExportIcon, ImportIcon, MenuButtonIcon } from "../svg/svg";
 
 type LeaveType =
@@ -23,10 +24,8 @@ type LeaveType =
   | "casual leave"
   | "paid leave"
   | "unpaid leave"
-  | "emergency leave"; // Capitalized to match likely API requirements
-type DayType = "full" | "firsthalf" | "secondhalf";
+  | "emergency leave";
 
-// Helper: Convert Base64 Data URL to Blob for upload
 const dataURLtoBlob = (dataurl: string) => {
   const arr = dataurl.split(",");
   const mime = arr[0].match(/:(.*?);/)?.[1];
@@ -40,9 +39,10 @@ const dataURLtoBlob = (dataurl: string) => {
 };
 
 export default function ApplyLeavePage() {
-  const [leaveType, setLeaveType] = useState<LeaveType>("sick leave");
-  // const [dayType, setDayType] = useState<DayType>('full'); // Not used in API payload, keeping if needed for logic
+  const router = useRouter(); // 2. Initialize router
 
+  const [leaveType, setLeaveType] = useState<LeaveType>("sick leave");
+  
   // Date State
   const today = new Date().toISOString().split("T")[0];
   const [fromDate, setFromDate] = useState<string>(today);
@@ -74,19 +74,31 @@ export default function ApplyLeavePage() {
     { key: "emergency leave", label: "Emergency Leave" },
   ] as const;
 
+  // 3. Helper function to clear all data
+  const resetForm = () => {
+    setLeaveType("sick leave");
+    setFromDate(today);
+    setToDate("");
+    setReason("");
+    setSelectedFile(null);
+    setReceiptPreview(null);
+    // Reset file input value manually to allow selecting the same file again if needed
+    if (attachmentInputRef.current) {
+      attachmentInputRef.current.value = "";
+    }
+  };
+
   // Hook Integration
   const { mutate: applyLeave, isPending } = useApplyLeave({
     onSuccess: (data) => {
       toast.success("Leave applied successfully!");
-      // Reset form logic...
+      resetForm(); // 4. Clear data on success
     },
     onError: (error) => {
-      // This will now print: "Leave dates overlap with an existing leave application."
       toast.error(error.message || "Failed to apply leave. Please try again.");
     },
   });
 
-  // Cleanup camera stream on unmount
   useEffect(() => {
     return () => {
       stopCamera();
@@ -103,7 +115,6 @@ export default function ApplyLeavePage() {
     }
   };
 
-  // Attachment (File Upload) Logic
   const handleAttachmentClick = () => {
     if (attachmentInputRef.current) {
       attachmentInputRef.current.click();
@@ -113,7 +124,7 @@ export default function ApplyLeavePage() {
   const handleAttachmentChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setSelectedFile(e.target.files[0]);
-      setReceiptPreview(null); // Clear camera preview if file is selected
+      setReceiptPreview(null);
     }
   };
 
@@ -133,7 +144,7 @@ export default function ApplyLeavePage() {
   const startCamera = async () => {
     setCameraError("");
     setReceiptPreview(null);
-    setSelectedFile(null); // Clear file upload if camera is used
+    setSelectedFile(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
@@ -201,7 +212,6 @@ export default function ApplyLeavePage() {
 
     let finalAttachment: File | Blob | null = selectedFile;
 
-    // If we have a receipt preview from camera (and no file selected), convert it to blob
     if (receiptPreview && !selectedFile) {
       finalAttachment = dataURLtoBlob(receiptPreview);
     }
@@ -215,11 +225,15 @@ export default function ApplyLeavePage() {
     });
   };
 
+  // 5. Handle Cancel Button Logic
+  const handleCancel = () => {
+    router.back(); // Goes to the previous page
+  };
+
   return (
     <div className="pb-10">
       <canvas ref={canvasRef} className="hidden"></canvas>
 
-      {/* Add this style tag at the top of your return */}
       <style jsx global>{`
         input[type="date"]::-webkit-calendar-picker-indicator {
           opacity: 0;
@@ -434,8 +448,8 @@ export default function ApplyLeavePage() {
             <div className="text-center mt-6 mb-4">
               <div
                 className={`w-32 h-24 border-2 border-dashed rounded flex items-center justify-center cursor-pointer transition-colors mx-auto mb-2 overflow-hidden relative 
-                  ${isCameraOpen ? "border-red-400 bg-black" : "border-blue-400 hover:bg-blue-50"}
-                  ${receiptPreview ? "border-solid border-blue-500" : ""}
+                ${isCameraOpen ? "border-red-400 bg-black" : "border-blue-400 hover:bg-blue-50"}
+                ${receiptPreview ? "border-solid border-blue-500" : ""}
                 `}
                 onClick={
                   !isCameraOpen && !receiptPreview ? startCamera : undefined
@@ -510,7 +524,6 @@ export default function ApplyLeavePage() {
 
       <div
         className="fixed bottom-0 left-46 right-[13px] 2xl:right-0
-
  bg-[#F3F3F3] border-t border-[#e3e3e3] z-50"
       >
         <div className="flex justify-end gap-4 p-3">
@@ -524,6 +537,7 @@ export default function ApplyLeavePage() {
           </button>
 
           <button
+            onClick={handleCancel}
             className="px-4 py-1 text-sm font-medium text-black bg-white
                        border border-[#e3e3e3] rounded-md"
           >

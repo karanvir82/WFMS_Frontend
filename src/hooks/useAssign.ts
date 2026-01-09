@@ -6,6 +6,7 @@ import {
   reassignWork,
 } from "@/lib/api/assign/assignApi";
 import { ReassignParams } from "@/types/assign";
+import { formatTime } from "@/utils/helper";
 
 // Helper to format date dd-mm-yyyy
 const formatDate = (dateString: string) => {
@@ -19,21 +20,6 @@ const formatDate = (dateString: string) => {
         year: "numeric",
       })
       .replace(/\//g, "-");
-  } catch (e) {
-    return "-";
-  }
-};
-
-// Helper to format time HH:MM
-const formatTime = (dateString: string) => {
-  if (!dateString) return "-";
-  try {
-    const date = new Date(dateString);
-    return date.toLocaleTimeString("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
   } catch (e) {
     return "-";
   }

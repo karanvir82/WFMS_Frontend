@@ -64,7 +64,8 @@ export interface AttendanceRecord {
   employee: Employee;
   checkin: CheckInOut;
   checkout: CheckInOut;
-  status: number; // 0, 1, 2 (you might want to create an enum)
+  action: string | null;
+  status: { code: number; label: string }; // 0, 1, 2 (you might want to create an enum)
   work_hours: string; // Format "HH:MM"
   created_at: string; // ISO date string
   employee_remarks: string | null;

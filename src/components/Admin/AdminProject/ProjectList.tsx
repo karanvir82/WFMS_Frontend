@@ -109,7 +109,7 @@ const ProjectList: React.FC = () => {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
 
   const [projectError, setProjectError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);

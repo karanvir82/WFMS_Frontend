@@ -33,9 +33,9 @@ export function useAttendance(
     onSuccess?: (data: PaginatedAttendanceResponse) => void;
   } = {}
 ) {
-const {
+  const {
     page = 1,
-    page_size = 10,
+    page_size = 20,
     fetchAll = false,
     enabled = true,
     date_filter,
@@ -45,7 +45,7 @@ const {
   } = options || {};
 
   return useQuery<PaginatedAttendanceResponse, Error>({
-     queryKey: [
+    queryKey: [
       "attendance",
       year,
       month,
@@ -123,7 +123,6 @@ const {
     meta: callbacks,
   });
 }
-
 
 export function useCheckIn({
   onSuccess,

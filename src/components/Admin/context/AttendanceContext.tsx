@@ -42,7 +42,7 @@ interface AttendanceContextType extends AttendancePageState {
 
 const defaultAttendanceState: AttendancePageState = {
   currentPage: 1,
-  pageSize: 10,
+  pageSize: 20,
   selectedYear: new Date().getFullYear(),
   selectedMonth: new Date().getMonth(),
   selectedColumns: [
@@ -109,7 +109,7 @@ export const AttendanceProvider = ({ children }: { children: ReactNode }) => {
         ...prev,
         selectedYear: year,
         currentPage: 1,
-        pageSize: 10,
+        pageSize: 20,
         // selectedRowId: null, // Do not clear selection
       })),
     [updateState]
@@ -121,7 +121,7 @@ export const AttendanceProvider = ({ children }: { children: ReactNode }) => {
         ...prev,
         selectedMonth: month,
         currentPage: 1,
-        pageSize: 10,
+        pageSize: 20,
         // selectedRowId: null, // Do not clear selection
       })),
     [updateState]

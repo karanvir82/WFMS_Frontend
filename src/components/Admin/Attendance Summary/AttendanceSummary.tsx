@@ -160,7 +160,7 @@ const SummarizeRecord: React.FC = () => {
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const [isAttendanceDropdownOpen, setIsAttendanceDropdownOpen] =
@@ -206,10 +206,10 @@ const SummarizeRecord: React.FC = () => {
 
       return {
         id: index + 1 + (currentPage - 1) * itemsPerPage,
-        circle: record.circle || "N/A",
-        manager: record.reporting_manager.name || "N/A",
+        circle: record.circle || "-",
+        manager: record.reporting_manager.name || "-",
         employee: employeeString,
-        absent: absentDays ? `${absentDays} days` : "N/A",
+        absent: absentDays ? `${absentDays} days` : "-",
         originalData: record,
       };
     });
