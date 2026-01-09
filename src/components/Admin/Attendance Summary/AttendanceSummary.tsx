@@ -206,10 +206,10 @@ const SummarizeRecord: React.FC = () => {
 
       return {
         id: index + 1 + (currentPage - 1) * itemsPerPage,
-        circle: record.circle || "N/A",
-        manager: record.reporting_manager.name || "N/A",
+        circle: record.circle || "-",
+        manager: record.reporting_manager.name || "-",
         employee: employeeString,
-        absent: absentDays ? `${absentDays} days` : "N/A",
+        absent: absentDays ? `${absentDays} days` : "-",
         originalData: record,
       };
     });
