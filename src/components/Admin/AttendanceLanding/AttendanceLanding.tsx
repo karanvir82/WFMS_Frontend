@@ -1583,7 +1583,7 @@ const AttendanceStatus: React.FC = () => {
             {isMenuOpen && (
               <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
-                  <button
+                  {/* <button
                     onClick={handleImport}
                     className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
@@ -1593,8 +1593,8 @@ const AttendanceStatus: React.FC = () => {
                       </div>
                       <div>Import</div>
                     </div>
-                  </button>
-                  {/* <button
+                  </button> */}
+                  <button
                     onClick={handleExportClick}
                     className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
@@ -1604,7 +1604,7 @@ const AttendanceStatus: React.FC = () => {
                       </div>
                       <div>Export</div>
                     </div>
-                  </button> */}
+                  </button>
                 </div>
               </div>
             )}
