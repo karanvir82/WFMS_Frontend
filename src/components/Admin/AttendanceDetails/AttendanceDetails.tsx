@@ -15,7 +15,14 @@ import { useApproveAttendance } from "@/hooks/useAttendanceInfo";
 import { useSearchParams } from "next/navigation";
 import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 import { useAuthSession } from "@/hooks/useAuthSession";
-import { admin, approvedByAdmin, ops, pm, Submitted } from "@/utils/constants";
+import {
+  admin,
+  AppliedForLeave,
+  approvedByAdmin,
+  ops,
+  pm,
+  Submitted,
+} from "@/utils/constants";
 import { toast } from "sonner";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import {
@@ -297,6 +304,11 @@ const HistoryPopover = ({ history }: { history: any[] }) => {
                   </div>
                 </div>
               ))}
+              {history.length === 0 && (
+                <div className="text-center text-gray-500 text-sm">
+                  No history available
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -334,10 +346,10 @@ const AttendanceDetail: React.FC = () => {
 
   const tabs = [
     { key: "type", label: "Type/Activity" },
-    { key: "material", label: "Material List" },
-    { key: "reburisment", label: "Reburisment" },
-    { key: "wwc", label: "WWC Status" },
-    { key: "billing", label: "Billing Status" },
+    // { key: "material", label: "Material List" },
+    // { key: "reburisment", label: "Reburisment" },
+    // { key: "wwc", label: "WWC Status" },
+    // { key: "billing", label: "Billing Status" },
   ];
 
   interface ApprovalDropdownProps {
@@ -475,7 +487,11 @@ const AttendanceDetail: React.FC = () => {
       const action = actionFromParams || "";
 
       if (role === pm) {
-        return action === Submitted || action === "Submitted";
+        return (
+          action === Submitted ||
+          action === "Submitted" ||
+          action === AppliedForLeave
+        );
       } else if (role === ops) {
         return action === approvedByPm;
       } else if (role === hr) {
@@ -486,7 +502,8 @@ const AttendanceDetail: React.FC = () => {
           action === Submitted ||
           action === approvedByPm ||
           action === approvedByOps ||
-          action === ApprovedByHR
+          action === ApprovedByHR ||
+          action === AppliedForLeave
         );
       }
 
@@ -1101,7 +1118,7 @@ const AttendanceDetail: React.FC = () => {
                 />
               </div>
 
-              <div className="relative bg-[#fafafa] main-menu">
+              {/* <div className="relative bg-[#fafafa] main-menu">
                 <button
                   onClick={toggleMenu}
                   className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -1137,7 +1154,7 @@ const AttendanceDetail: React.FC = () => {
                     </div>
                   </div>
                 )}
-              </div>
+              </div> */}
             </div>
           </div>
           <div className="border border-[#E5EDF9] rounded-[8px] mb-1 ">
@@ -1299,7 +1316,7 @@ const AttendanceDetail: React.FC = () => {
                             Start Time
                           </div>
                           <div className="font-light text-[13.75px]">
-                            {formatTimeOnly(visit?.start_time)}
+                            {formatTime(visit?.start_time || "")}
                           </div>
                         </div>
                         <div>
@@ -1307,7 +1324,7 @@ const AttendanceDetail: React.FC = () => {
                             End Time
                           </div>
                           <div className="font-light text-[13.75px]">
-                            {formatTimeOnly(visit?.end_time)}
+                            {formatTime(visit?.end_time || "")}
                           </div>
                         </div>
 

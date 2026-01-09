@@ -79,7 +79,7 @@ export default function Table() {
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
 
   // Use React Query hook with pagination
   const {

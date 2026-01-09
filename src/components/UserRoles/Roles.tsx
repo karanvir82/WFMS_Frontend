@@ -36,7 +36,7 @@ const RolesTable = () => {
   const [viewRolePermissions, setViewRolePermissions] = useState<any>({});
   const [viewRoleName, setViewRoleName] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
   const [showPageSizeDropdown, setShowPageSizeDropdown] = useState(false);
 
   // Sorting state

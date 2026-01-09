@@ -13,3 +13,4 @@ export const approvedByPm = "Approved by PM";
 export const approvedByDh = "Approved by DH";
 export const approvedByOps = "Approved by OPS";
 export const approvedByAdmin = "Approved by ADMIN";
+export const AppliedForLeave = "Applied for leave";

@@ -74,7 +74,7 @@ const SiteList: React.FC = () => {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [selectedSite, setSelectedSite] = useState<Site | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
 
   const [siteError, setSiteError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -810,7 +810,7 @@ const SiteList: React.FC = () => {
                   </button>
                 </div>
               </div>
-            )} 
+            )}
           </div>
         </div>
         <div className="flex items-center space-x-1">

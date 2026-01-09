@@ -6,6 +6,7 @@ import { AttendanceRecord as ApiAttendanceRecord } from "@/types/Summarize";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 import TableSearch from "@/components/common/TableSearch";
 
+import { formatTime } from "@/utils/helper";
 // Helper function to get status text and color
 const getStatusInfo = (status: number): { text: string; color: string } => {
   switch (status) {
@@ -41,15 +42,6 @@ const formatDate = (isoDate: string): string => {
 };
 
 // Format time from ISO string to HH:MM AM/PM
-const formatTime = (isoTime: string): string => {
-  if (!isoTime || isoTime === "00:00:00") return "00:00";
-  const date = new Date(isoTime);
-  return date.toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
-};
 
 // Interface for transformed record
 interface TransformedAttendanceRecord {
@@ -59,12 +51,19 @@ interface TransformedAttendanceRecord {
   clockOut: string;
   workingHours: string;
   status: { text: string; color: string };
+  action?: string | null;
   employeeName: string;
   employeeCode: string;
   originalData: ApiAttendanceRecord;
 }
 
-type SortField = "date" | "clockIn" | "clockOut" | "workingHours" | "status";
+type SortField =
+  | "date"
+  | "clockIn"
+  | "clockOut"
+  | "workingHours"
+  | "status"
+  | "action";
 
 type SortDirection = "asc" | "desc";
 
@@ -74,7 +73,7 @@ interface AbsentListProps {
 
 const AbsentList: React.FC<AbsentListProps> = ({ employeeId }) => {
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -86,6 +85,7 @@ const AbsentList: React.FC<AbsentListProps> = ({ employeeId }) => {
     { key: "clockIn" as SortField, label: "Clock In" },
     { key: "clockOut" as SortField, label: "Clock Out" },
     { key: "workingHours" as SortField, label: "Working Hours" },
+    { key: "action" as SortField, label: "Action" },
     { key: "status" as SortField, label: "Approval Status" },
   ];
   // Use the hook to fetch employee attendance details
@@ -105,7 +105,7 @@ const AbsentList: React.FC<AbsentListProps> = ({ employeeId }) => {
     if (!attendanceDetails?.data?.records) return [];
 
     return attendanceDetails.data.records.map((record: ApiAttendanceRecord) => {
-      const statusInfo = getStatusInfo(record.status);
+      const statusInfo = getStatusInfo(record.status?.code);
 
       return {
         id: record.id,
@@ -114,6 +114,7 @@ const AbsentList: React.FC<AbsentListProps> = ({ employeeId }) => {
         clockOut: formatTime(record.checkout.time),
         workingHours: record.work_hours || "00:00",
         status: statusInfo,
+        action: record?.action,
         employeeName: record.employee.name,
         employeeCode: record.employee.code,
         originalData: record,
@@ -176,6 +177,7 @@ const AbsentList: React.FC<AbsentListProps> = ({ employeeId }) => {
           aVal = convertTo24HourOut(a.clockOut);
           bVal = convertTo24HourOut(b.clockOut);
           break;
+
         case "workingHours":
           // Extract numeric value from "HH:MM" format
           const extractHours = (hoursStr: string) => {
@@ -184,6 +186,10 @@ const AbsentList: React.FC<AbsentListProps> = ({ employeeId }) => {
           };
           aVal = extractHours(a.workingHours);
           bVal = extractHours(b.workingHours);
+          break;
+        case "action":
+          aVal = a.action ? a.action.toLowerCase() : "";
+          bVal = b.action ? b.action.toLowerCase() : "";
           break;
         case "status":
           aVal = a.status.text.toLowerCase();
@@ -244,6 +250,11 @@ const AbsentList: React.FC<AbsentListProps> = ({ employeeId }) => {
       render: (r) => highlightMatch(r.workingHours),
     },
     {
+      key: "action",
+      label: "Action",
+      render: (r) => highlightMatch(r.action || ""),
+    },
+    {
       key: "status",
       label: "Approval Status",
       render: (r) => (
@@ -259,6 +270,7 @@ const AbsentList: React.FC<AbsentListProps> = ({ employeeId }) => {
     "clockIn",
     "clockOut",
     "workingHours",
+    "action", // Add this
     "status",
   ]);
 

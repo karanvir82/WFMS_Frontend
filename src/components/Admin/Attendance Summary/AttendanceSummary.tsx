@@ -160,7 +160,7 @@ const SummarizeRecord: React.FC = () => {
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const [isAttendanceDropdownOpen, setIsAttendanceDropdownOpen] =

@@ -249,7 +249,7 @@ const TaskDashboard: React.FC = () => {
   );
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
 
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -316,7 +316,6 @@ const TaskDashboard: React.FC = () => {
 
   // Reassign Mutation
   const reassignMutation = useReassignTask();
-  
 
   useEffect(() => {
     if (!token) router.push("/");
@@ -430,7 +429,9 @@ const TaskDashboard: React.FC = () => {
     if (activeTab === "In Progress") return task.mainTypeStatus === "WIP";
     if (activeTab === "Pending")
       return (
-        task.mainTypeStatus === "OPEN" || task.mainTypeStatus === "REJECTED"|| task.mainTypeStatus === "ACCEPTED"
+        task.mainTypeStatus === "OPEN" ||
+        task.mainTypeStatus === "REJECTED" ||
+        task.mainTypeStatus === "ACCEPTED"
       );
     return true;
   });
@@ -457,14 +458,14 @@ const TaskDashboard: React.FC = () => {
 
   const handleReassignClick = (
     e: React.MouseEvent<HTMLButtonElement>,
-    subTask: any,   // The specific activity type being reassigned
+    subTask: any, // The specific activity type being reassigned
     parentTask: any // The parent row containing the current employee info
   ) => {
     e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
     setSelectedUserForReassign(null);
     setReassignSearch("");
-    
+
     setPopoverState({
       isOpen: true,
       position: {
@@ -472,7 +473,7 @@ const TaskDashboard: React.FC = () => {
         left: rect.left + window.scrollX - 350,
       },
       task: subTask,
-      // Assuming parentTask has 'employeeId' or 'employee_id'. 
+      // Assuming parentTask has 'employeeId' or 'employee_id'.
       // Adjust property name based on your actual API response for the list.
       oldEmployeeId: subTask.employeeId,
     });
@@ -505,9 +506,9 @@ const TaskDashboard: React.FC = () => {
       type_id: [
         {
           id: Number(subTask.id),
-          name: String(subTask.name)
-        }
-      ]
+          name: String(subTask.name),
+        },
+      ],
     };
 
     // Store Payload
@@ -517,13 +518,18 @@ const TaskDashboard: React.FC = () => {
     setSuccessModalData({
       employee: selectedUserForReassign.name,
       siteId: subTask.siteIdDisplay || "N/A", // Verify property name
-      poNumber: subTask.poNumber || "N/A",    // Verify property name
-      project: subTask.project || "N/A",      // Verify property name
+      poNumber: subTask.poNumber || "N/A", // Verify property name
+      project: subTask.project || "N/A", // Verify property name
       type: subTask.name,
     });
 
     // Close Popover & Open Modal
-    setPopoverState({ isOpen: false, position: null, task: null, oldEmployeeId: null });
+    setPopoverState({
+      isOpen: false,
+      position: null,
+      task: null,
+      oldEmployeeId: null,
+    });
     setShowSuccessModal(true);
   };
 
@@ -624,7 +630,11 @@ const TaskDashboard: React.FC = () => {
     project: (task) => <span>{highlightMatch(task.project)}</span>,
     siteId: (task) => <span>{highlightMatch(task.siteId)}</span>,
     type: (task) => <span>{task.typeDisplay}</span>,
-    status: (task) => <span className={getStatusStyle(task.mainTypeStatus)}>{task.mainTypeStatus}</span>,
+    status: (task) => (
+      <span className={getStatusStyle(task.mainTypeStatus)}>
+        {task.mainTypeStatus}
+      </span>
+    ),
   };
 
   return (
@@ -749,72 +759,76 @@ const TaskDashboard: React.FC = () => {
                   </div>
                 </div>
                 <div className="overflow-y-auto flex-1 p-1 custom-scrollbar">
-  {isEmployeesLoading ? (
-    <div className="text-xs text-gray-500 text-center py-4">
-      Loading employees...
-    </div>
-  ) : (
-    /* CHANGE 1: Access .data directly, remove .employees */
-    employeesData?.data
-      ?.filter((u) =>
-        u.name.toLowerCase().includes(reassignSearch.toLowerCase())
-      )
-      .map((user) => {
-        const isCurrent = user.name === popoverState.task.assignedTo;
-        
-        /* CHANGE 2: Use user.id instead of user.employee_id */
-        const isSelected = selectedUserForReassign?.id === user.id;
+                  {isEmployeesLoading ? (
+                    <div className="text-xs text-gray-500 text-center py-4">
+                      Loading employees...
+                    </div>
+                  ) : (
+                    /* CHANGE 1: Access .data directly, remove .employees */
+                    employeesData?.data
+                      ?.filter((u) =>
+                        u.name
+                          .toLowerCase()
+                          .includes(reassignSearch.toLowerCase())
+                      )
+                      .map((user) => {
+                        const isCurrent =
+                          user.name === popoverState.task.assignedTo;
 
-        // Generate Initials
-        const initials = user.name
-          .split(" ")
-          .map((n) => n[0])
-          .join("")
-          .substring(0, 2)
-          .toUpperCase();
+                        /* CHANGE 2: Use user.id instead of user.employee_id */
+                        const isSelected =
+                          selectedUserForReassign?.id === user.id;
 
-        return (
-          <div
-            /* CHANGE 3: Use user.id for key */
-            key={user.id} 
-            className={`flex items-center gap-2 p-1.5 rounded cursor-pointer mb-0.5 transition-colors ${
-              isSelected
-                ? "bg-blue-600 text-white"
-                : isCurrent
-                ? "bg-blue-50 border border-blue-100"
-                : "hover:bg-gray-50"
-            }`}
-            onClick={() => setSelectedUserForReassign(user)}
-          >
-            <div
-              className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-medium ${
-                isSelected
-                  ? "bg-white text-blue-600"
-                  : isCurrent
-                  ? "bg-blue-500 text-white"
-                  : "bg-gray-100 text-gray-500"
-              }`}
-            >
-              {initials}
-            </div>
-            <div className="flex flex-col">
-              <span
-                className={`text-xs ${
-                  isSelected
-                    ? "text-white"
-                    : isCurrent
-                    ? "font-semibold text-blue-700"
-                    : "text-gray-600"
-                }`}
-              >
-                {user.name}
-              </span>
-            </div>
-          </div>
-        );
-      })
-  )}
-</div>
+                        // Generate Initials
+                        const initials = user.name
+                          .split(" ")
+                          .map((n) => n[0])
+                          .join("")
+                          .substring(0, 2)
+                          .toUpperCase();
+
+                        return (
+                          <div
+                            /* CHANGE 3: Use user.id for key */
+                            key={user.id}
+                            className={`flex items-center gap-2 p-1.5 rounded cursor-pointer mb-0.5 transition-colors ${
+                              isSelected
+                                ? "bg-blue-600 text-white"
+                                : isCurrent
+                                  ? "bg-blue-50 border border-blue-100"
+                                  : "hover:bg-gray-50"
+                            }`}
+                            onClick={() => setSelectedUserForReassign(user)}
+                          >
+                            <div
+                              className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-medium ${
+                                isSelected
+                                  ? "bg-white text-blue-600"
+                                  : isCurrent
+                                    ? "bg-blue-500 text-white"
+                                    : "bg-gray-100 text-gray-500"
+                              }`}
+                            >
+                              {initials}
+                            </div>
+                            <div className="flex flex-col">
+                              <span
+                                className={`text-xs ${
+                                  isSelected
+                                    ? "text-white"
+                                    : isCurrent
+                                      ? "font-semibold text-blue-700"
+                                      : "text-gray-600"
+                                }`}
+                              >
+                                {user.name}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })
+                  )}
+                </div>
                 <div className="p-2 border-t border-gray-100 flex justify-end gap-2 bg-gray-50">
                   <button
                     onClick={() =>
@@ -1015,11 +1029,11 @@ const TaskDashboard: React.FC = () => {
                       className="flex items-center space-x-1 text-sm 2xl:text-base font-normal text-[#2D2D2D] hover:text-black"
                       onClick={() => setShowColumnModal(true)}
                     >
-                    <img
-                      src="/images/icon/customize-icon.svg"
-                      alt="customize"
-                      className="w-3 h-3 cursor-pointer"
-                    />
+                      <img
+                        src="/images/icon/customize-icon.svg"
+                        alt="customize"
+                        className="w-3 h-3 cursor-pointer"
+                      />
                     </button>
                   </th>
                   {selectedColumns.map((col) => (
@@ -1064,7 +1078,10 @@ const TaskDashboard: React.FC = () => {
               <tbody className="bg-white divide-y divide-[#f1f1f1]">
                 {loading ? (
                   <tr>
-                    <td colSpan={selectedColumns.length + 2} className="text-center py-4">
+                    <td
+                      colSpan={selectedColumns.length + 2}
+                      className="text-center py-4"
+                    >
                       Loading...
                     </td>
                   </tr>
@@ -1087,7 +1104,10 @@ const TaskDashboard: React.FC = () => {
                             </button>
                           </td>
                           {selectedColumns.map((col) => (
-                            <td key={col} className="px-2 py-1.5 text-sm text-[#5c5c5c]">
+                            <td
+                              key={col}
+                              className="px-2 py-1.5 text-sm text-[#5c5c5c]"
+                            >
                               {columnRendererMap[col]?.(task) || "-"}
                             </td>
                           ))}
@@ -1102,7 +1122,10 @@ const TaskDashboard: React.FC = () => {
                               className="bg-white border-b border-gray-100 last:border-b-0 hover:bg-gray-50/50"
                             >
                               {/* Empty columns spanning selected columns + 1 */}
-                              <td colSpan={selectedColumns.length - 1} className="py-2"></td>
+                              <td
+                                colSpan={selectedColumns.length - 1}
+                                className="py-2"
+                              ></td>
 
                               {/* Activity Type Name */}
                               <td className="py-2 px-2">
@@ -1249,7 +1272,6 @@ const TaskDashboard: React.FC = () => {
 // Note: Omitting icon code blocks for brevity as they are unchanged from your original input.
 // Please ensure SuccessCheckIcon, TotalTasksIcon, PendingIcon, InProgressIcon, CompletedIcon,
 // SortableHeader, and SummaryCard are present here.
-
 
 const TotalTasksIcon = () => (
   <svg
