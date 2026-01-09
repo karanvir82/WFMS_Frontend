@@ -860,7 +860,7 @@ const TaskDashboard: React.FC = () => {
           <div className="relative task-dropdown">
             <button className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100">
               <span>Assigned Task</span>
-              <ChevronDown className="w-5 h-5 transition-transform " />
+              {/* <ChevronDown className="w-5 h-5 transition-transform " /> */}
             </button>
           </div>
         </div>
