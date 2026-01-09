@@ -10,7 +10,7 @@ import TableSearch from "@/components/common/TableSearch";
 const getStatusInfo = (status: number): { text: string; color: string } => {
   switch (status) {
     case 0:
-      return { text: "ABSENT(NA)", color: "text-[#FF4646]" };
+      return { text: "Submitted", color: "text-gray-500" };
     case 1:
       return { text: "Present", color: "text-[#48952A]" };
     case 2:
@@ -23,6 +23,10 @@ const getStatusInfo = (status: number): { text: string; color: string } => {
       return { text: "Holiday", color: "text-[#FF4646]" };
     case 6:
       return { text: "Week Off", color: "text-[#48952A]" };
+    case 7:
+      return { text: "ABSENT(NA)", color: "text-[#FF4646]" };
+    case 8:
+      return { text: "Incomplete", color: "text-[#E9AC12]" };
     default:
       return { text: "Unknown", color: "text-gray-600" };
   }

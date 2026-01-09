@@ -1034,6 +1034,13 @@ const AttendanceDetail: React.FC = () => {
         date: workType?.work_ended_at || "",
       });
     }
+    if (workType.status?.code === 3) {
+      history.push({
+        role: "employee",
+        status: "Pending",
+        date: workType?.work_ended_at || "",
+      });
+    }
     // PM
     if (workType.pm && workType.pm.status !== 0) {
       history.push({
@@ -1909,8 +1916,7 @@ const AttendanceDetail: React.FC = () => {
 
                                   {/* --- DH REMARKS COLUMN --- */}
                                   <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
-                                    {dhStatus === 0 &&
-                                    isDH &&
+                                    {isDH &&
                                     typeData.admin?.status === 0 &&
                                     pmStatus !== 0 ? (
                                       <div className="relative">
