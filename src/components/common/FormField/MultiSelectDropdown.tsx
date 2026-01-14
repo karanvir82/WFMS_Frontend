@@ -1,4 +1,5 @@
 "use client";
+
 import { useState } from "react";
 import { Chip } from "./Chip";
 
@@ -9,25 +10,27 @@ interface Option {
 
 interface Props {
   options: Option[];
+  value: string[];
+  onChange: (val: string[]) => void;
   placeholder?: string;
 }
 
 export const MultiSelectDropdown = ({
   options,
-  placeholder = "Select",
+  value,
+  onChange,
+  placeholder,
 }: Props) => {
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
 
-  const toggle = (value: string) => {
-    setSelected((prev) =>
-      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
+  const toggle = (val: string) => {
+    onChange(
+      value.includes(val) ? value.filter((v) => v !== val) : [...value, val]
     );
   };
 
   return (
     <div className="relative space-y-1">
-      {/* Trigger */}
       <div
         onClick={() => setOpen(!open)}
         className="flex items-center justify-between border border-[#E3E3E3] text-[#b1b1b1] font-normal  px-3 py-1.5 text-sm cursor-pointer bg-white"
@@ -46,19 +49,14 @@ export const MultiSelectDropdown = ({
         </svg>
       </div>
 
-      {/* Dropdown */}
       {open && (
-        <div className="absolute z-10 bg-white border border-[#E3E3E3] w-1/3 max-h-48 overflow-auto shadow-sm">
+        <div className="absolute z-10 bg-white border w-1/3">
           {options.map((opt) => (
-            <label
-              key={opt.value}
-              className="flex items-center text-black font-normal gap-2 px-3 py-2 hover:bg-gray-50 text-sm cursor-pointer"
-            >
+            <label key={opt.value} className="flex gap-2 px-3 py-2">
               <input
                 type="checkbox"
-                checked={selected.includes(opt.value)}
+                checked={value.includes(opt.value)}
                 onChange={() => toggle(opt.value)}
-                className="border border-black"
               />
               {opt.label}
             </label>
@@ -66,9 +64,8 @@ export const MultiSelectDropdown = ({
         </div>
       )}
 
-      {/* Chips */}
       <div className="flex flex-wrap gap-2">
-        {selected.map((item) => (
+        {value.map((item) => (
           <Chip key={item} label={item} onRemove={() => toggle(item)} />
         ))}
       </div>

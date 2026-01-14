@@ -38,6 +38,35 @@ const ReimbursementList: React.FC = () => {
     ReimbursementRecord[]
   >([]);
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
+  const [expenseType, setExpenseType] = useState<"LOCAL" | "OUTSTATION" | null>(
+    null
+  );
+  const [formKey, setFormKey] = useState(0);
+
+  const getTitle = () => {
+    if (expenseType === "LOCAL") return "Create Claim > Local";
+    if (expenseType === "OUTSTATION") return "Create Claim > Outstation";
+    return "Create Claim";
+  };
+  const handleClose = () => {
+    // Reset expense type
+    setExpenseType(null);
+
+    // Change key to force complete remount of CreateClaimForm
+    setFormKey((prev) => prev + 1);
+
+    // Close the form
+    setIsSideFormOpen(false);
+  };
+
+  const handleSubmit = () => {
+    console.log("submitted");
+    handleClose(); // reuse
+  };
+
+  const handleTitleClick = () => {
+    setExpenseType(null);
+  };
 
   const [sortField, setSortField] = useState<SortField>("date");
   const [currentPage, setCurrentPage] = useState(1);
@@ -923,17 +952,19 @@ const ReimbursementList: React.FC = () => {
           />
         )}
       </div>
+
       <SlideInForm
         open={isSideFormOpen}
-        onClose={() => setIsSideFormOpen(false)}
-        title="Create Claim"
-        onSubmit={() => {
-          // Handle form submission here
-          console.log("Form submitted");
-          setIsSideFormOpen(false);
-        }}
+        onClose={handleClose}
+        title={getTitle()}
+        onSubmit={handleSubmit}
+        onTitleClick={handleTitleClick}
       >
-        <CreateClaimForm />
+        <CreateClaimForm
+          key={formKey} // ✅ This is the magic - changes on every close
+          expenseType={expenseType}
+          setExpenseType={setExpenseType}
+        />
       </SlideInForm>
     </div>
   );
