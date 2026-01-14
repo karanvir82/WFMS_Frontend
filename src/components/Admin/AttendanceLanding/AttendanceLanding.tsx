@@ -48,6 +48,7 @@ import {
   ops,
   pm,
   Submitted,
+  AppliedForLeave,
 } from "@/utils/constants";
 import {
   SortSvg,
@@ -596,7 +597,7 @@ const AttendanceStatus: React.FC = () => {
       totalCount: 0,
       currentPage: 1,
       totalPages: 0,
-      pageSize: 10,
+      pageSize: 20,
     },
     refetch,
     isLoading: isAttendanceloading,
@@ -1214,7 +1215,8 @@ const AttendanceStatus: React.FC = () => {
           const actionValue = record.action || "";
           let dropdownEnabled = false;
           if (role === pm) {
-            if (actionValue === Submitted) dropdownEnabled = true;
+            if (actionValue === Submitted || actionValue === AppliedForLeave)
+              dropdownEnabled = true;
           } else if (role === ops) {
             // FIX: Allow OPS to select even when PM has marked present
             if (actionValue === approvedByPm) dropdownEnabled = true;
@@ -1225,7 +1227,8 @@ const AttendanceStatus: React.FC = () => {
               actionValue === approvedByOps ||
               actionValue === approvedByPm ||
               actionValue === ApprovedByHR ||
-              actionValue === Submitted
+              actionValue === Submitted ||
+              actionValue === AppliedForLeave
             )
               dropdownEnabled = true;
           }
@@ -1580,7 +1583,7 @@ const AttendanceStatus: React.FC = () => {
             {isMenuOpen && (
               <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
                 <div className="py-1">
-                  <button
+                  {/* <button
                     onClick={handleImport}
                     className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
@@ -1590,7 +1593,7 @@ const AttendanceStatus: React.FC = () => {
                       </div>
                       <div>Import</div>
                     </div>
-                  </button>
+                  </button> */}
                   <button
                     onClick={handleExportClick}
                     className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -1804,7 +1807,8 @@ const AttendanceStatus: React.FC = () => {
                                     actionValue === ApprovedByHR ||
                                     actionValue === approvedByAdmin ||
                                     actionValue === Submitted ||
-                                    actionValue === approvedByPm
+                                    actionValue === approvedByPm ||
+                                    actionValue === AppliedForLeave
                                   ) {
                                     showEdit = true;
                                   }
@@ -1991,7 +1995,6 @@ const AttendanceStatus: React.FC = () => {
             pageSize={pageSize}
             totalPages={totalPages}
             isLoading={isAttendanceloading}
-            pageSizeOptions={[10, 20, 50, 100]}
             onPageChange={handlePageChange}
             onPageSizeChange={handlePageSizeChange}
           />
