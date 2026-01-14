@@ -6,6 +6,16 @@ interface CreateClaimFormProps {
   >;
   onReset?: () => void; // Add reset handler
 }
+type ExpenseItem = {
+  amount: number;
+  image?: string | null;
+
+  // travel specific
+  from?: string;
+  to?: string;
+  travelWith?: string;
+  mode?: string;
+};
 
 import { useState, useEffect } from "react"; // Add useEffect
 import { FormField } from "@/components/common/FormField/FormField";
@@ -23,6 +33,8 @@ import { CustomSelect } from "@/components/common/FormField/CustomSelect";
 import { ExpenseActionRow } from "@/components/common/expenseActionRow";
 import { DateSummaryInput } from "@/components/common/dataSummaryInputField";
 import { ActionButton } from "@/components/common/Button";
+import { CameraModal } from "@/components/common/MediaUtility/CameraModal";
+// Import CameraModal
 
 const siteOptions = [
   { label: "Site-101", value: "Site-101" },
@@ -47,12 +59,96 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
   const [selectedSites, setSelectedSites] = useState<string[]>([]);
   const [travelMode, setTravelMode] = useState("");
 
+  const [travelEntries, setTravelEntries] = useState<ExpenseItem[]>([]);
+  const [hotelEntries, setHotelEntries] = useState<ExpenseItem[]>([]);
+  const [daEntries, setDaEntries] = useState<ExpenseItem[]>([]);
+  const [otherEntries, setOtherEntries] = useState<ExpenseItem[]>([]);
+
+  // Camera state
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [currentCameraSection, setCurrentCameraSection] =
+    useState<ExpenseSection>(null);
+  const [travelImage, setTravelImage] = useState<string | null>(null);
+  const [hotelImage, setHotelImage] = useState<string | null>(null);
+  const [daImage, setDaImage] = useState<string | null>(null);
+  const [otherImage, setOtherImage] = useState<string | null>(null);
+  const [travelAmount, setTravelAmount] = useState("");
+  const [travelFrom, setTravelFrom] = useState("");
+  const [travelTo, setTravelTo] = useState("");
+  const [travelWith, setTravelWith] = useState("");
+
   // Reset function
   const resetForm = () => {
     setSelectedDates([]);
     setSelectedSites([]);
     setTravelMode("");
     setActiveSection(null);
+  };
+  const handleCameraCapture = (imageDataUrl: string) => {
+    switch (currentCameraSection) {
+      case "TRAVEL":
+        setTravelImage(imageDataUrl);
+        break;
+      case "HOTEL":
+        setHotelImage(imageDataUrl);
+        break;
+      case "DA":
+        setDaImage(imageDataUrl);
+        break;
+      case "OTHER":
+        setOtherImage(imageDataUrl);
+        break;
+    }
+    setIsCameraOpen(false);
+  };
+  const handleAddExpense = (section: ExpenseSection) => {
+    switch (section) {
+      case "TRAVEL": {
+        if (!travelAmount || !travelFrom || !travelTo || !travelMode) return;
+
+        const entry: ExpenseItem = {
+          amount: Number(travelAmount),
+          from: travelFrom,
+          to: travelTo,
+          travelWith: travelWith || undefined,
+          mode: travelMode,
+          image: travelImage,
+        };
+
+        setTravelEntries((prev) => [...prev, entry]);
+
+        // 🔄 CLEAR INPUTS FOR NEXT ENTRY
+        setTravelAmount("");
+        setTravelFrom("");
+        setTravelTo("");
+        setTravelWith("");
+        setTravelMode("");
+        setTravelImage(null);
+
+        break;
+      }
+
+      case "HOTEL": {
+        setHotelEntries((prev) => [...prev, { amount: 0, image: hotelImage }]);
+        setHotelImage(null);
+        break;
+      }
+
+      case "DA": {
+        setDaEntries((prev) => [...prev, { amount: 150, image: daImage }]);
+        setDaImage(null);
+        break;
+      }
+
+      case "OTHER": {
+        setOtherEntries((prev) => [...prev, { amount: 0, image: otherImage }]);
+        setOtherImage(null);
+        break;
+      }
+
+      default:
+        return;
+    }
   };
 
   // Call reset when onReset prop changes (when form closes)
@@ -64,6 +160,12 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
   }, [onReset]);
   const canSelectExpenseType =
     selectedDates.length > 0 && selectedSites.length > 0;
+
+  // Add functionality to open camera modal and capture image for Travel section
+  const handleCameraClick = (section: ExpenseSection) => {
+    setCurrentCameraSection(section);
+    setIsCameraOpen(true);
+  };
 
   return (
     <div className="space-y-3 mt-8">
@@ -135,8 +237,40 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
               />
 
               {activeSection === "TRAVEL" && (
-                <div className="py-2 bg-white">
-                  <div className=" items-center grid grid-cols-3 gap-2">
+                <div className="py-2 bg-white space-y-2">
+                  {/* 🔼 ADDED ENTRIES (SHOW HERE) */}
+                  {travelEntries.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between bg-gray-50 p-2 rounded"
+                    >
+                      <div className="text-sm">
+                        <span className="font-medium">
+                          {item.from} → {item.to}
+                        </span>
+                        {item.travelWith && (
+                          <span className="text-gray-500">
+                            {" "}
+                            ({item.travelWith})
+                          </span>
+                        )}
+                        <div className="text-xs text-gray-400">{item.mode}</div>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        {item.image && (
+                          <img
+                            src={item.image}
+                            className="w-10 h-10 rounded object-cover"
+                          />
+                        )}
+                        <div className="font-semibold">₹ {item.amount}</div>
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* ⬇️ INPUT ROW */}
+                  <div className="items-center grid grid-cols-3 gap-2">
                     <CustomSelect
                       placeholder="Mode"
                       value={travelMode}
@@ -147,21 +281,45 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
                       }
                       onChange={setTravelMode}
                     />
+
                     <TextInput
                       type="number"
                       placeholder="Amount"
                       className="text-xs"
+                      value={travelAmount}
+                      onChange={(e) => setTravelAmount(e.target.value)}
                     />
 
-                    <TextInput placeholder="Travel with" />
-                    <TextInput placeholder="from " />
-                    <TextInput placeholder="to " />
+                    <TextInput
+                      placeholder="Travel with"
+                      value={travelWith}
+                      onChange={(e) => setTravelWith(e.target.value)}
+                    />
+
+                    <TextInput
+                      placeholder="from"
+                      value={travelFrom}
+                      onChange={(e) => setTravelFrom(e.target.value)}
+                    />
+
+                    <TextInput
+                      placeholder="to"
+                      value={travelTo}
+                      onChange={(e) => setTravelTo(e.target.value)}
+                    />
+
                     <div className="flex items-center gap-2">
-                      <ActionButton className=" px-2 py-1">
+                      <ActionButton
+                        className="px-2 py-1"
+                        onClick={() => handleCameraClick("TRAVEL")}
+                      >
                         <Camera className="text-blue-light-7 w-7 h-7" />
                       </ActionButton>
 
-                      <ActionButton className="bg-blue-light-7 -ml-2 text-white px-3 py-1 rounded">
+                      <ActionButton
+                        className="bg-blue-light-7 text-white px-3 py-1 rounded"
+                        onClick={() => handleAddExpense("TRAVEL")}
+                      >
                         Add
                       </ActionButton>
                     </div>
@@ -181,7 +339,12 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
                       )
                     }
                   />
-                  {activeSection === "HOTEL" && <ExpenseActionRow />}
+                  {activeSection === "HOTEL" && (
+                    <ExpenseActionRow
+                      onCameraClick={() => handleCameraClick("HOTEL")}
+                      onAdd={() => handleAddExpense("HOTEL")}
+                    />
+                  )}
                 </>
               )}
 
@@ -196,16 +359,10 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
               />
 
               {activeSection === "DA" && (
-                <div className="bg-white py-2">
-                  <div className="flex items-center gap-1 text-sm mb-1 text-[#5c5c5c]">
-                    <div className="flex items-center gap-1 text-sm">
-                      {" "}
-                      Food <Image className="w-3.5 h-3.5 cursor-pointer" />
-                      <div>Rs 150</div>
-                    </div>
-                  </div>
-                  <ExpenseActionRow />
-                </div>
+                <ExpenseActionRow
+                  onCameraClick={() => handleCameraClick("DA")}
+                  onAdd={() => handleAddExpense("DA")}
+                />
               )}
 
               {/* OTHER */}
@@ -216,7 +373,12 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
                   setActiveSection(activeSection === "OTHER" ? null : "OTHER")
                 }
               />
-              {activeSection === "OTHER" && <ExpenseActionRow />}
+              {activeSection === "OTHER" && (
+                <ExpenseActionRow
+                  onCameraClick={() => handleCameraClick("OTHER")}
+                  onAdd={() => handleAddExpense("OTHER")}
+                />
+              )}
             </div>
           </FormField>
 
@@ -225,6 +387,13 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
           </FormField>
         </>
       )}
+
+      {/* Camera Modal */}
+      <CameraModal
+        isOpen={isCameraOpen}
+        onClose={() => setIsCameraOpen(false)}
+        onCapture={handleCameraCapture}
+      />
     </div>
   );
 };
