@@ -1,5 +1,6 @@
 "use client";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+
 import Pagination from "@/components/TableComponent/pagination";
 import {
   reburismentHref,
@@ -7,6 +8,8 @@ import {
 } from "@/utils/breadCrumbsConstant";
 import React, { useState, useEffect } from "react";
 import { toast } from "sonner";
+import CreateClaimForm from "./ReburismentForm";
+import SlideInForm from "@/components/common/sideform";
 
 interface ReimbursementRecord {
   id: number;
@@ -34,6 +37,37 @@ const ReimbursementList: React.FC = () => {
   const [reimbursementRecords, setReimbursementRecords] = useState<
     ReimbursementRecord[]
   >([]);
+  const [isSideFormOpen, setIsSideFormOpen] = useState(false);
+  const [expenseType, setExpenseType] = useState<"LOCAL" | "OUTSTATION" | null>(
+    null
+  );
+  const [formKey, setFormKey] = useState(0);
+
+  const getTitle = () => {
+    if (expenseType === "LOCAL") return "Create Claim > Local";
+    if (expenseType === "OUTSTATION") return "Create Claim > Outstation";
+    return "Create Claim";
+  };
+  const handleClose = () => {
+    // Reset expense type
+    setExpenseType(null);
+
+    // Change key to force complete remount of CreateClaimForm
+    setFormKey((prev) => prev + 1);
+
+    // Close the form
+    setIsSideFormOpen(false);
+  };
+
+  const handleSubmit = () => {
+    console.log("submitted");
+    handleClose(); // reuse
+  };
+
+  const handleTitleClick = () => {
+    setExpenseType(null);
+  };
+
   const [sortField, setSortField] = useState<SortField>("date");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -417,9 +451,7 @@ const ReimbursementList: React.FC = () => {
           />
           {/* Add New Claim Button */}
           <button
-            onClick={() =>
-              toast.info("We’re working on this feature. Available soon.")
-            }
+            onClick={() => setIsSideFormOpen(true)}
             className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center  text-sm "
           >
             {" "}
@@ -920,6 +952,20 @@ const ReimbursementList: React.FC = () => {
           />
         )}
       </div>
+
+      <SlideInForm
+        open={isSideFormOpen}
+        onClose={handleClose}
+        title={getTitle()}
+        onSubmit={handleSubmit}
+        onTitleClick={handleTitleClick}
+      >
+        <CreateClaimForm
+          key={formKey} // ✅ This is the magic - changes on every close
+          expenseType={expenseType}
+          setExpenseType={setExpenseType}
+        />
+      </SlideInForm>
     </div>
   );
 };
