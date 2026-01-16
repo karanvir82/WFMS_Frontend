@@ -63,7 +63,7 @@ export function useTasks(
 
       const taskSummary = {
         total: data?.total_tasks || 0,
-        pending: data?.pending || 0,
+        pending: data?.open || 0,
         inProgress: data?.in_progress || 0,
         completed: data?.completed || 0,
       };
