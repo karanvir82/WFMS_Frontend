@@ -76,7 +76,7 @@ export interface WorkAssignmentData {
   total_pages: number;
 
   total_tasks: number;
-  pending: number;
+  open: number;
   in_progress: number;
   completed: number;
 
