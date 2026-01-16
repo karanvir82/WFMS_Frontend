@@ -10,9 +10,12 @@ interface Crumb {
 
 export default function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
-    <div className="flex items-center gap-2 text-sm text-gray-500 px-2 ">
-      {/* Home Icon */}
-      <Link href="/" className="hover:text-black transition-colors">
+    <nav className="flex items-center gap-2 text-sm text-gray-500 px-2">
+      {/* Home */}
+      <Link
+        href="/"
+        className="text-gray-500 hover:text-black transition-colors"
+      >
         <Home size={16} />
       </Link>
 
@@ -23,7 +26,7 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
           {item.href ? (
             <Link
               href={item.href}
-              className="hover:text-black transition-colors"
+              className="text-gray-500 hover:text-black transition-colors"
             >
               {item.label}
             </Link>
@@ -32,6 +35,6 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
           )}
         </div>
       ))}
-    </div>
+    </nav>
   );
 }

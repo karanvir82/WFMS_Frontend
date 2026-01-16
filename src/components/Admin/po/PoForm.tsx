@@ -13,6 +13,7 @@ import { useAuthSession } from "@/hooks/useAuthSession";
 import { toast } from "sonner";
 import { poFormHref } from "@/utils/breadCrumbsConstant";
 import { useAllClients } from "@/hooks/useAllClients";
+import ConfirmModal from "@/components/PO/ConfirmUnsavedModal";
 
 interface POForm {
   client: string;
@@ -57,24 +58,10 @@ interface TypeActivityData {
   totalAmount: number;
 }
 
-const ConfirmModal = ({ open, onConfirm, onCancel, message }: { open: boolean, onConfirm: () => void, onCancel: () => void, message: string }) => {
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-      <div className="bg-white rounded-lg shadow-lg p-6 w-90">
-        <h2 className="text-xl text-black font-medium">Unsaved Changes</h2>
-        <div className="mb-4 mt-3 text-gray-900 text-base">{message}</div>
-        <div className="flex justify-end gap-2">
-          <button onClick={onCancel} className="px-9 py-1 rounded bg-gray-200 text-gray-700">No</button>
-          <button onClick={onConfirm} className="px-9 py-1 rounded bg-red-600 text-white">Yes</button>
-        </div>
-      </div>
-    </div>
-  );
-};
+
 
 export default function POFormPage() {
-  
+
   const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -84,7 +71,7 @@ export default function POFormPage() {
     circle: "",
     project: "",
     poDate: "",
-    poNumber: "", 
+    poNumber: "",
     poQuantity: "",
     poValue: "",
     location: "",
@@ -105,6 +92,7 @@ export default function POFormPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showTypeActivity, setShowTypeActivity] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
 
   // View mode state
   const [isViewMode, setIsViewMode] = useState(false);
@@ -404,40 +392,57 @@ export default function POFormPage() {
     const isAnyFieldFilled = Object.values(form).some((v) => v && v !== "");
     setIsDirty(isAnyFieldFilled);
   }, [form]);
+useEffect(() => {
+  if (!isDirty) return;
 
-  // Handle browser back button
+  const onPopState = (e: PopStateEvent) => {
+    e.preventDefault();
+    setShowConfirmModal(true);
+    window.history.pushState(null, "", window.location.href);
+  };
+
+  popStateHandlerRef.current = onPopState;
+
+  window.history.pushState(null, "", window.location.href);
+  window.addEventListener("popstate", onPopState);
+
+  return () => {
+    window.removeEventListener("popstate", onPopState);
+  };
+}, [isDirty]);
+
+
+  // =================== BLOCK REFRESH / TAB CLOSE ====================
   useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isDirty) { // isDirty: true if form has unsaved changes
-        e.preventDefault();
-        e.returnValue = ""; // Show browser's default confirmation dialog
-        return "";
-      }
+    const handler = (e: BeforeUnloadEvent) => {
+      if (!isDirty) return;
+      e.preventDefault();
+      e.returnValue = "";
     };
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
-    };
+
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
   }, [isDirty]);
 
+
+ const handleConfirmLeave = () => {
+  setShowConfirmModal(false);
+
+  // Remove popstate listener before navigating
+  if (popStateHandlerRef.current) {
+    window.removeEventListener("popstate", popStateHandlerRef.current);
+  }
+
+  // Navigate to PO listing page
+  router.push("/admin/po/PoTable");
+};
+
+
+ const handleCancelLeave = () => {
+    setShowConfirmModal(false);
+  };
   // Handle browser back/forward navigation (popstate)
-  const ignoreNextPopRef = useRef(false);
-  useEffect(() => {
-    const handlePopState = (e: PopStateEvent) => {
-      if (isDirty && !ignoreNextPopRef.current) {
-        setShowConfirmModal(true);
-        // Push current route back to prevent navigation
-        window.history.pushState(null, "", window.location.pathname + window.location.search);
-        ignoreNextPopRef.current = true;
-      } else {
-        ignoreNextPopRef.current = false;
-      }
-    };
-    window.addEventListener("popstate", handlePopState);
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-    };
-  }, [isDirty]);
+
 
 
   // ------------------- FORM HANDLERS -------------------
@@ -690,9 +695,9 @@ export default function POFormPage() {
           type_id: Number(typeObj.typeId),
           activities: Array.isArray(typeObj.activities)
             ? typeObj.activities.map((activity: any) => ({
-                activity_id: Number(activity.id),
-                amount: Number(activity.amount),
-              }))
+              activity_id: Number(activity.id),
+              amount: Number(activity.amount),
+            }))
             : [],
         })
       );
@@ -907,14 +912,6 @@ export default function POFormPage() {
     }
   };
 
-  const handleConfirmLeave = () => {
-    setShowConfirmModal(false);
-    router.push("/admin/po/PoTable");
-  };
-
-  const handleCancelLeave = () => {
-    setShowConfirmModal(false);
-  };
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-12">
@@ -977,7 +974,7 @@ export default function POFormPage() {
         onCancel={handleCancelLeave}
         message="You have unsaved changes. Are you sure you want to leave?"
       />
-     
+
     </div>
   );
 }

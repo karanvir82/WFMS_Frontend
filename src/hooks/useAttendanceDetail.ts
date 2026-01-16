@@ -27,7 +27,7 @@ export function useWorkSitesByEmployeeAndDate(
       }
       return getWorkSitesByEmployeeAndDate(employeeId, date);
     },
-    enabled: !!employeeId && !!date, 
+    enabled: !!employeeId && !!date,
   });
 }
 
@@ -74,7 +74,8 @@ export function useWorkApprove(
   const queryClient = useQueryClient();
 
   return useMutation<WorkApproveResponse, Error, WorkApproveData>({
-    mutationFn: postWorkApprove,
+    // WorkApproveData is now an array
+    mutationFn: postWorkApprove, // This function should accept array
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["workSites"] });
       queryClient.invalidateQueries({ queryKey: ["workSiteProgress"] });

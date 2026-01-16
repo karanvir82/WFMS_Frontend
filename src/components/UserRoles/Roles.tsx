@@ -27,8 +27,6 @@ type SortDirection = "asc" | "desc";
 const RolesTable = () => {
   const { token, userInfo, status: sessionStatus } = useAuthSession();
 
-  const [Loading, setIsLoading] = useState(true);
-  const [isTableLoading, setIsTableLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [roleToDelete, setRoleToDelete] = useState<number | null>(null);
@@ -38,7 +36,7 @@ const RolesTable = () => {
   const [viewRolePermissions, setViewRolePermissions] = useState<any>({});
   const [viewRoleName, setViewRoleName] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
   const [showPageSizeDropdown, setShowPageSizeDropdown] = useState(false);
 
   // Sorting state
@@ -306,22 +304,6 @@ const RolesTable = () => {
   }, [permissionsError]);
 
   // Sync local loading states with the hook's loading/fetching state
-  useEffect(() => {
-    // Initial page load
-    if (isLoading) {
-      setIsLoading(true);
-      setIsTableLoading(false);
-    } else {
-      setIsLoading(false);
-    }
-
-    // When paginating, show table-level loading indicator
-    if (isFetching && !isLoading) {
-      setIsTableLoading(true);
-    } else {
-      setIsTableLoading(false);
-    }
-  }, [isLoading, isFetching]);
 
   const { mutate: deleteRole } = useDeleteRole();
 
@@ -385,7 +367,7 @@ const RolesTable = () => {
   };
 
   const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= totalPages && !isTableLoading) {
+    if (newPage >= 1 && newPage <= totalPages && !isLoading) {
       setCurrentPage(newPage);
     }
   };
@@ -480,42 +462,6 @@ const RolesTable = () => {
           >
             Back to Dashboard
           </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (Loading) {
-    return (
-      <div className="min-h-screen w-full bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
-        <div className="w-full px-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
-            <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-16 animate-pulse mb-4 sm:mb-0"></div>
-            {canCreate && (
-              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
-            )}
-          </div>
-
-          <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg ">
-            <div className="overflow-x-auto">
-              <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-1">
-                <thead className="text-xs text-gray-700 uppercase bg-[#f4f8fb] dark:bg-gray-700 dark:text-gray-400">
-                  <tr>
-                    <th className="px-4 ">Role Name</th>
-                    <th className="px-4  hidden sm:table-cell">Description</th>
-                    {(canEdit || canDelete) && (
-                      <th className="px-4  text-right">Actions</th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {Array.from({ length: 8 }).map((_, index) => (
-                    <ShimmerRow key={`initial-shimmer-${index}`} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       </div>
     );
@@ -794,7 +740,7 @@ const RolesTable = () => {
                     </div>
                   </td>
                 </tr>
-              ) : isTableLoading ? (
+              ) : isLoading ? (
                 // Show shimmer rows during pagination loading
                 Array.from({ length: 5 }).map((_, index) => (
                   <ShimmerRow key={`shimmer-${index}`} />

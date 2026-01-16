@@ -101,7 +101,7 @@ const ClientList: React.FC = () => {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
 
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [showColumnModal, setShowColumnModal] = useState(false);

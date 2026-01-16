@@ -22,20 +22,52 @@ export interface AttendanceDetail {
   id: number;
   created_at: string;
   employee: AttendanceEmployee;
+
   checkin: {
     time: string;
     latitude: number;
     logitude: number;
   };
+
   checkout: {
     time: string | null;
     latitude: number;
     logitude: number;
   };
+
   work_hours: string;
-  status: number;
+  status: { code: number; label: string };
   can_hr_mark_attendance: boolean;
+
+  action?: string;
+  approval_status?: number;
+  employee_remarks: string | null;
+
+  logs?: {
+    ADMIN?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string | null;
+    };
+    OPS?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string | null;
+    };
+    PM?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string | null;
+    };
+    HR?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string | null;
+    };
+  };
 }
+
+// Update your interfaces in useAttendanceInfo.ts
 
 export interface FormattedAttendance {
   id: number;
@@ -43,11 +75,36 @@ export interface FormattedAttendance {
   employee_name: string;
   employee_id: number;
   clock_in: string;
-  clock_out: string;
+  clock_out: string | null;
   working_hours: string;
   apply_waiver: string;
-  status: number;
+  status: { code: number; label: string };
   can_hr_mark_attendance: boolean;
+  action?: string;
+  approval_status: number;
+  employee_remarks?: string | null;
+  logs?: {
+    PM?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string | null;
+    };
+    OPS?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string | null;
+    };
+    HR?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string | null;
+    };
+    ADMIN?: {
+      is_approved: boolean;
+      status: number;
+      remarks: string | null;
+    };
+  };
 }
 
 export interface PaginatedAttendanceResponse {
