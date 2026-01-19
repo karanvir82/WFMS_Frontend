@@ -88,7 +88,7 @@ const config: Config = {
           dark: "#1C3FB7",
           light: {
             DEFAULT: "#5475E5",
-            2: "#8099EC",
+            2: "#3A5DCF",
             3: "#ADBCF2",
             4: "#C3CEF6",
             5: "#E1E8FF",
