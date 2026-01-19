@@ -68,6 +68,7 @@ const config: Config = {
             5: "#C2F3D6",
             6: "#DAF8E6",
             7: "#E9FBF0",
+            8: "#18882C"
           },
         },
         red: {
@@ -109,6 +110,7 @@ const config: Config = {
           light: {
             DEFAULT: "#FCD34D",
             4: "#FFFBEB",
+            5: "#BA8321"
           },
         },
 
