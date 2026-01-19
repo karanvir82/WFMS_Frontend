@@ -4,7 +4,7 @@ export interface Column<T> {
   header: string | ReactNode;
   accessorKey: keyof T;
   className?: string;
-  sortable?: boolean; // Key feature for sorting
+  sortable?: boolean;
   cell?: (item: T) => ReactNode;
 }
 

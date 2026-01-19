@@ -67,6 +67,7 @@ const config: Config = {
             5: "#C2F3D6",
             6: "#DAF8E6",
             7: "#E9FBF0",
+            8: "#18882C"
           },
         },
         red: {
@@ -86,12 +87,7 @@ const config: Config = {
           dark: "#1C3FB7",
           light: {
             DEFAULT: "#5475E5",
-            2: "#8099EC",
-            3: "#ADBCF2",
-            4: "#C3CEF6",
-            5: "#E1E8FF",
-            6: "#0E3A7A",
-            7: "#1763D0",
+            2: "#3A5DCF"
           },
         },
         orange: {
@@ -107,6 +103,7 @@ const config: Config = {
           light: {
             DEFAULT: "#FCD34D",
             4: "#FFFBEB",
+            5: "#BA8321"
           },
         },
 

@@ -1,62 +1,90 @@
 import React from "react";
-import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
-import {cn} from "@/utils/classMerge";
 import { Column } from "@/types/tables";
+import { SortableHeader , SortDirection} from "@/components/common/SortableHeader";
+import { Search } from "lucide-react";
+
 interface HeaderProps<T> {
   columns: Column<T>[];
-  onSort?: (column: keyof T, direction: "asc" | "desc") => void;
-  expandable?: boolean;
+  sortColumn?: string | null;
+  sortDirection?: SortDirection;
+  onSort?: (column: string) => void;
+  onCustomizeColumns?: () => void;
+  searchQuery?: string;
+  onSearchChange?: (val: string) => void;
+  isSearchOpen: boolean;
+  setIsSearchOpen: (val: boolean) => void;
 }
 
-export function Header<T>({ columns, onSort, expandable }: HeaderProps<T>) {
-  // We keep track of local sort state just for the arrow visual
-  const [sortConfig, setSortConfig] = React.useState<{ key: keyof T; dir: "asc" | "desc" } | null>(null);
-
-  const handleHeaderClick = (key: keyof T) => {
-    if (!onSort) return;
-    
-    // Toggle direction: If active is asc, go desc. Otherwise asc.
-    let direction: "asc" | "desc" = "asc";
-    if (sortConfig && sortConfig.key === key && sortConfig.dir === "asc") {
-      direction = "desc";
-    }
-
-    setSortConfig({ key, dir: direction });
-    onSort(key, direction);
-  };
-
+export function Header<T>({
+  columns,
+  sortColumn,
+  sortDirection = "asc",
+  onSort,
+  onCustomizeColumns,
+  searchQuery,
+  onSearchChange,
+  isSearchOpen,
+  setIsSearchOpen,
+}: HeaderProps<T>) {
   return (
     <thead className="bg-[#Eaeaea]/60 border-b border-gray-200">
       <tr>
-        {/* 1. Reserved cell for Expand Button */}
-        {expandable && <th className="w-12 px-2 py-2"></th>}
+        {/* Customize Column */}
+        <th className="pl-2 w-8 py-2 text-right">
+          {onCustomizeColumns && (
+            <button
+              className="flex items-center space-x-1 hover:opacity-70"
+              onClick={onCustomizeColumns}
+            >
+              <img
+                src="/images/icon/customize-icon.svg"
+                alt="customize"
+                className="w-3 h-3 cursor-pointer"
+              />
+            </button>
+          )}
+        </th>
 
-        {/* 2. Render Columns */}
-        {columns.map((col, index) => (
-          <th
-            key={index}
-            className={cn(
-              "px-2 py-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D] select-none whitespace-nowrap",
-              col.sortable ? "cursor-pointer hover:bg-black/5" : "",
-              col.className
-            )}
-            onClick={() => col.sortable && handleHeaderClick(col.accessorKey)}
-          >
-            <div className="flex items-center gap-1">
-              {col.header}
-              {/* 3. Render Sort Arrows */}
-              {col.sortable && (
-                <span className="text-gray-400">
-                   {sortConfig?.key === col.accessorKey ? (
-                       sortConfig.dir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />
-                   ) : (
-                       <ArrowUpDown size={12} />
-                   )}
-                </span>
-              )}
-            </div>
-          </th>
+        {/* Dynamic Columns */}
+        {columns.map((col) => (
+          <SortableHeader
+            key={String(col.accessorKey)} 
+            label={col.header}
+            sortKey={String(col.accessorKey)}
+            currentSortKey={sortColumn || null}
+            sortDirection={sortDirection}
+            onSort={(key) => col.sortable && onSort?.(key)}
+            className={col.className}
+          />
         ))}
+
+        {/* Search Column */}
+        <th className="px-2 py-2 text-left w-10">
+          <div className="flex items-center">
+            {isSearchOpen && onSearchChange ? (
+              <div className="flex items-center bg-white border border-gray-300 rounded px-1 animate-in fade-in slide-in-from-right-2 duration-200">
+                <input
+                  autoFocus
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                  onBlur={() => !searchQuery && setIsSearchOpen(false)}
+                  className="w-24 text-xs outline-none py-0.5"
+                  placeholder="Search..."
+                />
+                <Search
+                  className="w-3 h-3 text-gray-500 ml-1 cursor-pointer"
+                  onClick={() => setIsSearchOpen(false)}
+                />
+              </div>
+            ) : (
+              <Search
+                className="w-3.5 h-3.5 text-[#2D2D2D] cursor-pointer hover:text-black"
+                onClick={() => setIsSearchOpen(true)}
+              />
+            )}
+          </div>
+        </th>
       </tr>
     </thead>
   );

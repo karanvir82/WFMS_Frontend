@@ -1,97 +1,97 @@
 "use client";
+
 import React, { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { Image as ImageIcon } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
-import Pagination from "@/components/TableComponent/pagination"; // Keeping your original pagination as requested
+import CreateClaimForm from "./ReburismentForm";
+import SlideInForm from "@/components/common/sideform";
+import { DataTable } from "../ui/table"; 
+import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
+import Filter from "@/components/common/Filter";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { ActionMenu } from "../ui/ActionMenu";
+import { EditClaimModal } from "./ReimbursmentEditClaim";
+import { ViewClaimModal } from "./ReimbursmentViewClaim";
+import { PageHeader } from "@/components/common/PageHeader";
 import {
   reburismentHref,
   reimbursementLabel,
 } from "@/utils/breadCrumbsConstant";
-import CreateClaimForm from "./ReburismentForm";
-import SlideInForm from "@/components/common/sideform";
-import { DataTable } from "../ui/table";
 import { Column } from "@/types/tables";
-import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
-import { ChevronDown, ChevronRight, Image as ImageIcon } from "lucide-react";
-import Filter from "@/components/common/Filter";
+
+export function DropdownHeaderIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+        d="M19 9l-7 7-7-7"
+      />
+    </svg>
+  );
+}
+
+// --- Types ---
+interface SubExpense {
+  site_no: string;
+  type: string;
+  amount: number;
+  amount_per_site: number;
+  approved_amount: number;
+}
 
 interface ReimbursementRecord {
   id: number;
   date: string;
   employee_name: string;
   site_id: string;
-  expense_type: string;
   from: string;
   to: string;
   amount: number;
   approved_amount: number;
-  status: string; // Added status for badge logic
-  sub_expenses?: { // Added for expandable data
-    site_no: string;
-    type: string;
-    amount: number;
-    amount_per_site: number;
-    approved_amount: number;
-  }[];
+  status: string;
+  sub_expenses?: SubExpense[];
 }
 
-type SortField =
-  | "date"
-  | "employee_name"
-  | "site_id"
-  | "expense_type"
-  | "from"
-  | "to"
-  | "amount"
-  | "status";
+type SortField = keyof ReimbursementRecord;
 
 const ReimbursementList: React.FC = () => {
-  const [reimbursementRecords, setReimbursementRecords] = useState<
-    ReimbursementRecord[]
-  >([]);
+  const [reimbursementRecords, setReimbursementRecords] = useState<ReimbursementRecord[]>([]);
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
-  const [expenseType, setExpenseType] = useState<"LOCAL" | "OUTSTATION" | null>(
-    null
-  );
+  const [expenseType, setExpenseType] = useState<"LOCAL" | "OUTSTATION" | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [selectedReimbursement, setSelectedReimbursement] = useState("Reimbursement List");
+  const [isReimbursementDropdownOpen, setIsReimbursementDropdownOpen] = useState(false);
 
-  // --- Logic for Side Form ---
-  const getTitle = () => {
-    if (expenseType === "LOCAL") return "Create Claim > Local";
-    if (expenseType === "OUTSTATION") return "Create Claim > Outstation";
-    return "Create Claim";
-  };
-  const handleClose = () => {
-    setExpenseType(null);
-    setFormKey((prev) => prev + 1);
-    setIsSideFormOpen(false);
-  };
-  const handleSubmit = () => {
-    console.log("submitted");
-    handleClose();
-  };
-  const handleTitleClick = () => {
-    setExpenseType(null);
-  };
+  // --- Modal States ---
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [modalPosition, setModalPosition] = useState<{ top: number; right: number } | undefined>(undefined);
+  const [selectedRecord, setSelectedRecord] = useState<ReimbursementRecord | null>(null);
 
-  // --- Table State ---
   const [sortField, setSortField] = useState<SortField>("date");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  
-  // --- Filter State ---
-  const [isDateDropdownOpen, setIsDateDropdownOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState("This Month");
-  const [isKeywordDropdownOpen, setIsKeywordDropdownOpen] = useState(false);
-  const [selectedKeyword, setSelectedKeyword] = useState("Keywords");
-  const [isReimbursementDropdownOpen, setIsReimbursementDropdownOpen] = useState(false);
-  const [selectedReimbursement, setSelectedReimbursement] = useState("Reimbursement List");
-
-  // --- Search State ---
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedDateFilter, setSelectedDateFilter] = useState("");
+  const router = useRouter();
 
-  // --- Data Initialization ---
+  // --- NEW: Column Selection State ---
+  // Initialize with all the data keys you want visible by default
+  const [selectedColumns, setSelectedColumns] = useState<string[]>([
+    "date", "employee_name", "site_id", "from", "to", "amount", "status"
+  ]);
+
+  // Mock Data
   useEffect(() => {
     const mockData: ReimbursementRecord[] = [
       {
@@ -99,12 +99,11 @@ const ReimbursementList: React.FC = () => {
         date: "06-07-2025",
         employee_name: "Akshay",
         site_id: "NOKIA-HR-JIO-RF",
-        expense_type: "Traveling",
         from: "Panchkula",
         to: "Ambala",
         amount: 100,
         approved_amount: 100,
-        status: "Approved",
+        status: "Submitted",
         sub_expenses: [
             { site_no: "Site No. 1", type: "Traveling", amount: 150, amount_per_site: 50, approved_amount: 150 },
             { site_no: "Site No. 2", type: "Food", amount: 150, amount_per_site: 50, approved_amount: 150 },
@@ -116,167 +115,68 @@ const ReimbursementList: React.FC = () => {
         date: "06-07-2025",
         employee_name: "Akhil",
         site_id: "ERIC-HP-AIR-5G",
-        expense_type: "Food",
         from: "Panchkula",
         to: "Ambala",
         amount: 250,
         approved_amount: 250,
-        status: "Approved",
-        sub_expenses: [
-            { site_no: "Site No. 1", type: "Traveling", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 2", type: "Food", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 3", type: "Hotel", amount: 300, amount_per_site: 100, approved_amount: 300 },
-        ]
+        status: "Submitted",
+        sub_expenses: []
       },
-      {
+       {
         id: 3,
         date: "06-07-2025",
         employee_name: "Jaspal",
         site_id: "NOKIA-HR-JIO-RF",
-        expense_type: "Hotel",
         from: "Panchkula",
         to: "Ambala",
         amount: 300,
         approved_amount: 250,
         status: "Approved",
-        sub_expenses: [
-            { site_no: "Site No. 1", type: "Traveling", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 2", type: "Food", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 3", type: "Hotel", amount: 300, amount_per_site: 100, approved_amount: 300 },
-        ]
-      },
-      {
-        id: 4,
-        date: "06-07-2025",
-        employee_name: "Aashish",
-        site_id: "ERIC-HP-AIR-5G",
-        expense_type: "Food",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 150,
-        approved_amount: 120,
-        status: "Approved",
-        sub_expenses: [
-            { site_no: "Site No. 1", type: "Traveling", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 2", type: "Food", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 3", type: "Hotel", amount: 300, amount_per_site: 100, approved_amount: 300 },
-        ]
-      },
-      {
-        id: 5,
-        date: "06-07-2025",
-        employee_name: "Simar",
-        site_id: "NOKIA-HR-JIO-RF",
-        expense_type: "Traveling",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 100,
-        approved_amount: 100,
-        status: "Approved",
-        sub_expenses: [
-            { site_no: "Site No. 1", type: "Traveling", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 2", type: "Food", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 3", type: "Hotel", amount: 300, amount_per_site: 100, approved_amount: 300 },
-        ]
-      },
-      {
-        id: 6,
-        date: "06-07-2025",
-        employee_name: "Samit",
-        site_id: "ERIC-HP-AIR-5G",
-        expense_type: "Food",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 165,
-        approved_amount: 150,
-        status: "Approved",
-        sub_expenses: [
-            { site_no: "Site No. 1", type: "Traveling", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 2", type: "Food", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 3", type: "Hotel", amount: 300, amount_per_site: 100, approved_amount: 300 },
-        ]
-      },
-      {
-        id: 7,
-        date: "06-07-2025",
-        employee_name: "Amit",
-        site_id: "NOKIA-HR-JIO-RF",
-        expense_type: "Traveling",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 400,
-        approved_amount: 350,
-        status: "Approved",
-        sub_expenses: [
-            { site_no: "Site No. 1", type: "Traveling", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 2", type: "Food", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 3", type: "Hotel", amount: 300, amount_per_site: 100, approved_amount: 300 },
-        ]
-      },
-      {
-        id: 8,
-        date: "06-07-2025",
-        employee_name: "Rohan",
-        site_id: "ERIC-HP-AIR-5G",
-        expense_type: "Hotel",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 500,
-        approved_amount: 400,
-        status: "Approved",
-        sub_expenses: [
-            { site_no: "Site No. 1", type: "Traveling", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 2", type: "Food", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 3", type: "Hotel", amount: 300, amount_per_site: 100, approved_amount: 300 },
-        ]
+        sub_expenses: []
       },
     ];
     setReimbursementRecords(mockData);
   }, []);
 
-  // --- SORTING LOGIC ---
+  const handleSort = (field: string) => {
+    const key = field as SortField;
+    if (sortField === key) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(key);
+      setSortDirection("asc");
+    }
+  };
+
   const sortedRecords = useMemo(() => {
     if (!sortField) return reimbursementRecords;
-    
     return [...reimbursementRecords].sort((a, b) => {
       const aVal = a[sortField];
       const bVal = b[sortField];
-      
+      if (!aVal) return 1;
+      if (!bVal) return -1;
       if (aVal < bVal) return sortDirection === "asc" ? -1 : 1;
       if (aVal > bVal) return sortDirection === "asc" ? 1 : -1;
       return 0;
     });
   }, [reimbursementRecords, sortField, sortDirection]);
 
-  // Pagination Slice
-  const currentRecords = sortedRecords.slice(
+  const filteredRecords = useMemo(() => {
+    let data = sortedRecords;
+    if (searchQuery) {
+        const lowerQuery = searchQuery.toLowerCase();
+        data = data.filter(item => 
+            item.employee_name.toLowerCase().includes(lowerQuery) ||
+            item.site_id.toLowerCase().includes(lowerQuery)
+        );
+    }
+    return data;
+  }, [sortedRecords, searchQuery]);
+
+  const currentRecords = filteredRecords.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
-
-  const handleSort = (field: any, direction: "asc" | "desc") => {
-    setSortField(field);
-    setSortDirection(direction);
-  };
-
-  const getStatusColor = (status: string) => {
-      if(status === "Approved") return "text-green-600";
-      if(status === "Submitted") return "text-orange-400";
-      return "text-gray-600";
-  };
-
-  const toggleReimbursementDropdown = () => setIsReimbursementDropdownOpen(!isReimbursementDropdownOpen);
-  const toggleDateDropdown = () => setIsDateDropdownOpen(!isDateDropdownOpen);
-  const toggleKeywordDropdown = () => setIsKeywordDropdownOpen(!isKeywordDropdownOpen);
-
-  const handleDateSelect = (option: string) => {
-    setSelectedDate(option);
-    setIsDateDropdownOpen(false);
-  };
-  const handleKeywordSelect = (option: string) => {
-    setSelectedKeyword(option);
-    setIsKeywordDropdownOpen(false);
-  };
 
   const highlightMatch = (text: string) => {
     if (!searchQuery) return text;
@@ -285,9 +185,7 @@ const ReimbursementList: React.FC = () => {
       <span>
         {text.split(regex).map((part, i) =>
           regex.test(part) ? (
-            <mark key={i} className="bg-yellow-200 text-black">
-              {part}
-            </mark>
+            <mark key={i} className="bg-yellow-200 text-black rounded-sm">{part}</mark>
           ) : (
             part
           )
@@ -296,145 +194,199 @@ const ReimbursementList: React.FC = () => {
     );
   };
 
-  // --- Column Configuration ---
-  const allColumnsDefinition: {
-    key: SortField;
-    label: string;
-    render?: (record: ReimbursementRecord) => React.ReactNode;
-  }[] = [
-    { key: "date", label: "Date", render: (r) => highlightMatch(r.date) },
-    { key: "employee_name", label: "Employee Name", render: (r) => highlightMatch(r.employee_name) },
-    { key: "site_id", label: "Site ID", render: (r) => highlightMatch(r.site_id) },
-    { key: "expense_type", label: "Expense Type", render: (r) => highlightMatch(r.expense_type) },
-    { key: "from", label: "From", render: (r) => highlightMatch(r.from) },
-    { key: "to", label: "To", render: (r) => highlightMatch(r.to) },
-    { key: "amount", label: "Amount", render: (r) => highlightMatch(r.amount.toString()) },
-    { key: "status", label: "Claim Status", render: (r) => highlightMatch(r.status) },
-  ];
+  const renderExpandedRow = (record: ReimbursementRecord) => {
+    if (!record.sub_expenses || record.sub_expenses.length === 0) return null;
 
-  const [selectedColumns, setSelectedColumns] = useState<SortField[]>([
-    "date",
-    "employee_name",
-    "site_id",
-    "expense_type",
-    "from",
-    "to",
-    "amount",
-    "status",
-  ]);
+    return (
+      <>
+        <tr className="bg-white  animate-in fade-in slide-in-from-top-1 duration-200">
+           <td colSpan={3} className="p-0"></td>
+           
+           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Site No.</th>
+           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Expense Type</th>
+           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Amount</th>
+           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Amount Per Site</th>
+           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Approve Amount</th>
+           <th className="py-2 px-2"></th>
+           <th className="py-2 px-2"></th>
+        </tr>
 
-  const [showColumnModal, setShowColumnModal] = useState(false);
-  const [tempColumns, setTempColumns] = useState<SortField[]>([]);
+        {record.sub_expenses.map((sub, idx) => (
+          <tr 
+  key={`${record.id}-sub-${idx}`} 
+  className="bg-gray-50/30 hover:bg-gray-50 border-none"
+>
+            <td colSpan={3} className="p-0"></td>
 
-  useEffect(() => {
-    if (showColumnModal) {
-      setTempColumns([...selectedColumns]);
-    }
-  }, [showColumnModal, selectedColumns]);
+            <td className="py-1 px-2 text-sm text-gray-500 font-medium">
+               {sub.site_no}
+            </td>
 
-  const dateOptions = [
-    "Today",
-    "This Month",
-    "Previous Month",
-    "Previous Quater",
-    "Previous Year",
-  ];
-  const keywordOptions = ["Keywords", "Name", "Site ID", "Expense Type"];
+             <td className="py-1 px-2 text-sm text-gray-700">
+                <div className="flex items-center gap-2">
+                   <span>{sub.type}</span>
+                   <ImageIcon size={14} className="text-blue-500" />
+                </div>
+            </td>
 
-  // --- CONVERTING TO DATATABLE COLUMNS ---
-  const tableColumns = useMemo<Column<ReimbursementRecord>[]>(() => {
-    // 1. First Column: The "Customize" Gear Icon
-    const customizeColumn: Column<ReimbursementRecord> = {
-      accessorKey: "id" as any, // Dummy accessor
-      header: (
-        <button onClick={() => setShowColumnModal(true)}>
-          <img
-            src="/images/icon/customize-icon.svg"
-            alt="customize-icon"
-            className="w-3.5 h-3.5 mx-auto"
-          />
-        </button>
-      ),
-      cell: () => <span className="pl-2"></span>, // Padding matching original
-      className: "w-[50px] px-2",
-    };
+            <td className="py-1 px-2 text-sm text-gray-700 font-medium">
+                {sub.amount}
+            </td>
+            
+             <td className="py-1 px-2 text-sm text-gray-700 font-medium">
+                {sub.amount_per_site}
+            </td>
 
-    // 2. Middle Columns: Dynamic based on selectedColumns state
-    const dynamicColumns: Column<ReimbursementRecord>[] = selectedColumns.map((colKey) => {
-      const def = allColumnsDefinition.find((c) => c.key === colKey);
-      return {
-        accessorKey: colKey,
-        header: def?.label || colKey,
-        sortable: true, // This enables the sorting arrows in the DataTable
-        cell: (record) => (
-            <span className="text-[#5c5c5c] text-sm 2xl:text-base font-normal">
-             {def?.render ? def.render(record) : record[colKey]}
-            </span>
-        ),
-        className: "px-2"
-      };
+            <td className="py-1 px-2">
+               <input 
+                  type="text" 
+                  defaultValue={sub.approved_amount}
+                  className="w-16 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
+               />
+            </td>
+
+            <td className="py-1 px-2">
+               {idx === 0 && (
+                  <button className="bg-[#1763D0] hover:bg-blue-700 text-white text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors">
+                    SUBMIT
+                  </button>
+               )}
+            </td>
+             
+            <td className="py-1"></td>
+          </tr>
+        ))}
+      </>
+    );
+  };
+
+  const handleClose = () => {
+    setExpenseType(null);
+    setFormKey((prev) => prev + 1);
+    setIsSideFormOpen(false);
+  };
+
+  // --- ACTIONS HANDLERS ---
+  const handleView = (record: ReimbursementRecord, event: React.MouseEvent<Element, MouseEvent>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setModalPosition({
+      top: rect.bottom - 20,
+      right: window.innerWidth - rect.right
     });
+    
+    setSelectedRecord(record);
+    setIsViewModalOpen(true);
+  };
 
-    // 3. Last Column: The Search Input
-    const searchColumn: Column<ReimbursementRecord> = {
-      accessorKey: "id" as any, // Dummy accessor
-      header: (
-        <div className="flex items-center gap-1 relative">
-          <svg
-            onClick={() => setIsSearchOpen(!isSearchOpen)}
-            className="w-4 h-4 text-[#2D2D2D] cursor-pointer hover:text-gray-800"
-            fill="currentColor"
-            viewBox="0 0 20 20"
-          >
-            <path
-              fillRule="evenodd"
-              d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-              clipRule="evenodd"
-            />
-          </svg>
+  const handleEdit = (record: ReimbursementRecord) => {
+    setSelectedRecord(record);
+    setIsEditModalOpen(true);
+  };
 
-          {isSearchOpen && (
-             <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search..."
-                className="absolute left-6 w-32 px-2 py-0.5 text-sm border border-[#e3e3e3] rounded focus:outline-none bg-white z-10"
-                autoFocus
-             />
-          )}
-        </div>
-      ),
-      cell: () => null,
-      className: "w-20 px-2"
-    };
+  // --- 1. Define ALL Data Columns (Excluding Action) ---
+  const allColumnDefs = useMemo<Column<ReimbursementRecord>[]>(() => [
+    { 
+        accessorKey: "date", 
+        header: "Date", 
+        sortable: true, 
+        className:"text-[#000000]",
+        cell: (r) => highlightMatch(r.date) 
+    },
+    { 
+        accessorKey: "employee_name", 
+        header: "Employee Name", 
+        sortable: true, 
+        cell: (r) => highlightMatch(r.employee_name) 
+    },
+    { 
+        accessorKey: "site_id", 
+        header: "Site ID", 
+        sortable: true, 
+        cell: (r) => highlightMatch(r.site_id) 
+    },
+    { 
+        accessorKey: "from", 
+        header: "From", 
+        sortable: true, 
+        cell: (r) => highlightMatch(r.from) 
+    },
+    { 
+        accessorKey: "to", 
+        header: "To", 
+        sortable: true, 
+        cell: (r) => highlightMatch(r.to) 
+    },
+    { 
+        accessorKey: "amount", 
+        header: "Amount", 
+        sortable: true, 
+        cell: (r) => highlightMatch(r.amount.toString()) 
+    },
+    { 
+        accessorKey: "status", 
+        header: "Claim Status", 
+        sortable: true, 
+        cell: (r) => <StatusBadge status={r.status} /> 
+    },
+  ], [searchQuery]);
 
-    return [customizeColumn, ...dynamicColumns, searchColumn];
-  }, [selectedColumns, isSearchOpen, searchQuery]);
+  // --- 2. Generate Configs for Modal ---
+  const columnConfigs = useMemo(() => {
+    return allColumnDefs.map(col => ({
+        key: col.accessorKey as string,
+        label: col.header as string
+    }));
+  }, [allColumnDefs]);
 
+  const columns = useMemo(() => {
+    const visibleDataColumns = allColumnDefs
+        .filter(col => selectedColumns.includes(col.accessorKey as string))
+        .sort((a, b) => 
+            selectedColumns.indexOf(a.accessorKey as string) - 
+            selectedColumns.indexOf(b.accessorKey as string)
+        );
+
+    const actionColumn: Column<ReimbursementRecord> = {
+  accessorKey: "id",
+  header: "Action",
+  sortable: false,
+  cell: (record) => (
+    <ActionMenu 
+      // Pass the event (e) to handleView
+      onView={(e) => handleView(record, e)} 
+      onEdit={() => handleEdit(record)}
+    />
+  )
+}
+
+    return [...visibleDataColumns, actionColumn];
+  }, [allColumnDefs, selectedColumns]);
 
   return (
-    <div className="container bg-white dark:bg-gray-900 pb-1.5 ">
-      {/* Header Section */}
+    <div className="container bg-white dark:bg-gray-900 pb-1.5 min-h-screen">
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
-          <div className="relative reimbursement-dropdown">
-            <button
-              onClick={toggleReimbursementDropdown}
-              className="flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300"
-            >
-              <span>{selectedReimbursement}</span>
-            </button>
-          </div>
+          <PageHeader 
+            title="Reimbursement List"
+            dropdownItems={[
+              { 
+                label: "Summary", 
+                onClick: () => router.push("/admin/reimbursement/summary") 
+              },
+              { 
+                label: "Disbursement", 
+                onClick: () => router.push("/admin/reimbursement/disbursement") 
+              }
+            ]}
+          />
         </div>
         <div className="flex items-center space-x-1">
           <Breadcrumbs
             items={[{ label: reimbursementLabel, href: reburismentHref }]}
           />
-          {/* Add New Claim Button */}
           <button
             onClick={() => setIsSideFormOpen(true)}
-            className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm "
+            className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm transition-colors"
           >
             <span>Add New Claim</span>
             <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
@@ -444,12 +396,10 @@ const ReimbursementList: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter Section */}
       <div className="flex items-center gap-4 mb-2">
         <Filter
           onFilterChange={(filters) => {
-            // Update state based on filters
-            setSelectedDate(filters.date_filter || "");
+            setSelectedDateFilter(filters.date_filter || "");
             setSearchQuery(filters.keyword || "");
           }}
           showKeyword={true}
@@ -457,38 +407,34 @@ const ReimbursementList: React.FC = () => {
         />
       </div>
 
-        <DataTable
-            data={currentRecords}
-            columns={tableColumns}
-            keyField="id"
-            onSort={(key, dir) => handleSort(key as SortField, dir)}
-            // Pass existing pagination props to the wrapper
-            pagination={{
-                currentPage: currentPage,
-                totalCount: reimbursementRecords.length,
-                pageSize: itemsPerPage,
-                totalPages: Math.ceil(sortedRecords.length / itemsPerPage),
-                onPageChange: setCurrentPage,
-                onPageSizeChange: setItemsPerPage
-            }}
-        />
-
-      {/* Columns Modal (Unchanged logic, just rendered here) */}
-      <CustomizeColumnsModal
-        isOpen={showColumnModal}
-        onClose={() => setShowColumnModal(false)}
-        columns={allColumnsDefinition.map(col => ({ key: col.key, label: col.label }))}
-        selectedColumns={selectedColumns}
-        onSave={(newColumns) => setSelectedColumns(newColumns as SortField[])}
-        title="Customize Columns"
+      <DataTable
+        data={currentRecords}
+        columns={columns}
+        keyField="id"
+        sortColumn={sortField}
+        sortDirection={sortDirection}
+        onSort={handleSort}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onCustomizeColumns={() => setShowColumnModal(true)}
+        renderExpandedRow={renderExpandedRow}
+        pagination={{
+            currentPage: currentPage,
+            totalCount: filteredRecords.length,
+            pageSize: itemsPerPage,
+            totalPages: Math.ceil(filteredRecords.length / itemsPerPage),
+            onPageChange: setCurrentPage,
+            onPageSizeChange: setItemsPerPage
+        }}
       />
 
+      {/* --- MODALS --- */}
       <SlideInForm
         open={isSideFormOpen}
         onClose={handleClose}
-        title={getTitle()}
-        onSubmit={handleSubmit}
-        onTitleClick={handleTitleClick}
+        title={expenseType === "LOCAL" ? "Create Claim > Local" : expenseType === "OUTSTATION" ? "Create Claim > Outstation" : "Create Claim"}
+        onSubmit={() => { console.log("submit"); handleClose(); }}
+        onTitleClick={() => setExpenseType(null)}
       >
         <CreateClaimForm
           key={formKey}
@@ -496,6 +442,28 @@ const ReimbursementList: React.FC = () => {
           setExpenseType={setExpenseType}
         />
       </SlideInForm>
+
+      <CustomizeColumnsModal
+        isOpen={showColumnModal}
+        onClose={() => setShowColumnModal(false)}
+        columns={columnConfigs}
+        selectedColumns={selectedColumns}
+        onSave={(newColumns) => setSelectedColumns(newColumns as string[])}
+        title="Customize Columns"
+      />
+
+      <EditClaimModal 
+        isOpen={isEditModalOpen} 
+        onClose={() => setIsEditModalOpen(false)} 
+        data={selectedRecord}
+      />
+
+      <ViewClaimModal 
+  isOpen={isViewModalOpen} 
+  onClose={() => setIsViewModalOpen(false)} 
+  data={selectedRecord}
+  position={modalPosition} // <--- Pass the position here
+/>
     </div>
   );
 };
