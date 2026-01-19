@@ -60,6 +60,10 @@ import {
 } from "../svg/svg";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, MoreHorizontal } from "lucide-react";
+import reimbursementData from "./WorkDetailComponent/ReburismentTable/ReburismentData";
+import { reimbursementColumns } from "./WorkDetailComponent/ReburismedntColumn";
+import { ReusableTable } from "../ui/WorkDetailTables/TableMain";
+import { ReimbursementRow } from "@/types/Reburisment";
 
 const SliderToggle = ({
   value,
@@ -326,6 +330,16 @@ const AttendanceDetail: React.FC = () => {
   const searchParams = useSearchParams();
   const selectedDate = searchParams.get("date") as string;
 
+ 
+const [reimbursementDataState, setReimbursementDataState] = useState(reimbursementData);
+
+// Handler for reimbursement data changes
+const handleReimbursementDataChange = (updatedData: ReimbursementRow[]) => {
+  setReimbursementDataState(updatedData);
+  console.log("Updated reimbursement data:", updatedData);
+  // You can save to API here
+};
+
   const [isApprovedByOps, setIsApprovedByOps] = useState(false);
   const [isApprovedByPM, setIsApprovedByPM] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -347,7 +361,7 @@ const AttendanceDetail: React.FC = () => {
   const tabs = [
     { key: "type", label: "Type/Activity" },
     // { key: "material", label: "Material List" },
-    // { key: "reburisment", label: "Reburisment" },
+    { key: "reburisment", label: "reburisment" },
     // { key: "wwc", label: "WWC Status" },
     // { key: "billing", label: "Billing Status" },
   ];
@@ -1422,7 +1436,7 @@ const AttendanceDetail: React.FC = () => {
               </p>
 
               {/* Conditional Rendering */}
-              {activeTab === "material" ? (
+              {activeTab === "material" && (
                 <div>
                   <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1 border border-[#E5EDF9]">
                     <thead className="border-b border-[#E5EDF9]">
@@ -1470,7 +1484,7 @@ const AttendanceDetail: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-              ) : (
+              )} {activeTab === "type" && (
                 // Replace the entire Type/Activity table section (from line 1118 to the end) with this:
 
                 <div>
@@ -1990,6 +2004,17 @@ const AttendanceDetail: React.FC = () => {
                     );
                   })()}
                 </div>
+              )}
+              {activeTab === "reburisment" && (
+                <div className="mt-1">
+                 <ReusableTable
+      columns={reimbursementColumns}
+      data={reimbursementDataState}
+      className="border-b border-t border-gray-14"
+      onDataChange={handleReimbursementDataChange}
+ 
+    />
+                </div>        
               )}
             </div>
           </div>

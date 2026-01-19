@@ -1,44 +1,70 @@
 "use client";
 
-import { Camera } from "lucide-react";
+import { Camera, CheckCircle, X } from "lucide-react";
 import { TextInput } from "@/components/common/FormField/InputText";
-import { ActionButton } from "@/components/common/Button";
+import { Button } from "../Admin/ui/button";
+
 
 interface ExpenseActionRowProps {
-  amountPlaceholder?: string;
-  addLabel?: string;
-  containerClassName?: string;
-  inputClassName?: string;
+  amount: string;
+  setAmount: (val: string) => void;
   onAdd?: () => void;
   onCameraClick?: () => void;
+  hasImage?: boolean;
+  onRemoveImage?: () => void;
 }
 
 export const ExpenseActionRow = ({
-  amountPlaceholder = "Amount",
-  addLabel = "ADD",
-  containerClassName = "flex items-center gap-2",
-  inputClassName = "text-xs",
+  amount,
+  setAmount,
   onAdd,
+  hasImage,
   onCameraClick,
+  onRemoveImage,
 }: ExpenseActionRowProps) => {
   return (
-    <div className={containerClassName}>
+    <div className="flex items-center gap-2">
+      {/* Amount */}
       <TextInput
         type="number"
-        placeholder={amountPlaceholder}
-        className={inputClassName}
+        placeholder="Amount"
+        className="text-xs"
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
       />
 
-      <ActionButton className=" px-2 py-1" onClick={onCameraClick}>
-        <Camera className="text-blue-light-7 w-7 h-7" />
-      </ActionButton>
+      {/* Receipt button */}
+      {!hasImage ? (
+        <Button
+          variant="cross"
+          size="xs"
+          onClick={onCameraClick}
+          leftIcon={<Camera size={20} className="text-blue-light-7"/>}
+        />
+      ) : (
+        <div className="flex items-center  border border-green-500 text-green-600 pl-1 rounded  py-1 h-6">
+          <CheckCircle size={14} />
+          <span className=" ml-1 text-xs">Attached</span>
 
-      <ActionButton
-        className="bg-blue-light-7 -ml-2 text-white px-3 py-1 rounded"
+          <Button
+            variant="cross"
+            size="xxs"
+            onClick={onRemoveImage}
+            className="p-0 h-auto text-red-500 hover:text-red-600"
+          >
+            <X size={14} />
+          </Button>
+        </div>
+      )}
+
+      {/* Add expense */}
+      <Button
+        variant="secondary"
+        size="xs"
         onClick={onAdd}
       >
-        {addLabel}
-      </ActionButton>
+        Add
+      </Button>
     </div>
   );
 };

@@ -6,6 +6,7 @@ interface CreateClaimFormProps {
   >;
   onReset?: () => void; // Add reset handler
 }
+type SiteMode = "SINGLE" | "MULTIPLE";
 type ExpenseItem = {
   amount: number;
   image?: string | null;
@@ -15,8 +16,12 @@ type ExpenseItem = {
   to?: string;
   travelWith?: string;
   mode?: string;
+    typeName?: string;
 };
-
+interface Option {
+  label: string;
+  value: string;
+}
 import { useState, useEffect } from "react"; // Add useEffect
 import { FormField } from "@/components/common/FormField/FormField";
 import { TextInput } from "@/components/common/FormField/InputText";
@@ -24,7 +29,8 @@ import { MultiDatePicker } from "@/components/common/FormField/MultiDatePicker";
 import { MultiSelectDropdown } from "@/components/common/FormField/MultiSelectDropdown";
 import { ExpenseTypeCard } from "@/components/common/ExpenseTypeCard";
 import { ExpenseAccordion } from "@/components/common/ExpenseAccordion";
-import { Pencil, Image, Camera } from "lucide-react";
+import { Pencil, Image, Camera, X, CheckCircle } from "lucide-react";
+import { Button } from "@/components/Admin/ui/button";
 import {
   LOCAL_TRAVEL_MODES,
   OUTSTATION_TRAVEL_MODES,
@@ -32,17 +38,15 @@ import {
 import { CustomSelect } from "@/components/common/FormField/CustomSelect";
 import { ExpenseActionRow } from "@/components/common/expenseActionRow";
 import { DateSummaryInput } from "@/components/common/dataSummaryInputField";
-import { ActionButton } from "@/components/common/Button";
+
 import { CameraModal } from "@/components/common/MediaUtility/CameraModal";
+import { ConfirmationModal } from "@/components/common/Modal/ConfirmationModal";
+import DownloadableImage from "@/components/common/MediaUtility/DownLoadImage";
+
+import {useSite} from "@/hooks/useSite";
+import { Site } from "@/types/site";
 // Import CameraModal
 
-const siteOptions = [
-  { label: "Site-101", value: "Site-101" },
-  { label: "Site-102", value: "Site-102" },
-  { label: "Site-103", value: "Site-103" },
-  { label: "Site-104", value: "Site-104" },
-  { label: "Site-105", value: "Site-105" },
-];
 
 type ExpenseSection = "TRAVEL" | "HOTEL" | "DA" | "OTHER" | null;
 type ExpenseType = "LOCAL" | "OUTSTATION" | null;
@@ -55,8 +59,11 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
   const [activeSection, setActiveSection] = useState<ExpenseSection>(null);
 
   // ✅ lifted state
-  const [selectedDates, setSelectedDates] = useState<string[]>([]);
-  const [selectedSites, setSelectedSites] = useState<string[]>([]);
+  const [selectedDates, setSelectedDates] = useState<string>("");
+  
+const [siteMode, setSiteMode] = useState<SiteMode>("SINGLE");
+const [selectedSite, setSelectedSite] = useState<string>(""); // single
+const [selectedSites, setSelectedSites] = useState<string[]>([]); // multiple
   const [travelMode, setTravelMode] = useState("");
 
   const [travelEntries, setTravelEntries] = useState<ExpenseItem[]>([]);
@@ -76,14 +83,83 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
   const [travelFrom, setTravelFrom] = useState("");
   const [travelTo, setTravelTo] = useState("");
   const [travelWith, setTravelWith] = useState("");
+  // HOTEL
+  const [hotelAmount, setHotelAmount] = useState("");
+const [otherName, setOtherName] = useState("");
 
+  // DA
+  const [daAmount, setDaAmount] = useState("");
+
+  // OTHER
+  const [lastExpenseType, setLastExpenseType] =
+  useState<ExpenseType>(null);
+
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+const [pendingExpenseType, setPendingExpenseType] =
+  useState<ExpenseType>(null);
+const [previousExpenseType, setPreviousExpenseType] =
+  useState<ExpenseType>(null);
+const [remarks, setRemarks] = useState("");
+
+  const [otherAmount, setOtherAmount] = useState("");
+
+
+    const {
+      data: siteResponse,
+      isLoading: isLoadingSite,
+      error: siteError,
+    } = useSite(
+      {
+        is_all: true,
+      }
+    );
+
+    const siteOptions: Option[] =
+  siteResponse?.data?.sites?.map((site: Site) => ({
+    label: site.name,
+    value: site.name,
+  })) ?? [];
   // Reset function
-  const resetForm = () => {
-    setSelectedDates([]);
-    setSelectedSites([]);
-    setTravelMode("");
-    setActiveSection(null);
-  };
+const resetForm = () => {
+
+  setTravelMode("");
+  setActiveSection(null);
+setRemarks("");
+  setTravelEntries([]);
+  setHotelEntries([]);
+  setDaEntries([]);
+  setOtherEntries([]);
+setOtherName("");
+  setTravelAmount("");
+  setTravelFrom("");
+  setTravelTo("");
+  setTravelWith("");
+  setTravelImage(null);
+
+  setHotelAmount("");
+  setHotelImage(null);
+
+  setDaAmount("");
+  setDaImage(null);
+
+  setOtherAmount("");
+  setOtherImage(null);
+};
+const handleExpenseTypeSelect = (type: ExpenseType) => {
+  if (!canSelectExpenseType) return;
+
+  // If user had already worked on another expense type
+  if (lastExpenseType && lastExpenseType !== type) {
+    setPreviousExpenseType(lastExpenseType);
+    setPendingExpenseType(type);
+    setShowConfirmModal(true);
+    return;
+  }
+
+  setExpenseType(type);
+  setLastExpenseType(type);
+};
+
   const handleCameraCapture = (imageDataUrl: string) => {
     switch (currentCameraSection) {
       case "TRAVEL":
@@ -119,8 +195,9 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
 
         // 🔄 CLEAR INPUTS FOR NEXT ENTRY
         setTravelAmount("");
+         setTravelTo(travelFrom);
         setTravelFrom("");
-        setTravelTo("");
+       
         setTravelWith("");
         setTravelMode("");
         setTravelImage(null);
@@ -129,37 +206,65 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
       }
 
       case "HOTEL": {
-        setHotelEntries((prev) => [...prev, { amount: 0, image: hotelImage }]);
+        console.log("handleAddExpense: HOTEL", { hotelAmount, hotelImage });
+        if (!hotelAmount) return;
+
+        setHotelEntries((prev) => [
+          ...prev,
+          {
+            amount: Number(hotelAmount),
+            image: hotelImage,
+          },
+        ]);
+
+        setHotelAmount("");
         setHotelImage(null);
         break;
       }
 
       case "DA": {
-        setDaEntries((prev) => [...prev, { amount: 150, image: daImage }]);
+        console.log("handleAddExpense: DA", { daAmount, daImage });
+        if (!daAmount) return;
+
+        setDaEntries((prev) => [
+          ...prev,
+          {
+            amount: Number(daAmount),
+            image: daImage,
+          },
+        ]);
+
+        setDaAmount("");
         setDaImage(null);
         break;
       }
 
       case "OTHER": {
-        setOtherEntries((prev) => [...prev, { amount: 0, image: otherImage }]);
-        setOtherImage(null);
-        break;
-      }
+  if (!otherAmount || !otherName.trim()) return;  // Require name and amount
+
+  setOtherEntries((prev) => [
+    ...prev,
+    {
+      amount: Number(otherAmount),
+      image: otherImage,
+      // Store the name of other expense in a new property, e.g. "typeName"
+      typeName: otherName.trim(),
+    } as ExpenseItem & { typeName: string },
+  ]);
+
+  setOtherAmount("");
+  setOtherImage(null);
+  setOtherName(""); // Clear name input too
+  break;
+}
+
 
       default:
         return;
     }
   };
 
-  // Call reset when onReset prop changes (when form closes)
-  useEffect(() => {
-    if (onReset) {
-      // You can call onReset when needed, or use it as a callback
-      // For now, we'll use a separate reset mechanism
-    }
-  }, [onReset]);
-  const canSelectExpenseType =
-    selectedDates.length > 0 && selectedSites.length > 0;
+
 
   // Add functionality to open camera modal and capture image for Travel section
   const handleCameraClick = (section: ExpenseSection) => {
@@ -167,30 +272,103 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
     setIsCameraOpen(true);
   };
 
+  const siteSummary: string[] =
+  siteMode === "SINGLE"
+    ? selectedSite
+      ? [selectedSite]
+      : []
+    : selectedSites;
+
+const hasSite = siteSummary.length > 0;
+
+const canSelectExpenseType =
+  selectedDates.length > 0 && hasSite;
+
+
   return (
     <div className="space-y-3 mt-8">
       {/* DATE */}
       <FormField label="Date">
         {!expenseType ? (
-          <MultiDatePicker value={selectedDates} onChange={setSelectedDates} />
+          // <MultiDatePicker value={selectedDates} onChange={setSelectedDates} />
+          <TextInput
+                      type="date"
+                      placeholder="Select Date"
+                    
+                      value={selectedDates}
+                      onChange={(e) => setSelectedDates(e.target.value)}
+                    />
+
         ) : (
-          <DateSummaryInput dates={selectedDates} />
+            <TextInput
+                    
+                      value={selectedDates}
+                     
+                    />
         )}
       </FormField>
 
       {/* SITE */}
-      <FormField label="Site ID">
-        {!expenseType ? (
-          <MultiSelectDropdown
-            options={siteOptions}
-            value={selectedSites}
-            onChange={setSelectedSites}
-            placeholder="Select Site "
-          />
-        ) : (
-          <DateSummaryInput dates={selectedSites} />
-        )}
-      </FormField>
+    <div className="flex items-center gap-2">
+  <span
+    role="button"
+    tabIndex={0}
+    onClick={() => {
+      setSiteMode("SINGLE");
+      setSelectedSites([]); // reset multi
+    }}
+    className={`text-sm font-normal cursor-pointer ${
+      siteMode === "SINGLE" ? "text-black " : "text-gray-9"
+    }`}
+  >
+    Site
+  </span>
+
+  <span className="text-sm text-black">|</span>
+
+  <span
+    role="button"
+    tabIndex={0}
+    onClick={() => {
+      setSiteMode("MULTIPLE");
+      setSelectedSite(""); // reset single
+    }}
+    className={`text-sm font-normal cursor-pointer ${
+      siteMode === "MULTIPLE" ? "text-black" : "text-gray-9"
+    }`}
+  >
+    Multiple Site
+  </span>
+</div>
+
+      {!expenseType ? (
+  <>
+    {siteMode === "SINGLE" && (
+      <CustomSelect
+        placeholder="Select Site"
+        value={selectedSite}
+        options={siteOptions.map((s) => s.label)}
+        onChange={setSelectedSite}
+      className="w-1/3"
+      isLoading={isLoadingSite}
+      />
+    )}
+
+    {siteMode === "MULTIPLE" && (
+      <MultiSelectDropdown
+        options={siteOptions}
+        value={selectedSites}
+        onChange={setSelectedSites}
+        placeholder="Select Sites"
+        isLoading={isLoadingSite}
+      />
+    )}
+  </>
+) : (
+  <DateSummaryInput dates={siteSummary} />
+)}
+
+     
 
       {/* CIRCLE */}
       {expenseType && (
@@ -206,19 +384,22 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
 
       {/* EXPENSE TYPE */}
       {!expenseType && (
-        <div className="flex gap-6 justify-center py-2">
-          <ExpenseTypeCard
-            label="Local Expense"
-            active={expenseType === "LOCAL"}
-            onClick={() => setExpenseType("LOCAL")}
-            icon={<Pencil size={20} />}
-          />
-          <ExpenseTypeCard
-            label="Outstation Expense"
-            active={expenseType === "OUTSTATION"}
-            onClick={() => setExpenseType("OUTSTATION")}
-            icon={<Pencil size={20} />}
-          />
+        <div className={`flex gap-6 justify-center py-2 `}>
+<ExpenseTypeCard
+  label="Local Expense"
+  active={expenseType === "LOCAL"}
+  onClick={() => handleExpenseTypeSelect("LOCAL")}
+  className={!canSelectExpenseType ? "opacity-50 cursor-not-allowed opacity-50 border-blue-light-7/50" : "border-blue-light-7"}
+   icon={<Pencil size={20}  className={`text-blue-light-7 ${!canSelectExpenseType ? "opacity-50 cursor-not-allowed" : ""} `}/>}
+/>
+<ExpenseTypeCard
+  label="Outstation Expense"
+  active={expenseType === "OUTSTATION"}
+  onClick={() => handleExpenseTypeSelect("OUTSTATION")}
+  className={!canSelectExpenseType ? "opacity-50 cursor-not-allowed opacity-50 border-blue-light-7/50" : "border-blue-light-7"}
+  icon={<Pencil size={20}  className={`text-blue-light-7 ${!canSelectExpenseType ? "opacity-50 cursor-not-allowed border-blue-light-7/50" : ""} `}/>}
+/>
+
         </div>
       )}
 
@@ -237,40 +418,52 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
               />
 
               {activeSection === "TRAVEL" && (
-                <div className="py-2 bg-white space-y-2">
+                <div className="py-1 bg-white">
                   {/* 🔼 ADDED ENTRIES (SHOW HERE) */}
-                  {travelEntries.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center justify-between bg-gray-50 p-2 rounded"
-                    >
-                      <div className="text-sm">
-                        <span className="font-medium">
-                          {item.from} → {item.to}
-                        </span>
-                        {item.travelWith && (
-                          <span className="text-gray-500">
-                            {" "}
-                            ({item.travelWith})
-                          </span>
-                        )}
-                        <div className="text-xs text-gray-400">{item.mode}</div>
-                      </div>
+                 {travelEntries.map((item, idx) => (
+  <div key={idx} className=" px-1 text-sm text-[#5c5c5c] mb-2">
+    <div className="flex items-center gap-2">
+      {/* From → To */}
+      <div>
+        {item.from} → {item.to}
+      </div>
 
-                      <div className="flex items-center gap-3">
-                        {item.image && (
-                          <img
-                            src={item.image}
-                            className="w-10 h-10 rounded object-cover"
-                          />
-                        )}
-                        <div className="font-semibold">₹ {item.amount}</div>
-                      </div>
-                    </div>
-                  ))}
+      {/* Divider */}
+      <div className="mx-2 select-none">|</div>
+
+      {/* Travel With (optional) */}
+      {item.travelWith && (
+        <div>
+          {item.travelWith}
+        </div>
+      )}
+
+      {/* Receipt Image */}
+      {item.image && (
+        <DownloadableImage
+          src={item.image}
+          fileName={`Hotel-receipt-${idx + 1}.png`}
+          className="w-4 h-4 rounded ml-3"
+        />
+      )}
+
+      {/* Spacer to push amount to right */}
+      <div className="flex-grow" />
+
+      {/* Amount */}
+      <div className="">₹ {item.amount}</div>
+    </div>
+
+    {/* Mode below, smaller and slightly muted */}
+    <div className="mt-1 ml-1 text-sm text-[#5c5c5c] ">
+      ({item.mode})
+    </div>
+  </div>
+))}
+
 
                   {/* ⬇️ INPUT ROW */}
-                  <div className="items-center grid grid-cols-3 gap-2">
+                  <div className="items-center grid grid-cols-3 gap-1.5">
                     <CustomSelect
                       placeholder="Mode"
                       value={travelMode}
@@ -280,12 +473,13 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
                           : OUTSTATION_TRAVEL_MODES
                       }
                       onChange={setTravelMode}
+                      className="w-full"
                     />
 
                     <TextInput
                       type="number"
                       placeholder="Amount"
-                      className="text-xs"
+                    
                       value={travelAmount}
                       onChange={(e) => setTravelAmount(e.target.value)}
                     />
@@ -309,19 +503,40 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
                     />
 
                     <div className="flex items-center gap-2">
-                      <ActionButton
-                        className="px-2 py-1"
-                        onClick={() => handleCameraClick("TRAVEL")}
-                      >
-                        <Camera className="text-blue-light-7 w-7 h-7" />
-                      </ActionButton>
+                      <div className="flex items-center gap-1">
+        {!travelImage ? (
+            <Button
+              variant="cross"
+              size="xs"
+              onClick={() => handleCameraClick("TRAVEL")}
+              leftIcon={<Camera size={20} className="text-blue-light-7"/>}
+            />
+          ) : (
+            <div className="flex items-center  border border-green-500 text-green-600 pl-1 rounded  py-1 h-6">
+              <CheckCircle size={14} />
+              <span className=" ml-1 text-xs">Attached</span>
+    
+              <Button
+                variant="cross"
+                size="xxs"
+                onClick={() => setTravelImage(null)}
+                className="p-0 h-auto text-red-500 hover:text-red-600"
+              >
+                <X size={14} />
+              </Button>
+            </div>
+          )}
 
-                      <ActionButton
-                        className="bg-blue-light-7 text-white px-3 py-1 rounded"
+        
+      </div>
+
+                       <Button
+        variant="secondary"
+        size="xs"
                         onClick={() => handleAddExpense("TRAVEL")}
                       >
                         Add
-                      </ActionButton>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -340,10 +555,41 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
                     }
                   />
                   {activeSection === "HOTEL" && (
-                    <ExpenseActionRow
-                      onCameraClick={() => handleCameraClick("HOTEL")}
-                      onAdd={() => handleAddExpense("HOTEL")}
-                    />
+                    <>
+                      {/* added entries */}
+                      {hotelEntries.map((item, idx) => (
+                       <div
+                      key={idx}
+                      className="flex justify-between text-sm text-[#5c5c5c] my-2 px-2 "
+                    >
+                    <div className="flex items-center">
+                      <div>Hotel</div>
+                      <div> {item.image && (
+  <DownloadableImage
+    src={item.image}
+    fileName={`Hotel-receipt-${idx + 1}.png`}
+    className="w-3.5 h-3.5 mt-1 ml-3"
+  />
+)}
+</div>
+</div>
+                      <div className="flex  items-center">
+                       
+                        ₹ {item.amount}
+                      </div>
+                    </div>
+                      ))}
+
+                      {/* input row */}
+                      <ExpenseActionRow
+                        amount={hotelAmount}
+                        setAmount={setHotelAmount}
+                        onCameraClick={() => handleCameraClick("HOTEL")}
+                        onAdd={() => handleAddExpense("HOTEL")}
+                         hasImage={!!hotelImage}
+                         onRemoveImage={() => setHotelImage(null)}
+                      />
+                    </>
                   )}
                 </>
               )}
@@ -355,17 +601,49 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
                 active={activeSection === "DA"}
                 onClick={() =>
                   setActiveSection(activeSection === "DA" ? null : "DA")
+                  
                 }
               />
 
               {activeSection === "DA" && (
-                <ExpenseActionRow
-                  onCameraClick={() => handleCameraClick("DA")}
-                  onAdd={() => handleAddExpense("DA")}
-                />
+                <>
+                  {/* added entries */}
+                  {daEntries.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="flex justify-between text-sm text-[#5c5c5c] my-2 px-2"
+                    >
+                      <div className="flex items-center">
+                      <div>DA</div>
+                      <div> {item.image && (
+  <DownloadableImage
+    src={item.image}
+    fileName={`da-receipt-${idx + 1}.png`}
+    className="w-3.5 h-3.5 ml-3"
+  />
+)}
+</div></div>
+                      <div className="flex  items-center">
+                       
+                        ₹ {item.amount}
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* input row */}
+                  <ExpenseActionRow
+                    amount={daAmount}
+                    setAmount={setDaAmount}
+                    onCameraClick={() => handleCameraClick("DA")}
+                    onAdd={() => handleAddExpense("DA")}
+                     hasImage={!!daImage}
+                     onRemoveImage={() => setDaImage(null)}
+                  />
+                </>
               )}
 
               {/* OTHER */}
+             
               <ExpenseAccordion
                 title="Other"
                 active={activeSection === "OTHER"}
@@ -374,17 +652,65 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
                 }
               />
               {activeSection === "OTHER" && (
-                <ExpenseActionRow
-                  onCameraClick={() => handleCameraClick("OTHER")}
-                  onAdd={() => handleAddExpense("OTHER")}
-                />
+                <>
+                  {/* added entries */}
+                  {otherEntries.map((item, idx) => (
+                   <div
+                      key={idx}
+                      className="flex justify-between text-sm text-[#5c5c5c] my-2 px-2"
+                    >
+                       <div className="flex items-center">
+                    <div> {item.typeName || "Other"}</div>
+                      <div> {item.image && (
+  <DownloadableImage
+    src={item.image}
+    fileName={`Others-Recipt-${idx + 1}.png`}
+    className="w-3.5 h-3.5 mt-1 ml-3"
+  />
+)}
+</div>
+</div>
+                      <div className="flex text-[#5c5c5c] items-center">
+                       
+                        ₹ {item.amount}
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* input row */}
+                   <div className="flex gap-3">
+                    <div className="w-46">
+                    <TextInput
+    placeholder="Other expense "
+    value={otherName}
+    onChange={(e) => setOtherName(e.target.value)}
+    className="text-xs"  // take available space
+  />
+  </div>
+                  <ExpenseActionRow
+                    amount={otherAmount}
+                    setAmount={setOtherAmount}
+                    onCameraClick={() => handleCameraClick("OTHER")}
+                    onAdd={() => handleAddExpense("OTHER")}
+                     hasImage={!!otherImage}
+                     onRemoveImage={() => setOtherImage(null)}
+                  /> </div>
+                </>
               )}
+           
             </div>
           </FormField>
 
-          <FormField label="Remarks">
-            <TextInput placeholder="Enter remarks" />
-          </FormField>
+          
+           <FormField label="Remarks">
+  <TextInput
+    placeholder="Enter remarks"
+    value={remarks}
+    onChange={(e) => setRemarks(e.target.value)}
+  />
+</FormField>
+
+       
         </>
       )}
 
@@ -394,7 +720,29 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
         onClose={() => setIsCameraOpen(false)}
         onCapture={handleCameraCapture}
       />
+      <ConfirmationModal
+  isOpen={showConfirmModal}
+  title="Change Expense Type?"
+  message={`You already selected ${
+    previousExpenseType === "LOCAL" ? "Local" : "Outstation"
+  } expense. Switching will clear all entered data and move to ${
+    pendingExpenseType === "LOCAL" ? "Local" : "Outstation"
+  } expense.`}
+  onCancel={() => {
+    setShowConfirmModal(false);
+    setPendingExpenseType(null);
+  }}
+  onConfirm={() => {
+    resetForm();
+    setExpenseType(pendingExpenseType);
+     setLastExpenseType(pendingExpenseType);
+    setShowConfirmModal(false);
+    setPendingExpenseType(null);
+  }}
+/>
+
     </div>
+
   );
 };
 

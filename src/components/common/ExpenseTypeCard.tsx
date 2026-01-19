@@ -6,6 +6,7 @@ interface ExpenseTypeCardProps {
   icon: React.ReactNode;
   active?: boolean;
   onClick: () => void;
+  className?: string;
 }
 
 export const ExpenseTypeCard = ({
@@ -13,6 +14,7 @@ export const ExpenseTypeCard = ({
   icon,
   active,
   onClick,
+  className
 }: ExpenseTypeCardProps) => {
   return (
     <div
@@ -22,12 +24,12 @@ export const ExpenseTypeCard = ({
       transition
       ${
         active
-          ? "border-blue-500 bg-blue-50"
-          : "border-blue-300 hover:bg-blue-50"
-      }`}
+          ? " border-blue-light-7 bg-blue-50"
+          : "border-blue-light-7 hover:bg-blue-50"
+      }${className}`}
     >
       {icon}
-      <span className="text-xs text-blue-600 text-center">{label}</span>
+      <span className={`text-xs text-blue-light-7 text-center ${className}`}>{label}</span>
     </div>
   );
 };

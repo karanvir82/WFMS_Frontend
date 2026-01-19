@@ -46,6 +46,7 @@ export default function RootLayout({
         <UnauthorizedModal open={unauthorizedOpen} onLogin={handleLogin} />
         <OfflinePopup />
         <Toaster richColors position="top-center" closeButton duration={3000} />
+           <div id="modal-root" />
       </body>
     </html>
   );

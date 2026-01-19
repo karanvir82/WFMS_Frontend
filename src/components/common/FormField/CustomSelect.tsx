@@ -10,6 +10,8 @@ interface CustomSelectProps {
   options: string[];
   onChange: (value: string) => void;
   className?: string;
+    isLoading?: boolean;
+  
 }
 
 export const CustomSelect = ({
@@ -18,11 +20,11 @@ export const CustomSelect = ({
   options,
   onChange,
   className = "",
+  isLoading = false,
 }: CustomSelectProps) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  // close on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -38,21 +40,37 @@ export const CustomSelect = ({
       {/* Trigger */}
       <button
         type="button"
-        onClick={() => setOpen(!open)}
-        className={`w-full flex items-center justify-between border border-gray-light-8 px-3 py-1.5 text-sm bg-white ${className}`}
+        disabled={isLoading}
+        onClick={() => {
+          if (isLoading) return;
+          setOpen(!open);
+        }}
+        className={`w-full flex items-center justify-between border border-gray-8 px-3 py-1.5 text-sm bg-white
+          ${isLoading ? "cursor-not-allowed opacity-60" : "cursor-pointer"}
+        `}
       >
-        <span className={value ? "text-black" : "text-[#b1b1b1]"}>
-          {value || placeholder}
+        <span
+          className={
+            value
+              ? "text-black"
+             
+              : "text-gray-9"
+          }
+        >
+          {isLoading ? "Loading..." : value || placeholder}
         </span>
+
         <ChevronDown
           size={16}
-          className={`transition-transform text-[#b1b1b1] ${open ? "rotate-180" : ""}`}
+          className={`transition-transform text-gray-9 ${
+            open && !isLoading ? "rotate-180" : ""
+          }`}
         />
       </button>
 
       {/* Dropdown */}
-      {open && (
-        <div className="absolute left-0 right-0 mt-1 border border-gray-light-8 bg-white z-50  cursor-pointer text-black">
+      {open && !isLoading && (
+        <div className="absolute left-0 right-0 mt-1 border border-gray-8 bg-white z-50">
           {options.map((opt) => (
             <button
               key={opt}
@@ -61,7 +79,7 @@ export const CustomSelect = ({
                 onChange(opt);
                 setOpen(false);
               }}
-              className="w-full text-black text-left px-2 text-xs hover:bg-gray-light-2 mt-1"
+              className="w-full text-left px-3 py-1 text-sm hover:bg-gray-2"
             >
               {opt}
             </button>
@@ -71,3 +89,4 @@ export const CustomSelect = ({
     </div>
   );
 };
+

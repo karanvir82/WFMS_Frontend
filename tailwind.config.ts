@@ -53,6 +53,7 @@ const config: Config = {
           11: "#f3f3f3",
           12: "#f9f9f9",
           13: "#5c5c5c",
+          14:"#E5EDF9",
         },
 
         green: {
@@ -92,6 +93,7 @@ const config: Config = {
             5: "#E1E8FF",
             6: "#0E3A7A",
             7: "#1763D0",
+            8: "#071C50",
           },
         },
         orange: {

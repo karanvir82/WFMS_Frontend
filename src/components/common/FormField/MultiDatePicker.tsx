@@ -1,6 +1,7 @@
 "use client";
 
 import { Chip } from "./Chip";
+import { TextInput } from "./InputText";
 
 interface Props {
   value: string[];
@@ -19,11 +20,15 @@ export const MultiDatePicker = ({ value, onChange }: Props) => {
 
   return (
     <div className="space-y-1">
-      <input
-        type="date"
-        onChange={(e) => addDate(e.target.value)}
-        className="w-full border px-3 py-1.5 text-sm"
-      />
+    <TextInput
+  type="date"
+  onChange={(e) => addDate(e.target.value)}
+  onKeyDown={(e) => e.preventDefault()}
+  className="cursor-pointer"
+/>
+
+
+
 
       <div className="flex flex-wrap gap-2">
         {value.map((date) => (

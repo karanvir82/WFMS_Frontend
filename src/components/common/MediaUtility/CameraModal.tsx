@@ -1,6 +1,10 @@
 "use client";
 import { useRef, useEffect, useState } from "react";
-import { Camera, XCircle, RefreshCw } from "lucide-react";
+import { Camera, XCircle, RefreshCw, Upload } from "lucide-react";
+import Portal from "../Portal";
+import { Button } from "@/components/Admin/ui/button";
+import { useFilePicker } from "./UseFilePicker";
+
 
 interface CameraModalProps {
   isOpen: boolean;
@@ -15,16 +19,24 @@ export const CameraModal: React.FC<CameraModalProps> = ({
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
   const [cameraError, setCameraError] = useState("");
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
 
+  // 📁 File picker (gallery upload)
+  const { openPicker, inputProps } = useFilePicker(
+    (_, preview) => {
+      stopCamera();
+      setCapturedPhoto(preview);
+    },
+    { accept: "image/*", maxSizeMB: 5 }
+  );
+
   useEffect(() => {
     if (!isOpen) return;
 
-    const timer = setTimeout(() => {
-      startCamera();
-    }, 50); // ⬅ critical
+    const timer = setTimeout(startCamera, 50);
 
     return () => {
       clearTimeout(timer);
@@ -41,7 +53,6 @@ export const CameraModal: React.FC<CameraModalProps> = ({
 
       setStream(mediaStream);
 
-      // 🔥 wait for video element to mount
       requestAnimationFrame(() => {
         if (videoRef.current) {
           videoRef.current.srcObject = mediaStream;
@@ -50,17 +61,14 @@ export const CameraModal: React.FC<CameraModalProps> = ({
       });
 
       setCameraError("");
-    } catch (error) {
-      console.error("Camera Error:", error);
+    } catch {
       setCameraError("Camera access denied or not available");
     }
   };
 
   const stopCamera = () => {
-    if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
-      setStream(null);
-    }
+    stream?.getTracks().forEach((track) => track.stop());
+    setStream(null);
   };
 
   const capturePhoto = () => {
@@ -69,126 +77,108 @@ export const CameraModal: React.FC<CameraModalProps> = ({
     const video = videoRef.current;
     const canvas = canvasRef.current;
 
-    if (video.videoWidth === 0 || video.videoHeight === 0) return;
-
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
-    const context = canvas.getContext("2d");
 
-    if (context) {
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const photoUrl = canvas.toDataURL("image/jpeg");
-      setCapturedPhoto(photoUrl);
-    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0);
+    setCapturedPhoto(canvas.toDataURL("image/jpeg"));
   };
 
   const retakePhoto = () => {
     setCapturedPhoto(null);
+    startCamera();
   };
 
   const usePhoto = () => {
-    if (capturedPhoto) {
-      onCapture(capturedPhoto);
-      stopCamera();
-      onClose();
-    }
+    if (!capturedPhoto) return;
+    onCapture(capturedPhoto);
+    stopCamera();
+    onClose();
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
-      <canvas ref={canvasRef} className="hidden" />
+    <Portal>
+      <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50">
+        <canvas ref={canvasRef} className="hidden" />
 
-      <div className="bg-white p-4 rounded-lg max-w-md w-full mx-4">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-semibold">Take Receipt Photo</h3>
-          <button
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700"
-          >
-            <XCircle size={20} />
-          </button>
-        </div>
-
-        {cameraError ? (
-          <div className="text-center py-8">
-            <div className="text-red-500 mb-2">{cameraError}</div>
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
-            >
-              Close
-            </button>
+        <div className="bg-white p-3 rounded-lg max-w-md w-full mx-4">
+          <div className="flex justify-between items-center mb-3">
+            <h3 className="text-lg font-medium text-gray-13">
+              Receipt
+            </h3>
+            <Button variant="ghost" size="xs" onClick={onClose}>
+              <XCircle size={20} />
+            </Button>
           </div>
-        ) : (
-          <>
-            <div className="relative bg-black rounded overflow-hidden mb-4">
-              {!capturedPhoto ? (
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="w-full h-64 object-cover"
-                />
-              ) : (
-                <div className="relative w-full h-64">
-                  <img
-                    src={capturedPhoto}
-                    alt="Captured"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
 
-              {!capturedPhoto && (
-                <div className="absolute bottom-2 left-0 right-0 text-center">
-                  <div className="inline-block bg-black/70 text-white text-xs px-3 py-1 rounded-full">
-                    Tap capture to take photo
-                  </div>
-                </div>
-              )}
-            </div>
+          <div className="relative bg-black rounded overflow-hidden mb-4">
+            {!capturedPhoto ? (
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="w-full h-64 object-cover"
+              />
+            ) : (
+              <img
+                src={capturedPhoto}
+                alt="Preview"
+                className="w-full h-64 object-cover"
+              />
+            )}
+          </div>
 
-            <div className="flex justify-center gap-4">
-              {!capturedPhoto ? (
-                <>
-                  <button
-                    onClick={capturePhoto}
-                    className="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center gap-2"
-                  >
-                    <Camera size={18} />
-                    Capture
-                  </button>
-                  <button
-                    onClick={onClose}
-                    className="px-6 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400"
-                  >
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={retakePhoto}
-                    className="px-6 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600 flex items-center gap-2"
-                  >
-                    <RefreshCw size={18} />
-                    Retake
-                  </button>
-                  <button
-                    onClick={usePhoto}
-                    className="px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-                  >
-                    Use Photo
-                  </button>
-                </>
-              )}
-            </div>
-          </>
-        )}
+          {/* 🔘 ACTIONS */}
+          <div className="flex justify-center gap-3 flex-wrap">
+            {!capturedPhoto ? (
+              <>
+                <Button
+                  variant="secondary"
+                  leftIcon={<Camera size={18} />}
+                  onClick={capturePhoto}
+                >
+                  Capture
+                </Button>
+
+                <Button
+                  variant="outline"
+                  leftIcon={<Upload size={18} />}
+                  onClick={openPicker}
+                >
+                  Upload
+                </Button>
+
+                <Button variant="outline" onClick={onClose}>
+                  Cancel
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  leftIcon={<RefreshCw size={18} />}
+                  onClick={retakePhoto}
+                >
+                  Retake
+                </Button>
+
+                <Button variant="primary" onClick={usePhoto}>
+                  Use Photo
+                </Button>
+              </>
+            )}
+          </div>
+
+          {/* hidden input */}
+          <input {...inputProps} className="hidden" />
+        </div>
       </div>
-    </div>
+    </Portal>
   );
 };

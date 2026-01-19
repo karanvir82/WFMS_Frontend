@@ -6,7 +6,7 @@ interface ChipProps {
 
 export const Chip = ({ label, onRemove }: ChipProps) => {
   return (
-    <div className="flex items-center gap-1 px-2 py-0.5 text-xs border border-gray-light-8 text-blue-light-6">
+    <div className="flex items-center gap-1 px-2 py-0.5 text-xs border border-gray-8 text-blue-light-6">
       <span>{label}</span>
       {onRemove && (
         <button
