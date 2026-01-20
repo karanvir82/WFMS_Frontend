@@ -107,6 +107,7 @@ export function DataTable<T extends Record<string, any>>({
              onPageChange={pagination.onPageChange}
              onPageSizeChange={pagination.onPageSizeChange}
              isLoading={isLoading}
+             pageSizeOptions={[10, 20, 50, 100]}
           />
         </div>
       )}

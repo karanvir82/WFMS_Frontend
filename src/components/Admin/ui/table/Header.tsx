@@ -55,6 +55,7 @@ export function Header<T>({
             sortDirection={sortDirection}
             onSort={(key) => col.sortable && onSort?.(key)}
             className={col.className}
+            sortable={col.sortable !== false}
           />
         ))}
 
