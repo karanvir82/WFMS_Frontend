@@ -21,7 +21,7 @@ import {
 import { Column } from "@/types/tables";
 import { useClaims } from "@/hooks/useReimbursementList";
 
-// --- Types for UI ---
+// --- Types for UI (Flattened structure returned by useClaims) ---
 interface SubExpense {
   site_no: string;
   type: string;
@@ -41,7 +41,7 @@ interface ReimbursementRecord {
   approved_amount: number;
   status: string;
   sub_expenses?: SubExpense[];
-  original?: any; 
+  original?: any; // To store full API object for modals
 }
 
 type SortField = keyof ReimbursementRecord;
@@ -54,7 +54,6 @@ const ReimbursementList: React.FC = () => {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   
   // Filtering & Sorting
-  // 👇 UPDATED: Unified filters state to match Attendance pattern
   const [filters, setFilters] = useState<any>({}); 
   const [searchQuery, setSearchQuery] = useState(""); 
   
@@ -79,7 +78,6 @@ const ReimbursementList: React.FC = () => {
   ]);
 
   // --- API HOOK INTEGRATION ---
-  // 👇 UPDATED: Matches the Attendance structure and fixes 'claim_date' error
   const {
     data: claimsData = {
       records: [],
@@ -94,14 +92,13 @@ const ReimbursementList: React.FC = () => {
     page: currentPage,
     page_size: itemsPerPage,
 
-    // Filter Mappings
+    // Filter Mappings (Unified filters state)
     date_filter: filters?.date_filter,
     from_date: filters?.from_date,
     to_date: filters?.to_date,
     
-    // Map searchQuery to specific fields if API supports it, 
-    // or rely on client-side filtering below if API doesn't support 'keyword'
-    // keyword: filters?.keyword 
+    // Map 'keyword' from Filter component to employee_id or similar if API supports it
+    // employee_id: filters?.keyword 
   });
 
   const records = claimsData?.records || [];
@@ -175,13 +172,13 @@ const ReimbursementList: React.FC = () => {
     return (
       <>
         <tr className="bg-white animate-in fade-in slide-in-from-top-1 duration-200">
-          <td colSpan={2} className="p-0"></td> 
+          <td colSpan={3} className="p-0"></td> 
           
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Site No.</th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Expense Type</th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Amount</th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Amount Per Site</th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Approve Amount</th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Site No.</th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Expense Type</th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Amount</th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Amount Per Site</th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Approve Amount</th>
           <th className="py-2 px-2"></th>
         </tr>
 
@@ -190,28 +187,29 @@ const ReimbursementList: React.FC = () => {
             key={`${record.id}-sub-${idx}`} 
             className="bg-gray-50/30 hover:bg-gray-50 border-none"
           >
-            <td colSpan={2} className="p-0"></td>
+            <td colSpan={3} className="p-0"></td>
 
-            <td className="py-1 px-2 text-sm text-gray-500 font-medium">
-              {sub.site_no}
+            {/* 👇 FIX: Only show Site Name in the first row (idx === 0) */}
+            <td className="py-1 px-2 text-sm text-gray-500 font-medium align-top">
+              {idx === 0 ? sub.site_no : ""}
             </td>
 
-            <td className="py-1 px-2 text-sm text-gray-700">
+            <td className="py-1 px-2 text-sm text-gray-700 align-top">
               <div className="flex items-center gap-2">
                 <span>{sub.type}</span>
                 <ImageIcon size={14} className="text-blue-500" />
               </div>
             </td>
 
-            <td className="py-1 px-2 text-sm text-gray-700 font-medium">
+            <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
               {sub.amount}
             </td>
             
-            <td className="py-1 px-2 text-sm text-gray-700 font-medium">
+            <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
               {sub.amount_per_site}
             </td>
 
-            <td className="py-1 px-2">
+            <td className="py-1 px-2 align-top">
               <input 
                 type="text" 
                 defaultValue={sub.approved_amount}
@@ -219,7 +217,7 @@ const ReimbursementList: React.FC = () => {
               />
             </td>
 
-            <td className="py-1 px-2">
+            <td className="py-1 px-2 align-top">
               {idx === 0 && (
                 <button className="bg-[#1763D0] hover:bg-blue-700 text-white text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors">
                   SUBMIT

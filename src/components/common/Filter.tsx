@@ -200,7 +200,7 @@ export default function Filter({
                 to_date: undefined,
               });
             }}
-            placeholder="Search"
+            placeholder="Keywords"
             className="text-sm px-2 py-1 bg-[#FAFAFA] rounded-md border border-[#e5e5e5]"
           />
         </div>
