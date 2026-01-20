@@ -282,7 +282,7 @@ const handleExpenseTypeSelect = (type: ExpenseType) => {
 const hasSite = siteSummary.length > 0;
 
 const canSelectExpenseType =
-  selectedDates.length > 0 && hasSite;
+  (selectedDates.length > 0 ) && hasSite;
 
 
   return (

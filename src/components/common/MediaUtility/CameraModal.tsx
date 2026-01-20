@@ -23,6 +23,8 @@ export const CameraModal: React.FC<CameraModalProps> = ({
   const [cameraError, setCameraError] = useState("");
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
 
   // 📁 File picker (gallery upload)
   const { openPicker, inputProps } = useFilePicker(
@@ -45,31 +47,40 @@ export const CameraModal: React.FC<CameraModalProps> = ({
     };
   }, [isOpen]);
 
-  const startCamera = async () => {
-    try {
-      const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-      });
+ const startCamera = async () => {
+  try {
+    const mediaStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" },
+    });
 
-      setStream(mediaStream);
+    streamRef.current = mediaStream;
 
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = mediaStream;
-          videoRef.current.play();
-        }
-      });
-
-      setCameraError("");
-    } catch {
-      setCameraError("Camera access denied or not available");
+    if (videoRef.current) {
+      videoRef.current.srcObject = mediaStream;
+      videoRef.current.play();
     }
-  };
 
-  const stopCamera = () => {
-    stream?.getTracks().forEach((track) => track.stop());
-    setStream(null);
-  };
+    setCameraError("");
+  } catch {
+    setCameraError("Camera access denied or not available");
+  }
+};
+
+
+const stopCamera = () => {
+  streamRef.current?.getTracks().forEach(track => track.stop());
+  streamRef.current = null;
+
+  if (videoRef.current) {
+    videoRef.current.srcObject = null;
+  }
+};
+
+const handleClose = () => {
+  stopCamera();
+  setCapturedPhoto(null);
+  onClose();
+};
 
   const capturePhoto = () => {
     if (!videoRef.current || !canvasRef.current) return;
@@ -87,10 +98,12 @@ export const CameraModal: React.FC<CameraModalProps> = ({
     setCapturedPhoto(canvas.toDataURL("image/jpeg"));
   };
 
-  const retakePhoto = () => {
-    setCapturedPhoto(null);
-    startCamera();
-  };
+ const retakePhoto = () => {
+  stopCamera();
+  setCapturedPhoto(null);
+  startCamera();
+};
+
 
   const usePhoto = () => {
     if (!capturedPhoto) return;
@@ -111,7 +124,8 @@ export const CameraModal: React.FC<CameraModalProps> = ({
             <h3 className="text-lg font-medium text-gray-13">
               Receipt
             </h3>
-            <Button variant="ghost" size="xs" onClick={onClose}>
+         <Button variant="ghost" size="xs" onClick={handleClose}>
+
               <XCircle size={20} />
             </Button>
           </div>
@@ -154,7 +168,8 @@ export const CameraModal: React.FC<CameraModalProps> = ({
                   Upload
                 </Button>
 
-                <Button variant="outline" onClick={onClose}>
+                <Button variant="outline" onClick={handleClose}>
+
                   Cancel
                 </Button>
               </>
