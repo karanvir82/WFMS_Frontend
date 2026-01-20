@@ -1,0 +1,24 @@
+import httpClient from "../httpClient";
+import { DisbursementApiResponse, DisbursementParams } from "@/types/disbursement";
+
+export async function getDisbursementList(params?: DisbursementParams): Promise<DisbursementApiResponse> {
+  const searchParams = new URLSearchParams();
+
+  // Pagination
+  if (params?.page) searchParams.append("page", params.page.toString());
+  if (params?.page_size) searchParams.append("page_size", params.page_size.toString());
+
+  // Date Filters
+  if (params?.date) searchParams.append("date", params.date);
+  if (params?.date_filter) searchParams.append("date_filter", params.date_filter);
+  if (params?.from_date) searchParams.append("from_date", params.from_date);
+  if (params?.to_date) searchParams.append("to_date", params.to_date);
+
+  // Note: The provided API spec does not list 'keyword' or 'search'. 
+  // If the backend supports it later, append it here.
+
+  const query = searchParams.toString();
+  const response = await httpClient.get<DisbursementApiResponse>(`/claim/disbursement/list?${query}`);
+  
+  return response.data;
+}
