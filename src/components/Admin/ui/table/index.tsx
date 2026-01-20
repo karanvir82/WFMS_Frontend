@@ -23,6 +23,8 @@ interface DataTableProps<T> {
   onCustomizeColumns?: () => void;
   searchQuery?: string;
   onSearchChange?: (val: string) => void;
+  onRowClick?: (item: T) => void;
+  rowClassName?: string | ((item: T) => string);
 }
 
 export function DataTable<T extends Record<string, any>>({
@@ -38,6 +40,8 @@ export function DataTable<T extends Record<string, any>>({
   onCustomizeColumns,
   searchQuery,
   onSearchChange,
+  onRowClick,
+ rowClassName,
 }: DataTableProps<T>) {
   
   const [expandedIds, setExpandedIds] = useState<Set<string | number>>(new Set());
@@ -60,10 +64,7 @@ export function DataTable<T extends Record<string, any>>({
             sortDirection={sortDirection}
             onSort={onSort}
             onCustomizeColumns={onCustomizeColumns}
-            searchQuery={searchQuery}
-            onSearchChange={onSearchChange}
-            isSearchOpen={isSearchOpen}
-            setIsSearchOpen={setIsSearchOpen}
+    
           />
           <tbody className="bg-white divide-y divide-[#f1f1f1]">
             {isLoading ? (

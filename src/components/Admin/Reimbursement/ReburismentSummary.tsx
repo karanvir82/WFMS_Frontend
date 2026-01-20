@@ -338,7 +338,22 @@ useEffect(() => {
         cell: (r) => <StatusBadge status={r.status} /> 
     },
   ], []);
+// Add this inside your ReimbursementSummary component, after the allColumnDefs
 
+const employeeColumns = useMemo<Column<{id: number; employee: string; originalData: any}>[]>(() => [
+  { 
+    accessorKey: "employee", 
+    header: "Employee Name", 
+    sortable: false,
+    className: "text-gray-700 font-medium",
+    cell: (r) => (
+      <div className={`${selectedEmployee === r.employee.trim() ? 'text-blue-600 font-semibold' : ''}`}>
+        {r.employee}
+      </div>
+    )
+  },
+  
+], [selectedEmployee]);
   // --- 2. Generate Configs for Modal ---
   const columnConfigs = useMemo(() => {
     return allColumnDefs.map(col => ({
@@ -361,7 +376,7 @@ useEffect(() => {
   }, [allColumnDefs, selectedColumns]);
 
   return (
-    <div className="container bg-white dark:bg-gray-900 pb-1.5 min-h-screen">
+    <div className=" bg-white dark:bg-gray-900 pb-1.5 ">
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
           <PageHeader 
@@ -389,7 +404,29 @@ useEffect(() => {
       <div className="flex items-center gap-4 mb-2">
         
       </div>
- <div className={`flex items-start gap-1 `}>
+<div className="flex gap-1 min-h-[calc(100vh-125px)]">
+
+
+
+<div className="w-60 flex flex-col border-l border-r border-gray-200 rounded-lg overflow-hidden">
+  <div className="flex-1 overflow-y-auto">
+    <DataTable
+      data={employeeList}
+      columns={employeeColumns}
+      keyField="id"
+      isLoading={isEmployeeAttendanceLoading}
+      onRowClick={(item) => setSelectedEmployee(item.employee.trim())}
+      rowClassName={(item) =>
+        `cursor-pointer ${
+          selectedEmployee === item.employee.trim()
+            ? "bg-blue-50 border-l-4 border-blue-500"
+            : "hover:bg-gray-50"
+        }`
+      }
+    />
+  </div>
+</div>
+
       <DataTable
         data={currentRecords}
         columns={columns}

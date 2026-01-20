@@ -9,10 +9,7 @@ interface HeaderProps<T> {
   sortDirection?: SortDirection;
   onSort?: (column: string) => void;
   onCustomizeColumns?: () => void;
-  searchQuery?: string;
-  onSearchChange?: (val: string) => void;
-  isSearchOpen: boolean;
-  setIsSearchOpen: (val: boolean) => void;
+
 }
 
 export function Header<T>({
@@ -21,10 +18,7 @@ export function Header<T>({
   sortDirection = "asc",
   onSort,
   onCustomizeColumns,
-  searchQuery,
-  onSearchChange,
-  isSearchOpen,
-  setIsSearchOpen,
+
 }: HeaderProps<T>) {
   return (
     <thead className="bg-[#Eaeaea]/60 border-b border-gray-200">
@@ -60,32 +54,7 @@ export function Header<T>({
         ))}
 
         {/* Search Column */}
-        <th className="px-2 py-2 text-left w-10">
-          <div className="flex items-center">
-            {isSearchOpen && onSearchChange ? (
-              <div className="flex items-center bg-white border border-gray-300 rounded px-1 animate-in fade-in slide-in-from-right-2 duration-200">
-                <input
-                  autoFocus
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => onSearchChange(e.target.value)}
-                  onBlur={() => !searchQuery && setIsSearchOpen(false)}
-                  className="w-24 text-xs outline-none py-0.5"
-                  placeholder="Search..."
-                />
-                <Search
-                  className="w-3 h-3 text-gray-500 ml-1 cursor-pointer"
-                  onClick={() => setIsSearchOpen(false)}
-                />
-              </div>
-            ) : (
-              <Search
-                className="w-3.5 h-3.5 text-[#2D2D2D] cursor-pointer hover:text-black"
-                onClick={() => setIsSearchOpen(true)}
-              />
-            )}
-          </div>
-        </th>
+     <td ></td>
       </tr>
     </thead>
   );

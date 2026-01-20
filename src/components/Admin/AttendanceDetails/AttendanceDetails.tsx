@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Lottie from "react-lottie-player";
 import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
@@ -63,7 +63,8 @@ import { Loader2, MoreHorizontal } from "lucide-react";
 import reimbursementData from "./WorkDetailComponent/ReburismentTable/ReburismentData";
 import { reimbursementColumns } from "./WorkDetailComponent/ReburismedntColumn";
 import { ReusableTable } from "../ui/WorkDetailTables/TableMain";
-import { ReimbursementRow } from "@/types/Reburisment";
+import { mapClaimsToRows, ReimbursementRow } from "@/types/Reburisment";
+import { useClaimsBySite } from "@/hooks/useReburismentWorkDetail";
 
 const SliderToggle = ({
   value,
@@ -725,7 +726,7 @@ const handleReimbursementDataChange = (updatedData: ReimbursementRow[]) => {
       </>
     );
   };
-
+ 
   const formatDateForAPI = (dateString: string | null) => {
     if (!dateString) {
       return new Date().toISOString().split("T")[0];
@@ -969,6 +970,12 @@ const handleReimbursementDataChange = (updatedData: ReimbursementRow[]) => {
       },
     ]);
   };
+   const siteId = selectedId ?? workSites[0]?.id;
+const { data, isLoading:reburismentIsLoading, isError:reburismentError } = useClaimsBySite(200917219442);
+const tableData = useMemo(
+  () => mapClaimsToRows(data),
+  [data]
+);
 
   // Handler for type remarks changes
   const handleTypeRemarksChange = (typeId: number, remarks: string) => {
@@ -2008,12 +2015,11 @@ const handleReimbursementDataChange = (updatedData: ReimbursementRow[]) => {
               {activeTab === "reburisment" && (
                 <div className="mt-1">
                  <ReusableTable
-      columns={reimbursementColumns}
-      data={reimbursementDataState}
-      className="border-b border-t border-gray-14"
-      onDataChange={handleReimbursementDataChange}
- 
-    />
+  columns={reimbursementColumns}
+  data={tableData}
+  className="border "
+  onDataChange={handleReimbursementDataChange}
+/>
                 </div>        
               )}
             </div>

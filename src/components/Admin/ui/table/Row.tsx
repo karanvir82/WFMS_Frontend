@@ -23,7 +23,7 @@ export function Row<T>({
       {/* Main Data Row */}
       <tr 
         className={cn(
-          "transition-colors group last:border-0", 
+          "transition-colors group last:border-0 cursor-pointer" , 
           isExpanded 
             ? "bg-gray-50/50 border-b-0" 
             : "hover:bg-gray-50 border-b border-[#f1f1f1]" 
