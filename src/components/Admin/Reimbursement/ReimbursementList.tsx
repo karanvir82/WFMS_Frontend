@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Image as ImageIcon } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import CreateClaimForm from "./ReburismentForm";
 import SlideInForm from "@/components/common/sideform";
-import { DataTable } from "../ui/table"; 
+import { DataTable } from "../ui/table";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 import Filter from "@/components/common/Filter";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -19,26 +19,9 @@ import {
   reimbursementLabel,
 } from "@/utils/breadCrumbsConstant";
 import { Column } from "@/types/tables";
+import { useClaims } from "@/hooks/useReimbursementList";
 
-export function DropdownHeaderIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-        d="M19 9l-7 7-7-7"
-      />
-    </svg>
-  );
-}
-
-// --- Types ---
+// --- Types for UI ---
 interface SubExpense {
   site_no: string;
   type: string;
@@ -58,85 +41,107 @@ interface ReimbursementRecord {
   approved_amount: number;
   status: string;
   sub_expenses?: SubExpense[];
+  original?: any; 
 }
 
 type SortField = keyof ReimbursementRecord;
 
 const ReimbursementList: React.FC = () => {
-  const [reimbursementRecords, setReimbursementRecords] = useState<ReimbursementRecord[]>([]);
+  const router = useRouter();
+
+  // --- STATE ---
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  
+  // Filtering & Sorting
+  // 👇 UPDATED: Unified filters state to match Attendance pattern
+  const [filters, setFilters] = useState<any>({}); 
+  const [searchQuery, setSearchQuery] = useState(""); 
+  
+  const [sortField, setSortField] = useState<SortField | null>(null);
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+
+  // UI States
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
   const [expenseType, setExpenseType] = useState<"LOCAL" | "OUTSTATION" | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [showColumnModal, setShowColumnModal] = useState(false);
-  const [selectedReimbursement, setSelectedReimbursement] = useState("Reimbursement List");
-  const [isReimbursementDropdownOpen, setIsReimbursementDropdownOpen] = useState(false);
 
-  // --- Modal States ---
+  // Modal States
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [modalPosition, setModalPosition] = useState<{ top: number; right: number } | undefined>(undefined);
-  const [selectedRecord, setSelectedRecord] = useState<ReimbursementRecord | null>(null);
+  const [selectedRecord, setSelectedRecord] = useState<any | null>(null);
 
-  const [sortField, setSortField] = useState<SortField>("date");
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedDateFilter, setSelectedDateFilter] = useState("");
-  const router = useRouter();
-
-  // --- NEW: Column Selection State ---
-  // Initialize with all the data keys you want visible by default
+  // Column Customization
   const [selectedColumns, setSelectedColumns] = useState<string[]>([
     "date", "employee_name", "site_id", "from", "to", "amount", "status"
   ]);
 
-  // Mock Data
-  useEffect(() => {
-    const mockData: ReimbursementRecord[] = [
-      {
-        id: 1,
-        date: "06-07-2025",
-        employee_name: "Akshay",
-        site_id: "NOKIA-HR-JIO-RF",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 100,
-        approved_amount: 100,
-        status: "Submitted",
-        sub_expenses: [
-            { site_no: "Site No. 1", type: "Traveling", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 2", type: "Food", amount: 150, amount_per_site: 50, approved_amount: 150 },
-            { site_no: "Site No. 3", type: "Hotel", amount: 300, amount_per_site: 100, approved_amount: 300 },
-        ]
-      },
-      {
-        id: 2,
-        date: "06-07-2025",
-        employee_name: "Akhil",
-        site_id: "ERIC-HP-AIR-5G",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 250,
-        approved_amount: 250,
-        status: "Submitted",
-        sub_expenses: []
-      },
-       {
-        id: 3,
-        date: "06-07-2025",
-        employee_name: "Jaspal",
-        site_id: "NOKIA-HR-JIO-RF",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 300,
-        approved_amount: 250,
-        status: "Approved",
-        sub_expenses: []
-      },
-    ];
-    setReimbursementRecords(mockData);
-  }, []);
+  // --- API HOOK INTEGRATION ---
+  // 👇 UPDATED: Matches the Attendance structure and fixes 'claim_date' error
+  const {
+    data: claimsData = {
+      records: [],
+      totalCount: 0,
+      page: 1,
+      totalPages: 0,
+      pageSize: 10,
+    },
+    refetch,
+    isLoading,
+  } = useClaims({
+    page: currentPage,
+    page_size: itemsPerPage,
+
+    // Filter Mappings
+    date_filter: filters?.date_filter,
+    from_date: filters?.from_date,
+    to_date: filters?.to_date,
+    
+    // Map searchQuery to specific fields if API supports it, 
+    // or rely on client-side filtering below if API doesn't support 'keyword'
+    // keyword: filters?.keyword 
+  });
+
+  const records = claimsData?.records || [];
+  const totalCount = claimsData?.totalCount || 0;
+  const totalPages = claimsData?.totalPages || 0;
+
+  // --- SORTING LOGIC ---
+  const sortedRecords = useMemo(() => {
+    if (!sortField) return records;
+    return [...records].sort((a: any, b: any) => {
+      const aVal = a[sortField];
+      const bVal = b[sortField];
+      if (aVal == null) return 1;
+      if (bVal == null) return -1;
+      
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        return sortDirection === "asc" ? aVal - bVal : bVal - aVal;
+      }
+      return sortDirection === "asc" 
+        ? String(aVal).localeCompare(String(bVal)) 
+        : String(bVal).localeCompare(String(aVal));
+    });
+  }, [records, sortField, sortDirection]);
+
+  // --- CLIENT SIDE FILTERING ---
+  const filteredRecords = useMemo(() => {
+    let data = sortedRecords;
+    const isStatusSearch = ["Approved", "Submitted", "Rejected"].some(s => 
+      s.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
+    if (searchQuery && !isStatusSearch) {
+      const lowerQuery = searchQuery.toLowerCase();
+      data = data.filter((item: any) => 
+        item.employee_name.toLowerCase().includes(lowerQuery) ||
+        item.site_id.toLowerCase().includes(lowerQuery)
+      );
+    }
+    return data;
+  }, [sortedRecords, searchQuery]);
 
   const handleSort = (field: string) => {
     const key = field as SortField;
@@ -148,42 +153,12 @@ const ReimbursementList: React.FC = () => {
     }
   };
 
-  const sortedRecords = useMemo(() => {
-    if (!sortField) return reimbursementRecords;
-    return [...reimbursementRecords].sort((a, b) => {
-      const aVal = a[sortField];
-      const bVal = b[sortField];
-      if (!aVal) return 1;
-      if (!bVal) return -1;
-      if (aVal < bVal) return sortDirection === "asc" ? -1 : 1;
-      if (aVal > bVal) return sortDirection === "asc" ? 1 : -1;
-      return 0;
-    });
-  }, [reimbursementRecords, sortField, sortDirection]);
-
-  const filteredRecords = useMemo(() => {
-    let data = sortedRecords;
-    if (searchQuery) {
-        const lowerQuery = searchQuery.toLowerCase();
-        data = data.filter(item => 
-            item.employee_name.toLowerCase().includes(lowerQuery) ||
-            item.site_id.toLowerCase().includes(lowerQuery)
-        );
-    }
-    return data;
-  }, [sortedRecords, searchQuery]);
-
-  const currentRecords = filteredRecords.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
-
   const highlightMatch = (text: string) => {
     if (!searchQuery) return text;
     const regex = new RegExp(`(${searchQuery})`, "gi");
     return (
       <span>
-        {text.split(regex).map((part, i) =>
+        {text.toString().split(regex).map((part, i) =>
           regex.test(part) ? (
             <mark key={i} className="bg-yellow-200 text-black rounded-sm">{part}</mark>
           ) : (
@@ -199,61 +174,58 @@ const ReimbursementList: React.FC = () => {
 
     return (
       <>
-        <tr className="bg-white  animate-in fade-in slide-in-from-top-1 duration-200">
-           <td colSpan={3} className="p-0"></td>
-           
-           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Site No.</th>
-           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Expense Type</th>
-           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Amount</th>
-           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Amount Per Site</th>
-           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Approve Amount</th>
-           <th className="py-2 px-2"></th>
-           <th className="py-2 px-2"></th>
+        <tr className="bg-white animate-in fade-in slide-in-from-top-1 duration-200">
+          <td colSpan={2} className="p-0"></td> 
+          
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Site No.</th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Expense Type</th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Amount</th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Amount Per Site</th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Approve Amount</th>
+          <th className="py-2 px-2"></th>
         </tr>
 
         {record.sub_expenses.map((sub, idx) => (
           <tr 
-  key={`${record.id}-sub-${idx}`} 
-  className="bg-gray-50/30 hover:bg-gray-50 border-none"
->
-            <td colSpan={3} className="p-0"></td>
+            key={`${record.id}-sub-${idx}`} 
+            className="bg-gray-50/30 hover:bg-gray-50 border-none"
+          >
+            <td colSpan={2} className="p-0"></td>
 
             <td className="py-1 px-2 text-sm text-gray-500 font-medium">
-               {sub.site_no}
+              {sub.site_no}
             </td>
 
-             <td className="py-1 px-2 text-sm text-gray-700">
-                <div className="flex items-center gap-2">
-                   <span>{sub.type}</span>
-                   <ImageIcon size={14} className="text-blue-500" />
-                </div>
+            <td className="py-1 px-2 text-sm text-gray-700">
+              <div className="flex items-center gap-2">
+                <span>{sub.type}</span>
+                <ImageIcon size={14} className="text-blue-500" />
+              </div>
             </td>
 
             <td className="py-1 px-2 text-sm text-gray-700 font-medium">
-                {sub.amount}
+              {sub.amount}
             </td>
             
-             <td className="py-1 px-2 text-sm text-gray-700 font-medium">
-                {sub.amount_per_site}
+            <td className="py-1 px-2 text-sm text-gray-700 font-medium">
+              {sub.amount_per_site}
             </td>
 
             <td className="py-1 px-2">
-               <input 
-                  type="text" 
-                  defaultValue={sub.approved_amount}
-                  className="w-16 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
-               />
+              <input 
+                type="text" 
+                defaultValue={sub.approved_amount}
+                className="w-16 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
+              />
             </td>
 
             <td className="py-1 px-2">
-               {idx === 0 && (
-                  <button className="bg-[#1763D0] hover:bg-blue-700 text-white text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors">
-                    SUBMIT
-                  </button>
-               )}
+              {idx === 0 && (
+                <button className="bg-[#1763D0] hover:bg-blue-700 text-white text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors">
+                  SUBMIT
+                </button>
+              )}
             </td>
-             
-            <td className="py-1"></td>
           </tr>
         ))}
       </>
@@ -266,24 +238,22 @@ const ReimbursementList: React.FC = () => {
     setIsSideFormOpen(false);
   };
 
-  // --- ACTIONS HANDLERS ---
   const handleView = (record: ReimbursementRecord, event: React.MouseEvent<Element, MouseEvent>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     setModalPosition({
       top: rect.bottom - 20,
       right: window.innerWidth - rect.right
     });
-    
-    setSelectedRecord(record);
+    setSelectedRecord(record.original || record);
     setIsViewModalOpen(true);
   };
 
   const handleEdit = (record: ReimbursementRecord) => {
-    setSelectedRecord(record);
+    setSelectedRecord(record.original || record);
     setIsEditModalOpen(true);
   };
 
-  // --- 1. Define ALL Data Columns (Excluding Action) ---
+  // --- COLUMNS DEFINITION ---
   const allColumnDefs = useMemo<Column<ReimbursementRecord>[]>(() => [
     { 
         accessorKey: "date", 
@@ -330,7 +300,6 @@ const ReimbursementList: React.FC = () => {
     },
   ], [searchQuery]);
 
-  // --- 2. Generate Configs for Modal ---
   const columnConfigs = useMemo(() => {
     return allColumnDefs.map(col => ({
         key: col.accessorKey as string,
@@ -347,17 +316,16 @@ const ReimbursementList: React.FC = () => {
         );
 
     const actionColumn: Column<ReimbursementRecord> = {
-  accessorKey: "id",
-  header: "Action",
-  sortable: false,
-  cell: (record) => (
-    <ActionMenu 
-      // Pass the event (e) to handleView
-      onView={(e) => handleView(record, e)} 
-      onEdit={() => handleEdit(record)}
-    />
-  )
-}
+      accessorKey: "id",
+      header: "Action",
+      sortable: false,
+      cell: (record) => (
+        <ActionMenu 
+          onView={(e) => handleView(record, e)} 
+          onEdit={() => handleEdit(record)}
+        />
+      )
+    };
 
     return [...visibleDataColumns, actionColumn];
   }, [allColumnDefs, selectedColumns]);
@@ -398,9 +366,9 @@ const ReimbursementList: React.FC = () => {
 
       <div className="flex items-center gap-4 mb-2">
         <Filter
-          onFilterChange={(filters) => {
-            setSelectedDateFilter(filters.date_filter || "");
-            setSearchQuery(filters.keyword || "");
+          onFilterChange={(newFilters) => {
+            setFilters(newFilters);
+            setSearchQuery(newFilters.keyword || "");
           }}
           showKeyword={true}
           showAddFilter={false}
@@ -408,10 +376,11 @@ const ReimbursementList: React.FC = () => {
       </div>
 
       <DataTable
-        data={currentRecords}
+        data={filteredRecords} 
         columns={columns}
         keyField="id"
-        sortColumn={sortField}
+        isLoading={isLoading} 
+        sortColumn={sortField as string}
         sortDirection={sortDirection}
         onSort={handleSort}
         searchQuery={searchQuery}
@@ -420,11 +389,14 @@ const ReimbursementList: React.FC = () => {
         renderExpandedRow={renderExpandedRow}
         pagination={{
             currentPage: currentPage,
-            totalCount: filteredRecords.length,
+            totalCount: totalCount,
             pageSize: itemsPerPage,
-            totalPages: Math.ceil(filteredRecords.length / itemsPerPage),
+            totalPages: totalPages,
             onPageChange: setCurrentPage,
-            onPageSizeChange: setItemsPerPage
+            onPageSizeChange: (size) => {
+              setItemsPerPage(size);
+              setCurrentPage(1);
+            }
         }}
       />
 
@@ -459,11 +431,11 @@ const ReimbursementList: React.FC = () => {
       />
 
       <ViewClaimModal 
-  isOpen={isViewModalOpen} 
-  onClose={() => setIsViewModalOpen(false)} 
-  data={selectedRecord}
-  position={modalPosition} // <--- Pass the position here
-/>
+        isOpen={isViewModalOpen} 
+        onClose={() => setIsViewModalOpen(false)} 
+        data={selectedRecord}
+        position={modalPosition}
+      />
     </div>
   );
 };
