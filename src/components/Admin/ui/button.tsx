@@ -59,17 +59,19 @@ export const Button = ({
   };
 
   return (
-    <button
-      disabled={isLoading || disabled}
-      className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-md font-medium ",
-        variants[variant],
-        sizes[size],
-        isLoading && "opacity-70 cursor-not-allowed",
-        className
-      )}
-      {...props}
-    >
+   <button
+  disabled={isLoading || disabled}
+  className={cn(
+    "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors",
+    variants[variant],
+    sizes[size],
+    (isLoading || disabled) &&
+      "opacity-60 cursor-not-allowed pointer-events-none ",
+    className
+  )}
+  {...props}
+>
+
       {isLoading && <Loader2 className="animate-spin" size={16} />}
       {!isLoading && leftIcon}
       {children}

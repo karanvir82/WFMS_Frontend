@@ -1,19 +1,20 @@
 // types/WorkDetailTable.ts
 import React from "react";
-
 export interface Column<T> {
   header: string;
   accessor:
     | keyof T
-    | ((
-        row: T,
-        index: number,
-        handleChange?: (field: keyof T, value: any) => void
-      ) => React.ReactNode);
+    | ((row: T, index: number) => React.ReactNode);
+
   width?: string | number;
+
   isEditable?: boolean;
   editableType?: "text" | "number" | "textarea";
+
+  /** ✅ NEW — column decides if it can be edited */
+  canEdit?: (row: T) => boolean;
 }
+
 
 export interface TableHeaderProps<T> {
   columns: Column<T>[];
@@ -34,4 +35,6 @@ export interface TableBodyProps<T> {
     isAdmin?: boolean;
   };
 }
+
+
 

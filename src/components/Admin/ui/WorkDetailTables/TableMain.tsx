@@ -8,14 +8,8 @@ export function ReusableTable<T>({
   columns,
   data,
   className,
-  permissions,
   onDataChange,
 }: TableProps<T> & {
-  permissions?: {
-    isPM?: boolean;
-    isDH?: boolean;
-    isAdmin?: boolean;
-  };
   onDataChange?: (data: T[]) => void;
 }) {
   return (
@@ -24,10 +18,10 @@ export function ReusableTable<T>({
       <TableBody
         columns={columns}
         data={data}
-        permissions={permissions}
         onDataChange={onDataChange}
       />
     </table>
   );
 }
+
 

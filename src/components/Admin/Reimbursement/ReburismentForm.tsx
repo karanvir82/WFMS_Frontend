@@ -103,7 +103,15 @@ const [remarks, setRemarks] = useState("");
 
   const [otherAmount, setOtherAmount] = useState("");
 
+// Add a new state for purpose
+const [selectedPurpose, setSelectedPurpose] = useState<string>("");
 
+// Define purpose options
+const purposeOptions: Option[] = [
+  { label: "MRN", value: "MRN" },
+  { label: "MIN", value: "MIN" },
+  { label: "Billing", value: "Billing" },
+];
     const {
       data: siteResponse,
       isLoading: isLoadingSite,
@@ -355,6 +363,17 @@ const canSelectExpenseType =
     )}
 
     {siteMode === "MULTIPLE" && (
+      <div className="flex items-center gap-2">
+          <div className="flex-1 -mt-1">
+         <CustomSelect
+      placeholder="Purpose"
+      value={selectedPurpose}
+      options={purposeOptions.map((p) => p.label)}
+      onChange={(val) => setSelectedPurpose(val)}
+      className="w-1/2"
+    />
+    </div>
+     <div className="flex-1">
       <MultiSelectDropdown
         options={siteOptions}
         value={selectedSites}
@@ -362,6 +381,8 @@ const canSelectExpenseType =
         placeholder="Select Sites"
         isLoading={isLoadingSite}
       />
+      </div>
+      </div>
     )}
   </>
 ) : (

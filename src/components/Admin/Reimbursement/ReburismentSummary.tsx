@@ -22,6 +22,7 @@ import { Column } from "@/types/tables";
 
 
 import { useUser } from "@/hooks/useUser";
+import { useClaimsByEmployee } from "@/hooks/useReburismentSummary";
 
 
 export function DropdownHeaderIcon({ className }: { className?: string }) {
@@ -48,7 +49,7 @@ interface SubExpense {
   type: string;
   amount: number;
   amount_per_site: number;
-  approved_amount: number;
+
 }
 
 interface ReimbursementRecord {
@@ -58,7 +59,7 @@ interface ReimbursementRecord {
   from: string;
   to: string;
   amount: number;
-  approved_amount: number;
+ 
   status: string;
   sub_expenses?: SubExpense[];
     employee: string;
@@ -80,7 +81,7 @@ type SortField = keyof ReimbursementRecord;
 const ReimbursementSummary: React.FC = () => {
   const [reimbursementRecords, setReimbursementRecords] = useState<ReimbursementRecord[]>([]);
 
-   const [selectedEmployee, setSelectedEmployee] = useState<string>(employeeNames[0]);
+
 
 
   const [expenseType, setExpenseType] = useState<"LOCAL" | "OUTSTATION" | null>(null);
@@ -106,6 +107,9 @@ const ReimbursementSummary: React.FC = () => {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState("");
   
+  
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | string | null>(null);
+
   const router = useRouter();
 
   // --- NEW: Column Selection State ---
@@ -124,60 +128,30 @@ const {
 const employeeList = useMemo(() => {
   if (!userData?.data?.employees) return [];
 
-  return userData.data.employees.map((emp) => ({
-    id: emp.id,
-    employee: emp.name,
+  return userData.data.employees.map((emp: any, index: number) => ({
+    id: Number(emp.id ?? emp.employee_id ?? emp.employeeId ?? index + 1),
+    employee: emp.name ?? emp.employee_name ?? emp.full_name ?? "",
     originalData: emp, // keep full object
   }));
 }, [userData]);
 
 
-useEffect(() => {
-    const mockData: ReimbursementRecord[] = [
-      {
-        id: 1,
-        date: "06-07-2025",
-        site_id: "NOKIA-HR-JIO-RF",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 100,
-        approved_amount: 100,
-        status: "Submitted",
-        sub_expenses: [
-          { site_no: "Site No. 1", type: "Traveling", amount: 150, amount_per_site: 50, approved_amount: 150 },
-          { site_no: "Site No. 2", type: "Food", amount: 150, amount_per_site: 50, approved_amount: 150 },
-          { site_no: "Site No. 3", type: "Hotel", amount: 300, amount_per_site: 100, approved_amount: 300 },
-        ],
-        employee: "Akshay"
-      },
-      {
-        id: 2,
-        date: "06-07-2025",
-        site_id: "ERIC-HP-AIR-5G",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 250,
-        approved_amount: 250,
-        status: "Submitted",
-        sub_expenses: [],
-        employee: "Akshay"
-      },
-      {
-        id: 3,
-        date: "06-07-2025",
-        site_id: "NOKIA-HR-JIO-RF",
-        from: "Panchkula",
-        to: "Ambala",
-        amount: 300,
-        approved_amount: 250,
-        status: "Approved",
-        sub_expenses: [],
-        employee: "Akhil"
-      },
-      // More records for different employees...
-    ];
-    setReimbursementRecords(mockData);
-  }, []);
+const {
+  data: claimsData = [],
+  isLoading: isClaimsLoading,
+} = useClaimsByEmployee(selectedEmployeeId!, {
+  enabled: !!selectedEmployeeId,
+});
+
+  
+
+  useEffect(() => {
+  if (!selectedEmployeeId && employeeList.length > 0) {
+    setSelectedEmployeeId(employeeList[0].id);
+  }
+}, [employeeList, selectedEmployeeId]);
+
+
 
   const handleSort = (field: string) => {
     const key = field as SortField;
@@ -188,39 +162,58 @@ useEffect(() => {
       setSortDirection("asc");
     }
   };
+  
+const mappedRecords: ReimbursementRecord[] = useMemo(() => {
+  if (!claimsData) return [];
+  return claimsData.map((claim) => ({
+    id: claim.id as number,
+    date: claim.date,
+    site_id: claim.site_id,
+    from: claim.from,
+    to: claim.to,
+    amount: claim.amount,
+    status: claim.status,
+    sub_expenses: claim.sub_expenses,
+    employee: claim.employee_name,
+  }));
+}, [claimsData]);
+console.log(
+  "Sub Expenses:",
+  mappedRecords.map(r => r.sub_expenses)
+);
 
-  const sortedRecords = useMemo(() => {
-    if (!sortField) return reimbursementRecords;
-    return [...reimbursementRecords].sort((a, b) => {
-      const aVal = a[sortField];
-      const bVal = b[sortField];
-      if (!aVal) return 1;
-      if (!bVal) return -1;
-      if (aVal < bVal) return sortDirection === "asc" ? -1 : 1;
-      if (aVal > bVal) return sortDirection === "asc" ? 1 : -1;
-      return 0;
-    });
-  }, [reimbursementRecords, sortField, sortDirection]);
 
-  // Filter records based on search query
-  const filteredRecords = useMemo(() => {
-    if (!searchQuery.trim()) return sortedRecords;
-    
-    const query = searchQuery.toLowerCase().trim();
-    return sortedRecords.filter(record =>
-      record.date.toLowerCase().includes(query) ||
-      record.site_id.toLowerCase().includes(query) ||
-      record.from.toLowerCase().includes(query) ||
-      record.to.toLowerCase().includes(query) ||
-      record.amount.toString().includes(query) ||
-      record.status.toLowerCase().includes(query)
-    );
-  }, [sortedRecords, searchQuery]);
+const sortedRecords = useMemo(() => {
+  if (!sortField) return mappedRecords;
+  return [...mappedRecords].sort((a, b) => {
+    const aVal = a[sortField];
+    const bVal = b[sortField];
+    if (!aVal) return 1;
+    if (!bVal) return -1;
+    if (aVal < bVal) return sortDirection === "asc" ? -1 : 1;
+    if (aVal > bVal) return sortDirection === "asc" ? 1 : -1;
+    return 0;
+  });
+}, [mappedRecords, sortField, sortDirection]);
 
-  const currentRecords = filteredRecords.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+const filteredRecords = useMemo(() => {
+  if (!searchQuery.trim()) return sortedRecords;
+  const query = searchQuery.toLowerCase().trim();
+  return sortedRecords.filter(record =>
+    record.date.toLowerCase().includes(query) ||
+    record.site_id.toLowerCase().includes(query) ||
+    record.from.toLowerCase().includes(query) ||
+    record.to.toLowerCase().includes(query) ||
+    record.amount.toString().includes(query) ||
+    record.status.toLowerCase().includes(query)
   );
+}, [sortedRecords, searchQuery]);
+
+const currentRecords = filteredRecords.slice(
+  (currentPage - 1) * itemsPerPage,
+  currentPage * itemsPerPage
+);
+
 
   const renderExpandedRow = (record: ReimbursementRecord) => {
     if (!record.sub_expenses || record.sub_expenses.length === 0) return null;
@@ -234,7 +227,7 @@ useEffect(() => {
            <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Expense Type</th>
            <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Amount</th>
            <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Amount Per Site</th>
-           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">Approve Amount</th>
+
            <th className="py-2 px-2"></th>
            <th className="py-2 px-2"></th>
         </tr>
@@ -265,18 +258,15 @@ useEffect(() => {
                 {sub.amount_per_site}
             </td>
 
-            <td className="py-1 px-2 text-sm text-gray-700 font-medium">
-                {sub.approved_amount}
-            </td>
+          
 
-            <td className="py-1"></td>
+         
             <td className="py-1"></td>
           </tr>
         ))}
       </>
     );
   };
-
 
   // --- ACTIONS HANDLERS ---
 
@@ -316,7 +306,7 @@ useEffect(() => {
     },
     { 
         accessorKey: "status", 
-        header: "Claim Status", 
+        header: "Status", 
         sortable: true, 
         cell: (r) => <StatusBadge status={r.status} /> 
     },
@@ -329,14 +319,21 @@ const employeeColumns = useMemo<Column<{id: number; employee: string; originalDa
     header: "Employee Name", 
     sortable: false,
     className: "text-gray-700 font-medium",
-    cell: (r) => (
-      <div className={`${selectedEmployee === r.employee.trim() ? 'text-blue-600 font-semibold' : ''}`}>
-        {r.employee}
-      </div>
-    )
+cell: (r) => (
+  <div
+    className={
+      selectedEmployeeId === r.id
+        ? "text-blue-600 font-semibold"
+        : ""
+    }
+  >
+    {r.employee}
+  </div>
+)
+
   },
   
-], [selectedEmployee]);
+], [selectedEmployeeId]);
   // --- 2. Generate Configs for Modal ---
   const columnConfigs = useMemo(() => {
     return allColumnDefs.map(col => ({
@@ -398,14 +395,14 @@ const employeeColumns = useMemo<Column<{id: number; employee: string; originalDa
       columns={employeeColumns}
       keyField="id"
       isLoading={isUserLoading}
-      onRowClick={(item) => setSelectedEmployee(item.employee.trim())}
-      rowClassName={(item) =>
-        `cursor-pointer ${
-          selectedEmployee === item.employee.trim()
-            ? "bg-blue-50 border-l-4 border-blue-500"
-            : "hover:bg-gray-50"
-        }`
-      }
+     onRowClick={(item) => setSelectedEmployeeId(item.id)}
+  rowClassName={(item) =>
+    `cursor-pointer ${
+      selectedEmployeeId === item.id
+        ? "bg-blue-50 border-l-4 border-blue-500"
+        : "hover:bg-gray-50"
+    }`
+  }
     />
   </div>
 </div>

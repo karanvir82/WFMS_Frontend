@@ -372,20 +372,11 @@ const ReimbursementList: React.FC = () => {
 const handleRowClick = (record: ReimbursementRecord) => {
   const original = record.original;
 
-  if (!original) {
-    toast.error("Original claim data missing");
-    return;
-  }
-
   const employeeId = original.employee?.employee_id;
   const siteId = original.sites?.[0]?.site_id; // FIRST site only
   const date = original.date;
 
-  if (!employeeId || !siteId || !date) {
-    console.error("Missing routing params", { employeeId, siteId, date });
-    toast.error("Cannot navigate: required data missing");
-    return;
-  }
+  if (!employeeId || !siteId || !date) return;
 
   // Format date (yyyy-mm-dd)
   const formattedDate = date.includes("T") ? date.split("T")[0] : date;
@@ -393,12 +384,16 @@ const handleRowClick = (record: ReimbursementRecord) => {
   const queryParams = new URLSearchParams({
     date: formattedDate,
     site_id: siteId.toString(),
+    tab: "Reimbursement",
   });
 
   router.push(
     `/admin/attendance/${employeeId}?${queryParams.toString()}`
   );
 };
+
+
+
 
   return (
     <div className="container bg-white dark:bg-gray-900 pb-1.5 min-h-screen">

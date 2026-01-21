@@ -10,6 +10,7 @@ interface RowProps<T> {
   onToggle: () => void;
   renderExpandedRow?: (item: T) => React.ReactNode;
   onRowClick?: (item: T) => void;
+  rowClassName?: string | ((item: T) => string);
 }
 
 export function Row<T>({
@@ -19,20 +20,26 @@ export function Row<T>({
   onToggle,
   renderExpandedRow,
   onRowClick,
+  rowClassName,
 }: RowProps<T>) {
+  // Calculate the row class based on the item
+  const calculatedRowClassName = typeof rowClassName === "function" 
+    ? rowClassName(item) 
+    : rowClassName;
+
   return (
     <>
       {/* Main Data Row */}
       <tr
-  onClick={() => onRowClick?.(item)}
-  className={cn(
-    "transition-colors group last:border-0 cursor-pointer",
-    isExpanded
-      ? "bg-gray-50/50 border-b-0"
-      : "hover:bg-gray-50 border-b border-[#f1f1f1]"
-  )}
->
-
+        onClick={() => onRowClick?.(item)}
+        className={cn(
+          "transition-colors group last:border-0 cursor-pointer",
+          calculatedRowClassName, // Apply the calculated class
+          isExpanded
+            ? "bg-gray-50/50 border-b-0"
+            : "border-b border-[#f1f1f1]"
+        )}
+      >
         {/* Toggle Button Column */}
         <td className="pl-2 py-1 text-right w-8 align-middle">
           {renderExpandedRow && (

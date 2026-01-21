@@ -874,6 +874,7 @@ const AttendanceStatus: React.FC = () => {
     if (recordId) {
       params.set("id", recordId.toString());
     }
+     params.set("tab", "type");
 
     // Navigate to detail page with query parameters
     router.push(`/admin/attendance/${employeeId}?${params.toString()}`);
