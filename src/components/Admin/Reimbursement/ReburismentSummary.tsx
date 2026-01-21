@@ -19,11 +19,10 @@ import {
   reimbursementLabel,
 } from "@/utils/breadCrumbsConstant";
 import { Column } from "@/types/tables";
-import { EmployeeAttendanceCount } from "@/types/Summarize";
-import {
-  useAttendanceSummary,
-  useEmployeeAttendanceCount,
-} from "@/hooks/useSummary";
+
+
+import { useUser } from "@/hooks/useUser";
+
 
 export function DropdownHeaderIcon({ className }: { className?: string }) {
   return (
@@ -114,41 +113,25 @@ const ReimbursementSummary: React.FC = () => {
     "date", "site_id", "from", "to", "amount", "status"
   ]);
 const {
-    data: employeeAttendanceData,
-    isLoading: isEmployeeAttendanceLoading,
-  } = useEmployeeAttendanceCount({
-    date_filter: filters.date_filter,
-    from_date: filters.from_date,
-    to_date: filters.to_date,
-    keyword: filters.keyword,
-  });
+  data: userData,
+  isLoading: isUserLoading,
+} = useUser({
+  is_all: true,
+  isActive: 1,
+});
 
-  const employeeList = useMemo(() => {
-    if (!employeeAttendanceData?.data) return [];
 
-    return employeeAttendanceData.data.map((emp, index) => ({
-      id: emp.employee_id ?? index + 1,
-      employee: `${emp.employee_name ?? "N/A"} `,
-      originalData: emp,
-    }));
-  }, [employeeAttendanceData]);
-    const handleFilterChange = (newFilters: {
-    date_filter?: string;
-    from_date?: string;
-    to_date?: string;
-    keyword?: string;
-  }) => {
-    if (
-      Object.keys(newFilters).length === 0 ||
-      Object.values(newFilters).every((v) => !v)
-    ) {
-      setFilters({});
-      setCurrentPage(1);
-      return;
-    }
-    setFilters((prev) => ({ ...prev, ...newFilters }));
-    setCurrentPage(1);
-  };
+const employeeList = useMemo(() => {
+  if (!userData?.data?.employees) return [];
+
+  return userData.data.employees.map((emp) => ({
+    id: emp.id,
+    employee: emp.name,
+    originalData: emp, // keep full object
+  }));
+}, [userData]);
+
+
 useEffect(() => {
     const mockData: ReimbursementRecord[] = [
       {
@@ -414,7 +397,7 @@ const employeeColumns = useMemo<Column<{id: number; employee: string; originalDa
       data={employeeList}
       columns={employeeColumns}
       keyField="id"
-      isLoading={isEmployeeAttendanceLoading}
+      isLoading={isUserLoading}
       onRowClick={(item) => setSelectedEmployee(item.employee.trim())}
       rowClassName={(item) =>
         `cursor-pointer ${

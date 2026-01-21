@@ -29,3 +29,23 @@ export interface Expense {
   ops_approved_amount: number | null;
   ops_remarks: string | null;
 }
+
+// =====================
+// APPROVE API REQUEST
+// =====================
+export interface ApproveClaimRequest {
+  claim_id: number;
+  expenses: ApproveExpense[];
+}
+
+export interface ApproveExpense {
+  expense_id: number;
+  amount: number;
+  remarks?: string | null;
+}
+export interface ApproveClaimResponse {
+  code: number;
+  message: string;
+  success: boolean;
+  data?: ApproveClaimRequest | null;
+}

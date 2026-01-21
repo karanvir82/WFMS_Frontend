@@ -9,6 +9,7 @@ interface RowProps<T> {
   isExpanded: boolean;
   onToggle: () => void;
   renderExpandedRow?: (item: T) => React.ReactNode;
+  onRowClick?: (item: T) => void;
 }
 
 export function Row<T>({
@@ -17,18 +18,21 @@ export function Row<T>({
   isExpanded,
   onToggle,
   renderExpandedRow,
+  onRowClick,
 }: RowProps<T>) {
   return (
     <>
       {/* Main Data Row */}
-      <tr 
-        className={cn(
-          "transition-colors group last:border-0 cursor-pointer" , 
-          isExpanded 
-            ? "bg-gray-50/50 border-b-0" 
-            : "hover:bg-gray-50 border-b border-[#f1f1f1]" 
-        )}
-      >
+      <tr
+  onClick={() => onRowClick?.(item)}
+  className={cn(
+    "transition-colors group last:border-0 cursor-pointer",
+    isExpanded
+      ? "bg-gray-50/50 border-b-0"
+      : "hover:bg-gray-50 border-b border-[#f1f1f1]"
+  )}
+>
+
         {/* Toggle Button Column */}
         <td className="pl-2 py-1 text-right w-8 align-middle">
           {renderExpandedRow && (

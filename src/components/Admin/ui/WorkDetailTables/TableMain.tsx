@@ -4,34 +4,30 @@ import { TableHeader } from "./TableHeader";
 import { TableBody } from "./TableBody";
 import { TableProps } from "@/types/WorkDetailTable";
 
-export function ReusableTable<T>({ 
-  columns, 
-  data: initialData, 
-  className, 
+export function ReusableTable<T>({
+  columns,
+  data,
+  className,
+  permissions,
   onDataChange,
-
-  pmApprovalGiven = false
-}: TableProps<T> & { 
-
-  pmApprovalGiven?: boolean;
-}) {
-  const [data, setData] = useState<T[]>(initialData);
-
-  const handleDataChange = (newData: T[]) => {
-    setData(newData);
-    onDataChange?.(newData);
+}: TableProps<T> & {
+  permissions?: {
+    isPM?: boolean;
+    isDH?: boolean;
+    isAdmin?: boolean;
   };
-
+  onDataChange?: (data: T[]) => void;
+}) {
   return (
     <table className={`min-w-full ${className ?? ""}`}>
       <TableHeader columns={columns} />
-      <TableBody 
-        columns={columns} 
-        data={data} 
-        onDataChange={handleDataChange}
-  
-       
+      <TableBody
+        columns={columns}
+        data={data}
+        permissions={permissions}
+        onDataChange={onDataChange}
       />
     </table>
   );
 }
+

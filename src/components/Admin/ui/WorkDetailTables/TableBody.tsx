@@ -5,76 +5,87 @@ import { Column ,TableBodyProps} from "@/types/WorkDetailTable";
 
 
 
+export function TableBody<T>({
+  columns,
+  data,
+  permissions = {},
+  onDataChange,
+}: TableBodyProps<T> & {
+  onDataChange?: (data: T[]) => void;
+}) {
 
-export function TableBody<T>({ columns, data, onDataChange }: TableBodyProps<T>) {
+const canEditField = (row: T, field: keyof T) => {
+  if (permissions.isAdmin) return true;
+
+  const pmApprovedAmount = (row as any).pmApprovedAmount;
+
+  // PM can edit ONLY if PM approval is null
+  if (permissions.isPM) {
+    return (
+      pmApprovedAmount == null &&
+      (field === "pmApprovedAmount" || field === "pmRemarks")
+    );
+  }
+
+  // DH can edit ONLY if PM approval exists
+  if (permissions.isDH) {
+    return (
+      pmApprovedAmount != null &&
+      (field === "dhApprovedAmount" || field === "dhRemarks")
+    );
+  }
+
+  return false;
+};
+
+
   const handleChange = (rowIndex: number, field: keyof T, value: any) => {
-    const newData = [...data];
-    newData[rowIndex] = {
-      ...newData[rowIndex],
-      [field]: value
+    const updated = [...data];
+    updated[rowIndex] = {
+      ...updated[rowIndex],
+      [field]: value,
     };
-    onDataChange?.(newData);
+    onDataChange?.(updated);
   };
-
   const renderCellContent = (
     col: Column<T>,
     row: T,
-    rowIndex: number,
-    colIndex: number
+    rowIndex: number
   ) => {
-    // Handle function accessor
+    // function accessor
     if (typeof col.accessor === "function") {
-      return col.accessor(row, rowIndex, (field, value) => handleChange(rowIndex, field, value));
+      return col.accessor(row, rowIndex);
     }
-    
-    // Handle string/key accessor
+
     const fieldName = col.accessor as keyof T;
-    
-    // Handle editable cells
-    if (col.isEditable) {
-      return (
-         <EditableCell
-      value={row[fieldName] as string | number}
+
+    // editable only if allowed
+   if (col.isEditable && canEditField(row, fieldName)) {
+  return (
+    <EditableCell
+      value={row[fieldName] as any}
       editable
       type={col.editableType}
-      placeholder={
-        
-        (col.editableType === "number"
-          ? "Enter amount"
-          : "Enter remarks")
+      onChange={(value) =>
+        handleChange(rowIndex, fieldName, value)
       }
-      onChange={(value) => handleChange(rowIndex, fieldName, value)}
     />
-      );
-    }
-    
-    // Handle non-editable cells
-    return String(row[fieldName] ?? "");
+  );
+}
+
+
+    // read-only
+return <span>{String(row[fieldName] ?? "-")}</span>;
+
   };
-  const getDefaultCellClass = (colIndex: number) => {
-    if (colIndex === 0) {
-      // Sr.No.
-      return "text-black font-semibold";
-    }
-    // All other columns
-    else if (colIndex !== columns.length - 1 && colIndex !== 0) {
-      return "text-[#071c50] opacity-50 font-normal";
-    }
-    else return "";
-  };
+
   return (
     <tbody>
       {data.map((row, rowIndex) => (
-        <tr key={rowIndex} className="border-b">
+        <tr key={rowIndex} className="border-b border-gray-14">
           {columns.map((col, colIndex) => (
-          <td
-              key={colIndex}
-              className={`px-2 py-2 text-center text-[15.71px] align-middle ${getDefaultCellClass(
-                colIndex
-              )}`}
-            >
-
-              {renderCellContent(col, row, rowIndex, colIndex)}
+            <td key={colIndex} className="px-2 py-1 text-center text-[15.71px] ">
+              {renderCellContent(col, row, rowIndex)}
             </td>
           ))}
         </tr>

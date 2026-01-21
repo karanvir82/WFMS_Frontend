@@ -60,11 +60,16 @@ import {
 } from "../svg/svg";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, MoreHorizontal } from "lucide-react";
-import reimbursementData from "./WorkDetailComponent/ReburismentTable/ReburismentData";
+
 import { reimbursementColumns } from "./WorkDetailComponent/ReburismedntColumn";
 import { ReusableTable } from "../ui/WorkDetailTables/TableMain";
 import { mapClaimsToRows, ReimbursementRow } from "@/types/Reburisment";
-import { useClaimsBySite } from "@/hooks/useReburismentWorkDetail";
+import {
+  useClaimApprove,
+  useClaimsBySite,
+} from "@/hooks/useReburismentWorkDetail";
+import { TableActions } from "../ui/WorkDetailTables/TableActionSubmitCancel";
+import { ApproveClaimRequest } from "@/types/reburisment_workDetail";
 
 const SliderToggle = ({
   value,
@@ -330,16 +335,6 @@ const AttendanceDetail: React.FC = () => {
   const userRole = userInfo?.role;
   const searchParams = useSearchParams();
   const selectedDate = searchParams.get("date") as string;
-
- 
-const [reimbursementDataState, setReimbursementDataState] = useState(reimbursementData);
-
-// Handler for reimbursement data changes
-const handleReimbursementDataChange = (updatedData: ReimbursementRow[]) => {
-  setReimbursementDataState(updatedData);
-  console.log("Updated reimbursement data:", updatedData);
-  // You can save to API here
-};
 
   const [isApprovedByOps, setIsApprovedByOps] = useState(false);
   const [isApprovedByPM, setIsApprovedByPM] = useState(false);
@@ -726,7 +721,7 @@ const handleReimbursementDataChange = (updatedData: ReimbursementRow[]) => {
       </>
     );
   };
- 
+
   const formatDateForAPI = (dateString: string | null) => {
     if (!dateString) {
       return new Date().toISOString().split("T")[0];
@@ -826,6 +821,25 @@ const handleReimbursementDataChange = (updatedData: ReimbursementRow[]) => {
     employeeId,
     formattedDate
   );
+
+  const approveMutation = useClaimApprove();
+
+  const handleSubmit = () => {
+    const payload: ApproveClaimRequest = {
+      claim_id: tableData[0].claimId,
+      expenses: tableData
+        .filter((row) =>
+          isPM ? row.pmApprovedAmount != null : row.dhApprovedAmount != null
+        )
+        .map((row) => ({
+          expense_id: row.expenseId,
+          amount: isPM ? row.pmApprovedAmount! : row.dhApprovedAmount!,
+          remarks: isPM ? row.pmRemarks : row.dhRemarks,
+        })),
+    };
+
+    approveMutation.mutate(payload);
+  };
 
   const [tripKm, setTripKm] = useState<number>(0);
 
@@ -970,12 +984,32 @@ const handleReimbursementDataChange = (updatedData: ReimbursementRow[]) => {
       },
     ]);
   };
-   const siteId = selectedId ?? workSites[0]?.id;
-const { data, isLoading:reburismentIsLoading, isError:reburismentError } = useClaimsBySite(200917219442);
-const tableData = useMemo(
-  () => mapClaimsToRows(data),
-  [data]
-);
+  // Determine effective site id: prefer query param `site_id` or `siteId`, else use selectedId or first work site
+  const siteParam =
+    searchParams.get("site_id") ?? searchParams.get("siteId") ?? params?.siteId;
+  const siteIdFromQuery = siteParam ? Number(siteParam) : undefined;
+  const effectiveSiteId = siteIdFromQuery ?? selectedId ?? workSites[0]?.id;
+
+  const {
+    data,
+    isLoading: reburismentIsLoading,
+    isError: reburismentError,
+  } = useClaimsBySite(effectiveSiteId as number | undefined);
+  const [originalData, setOriginalData] = React.useState<ReimbursementRow[]>(
+    []
+  );
+  const [tableData, setTableData] = React.useState<ReimbursementRow[]>([]);
+
+  useEffect(() => {
+    if (data) {
+      const mapped = mapClaimsToRows(data);
+      setOriginalData(mapped); // 🔒 keep original
+      setTableData(mapped); // ✏️ editable copy
+    }
+  }, [data]);
+  const handleCancel = () => {
+    setTableData(originalData); // 🔁 revert changes
+  };
 
   // Handler for type remarks changes
   const handleTypeRemarksChange = (typeId: number, remarks: string) => {
@@ -1138,44 +1172,6 @@ const tableData = useMemo(
                   ]}
                 />
               </div>
-
-              {/* <div className="relative bg-[#fafafa] main-menu">
-                <button
-                  onClick={toggleMenu}
-                  className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
-                >
-                  <MoreHorizontal className="w-4 h-4 rotate-90" />
-                </button>
-
-                {isMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
-                    <div className="py-1">
-                      <button
-                        onClick={handleImport}
-                        className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                      >
-                        <div className="flex gap-2">
-                          <div>
-                            <ImportIcon className="w-3.5 h-3.5 font-normal mt-1 text-blue-600" />
-                          </div>
-                          <div>Import</div>
-                        </div>
-                      </button>
-                      <button
-                        onClick={handleExport}
-                        className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                      >
-                        <div className="flex gap-2">
-                          <div>
-                            <ExportIcon className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal" />
-                          </div>
-                          <div>Export</div>
-                        </div>
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div> */}
             </div>
           </div>
           <div className="border border-[#E5EDF9] rounded-[8px] mb-1 ">
@@ -1435,13 +1431,11 @@ const tableData = useMemo(
                   ))}
                 </div>
               </div>
-
               {/* Description */}
               <p className="text-sm text-black mb-2 mx-1 mt-2">
                 Description from the employee or user regarding the material use
                 will mention in this place.
               </p>
-
               {/* Conditional Rendering */}
               {activeTab === "material" && (
                 <div>
@@ -1491,7 +1485,8 @@ const tableData = useMemo(
                     </tbody>
                   </table>
                 </div>
-              )} {activeTab === "type" && (
+              )}{" "}
+              {activeTab === "type" && (
                 // Replace the entire Type/Activity table section (from line 1118 to the end) with this:
 
                 <div>
@@ -2014,13 +2009,25 @@ const tableData = useMemo(
               )}
               {activeTab === "reburisment" && (
                 <div className="mt-1">
-                 <ReusableTable
-  columns={reimbursementColumns}
-  data={tableData}
-  className="border "
-  onDataChange={handleReimbursementDataChange}
-/>
-                </div>        
+                  <ReusableTable
+                    columns={reimbursementColumns}
+                    data={tableData}
+                    className="border-b border-t border-gray-14"
+                    permissions={{
+                      isPM,
+                      isDH,
+                    }}
+                    onDataChange={setTableData}
+                  />
+
+                  <TableActions
+                    show={isPM || isDH}
+                    submitLabel="SUBMIT"
+                    cancelLabel="CANCEL"
+                    onSubmit={handleSubmit}
+                    onCancel={handleCancel}
+                  />
+                </div>
               )}
             </div>
           </div>

@@ -91,6 +91,7 @@ export function DataTable<T extends Record<string, any>>({
                   isExpanded={expandedIds.has(item[keyField] as string | number)}
                   onToggle={() => toggleRow(item[keyField] as string | number)}
                   renderExpandedRow={renderExpandedRow}
+                  onRowClick={onRowClick}
                 />
               ))
             )}

@@ -20,6 +20,7 @@ import {
 } from "@/utils/breadCrumbsConstant";
 import { Column } from "@/types/tables";
 import { useClaims } from "@/hooks/useReimbursementList";
+import { toast } from "sonner";
 
 // --- Types for UI (Flattened structure returned by useClaims) ---
 interface SubExpense {
@@ -328,6 +329,39 @@ const ReimbursementList: React.FC = () => {
     return [...visibleDataColumns, actionColumn];
   }, [allColumnDefs, selectedColumns]);
 
+const handleRowClick = (record: ReimbursementRecord) => {
+  const original = record.original;
+
+  if (!original) {
+    toast.error("Original claim data missing");
+    return;
+  }
+
+  const employeeId = original.employee?.employee_id;
+  const siteId = original.sites?.[0]?.site_id; // FIRST site only
+  const date = original.date;
+
+  if (!employeeId || !siteId || !date) {
+    console.error("Missing routing params", { employeeId, siteId, date });
+    toast.error("Cannot navigate: required data missing");
+    return;
+  }
+
+  // Format date (yyyy-mm-dd)
+  const formattedDate = date.includes("T") ? date.split("T")[0] : date;
+
+  const queryParams = new URLSearchParams({
+    date: formattedDate,
+    site_id: siteId.toString(),
+  });
+
+  router.push(
+    `/admin/attendance/${employeeId}?${queryParams.toString()}`
+  );
+};
+
+
+
   return (
     <div className="container bg-white dark:bg-gray-900 pb-1.5 min-h-screen">
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
@@ -385,6 +419,7 @@ const ReimbursementList: React.FC = () => {
         onSearchChange={setSearchQuery}
         onCustomizeColumns={() => setShowColumnModal(true)}
         renderExpandedRow={renderExpandedRow}
+        onRowClick={handleRowClick}  
         pagination={{
             currentPage: currentPage,
             totalCount: totalCount,

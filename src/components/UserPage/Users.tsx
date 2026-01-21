@@ -192,14 +192,7 @@ const Users = () => {
     </tr>
   );
 
-  // Get sort icon for a column
-  const getSortIcon = (field: SortField) => {
-    if (sortField !== field) {
-      return "↕"; // Neutral icon
-    }
 
-    return sortDirection === "asc" ? "↕" : "↕";
-  };
 
   // Handle sort click
   const handleSort = (field: SortField) => {
