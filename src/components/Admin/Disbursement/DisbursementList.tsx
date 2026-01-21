@@ -44,6 +44,7 @@ const DisbursementList: React.FC = () => {
   const role = userInfo.role || "";
 
   // Column Customization
+  
   const initialColumns = role === "Finance" 
   ? [
       "employee_name",

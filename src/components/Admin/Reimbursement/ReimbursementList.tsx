@@ -100,13 +100,10 @@ const ReimbursementList: React.FC = () => {
     page: currentPage,
     page_size: itemsPerPage,
 
-    // Filter Mappings (Unified filters state)
     date_filter: filters?.date_filter,
     from_date: filters?.from_date,
     to_date: filters?.to_date,
     
-    // Map 'keyword' from Filter component to employee_id or similar if API supports it
-    // employee_id: filters?.keyword 
   });
 
   const records = claimsData?.records || [];
@@ -177,22 +174,6 @@ const ReimbursementList: React.FC = () => {
       claim_id: record.id,
       expenses: expensesPayload,
     });
-  };
-
-  const highlightMatch = (text: string) => {
-    if (!searchQuery) return text;
-    const regex = new RegExp(`(${searchQuery})`, "gi");
-    return (
-      <span>
-        {text.toString().split(regex).map((part, i) =>
-          regex.test(part) ? (
-            <mark key={i} className="bg-yellow-200 text-black rounded-sm">{part}</mark>
-          ) : (
-            part
-          )
-        )}
-      </span>
-    );
   };
 
   const renderExpandedRow = (record: ReimbursementRecord) => {
@@ -298,37 +279,31 @@ const ReimbursementList: React.FC = () => {
         header: "Date", 
         sortable: true, 
         className:"text-[#000000]",
-        cell: (r) => highlightMatch(r.date) 
     },
     { 
         accessorKey: "employee_name", 
         header: "Employee Name", 
         sortable: true, 
-        cell: (r) => highlightMatch(r.employee_name) 
     },
     { 
         accessorKey: "site_id", 
         header: "Site ID", 
         sortable: true, 
-        cell: (r) => highlightMatch(r.site_id) 
     },
     { 
         accessorKey: "from", 
         header: "From", 
         sortable: true, 
-        cell: (r) => highlightMatch(r.from) 
     },
     { 
         accessorKey: "to", 
         header: "To", 
         sortable: true, 
-        cell: (r) => highlightMatch(r.to) 
     },
     { 
         accessorKey: "amount", 
         header: "Amount", 
         sortable: true, 
-        cell: (r) => highlightMatch(r.amount.toString()) 
     },
     { 
         accessorKey: "status", 
