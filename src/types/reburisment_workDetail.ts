@@ -24,11 +24,20 @@ export interface Expense {
   expense_type: string;
   amount: number;
   remarks: string | null;
+
   pm_approved_amount: number | null;
   pm_remarks: string | null;
+  pm_approved_at: string | null;
+
   ops_approved_amount: number | null;
   ops_remarks: string | null;
+  ops_approved_at: string | null;
+
+  finance_approved_amount: number | null;
+  finance_remarks: string | null;
+  finance_approved_at: string | null;
 }
+
 
 // =====================
 // APPROVE API REQUEST

@@ -10,10 +10,17 @@ export interface ReimbursementRow {
 
   pmApprovedAmount: number | null;
   pmRemarks: string | null;
+  pmApprovedAt: string | null;
 
   dhApprovedAmount: number | null;
   dhRemarks: string | null;
+  dhApprovedAt: string | null;
+
+  financeApprovedAmount: number | null;
+  financeRemarks: string | null;
+  financeApprovedAt: string | null;
 }
+
 export interface ClaimParams {
   page?: number;
   page_size?: number;
@@ -112,9 +119,16 @@ export function mapClaimsToRows(
 
       pmApprovedAmount: expense.pm_approved_amount,
       pmRemarks: expense.pm_remarks,
+      pmApprovedAt: expense.pm_approved_at,
 
       dhApprovedAmount: expense.ops_approved_amount,
       dhRemarks: expense.ops_remarks,
+      dhApprovedAt: expense.ops_approved_at,
+
+      financeApprovedAmount: expense.finance_approved_amount,
+      financeRemarks: expense.finance_remarks,
+      financeApprovedAt: expense.finance_approved_at,
     }))
   );
 }
+

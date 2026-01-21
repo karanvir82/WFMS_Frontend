@@ -59,7 +59,7 @@ export const MultiSelectDropdown = ({
       </div>
 
       {open && (
-        <div className="absolute z-10 bg-white border w-1/3  overflow-y-auto ">
+        <div className="absolute z-10 bg-white border w-full  overflow-y-auto ">
           {options.map((opt) => (
             <label
               key={opt.value}

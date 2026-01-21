@@ -33,3 +33,19 @@ export function formatWorkingHours(timeString?: string): string {
   if (!result) result = "0m";
   return result;
 } 
+
+export const formatDate = (dateString: string) => {
+  if (!dateString) return "-";
+  try {
+    const date = new Date(dateString);
+    return date
+      .toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+      .replace(/\//g, "-");
+  } catch (e) {
+    return dateString;
+  }
+};

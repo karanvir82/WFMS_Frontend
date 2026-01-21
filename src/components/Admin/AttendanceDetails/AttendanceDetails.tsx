@@ -357,7 +357,7 @@ const AttendanceDetail: React.FC = () => {
   const tabs = [
     { key: "type", label: "Type/Activity" },
     // { key: "material", label: "Material List" },
-    { key: "reburisment", label: "reburisment" },
+    { key: "Reimbursement", label: "Reimbursement" },
     // { key: "wwc", label: "WWC Status" },
     // { key: "billing", label: "Billing Status" },
   ];
@@ -753,11 +753,17 @@ const AttendanceDetail: React.FC = () => {
 
     return date.toISOString().split("T")[0];
   };
+  const columns = React.useMemo(
+    () => reimbursementColumns(isPM, isDH),
+    [isPM, isDH]
+  );
 
   const [isLoading, setIsLoading] = useState(true);
+  const SelectedTab =
+    (searchParams.get("tab") as string) || (params?.tab as string);
   const [activeTab, setActiveTab] = useState<
     "material" | "type" | "reburisment" | "wwc" | "billing" | string
-  >("type");
+  >(SelectedTab);
   const formattedDate = formatDateForAPI(selectedDate);
 
   const {
@@ -825,17 +831,42 @@ const AttendanceDetail: React.FC = () => {
   const approveMutation = useClaimApprove();
 
   const handleSubmit = () => {
+    const changedRows = getChangedRows();
+
+    if (changedRows.length === 0) return;
+
+    // ❌ AMOUNT VALIDATION
+    const invalidRow = changedRows.find((row) => {
+      if (isPM) {
+        return (
+          row.pmApprovedAmount != null && row.pmApprovedAmount > row.amount
+        );
+      }
+
+      if (isDH) {
+        return (
+          row.dhApprovedAmount != null && row.dhApprovedAmount > row.amount
+        );
+      }
+
+      return false;
+    });
+
+    if (invalidRow) {
+      toast.info(
+        `Approved amount cannot be greater than claimed amount (${invalidRow.amount})`
+      );
+      return; // ⛔ stop submission
+    }
+
+    // ✅ BUILD PAYLOAD
     const payload: ApproveClaimRequest = {
       claim_id: tableData[0].claimId,
-      expenses: tableData
-        .filter((row) =>
-          isPM ? row.pmApprovedAmount != null : row.dhApprovedAmount != null
-        )
-        .map((row) => ({
-          expense_id: row.expenseId,
-          amount: isPM ? row.pmApprovedAmount! : row.dhApprovedAmount!,
-          remarks: isPM ? row.pmRemarks : row.dhRemarks,
-        })),
+      expenses: changedRows.map((row) => ({
+        expense_id: row.expenseId,
+        amount: isPM ? row.pmApprovedAmount! : row.dhApprovedAmount!,
+        remarks: isPM ? row.pmRemarks : row.dhRemarks,
+      })),
     };
 
     approveMutation.mutate(payload);
@@ -987,6 +1018,7 @@ const AttendanceDetail: React.FC = () => {
   // Determine effective site id: prefer query param `site_id` or `siteId`, else use selectedId or first work site
   const siteParam =
     searchParams.get("site_id") ?? searchParams.get("siteId") ?? params?.siteId;
+
   const siteIdFromQuery = siteParam ? Number(siteParam) : undefined;
   const effectiveSiteId = siteIdFromQuery ?? selectedId ?? workSites[0]?.id;
 
@@ -1009,6 +1041,41 @@ const AttendanceDetail: React.FC = () => {
   }, [data]);
   const handleCancel = () => {
     setTableData(originalData); // 🔁 revert changes
+  };
+  const isDirty = React.useMemo(() => {
+    if (originalData.length !== tableData.length) return true;
+
+    return tableData.some((row, index) => {
+      const original = originalData[index];
+
+      return (
+        row.pmApprovedAmount !== original.pmApprovedAmount ||
+        row.pmRemarks !== original.pmRemarks ||
+        row.dhApprovedAmount !== original.dhApprovedAmount ||
+        row.dhRemarks !== original.dhRemarks
+      );
+    });
+  }, [tableData, originalData]);
+  const getChangedRows = () => {
+    return tableData.filter((row, index) => {
+      const original = originalData[index];
+
+      if (isPM) {
+        return (
+          row.pmApprovedAmount !== original.pmApprovedAmount ||
+          row.pmRemarks !== original.pmRemarks
+        );
+      }
+
+      if (isDH) {
+        return (
+          row.dhApprovedAmount !== original.dhApprovedAmount ||
+          row.dhRemarks !== original.dhRemarks
+        );
+      }
+
+      return false;
+    });
   };
 
   // Handler for type remarks changes
@@ -2007,16 +2074,12 @@ const AttendanceDetail: React.FC = () => {
                   })()}
                 </div>
               )}
-              {activeTab === "reburisment" && (
+              {activeTab === "Reimbursement" && (
                 <div className="mt-1">
                   <ReusableTable
-                    columns={reimbursementColumns}
+                    columns={columns}
                     data={tableData}
                     className="border-b border-t border-gray-14"
-                    permissions={{
-                      isPM,
-                      isDH,
-                    }}
                     onDataChange={setTableData}
                   />
 
@@ -2026,6 +2089,8 @@ const AttendanceDetail: React.FC = () => {
                     cancelLabel="CANCEL"
                     onSubmit={handleSubmit}
                     onCancel={handleCancel}
+                    isSubmitting={approveMutation.isPending}
+                    disableSubmit={!isDirty}
                   />
                 </div>
               )}
