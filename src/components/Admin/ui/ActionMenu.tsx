@@ -4,9 +4,10 @@ import { MoreHorizontal, Eye, Edit } from "lucide-react";
 interface ActionMenuProps {
   onView: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onEdit: () => void;
+  isFinance: boolean; // Added prop to control Edit visibility
 }
 
-export const ActionMenu: React.FC<ActionMenuProps> = ({ onView, onEdit }) => {
+export const ActionMenu: React.FC<ActionMenuProps> = ({ onView, onEdit, isFinance }) => {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -46,17 +47,19 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({ onView, onEdit }) => {
             <Eye size={12} className="text-gray-500" />
             View
           </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsOpen(false);
-              onEdit();
-            }}
-            className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-          >
-            <Edit size={12} className="text-gray-500" />
-            Edit
-          </button>
+          {isFinance && ( // Conditionally render Edit option
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen(false);
+                onEdit();
+              }}
+              className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+            >
+              <Edit size={12} className="text-gray-500" />
+              Edit
+            </button>
+          )}
         </div>
       )}
     </div>

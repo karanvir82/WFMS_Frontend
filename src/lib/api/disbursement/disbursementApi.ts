@@ -22,3 +22,14 @@ export async function getDisbursementList(params?: DisbursementParams): Promise<
   
   return response.data;
 }
+
+export interface DisbursePayload {
+  amount_disbursed: number;
+  remarks: string;
+}
+
+export async function disburseClaim(claimId: number, payload: DisbursePayload) {
+  // POST /claim/disburse/{claim_id}
+  const response = await httpClient.post(`/claim/disburse/${claimId}`, payload);
+  return response.data;
+}

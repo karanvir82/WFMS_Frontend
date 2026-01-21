@@ -32,7 +32,7 @@ export const HistoryPopup: React.FC<HistoryPopupProps> = ({ isOpen, onClose, dat
     <>
       <div className="fixed inset-0 z-[99] bg-transparent" onClick={onClose} />
       <div 
-        className="fixed z-[100] bg-white rounded-lg shadow-xl border border-gray-200 w-72 p-4 animate-in fade-in zoom-in-95 duration-200"
+        className="fixed z-[100] bg-white rounded-lg shadow-xl border border-gray-200 w-54 p-4 animate-in fade-in zoom-in-95 duration-200"
         style={{ top: position.top, left: position.left }}
         onClick={(e) => e.stopPropagation()}
       >

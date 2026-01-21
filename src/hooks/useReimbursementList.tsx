@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
-import { getClaims } from "@/lib/api/reimbursement/reimbursementListApi";
-import { ClaimParams, ReimbursementRecord } from "@/types/Reburisment";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getClaims, approveClaim } from "@/lib/api/reimbursement/reimbursementListApi";
+import { ClaimParams, ReimbursementRecord, ApproveClaimPayload } from "@/types/Reburisment";
+import { toast } from "sonner";
 
 // Helper to format date dd-mm-yyyy
 const formatDate = (dateString: string) => {
@@ -27,29 +28,23 @@ export function useClaims(
     queryKey: ["claims", params],
     queryFn: async () => {
       const response = await getClaims(params);
-      
-      // Access the inner data object from the new response structure
       const apiData = response.data; 
       const records = apiData.records || [];
 
-      // Map API response to UI Structure
       const mappedRecords = records.map((claim: ReimbursementRecord) => {
-        
-        // 1. Get String of all Site Names for display
         const siteNames = claim.sites.map(s => s.site_name).join(", ");
         
-        // 2. Map Expenses to UI "SubExpense" format
-        // Note: New API separates expenses and sites. We map expenses directly here.
+        // MAP UPDATE: Added expense_id here
         const subExpenses = claim.expenses.map((expense) => ({
-          site_no: siteNames || "-", // Show the site name(s) this expense belongs to
+          expense_id: expense.expense_id, // <--- CRITICAL ADDITION
+          site_no: siteNames || "-", 
           type: expense.expense_type,
           amount: expense.claimed_amount,
           amount_per_site: expense.amount_per_site,
-          // API doesn't have explicit 'approved_amount' per expense item yet, defaulting to claimed
-          approved_amount: expense.claimed_amount, 
+          approved_amount: expense.final_approved_amount  
+          
         }));
 
-        // 3. Determine Display Site ID (First site or count)
         const displaySiteId = claim.sites.length > 0 
             ? claim.sites[0].site_name + (claim.sites.length > 1 ? ` (+${claim.sites.length - 1})` : "")
             : "-";
@@ -57,7 +52,7 @@ export function useClaims(
         return {
           id: claim.id,
           date: formatDate(claim.date),
-          employee_name: claim.employee?.employee_name || "-", // Handle nested employee object
+          employee_name: claim.employee?.employee_name || "-", 
           site_id: displaySiteId, 
           from: claim.travelling_from || "-",
           to: claim.travelling_to || "-",
@@ -65,7 +60,7 @@ export function useClaims(
           approved_amount: claim.total_amount, 
           status: claim.status,
           sub_expenses: subExpenses,
-          original: claim // Store full object for Modals
+          original: claim 
         };
       });
 
@@ -78,5 +73,22 @@ export function useClaims(
       };
     },
     enabled: options?.enabled !== false,
+  });
+}
+
+// NEW HOOK
+export function useApproveClaim() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: ApproveClaimPayload) => approveClaim(payload),
+    onSuccess: () => {
+      toast.success("Claim approved successfully");
+      // Refresh the list
+      queryClient.invalidateQueries({ queryKey: ["claims"] });
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to approve claim");
+    },
   });
 }

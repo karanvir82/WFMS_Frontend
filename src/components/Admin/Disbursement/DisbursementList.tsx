@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -10,10 +10,20 @@ import { Column } from "@/types/tables";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 import { HistoryPopup } from "./HistoryPopup";
 import { DisbursementRecord } from "@/types/disbursement";
-import { useDisbursementList } from "@/hooks/useDisbursementList";
+import { useDisburseClaim, useDisbursementList } from "@/hooks/useDisbursementList";
+import { Button } from "../ui/button";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+
+type RowInputState = {
+  amount?: string;
+  remarks?: string;
+};
 
 // --- Main Page Component ---
 const DisbursementList: React.FC = () => {
+  const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
 
   // --- STATE ---
@@ -31,15 +41,27 @@ const DisbursementList: React.FC = () => {
   const [popupData, setPopupData] = useState<{ record: DisbursementRecord | null, pos: { top: number, left: number } }>({ record: null, pos: { top: 0, left: 0 } });
   const [isPopupOpen, setIsPopupOpen] = useState(false);
 
+  const role = userInfo.role || "";
+
   // Column Customization
-  const [selectedColumns, setSelectedColumns] = useState<string[]>([
-    "employee_name",
-    "reported_manager",
-    "circle",
-    "total_amount",
-    "disbursal_col",
-    "remarks_col"
-  ]);
+  const initialColumns = role === "Finance" 
+  ? [
+      "employee_name",
+      "reported_manager",
+      "circle",
+      "total_amount",
+      "disbursal_col",
+      "remarks_col"
+    ]
+  : [
+      "employee_name",
+      "reported_manager",
+      "circle",
+      "total_amount",
+      "remarks_col"
+    ];
+
+const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns);
 
   // --- API HOOK INTEGRATION ---
   const {
@@ -60,6 +82,41 @@ const DisbursementList: React.FC = () => {
     to_date: filters?.to_date,
     // Note: 'date' param can be mapped here if the Filter component provides a specific date picker
   });
+
+  const { mutate: payClaim, isPending: isPaying } = useDisburseClaim();
+
+  const inputRefs = useRef<Record<number, RowInputState>>({});
+
+  // Helper to safely update refs
+  const handleInputChange = (id: number, field: keyof RowInputState, value: string) => {
+    if (!inputRefs.current[id]) {
+      inputRefs.current[id] = { amount: "", remarks: "" };
+    }
+    inputRefs.current[id][field] = value;
+  };
+
+  // --- HANDLERS ---
+  const handlePayClick = (record: DisbursementRecord) => {
+    const inputs = inputRefs.current[record.id];
+    // Validation
+    const amountVal = inputs?.amount ? parseFloat(inputs.amount) : 0;
+    
+    if (!amountVal || amountVal <= 0) {
+      toast.error("Please enter a valid disbursement amount greater than 0.");
+      return;
+    }
+    else if (amountVal + record.paid_so_far > record.total_amount) {
+      toast.error(`Disbursement exceeds total amount. You can disburse up to ₹ ${record.total_amount - record.paid_so_far}.`);
+      return;
+    }
+
+    const payload = {
+      amount_disbursed: amountVal,
+      remarks: inputs?.remarks || record.remarks || "", // Use typed remarks, fallback to existing, or empty
+    };
+
+    payClaim({ id: record.id, payload });
+  };
 
   const records = disbursementData.records;
   const totalCount = disbursementData.totalCount;
@@ -120,7 +177,8 @@ const DisbursementList: React.FC = () => {
   };
 
   // --- COLUMNS DEFINITION ---
-  const allColumnDefs = useMemo<Column<DisbursementRecord>[]>(() => [
+  const allColumnDefs = useMemo<Column<DisbursementRecord>[]>(() => {
+    const defs: Column<DisbursementRecord>[] = [
       {
         accessorKey: "employee_name",
         header: "Employee Name",
@@ -160,12 +218,17 @@ const DisbursementList: React.FC = () => {
         accessorKey: "disbursal_col" as keyof DisbursementRecord,
         header: "Disbursal",
         sortable: false,
-        cell: () => (
+        cell: (record) => (
           <div className="flex items-center text-gray-400 border-b border-blue-200 w-24 pb-0.5">
             <span className="mr-1 text-sm">₹</span>
             <input
-              type="text"
+              type="number"
+              placeholder="0"
+              // key ensures input clears when data refreshes (paid_so_far changes)
+              key={`amt-${record.id}-${record.paid_so_far}`} 
+              onChange={(e) => handleInputChange(record.id, "amount", e.target.value)}
               className="w-full bg-transparent focus:outline-none text-gray-800 text-sm"
+              onWheel={(e) => e.currentTarget.blur()} // Prevents scroll changing numbers
             />
           </div>
         )
@@ -177,13 +240,26 @@ const DisbursementList: React.FC = () => {
         cell: (record) => (
           <input
             type="text"
+            // key ensures input clears/resets when data refreshes
+            key={`rem-${record.id}-${record.payment_history.length}`}
             defaultValue={record.remarks}
+            onChange={(e) => handleInputChange(record.id, "remarks", e.target.value)}
             placeholder="Remarks if any"
             className="bg-transparent focus:outline-none text-gray-600 text-sm w-full placeholder:text-gray-400"
           />
         )
       }
-    ], []);
+    ];
+
+    // Filter out disbursal_col if not Finance
+    return defs.filter(col => {
+      if (col.accessorKey === 'disbursal_col' as string) {
+        return role === 'Finance';
+      }
+      return true;
+    });
+
+  }, [role]); // Dependent on role
 
   const columnConfigs = useMemo(() => {
     return allColumnDefs.map(col => ({
@@ -192,27 +268,37 @@ const DisbursementList: React.FC = () => {
     }));
   }, [allColumnDefs]);
 
+  // Add role-based visibility for actionCol and disbursal_col
   const columns = useMemo(() => {
     const visibleDataColumns = allColumnDefs
-        .filter(col => selectedColumns.includes(col.accessorKey as string))
-        .sort((a, b) => 
-            selectedColumns.indexOf(a.accessorKey as string) - 
-            selectedColumns.indexOf(b.accessorKey as string)
-        );
+      .filter(col => selectedColumns.includes(col.accessorKey as string))
+      .sort((a, b) => 
+        selectedColumns.indexOf(a.accessorKey as string) - 
+        selectedColumns.indexOf(b.accessorKey as string)
+      );
 
-    const actionCol: Column<DisbursementRecord> = {
-      accessorKey: "action_col" as keyof DisbursementRecord,
-      header: "",
-      sortable: false,
-      cell: () => (
-        <button className="bg-[#1763D0] hover:bg-blue-700 text-white text-[11px] font-bold px-4 py-1.5 rounded shadow-sm transition-colors">
-          PAY
-        </button>
-      )
-    };
-    return [...visibleDataColumns, actionCol];
-  }, [allColumnDefs, selectedColumns]);
+    if (role === "Finance") {
+      const actionCol: Column<DisbursementRecord> = {
+        accessorKey: "action_col" as keyof DisbursementRecord,
+        header: "",
+        sortable: false,
+        cell: (record) => (
+          <Button
+            className="text-[12px] font-bold px-2 py-1 rounded shadow-sm"
+            variant="secondary"
+            size="xs"
+            disabled={isPaying} // Disable while any payment is processing
+            onClick={() => handlePayClick(record)}
+          >
+           {isPaying ? <Loader2 className="w-3 h-3 animate-spin" /> : "PAY"}
+          </Button>
+        )
+      };
+      visibleDataColumns.push(actionCol);
+    }
 
+    return visibleDataColumns;
+  }, [allColumnDefs, selectedColumns, role, isPaying]);
 
   return (
     <div className="container bg-white dark:bg-gray-900 pb-1.5 min-h-screen">
@@ -220,27 +306,27 @@ const DisbursementList: React.FC = () => {
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
            <PageHeader 
-              title="Disbursement List"
-              dropdownItems={[
-                { 
-                  label: "Reimbursement List", 
-                  onClick: () => router.push("/admin/reimbursement") 
-                },
-                { 
-                  label: "Summary", 
-                  onClick: () => router.push("/admin/reimbursement/summarize") 
-                }
-              ]}
+             title="Disbursement List"
+             dropdownItems={[
+               { 
+                 label: "Reimbursement List", 
+                 onClick: () => router.push("/admin/reimbursement") 
+               },
+               { 
+                 label: "Summary", 
+                 onClick: () => router.push("/admin/reimbursement/summarize") 
+               }
+             ]}
             />
         </div>
         
         <div className="flex items-center space-x-1">
            <Breadcrumbs items={[{ label: "Reimbursement", href: "/admin/reimbursement" },{
-                  label: "Disbursement List",
-                  href: "/admin/reimbursement/disbursement",}]} />
+                 label: "Disbursement List",
+                 href: "/admin/reimbursement/disbursement",}]} />
            <button className="p-1.5 text-gray-400 hover:text-gray-600 rounded-md border border-gray-200">
-              <span className="sr-only">Menu</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+             <span className="sr-only">Menu</span>
+             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
            </button>
         </div>
       </div>

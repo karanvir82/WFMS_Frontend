@@ -50,6 +50,7 @@ export interface ExpenseObj {
   claimed_amount: number;
   amount_per_site: number;
   receipt_photo: string[]; // Array of strings/urls
+  final_approved_amount?: number; // Optional field for final approved amount
 }
 
 export interface ApprovalLogObj {
@@ -117,4 +118,15 @@ export function mapClaimsToRows(
       dhRemarks: expense.ops_remarks,
     }))
   );
+}
+
+export interface ApproveExpenseItem {
+  expense_id: number;
+  amount: number;
+  remarks: string;
+}
+
+export interface ApproveClaimPayload {
+  claim_id: number;
+  expenses: ApproveExpenseItem[];
 }

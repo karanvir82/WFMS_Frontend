@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
-import { getDisbursementList } from "@/lib/api/disbursement/disbursementApi";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"; // Import mutation tools
+import { getDisbursementList, disburseClaim, DisbursePayload } from "@/lib/api/disbursement/disbursementApi";
 import { DisbursementParams, DisbursementRecord } from "@/types/disbursement";
+import { toast } from "sonner";
 
 export function useDisbursementList(
   params: DisbursementParams,
@@ -34,5 +35,22 @@ export function useDisbursementList(
       };
     },
     enabled: options?.enabled !== false,
+  });
+}
+
+export function useDisburseClaim() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: DisbursePayload }) => 
+      disburseClaim(id, payload),
+    onSuccess: () => {
+      toast.success("Disbursement successful");
+      // Refreshes the list to show updated "Paid So Far" and clears inputs
+      queryClient.invalidateQueries({ queryKey: ["disbursementList"] });
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to process disbursement");
+    },
   });
 }

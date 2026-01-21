@@ -1,6 +1,5 @@
 import httpClient from "../httpClient";
-// 👇 Import the shared type instead of defining it locally
-import { ClaimApiResponse, ClaimParams } from "@/types/Reburisment";
+import { ClaimApiResponse, ClaimParams,ApproveClaimPayload } from "@/types/Reburisment";
 
 export async function getClaims(params?: ClaimParams): Promise<ClaimApiResponse> {
   const searchParams = new URLSearchParams();
@@ -48,5 +47,10 @@ export async function getClaims(params?: ClaimParams): Promise<ClaimApiResponse>
   const query = searchParams.toString();
   const response = await httpClient.get<ClaimApiResponse>(`/claim/all?${query}`);
   
+  return response.data;
+}
+
+export async function approveClaim(payload: ApproveClaimPayload): Promise<any> {
+  const response = await httpClient.post("/claim/approve", payload);
   return response.data;
 }

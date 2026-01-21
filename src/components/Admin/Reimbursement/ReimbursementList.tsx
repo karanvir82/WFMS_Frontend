@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Image as ImageIcon } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
@@ -19,16 +19,17 @@ import {
   reimbursementLabel,
 } from "@/utils/breadCrumbsConstant";
 import { Column } from "@/types/tables";
-import { useClaims } from "@/hooks/useReimbursementList";
+import { useClaims,useApproveClaim } from "@/hooks/useReimbursementList";
 import { toast } from "sonner";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
-// --- Types for UI (Flattened structure returned by useClaims) ---
 interface SubExpense {
+  expense_id: number;
   site_no: string;
   type: string;
   amount: number;
   amount_per_site: number;
-  approved_amount: number;
+  approved_amount: number | undefined;
 }
 
 interface ReimbursementRecord {
@@ -49,7 +50,7 @@ type SortField = keyof ReimbursementRecord;
 
 const ReimbursementList: React.FC = () => {
   const router = useRouter();
-
+  const { userInfo } = useAuthSession();
   // --- STATE ---
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -72,6 +73,12 @@ const ReimbursementList: React.FC = () => {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [modalPosition, setModalPosition] = useState<{ top: number; right: number } | undefined>(undefined);
   const [selectedRecord, setSelectedRecord] = useState<any | null>(null);
+
+  const role = userInfo.role || "";
+  const isFinance = role === "Finance";
+
+  const { mutate: approveClaim, isPending: isApproving } = useApproveClaim();
+  const approvalInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   // Column Customization
   const [selectedColumns, setSelectedColumns] = useState<string[]>([
@@ -151,6 +158,27 @@ const ReimbursementList: React.FC = () => {
     }
   };
 
+  const handleExpandedSubmit = (record: ReimbursementRecord) => {
+    if (!record.sub_expenses) return;
+
+    const expensesPayload = record.sub_expenses.map((sub) => {
+      // Try to get value from Ref, fallback to default approved_amount (which is usually claimed amount)
+      const inputRef = approvalInputRefs.current[`${record.id}_${sub.expense_id}`];
+      const finalAmount = inputRef ? parseFloat(inputRef.value) : sub.approved_amount;
+
+      return {
+        expense_id: sub.expense_id,
+        amount: isNaN(finalAmount ?? NaN) ? 0 : finalAmount ?? 0,
+        remarks: "Approved via Quick Action", // Default remark for list view action
+      };
+    });
+
+    approveClaim({
+      claim_id: record.id,
+      expenses: expensesPayload,
+    });
+  };
+
   const highlightMatch = (text: string) => {
     if (!searchQuery) return text;
     const regex = new RegExp(`(${searchQuery})`, "gi");
@@ -173,58 +201,69 @@ const ReimbursementList: React.FC = () => {
     return (
       <>
         <tr className="bg-white animate-in fade-in slide-in-from-top-1 duration-200">
-          <td colSpan={3} className="p-0"></td> 
-          
+          <td colSpan={3} className="p-0"></td>
           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Site No.</th>
           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Expense Type</th>
           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Amount</th>
           <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Amount Per Site</th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Approve Amount</th>
-          <th className="py-2 px-2"></th>
-        </tr>
 
+          {isFinance && (
+            <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Approve Amount</th>
+          )}
+          {isFinance && <th className="py-2 px-2"></th>}
+        </tr>
         {record.sub_expenses.map((sub, idx) => (
-          <tr 
-            key={`${record.id}-sub-${idx}`} 
+          <tr
+            key={`${record.id}-sub-${idx}`}
             className="bg-gray-50/30 hover:bg-gray-50 border-none"
           >
             <td colSpan={3} className="p-0"></td>
-
-            {/* 👇 FIX: Only show Site Name in the first row (idx === 0) */}
             <td className="py-1 px-2 text-sm text-gray-500 font-medium align-top">
               {idx === 0 ? sub.site_no : ""}
             </td>
-
             <td className="py-1 px-2 text-sm text-gray-700 align-top">
               <div className="flex items-center gap-2">
                 <span>{sub.type}</span>
                 <ImageIcon size={14} className="text-blue-500" />
               </div>
             </td>
-
             <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
               {sub.amount}
             </td>
-            
             <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
               {sub.amount_per_site}
             </td>
-
-            <td className="py-1 px-2 align-top">
-              <input 
-                type="text" 
-                defaultValue={sub.approved_amount}
-                className="w-16 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
-              />
-            </td>
-
-            <td className="py-1 px-2 align-top">
-              {idx === 0 && (
-                <button className="bg-[#1763D0] hover:bg-blue-700 text-white text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors">
-                  SUBMIT
-                </button>
-              )}
-            </td>
+            {isFinance && (
+              <td className="py-1 px-2 align-top">
+                {sub.approved_amount ? (
+                  <span className="text-gray-700 font-medium text-sm">
+                    {sub.approved_amount}
+                  </span>
+                ) : (
+                  <input
+                    type="number"
+                    defaultValue={sub.approved_amount}
+                    ref={(el) => {
+                      approvalInputRefs.current[`${record.id}_${sub.expense_id}`] = el;
+                    }}
+                    className="w-20 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
+                  />
+                )}
+              </td>
+            )}
+            {isFinance && (
+              <td className="py-1 px-2 align-top">
+                {idx === 0 && (
+                  <button
+                    onClick={() => handleExpandedSubmit(record)}
+                    disabled={isApproving || (record.sub_expenses?.some((sub) => sub.approved_amount) ?? false)}
+                    className="bg-[#1763D0] hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"
+                  >
+                    {isApproving ? "..." : "SUBMIT"}
+                  </button>
+                )}
+              </td>
+            )}
           </tr>
         ))}
       </>
@@ -321,13 +360,14 @@ const ReimbursementList: React.FC = () => {
       cell: (record) => (
         <ActionMenu 
           onView={(e) => handleView(record, e)} 
-          onEdit={() => handleEdit(record)}
+          onEdit={isFinance ? () => handleEdit(record) : () => {}} 
+          isFinance={isFinance} // Pass isFinance prop
         />
       )
     };
 
     return [...visibleDataColumns, actionColumn];
-  }, [allColumnDefs, selectedColumns]);
+  }, [allColumnDefs, selectedColumns, isFinance]);
 
 const handleRowClick = (record: ReimbursementRecord) => {
   const original = record.original;
@@ -359,8 +399,6 @@ const handleRowClick = (record: ReimbursementRecord) => {
     `/admin/attendance/${employeeId}?${queryParams.toString()}`
   );
 };
-
-
 
   return (
     <div className="container bg-white dark:bg-gray-900 pb-1.5 min-h-screen">
