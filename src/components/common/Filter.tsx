@@ -5,7 +5,8 @@ import { DateRangePicker } from "rsuite";
 import "rsuite/dist/rsuite.min.css";
 
 import { FilterProps } from "@/types/filter";
-import { CalendarClock, ChevronDown, Clock, X } from "lucide-react";
+// 1. Import Search icon here
+import { CalendarClock, ChevronDown, Clock, X, Search } from "lucide-react";
 
 export default function Filter({
   onFilterChange,
@@ -185,9 +186,14 @@ export default function Filter({
         </button>
       )}
 
-      {/* SEARCH INPUT (replaces keyword dropdown) */}
+      {/* SEARCH INPUT (Modified) */}
       {showKeyword && (
-        <div className="relative">
+        <div className="relative text-[#5C5C5C]">
+          {/* Icon positioned absolute left */}
+          <Search
+            size={16}
+            className="absolute left-2 top-1/2 -translate-y-1/2 "
+          />
           <input
             type="text"
             value={searchQuery}
@@ -195,13 +201,13 @@ export default function Filter({
               setSearchQuery(e.target.value);
               onFilterChange?.({
                 keyword: e.target.value,
-                date_filter: undefined, // Clear date filters when searching
+                date_filter: undefined,
                 from_date: undefined,
                 to_date: undefined,
               });
             }}
             placeholder="Keywords"
-            className="text-sm px-2 py-1 bg-[#FAFAFA] rounded-md border border-[#e5e5e5]"
+            className="text-sm placeholder:text-[#5C5C5C] pl-8 pr-2 py-1 bg-[#FAFAFA] w-36 rounded-md border border-[#e5e5e5] outline-none focus:outline-none focus:ring-0 focus:border-[#e5e5e5]"
           />
         </div>
       )}

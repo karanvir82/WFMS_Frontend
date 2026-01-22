@@ -13,7 +13,6 @@ export const ViewClaimModal: React.FC<ViewClaimModalProps> = ({ isOpen, onClose,
 
   // Handle both nested employee object (API) and flattened structure (Table)
   const employeeName = data.employee?.employee_name || data.employee_name || "Employee";
-  const employeeImage = "https://i.pravatar.cc/150?u=a042581f4e29026704d"; // Placeholder or from data
 
   // Use API logs or fallback to empty array
   const logs = data.approval_logs || [];
@@ -28,7 +27,7 @@ export const ViewClaimModal: React.FC<ViewClaimModalProps> = ({ isOpen, onClose,
 
       {/* 2. The Modal */}
       <div 
-        className="fixed z-[100] bg-white rounded-lg shadow-2xl border border-gray-100 w-[280px] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="fixed z-[100] bg-white rounded-lg shadow-2xl border border-gray-100 w-[250px] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         style={{
            top: position ? position.top : '50%', 
            right: position ? position.right : '50%',
@@ -40,29 +39,34 @@ export const ViewClaimModal: React.FC<ViewClaimModalProps> = ({ isOpen, onClose,
         </button>
 
         {/* Header Section */}
-        <div className="p-4 flex items-center gap-3 border-b border-gray-50">
-           <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden">
-              <img src={employeeImage} alt="user" className="w-full h-full object-cover" /> 
-           </div>
+        <div className="p-4 pb-1 flex items-center border-b border-gray-50">
            <div>
               <div className="text-sm font-semibold text-gray-800">{employeeName}</div>
-              <div className="text-[10px] text-gray-500">Employee ID: {data.employee?.employee_id || "-"}</div>
            </div>
         </div>
 
         {/* Timeline Section */}
-        <div className="p-4 relative max-h-[300px] overflow-y-auto">
+        <div className="p-3 relative max-h-[300px] overflow-y-auto">
            {/* Vertical Line */}
-           <div className="absolute left-[27px] top-6 bottom-6 w-0.5 bg-gray-200"></div>
 
-           <div className="space-y-6">
+           <div className="">
               {logs.length > 0 ? (
                 logs.map((log: any, idx: number) => (
-                  <div key={idx} className="flex gap-3 relative">
+                  <div key={idx} className="flex relative">
                      {/* Dot */}
-                     <div className={`z-10 w-2.5 h-2.5 rounded-full border-2 border-white shadow-sm mt-1.5 shrink-0 ${
-                        idx === logs.length - 1 ? "bg-green-500" : "bg-[#1763D0]"
-                     }`}></div>
+                     <div className="relative flex flex-col items-center mr-3">
+              {/* Circle */}
+              <div
+                className={`w-4 h-4 rounded-full border-4 border-[#1763D0]
+                  
+                }`}
+              />
+
+              {/* Connector line (only if NOT last step) */}
+              {idx < logs.length - 1 && (
+                <div className="w-px h-9 border-l border-dashed border-[#1763d0]" />
+              )}
+            </div>
                      
                      {/* Content */}
                      <div>

@@ -22,6 +22,8 @@ import { Column } from "@/types/tables";
 import { useClaims,useApproveClaim } from "@/hooks/useReimbursementList";
 import { toast } from "sonner";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { Button } from "../ui/button";
+import { usePermissions } from "@/hooks/usePermissions";
 import { ExportIcon, ImportIcon } from "../svg/svg";
 
 interface SubExpense {
@@ -52,6 +54,7 @@ type SortField = keyof ReimbursementRecord;
 const ReimbursementList: React.FC = () => {
   const router = useRouter();
   const { userInfo } = useAuthSession();
+  const { hasPermission } = usePermissions();
   // --- STATE ---
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -101,13 +104,10 @@ const ReimbursementList: React.FC = () => {
     page: currentPage,
     page_size: itemsPerPage,
 
-    // Filter Mappings (Unified filters state)
     date_filter: filters?.date_filter,
     from_date: filters?.from_date,
     to_date: filters?.to_date,
     
-    // Map 'keyword' from Filter component to employee_id or similar if API supports it
-    // employee_id: filters?.keyword 
   });
 
   const records = claimsData?.records || [];
@@ -180,22 +180,6 @@ const ReimbursementList: React.FC = () => {
     });
   };
 
-  const highlightMatch = (text: string) => {
-    if (!searchQuery) return text;
-    const regex = new RegExp(`(${searchQuery})`, "gi");
-    return (
-      <span>
-        {text.toString().split(regex).map((part, i) =>
-          regex.test(part) ? (
-            <mark key={i} className="bg-yellow-200 text-black rounded-sm">{part}</mark>
-          ) : (
-            part
-          )
-        )}
-      </span>
-    );
-  };
-
   const renderExpandedRow = (record: ReimbursementRecord) => {
     if (!record.sub_expenses || record.sub_expenses.length === 0) return null;
 
@@ -255,13 +239,14 @@ const ReimbursementList: React.FC = () => {
             {isFinance && (
               <td className="py-1 px-2 align-top">
                 {idx === 0 && (
-                  <button
+                  <Button
+                  variant="secondary"
                     onClick={() => handleExpandedSubmit(record)}
                     disabled={isApproving || (record.sub_expenses?.some((sub) => sub.approved_amount) ?? false)}
-                    className="bg-[#1763D0] hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"
+                    className="disabled:opacity-50 text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"
                   >
                     {isApproving ? "..." : "SUBMIT"}
-                  </button>
+                  </Button>
                 )}
               </td>
             )}
@@ -299,37 +284,31 @@ const ReimbursementList: React.FC = () => {
         header: "Date", 
         sortable: true, 
         className:"text-[#000000]",
-        cell: (r) => highlightMatch(r.date) 
     },
     { 
         accessorKey: "employee_name", 
         header: "Employee Name", 
         sortable: true, 
-        cell: (r) => highlightMatch(r.employee_name) 
     },
     { 
         accessorKey: "site_id", 
         header: "Site ID", 
         sortable: true, 
-        cell: (r) => highlightMatch(r.site_id) 
     },
     { 
         accessorKey: "from", 
         header: "From", 
         sortable: true, 
-        cell: (r) => highlightMatch(r.from) 
     },
     { 
         accessorKey: "to", 
         header: "To", 
         sortable: true, 
-        cell: (r) => highlightMatch(r.to) 
     },
     { 
         accessorKey: "amount", 
         header: "Amount", 
         sortable: true, 
-        cell: (r) => highlightMatch(r.amount.toString()) 
     },
     { 
         accessorKey: "status", 
@@ -410,6 +389,7 @@ const handleRowClick = (record: ReimbursementRecord) => {
   
   };
 
+  const canCreateClaim = hasPermission("Reimbursement", "create");
 
   return (
     <div className="container bg-white dark:bg-gray-900 pb-1.5 min-h-screen">
@@ -436,6 +416,7 @@ const handleRowClick = (record: ReimbursementRecord) => {
           <button
             onClick={() => setIsSideFormOpen(true)}
             className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm transition-colors"
+            disabled={!canCreateClaim}
           >
             <span>Add New Claim</span>
             <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
