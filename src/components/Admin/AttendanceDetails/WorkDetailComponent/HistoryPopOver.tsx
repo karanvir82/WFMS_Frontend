@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ListIcon } from "../../svg/svg";
+import { formatDate, formatTime } from "@/utils/helper";
 
 
 export interface ApprovalHistoryItem {
@@ -45,7 +46,11 @@ export const HistoryPopover: React.FC<HistoryPopoverProps> = ({
 
       {isOpen && (
         <div className="absolute right-0 z-50 w-64 mt-2 bg-white rounded-lg shadow-lg border p-3">
-          <h3 className="text-sm font-medium mb-3">{title}</h3>
+        <div className="flex justify-between items-center mb-2">
+            <h3 className="font-normal text-[14px] text-gray-900">
+              Edit History
+            </h3>
+          </div>
 
           {history.length === 0 ? (
             <p className="text-sm text-gray-400 text-center">
@@ -55,38 +60,48 @@ export const HistoryPopover: React.FC<HistoryPopoverProps> = ({
             <div className="space-y-4">
               {history.map((item, idx) => (
                 <div key={idx} className="flex">
-                  <div className="relative flex flex-col items-center mr-3">
-                    <div className="w-2.5 h-2.5 bg-white border-2 border-gray-300 rounded-full" />
+                  
+               <div className="relative flex flex-col items-center mr-3">
+                    <div className="w-2.5 h-2.5 bg-white border-2 border-[#D9D9D9] rounded-full z-10"></div>
                     {idx < history.length - 1 && (
-                      <div className="absolute top-3 h-full w-[1px] bg-gray-300" />
+                      <div className="absolute left-[5px] top-[10px] h-full w-[1px] bg-[#D9D9D9] z-0"></div>
                     )}
                   </div>
+              
 
                   <div className="flex-1 text-xs">
-                    <div className="flex justify-between">
-                      <span className="font-medium">{item.role}</span>
-                      <span className="text-gray-400">
-                        {item.date || "-"}
+                      <div className="flex flex-wrap items-baseline gap-x-2">
+                                          <span className="font-normal text-black text-[12px]">
+                                            {item.role === "employee" ? "Field User" : item.role}
+                                          </span>
+                                          <span className="text-[11px] text-light font-light">
+                                            {formatDate(item.date||"")}, {formatTime(item.date||"")}
+                                          </span>
+                                        </div>
+
+                 
+                     <div className="flex items-center gap-2 mt-1">
+                      <span className="font-normal text-black text-[12px]">
+                        Added:
+                      </span>
+                      <span
+                        className={`px-3 py-0.5 rounded text-center text-xs font-normal ${
+                          item.status === "Completed" ||
+                          item.status === "COMPLETED" ||
+                          item.status === "APPROVED"||
+                                 item.status === "Approved"
+                            ? "bg-[#48952A] text-white"
+                            : item.status === "Rejected"
+                              ? "bg-[#FDF1CE] text-black"
+                              : "bg-[#D9A300] text-white"
+                        }`}
+                      >
+                        {item.amount
+                          ? `Approved Rs ${item.amount}`
+                           
+                          : ""}
                       </span>
                     </div>
-
-                    <div className="mt-1">
-                      <span className="font-medium">Status:</span>{" "}
-                      {item.status}
-                    </div>
-
-                    {item.amount != null && (
-                      <div>
-                        <span className="font-medium">Amount:</span>{" "}
-                        ₹{item.amount}
-                      </div>
-                    )}
-
-                    {item.remarks && (
-                      <div className="text-gray-500 mt-0.5">
-                        {item.remarks}
-                      </div>
-                    )}
                   </div>
                 </div>
               ))}

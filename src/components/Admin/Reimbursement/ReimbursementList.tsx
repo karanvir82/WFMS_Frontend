@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Image as ImageIcon } from "lucide-react";
+import { Image as ImageIcon, MoreHorizontal } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import CreateClaimForm from "./ReburismentForm";
 import SlideInForm from "@/components/common/sideform";
@@ -22,6 +22,7 @@ import { Column } from "@/types/tables";
 import { useClaims,useApproveClaim } from "@/hooks/useReimbursementList";
 import { toast } from "sonner";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { ExportIcon, ImportIcon } from "../svg/svg";
 
 interface SubExpense {
   expense_id: number;
@@ -392,7 +393,22 @@ const handleRowClick = (record: ReimbursementRecord) => {
   );
 };
 
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+  const toggleMenu = () => {
+    setIsMenuOpen(!isMenuOpen);
+  };
+
+  const handleImport = () => {
+    
+    router.push("/admin/reimbursement/Upload");
+    setIsMenuOpen(false);
+  };
+
+  const handleExportClick = () => {
+    setIsMenuOpen(false);
+  
+  };
 
 
   return (
@@ -426,6 +442,43 @@ const handleRowClick = (record: ReimbursementRecord) => {
               +
             </span>
           </button>
+              <div className="relative bg-[#fafafa] main-menu">
+                      <button
+                        onClick={toggleMenu}
+                        className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
+                      >
+                        <MoreHorizontal className="w-4 h-4 rotate-90" />
+                      </button>
+          
+                      {isMenuOpen && (
+                        <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
+                          <div className="py-1">
+                            <button
+                              onClick={handleImport}
+                              className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                            >
+                              <div className="flex gap-2">
+                                <div>
+                                  <ImportIcon className="w-3.5 h-3.5 font-normal mt-1 text-blue-600" />
+                                </div>
+                                <div>Import</div>
+                              </div>
+                            </button>
+                            <button
+                              onClick={handleExportClick}
+                              className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                            >
+                              <div className="flex gap-2">
+                                <div>
+                                  <ExportIcon className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal" />
+                                </div>
+                                <div>Export</div>
+                              </div>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
         </div>
       </div>
 

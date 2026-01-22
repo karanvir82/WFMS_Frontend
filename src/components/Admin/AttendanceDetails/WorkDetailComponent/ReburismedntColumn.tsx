@@ -49,18 +49,14 @@ export const buildReimbursementHistory = (
 ): ApprovalHistoryItem[] => {
   const history: ApprovalHistoryItem[] = [];
 
-  history.push({
-    role: "Field User",
-    status: "Submitted",
-    amount: row.amount,
-  });
+
 
   if (row.pmApprovedAmount != null) {
     history.push({
       role: "Project Manager",
       status: "Approved",
       amount: row.pmApprovedAmount,
-      remarks: row.pmRemarks,
+ 
       date: row.pmApprovedAt,
     });
   }
@@ -70,7 +66,7 @@ export const buildReimbursementHistory = (
       role: "Delivery Head",
       status: "Approved",
       amount: row.dhApprovedAmount,
-      remarks: row.dhRemarks,
+     
       date: row.dhApprovedAt,
     });
   }
@@ -78,9 +74,9 @@ export const buildReimbursementHistory = (
   if (row.financeApprovedAmount != null) {
     history.push({
       role: "Finance",
-      status: "Paid",
+      status: "Approved",
       amount: row.financeApprovedAmount,
-      remarks: row.financeRemarks,
+    
       date: row.financeApprovedAt,
     });
   }
