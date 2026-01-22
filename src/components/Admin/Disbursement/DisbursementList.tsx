@@ -184,7 +184,7 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
         accessorKey: "employee_name",
         header: "Employee Name",
         sortable: true,
-        className: "font-medium text-gray-700"
+        className: "font-medium"
       },
       {
         accessorKey: "reported_manager",
@@ -210,7 +210,7 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
               onClick={(e) => handleAmountClick(record, e)}
               className="hover:bg-gray-100 px-2 py-1 -ml-2 rounded transition-colors text-left"
             >
-              <span className="text-gray-700">{text}</span>
+              <span className="">{text}</span>
             </button>
           );
         }
@@ -246,7 +246,7 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
             defaultValue={record.remarks}
             onChange={(e) => handleInputChange(record.id, "remarks", e.target.value)}
             placeholder="Remarks if any"
-            className="bg-transparent focus:outline-none text-gray-600 text-sm w-full placeholder:text-gray-400"
+            className="bg-transparent focus:outline-none  text-sm w-full placeholder:text-gray-400"
           />
         )
       }

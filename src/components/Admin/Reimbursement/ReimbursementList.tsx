@@ -22,6 +22,8 @@ import { Column } from "@/types/tables";
 import { useClaims,useApproveClaim } from "@/hooks/useReimbursementList";
 import { toast } from "sonner";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { Button } from "../ui/button";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface SubExpense {
   expense_id: number;
@@ -51,6 +53,7 @@ type SortField = keyof ReimbursementRecord;
 const ReimbursementList: React.FC = () => {
   const router = useRouter();
   const { userInfo } = useAuthSession();
+  const { hasPermission } = usePermissions();
   // --- STATE ---
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -235,13 +238,14 @@ const ReimbursementList: React.FC = () => {
             {isFinance && (
               <td className="py-1 px-2 align-top">
                 {idx === 0 && (
-                  <button
+                  <Button
+                  variant="secondary"
                     onClick={() => handleExpandedSubmit(record)}
                     disabled={isApproving || (record.sub_expenses?.some((sub) => sub.approved_amount) ?? false)}
-                    className="bg-[#1763D0] hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"
+                    className="disabled:opacity-50 text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"
                   >
                     {isApproving ? "..." : "SUBMIT"}
-                  </button>
+                  </Button>
                 )}
               </td>
             )}
@@ -369,6 +373,7 @@ const handleRowClick = (record: ReimbursementRecord) => {
 
 
 
+  const canCreateClaim = hasPermission("Reimbursement", "create");
 
   return (
     <div className="container bg-white dark:bg-gray-900 pb-1.5 min-h-screen">
@@ -395,6 +400,7 @@ const handleRowClick = (record: ReimbursementRecord) => {
           <button
             onClick={() => setIsSideFormOpen(true)}
             className="px-2 py-0.5 gap-1 bg-[#F7AC25] hover:bg-[#E8993F] border border-[#F7AC25] text-white font-medium rounded-[3px] flex items-center text-sm transition-colors"
+            disabled={!canCreateClaim}
           >
             <span>Add New Claim</span>
             <span className="bg-white text-[8px] text-[#F7AC25] w-2.5 h-2.5 flex items-center justify-center rounded">
