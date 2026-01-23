@@ -7,6 +7,8 @@ import PreviewStep from "./steps/PreviewStep";
 import { BulkUploadConfig } from "@/types/BulkUpload/BulkUpload";
 import { parseFileHeaders } from "@/types/BulkUpload/MockFile";
 import { Button } from "../ui/button";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
 
 interface UploadWizardProps {
   startStep?: 1 | 2 | 3;
@@ -176,32 +178,39 @@ export const UploadWizard: React.FC<UploadWizardProps> = ({ startStep = 1, confi
         <div className="flex gap-2">
           {step === 2 && (
             <>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={prevStep}
-              >
-                Previous
-              </Button>
+             <Button
+  variant="secondary"
+  size="sm"
+  onClick={prevStep}
+  className="flex items-center gap-1"
+>
+  <ChevronLeft size={14} className="mt-0.5 -mx-1"  />
+  Previous
+</Button>
+
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={nextStep}
               >
                 Next
+                 <ChevronRight size={14} className="mt-0.5 -mx-1"  />
               </Button>
             </>
           )}
 
           {step === 3 && (
             <>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={prevStep}
-              >
-                Previous
-              </Button>
+             <Button
+  variant="secondary"
+  size="sm"
+  onClick={prevStep}
+  className="flex items-center gap-1"
+>
+  <ChevronLeft size={14} className="mt-0.5 -mx-1"  />
+  Previous
+</Button>
+
               <Button
                 variant="secondary"
                 size="sm"
@@ -228,6 +237,7 @@ export const UploadWizard: React.FC<UploadWizardProps> = ({ startStep = 1, confi
                 isLoading={isLoading}
               >
                 {isLoading ? "Processing..." : "Next"}
+                 <ChevronRight size={14} className="mt-0.5 -mx-1" />
               </Button>
 
               <Button

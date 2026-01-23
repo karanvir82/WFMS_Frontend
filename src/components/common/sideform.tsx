@@ -10,6 +10,7 @@ interface SlideInFormProps {
   submitText?: string;
   cancelText?: string;
   onTitleClick?: () => void;
+  hideFooter?: boolean;
 }
 
 const SlideInForm: React.FC<SlideInFormProps> = ({
@@ -96,25 +97,7 @@ const SlideInForm: React.FC<SlideInFormProps> = ({
             {children}
           </div>
 
-          {/* Footer - Fixed at bottom */}
-          <div className="fixed bottom-0 left-0 right-0 z-10 bg-[#f3f3f3] border-t border-gray-light-8 px-3 py-3">
-            <div className="flex justify-end space-x-1">
-              <button
-                type="button"
-                onClick={onSubmit || onClose}
-                className="px-4 py-1 text-sm font-medium text-white bg-blue-light-7 border border-transparent rounded-md hover:bg-blue-light-7 focus:outline-none focus:ring-offset-2 focus:ring-blue-light-7"
-              >
-                {submitText}
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-1 text-sm font-medium text-black bg-white border border-[#e3e3e3] rounded-md hover:bg-gray-50 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
-              >
-                {cancelText}
-              </button>
-            </div>
-          </div>
+          
         </div>
       </div>
     </div>

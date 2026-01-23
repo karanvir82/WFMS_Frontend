@@ -19,12 +19,13 @@ import {
   reimbursementLabel,
 } from "@/utils/breadCrumbsConstant";
 import { Column } from "@/types/tables";
-import { useClaims,useApproveClaim } from "@/hooks/useReimbursementList";
+import { useClaims, useApproveClaim } from "@/hooks/useReimbursementList";
 import { toast } from "sonner";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { Button } from "../ui/button";
 import { usePermissions } from "@/hooks/usePermissions";
 import { ExportIcon, ImportIcon } from "../svg/svg";
+import { MenuDropdown } from "../ui/ImportExportMenu/ImportExportMenu";
 
 interface SubExpense {
   expense_id: number;
@@ -58,24 +59,28 @@ const ReimbursementList: React.FC = () => {
   // --- STATE ---
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  
+
   // Filtering & Sorting
-  const [filters, setFilters] = useState<any>({}); 
-  const [searchQuery, setSearchQuery] = useState(""); 
-  
+  const [filters, setFilters] = useState<any>({});
+  const [searchQuery, setSearchQuery] = useState("");
+
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
 
   // UI States
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
-  const [expenseType, setExpenseType] = useState<"LOCAL" | "OUTSTATION" | null>(null);
+  const [expenseType, setExpenseType] = useState<"LOCAL" | "OUTSTATION" | null>(
+    null
+  );
   const [formKey, setFormKey] = useState(0);
   const [showColumnModal, setShowColumnModal] = useState(false);
 
   // Modal States
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [modalPosition, setModalPosition] = useState<{ top: number; right: number } | undefined>(undefined);
+  const [modalPosition, setModalPosition] = useState<
+    { top: number; right: number } | undefined
+  >(undefined);
   const [selectedRecord, setSelectedRecord] = useState<any | null>(null);
 
   const role = userInfo.role || "";
@@ -86,7 +91,13 @@ const ReimbursementList: React.FC = () => {
 
   // Column Customization
   const [selectedColumns, setSelectedColumns] = useState<string[]>([
-    "date", "employee_name", "site_id", "from", "to", "amount", "status"
+    "date",
+    "employee_name",
+    "site_id",
+    "from",
+    "to",
+    "amount",
+    "status",
   ]);
 
   // --- API HOOK INTEGRATION ---
@@ -107,7 +118,6 @@ const ReimbursementList: React.FC = () => {
     date_filter: filters?.date_filter,
     from_date: filters?.from_date,
     to_date: filters?.to_date,
-    
   });
 
   const records = claimsData?.records || [];
@@ -122,12 +132,12 @@ const ReimbursementList: React.FC = () => {
       const bVal = b[sortField];
       if (aVal == null) return 1;
       if (bVal == null) return -1;
-      
-      if (typeof aVal === 'number' && typeof bVal === 'number') {
+
+      if (typeof aVal === "number" && typeof bVal === "number") {
         return sortDirection === "asc" ? aVal - bVal : bVal - aVal;
       }
-      return sortDirection === "asc" 
-        ? String(aVal).localeCompare(String(bVal)) 
+      return sortDirection === "asc"
+        ? String(aVal).localeCompare(String(bVal))
         : String(bVal).localeCompare(String(aVal));
     });
   }, [records, sortField, sortDirection]);
@@ -135,15 +145,16 @@ const ReimbursementList: React.FC = () => {
   // --- CLIENT SIDE FILTERING ---
   const filteredRecords = useMemo(() => {
     let data = sortedRecords;
-    const isStatusSearch = ["Approved", "Submitted", "Rejected"].some(s => 
+    const isStatusSearch = ["Approved", "Submitted", "Rejected"].some((s) =>
       s.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
     if (searchQuery && !isStatusSearch) {
       const lowerQuery = searchQuery.toLowerCase();
-      data = data.filter((item: any) => 
-        item.employee_name.toLowerCase().includes(lowerQuery) ||
-        item.site_id.toLowerCase().includes(lowerQuery)
+      data = data.filter(
+        (item: any) =>
+          item.employee_name.toLowerCase().includes(lowerQuery) ||
+          item.site_id.toLowerCase().includes(lowerQuery)
       );
     }
     return data;
@@ -164,8 +175,11 @@ const ReimbursementList: React.FC = () => {
 
     const expensesPayload = record.sub_expenses.map((sub) => {
       // Try to get value from Ref, fallback to default approved_amount (which is usually claimed amount)
-      const inputRef = approvalInputRefs.current[`${record.id}_${sub.expense_id}`];
-      const finalAmount = inputRef ? parseFloat(inputRef.value) : sub.approved_amount;
+      const inputRef =
+        approvalInputRefs.current[`${record.id}_${sub.expense_id}`];
+      const finalAmount = inputRef
+        ? parseFloat(inputRef.value)
+        : sub.approved_amount;
 
       return {
         expense_id: sub.expense_id,
@@ -187,13 +201,23 @@ const ReimbursementList: React.FC = () => {
       <>
         <tr className="bg-white animate-in fade-in slide-in-from-top-1 duration-200">
           <td colSpan={3} className="p-0"></td>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Site No.</th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Expense Type</th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Amount</th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Amount Per Site</th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">
+            Site No.
+          </th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">
+            Expense Type
+          </th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">
+            Amount
+          </th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">
+            Amount Per Site
+          </th>
 
           {isFinance && (
-            <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">Approve Amount</th>
+            <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left align-top">
+              Approve Amount
+            </th>
           )}
           {isFinance && <th className="py-2 px-2"></th>}
         </tr>
@@ -229,7 +253,9 @@ const ReimbursementList: React.FC = () => {
                     type="number"
                     defaultValue={sub.approved_amount}
                     ref={(el) => {
-                      approvalInputRefs.current[`${record.id}_${sub.expense_id}`] = el;
+                      approvalInputRefs.current[
+                        `${record.id}_${sub.expense_id}`
+                      ] = el;
                     }}
                     className="w-20 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
                   />
@@ -240,9 +266,15 @@ const ReimbursementList: React.FC = () => {
               <td className="py-1 px-2 align-top">
                 {idx === 0 && (
                   <Button
-                  variant="secondary"
+                    variant="secondary"
                     onClick={() => handleExpandedSubmit(record)}
-                    disabled={isApproving || (record.sub_expenses?.some((sub) => sub.approved_amount) ?? false)}
+                    disabled={
+                      isApproving ||
+                      (record.sub_expenses?.some(
+                        (sub) => sub.approved_amount
+                      ) ??
+                        false)
+                    }
                     className="disabled:opacity-50 text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"
                   >
                     {isApproving ? "..." : "SUBMIT"}
@@ -262,11 +294,14 @@ const ReimbursementList: React.FC = () => {
     setIsSideFormOpen(false);
   };
 
-  const handleView = (record: ReimbursementRecord, event: React.MouseEvent<Element, MouseEvent>) => {
+  const handleView = (
+    record: ReimbursementRecord,
+    event: React.MouseEvent<Element, MouseEvent>
+  ) => {
     const rect = event.currentTarget.getBoundingClientRect();
     setModalPosition({
       top: rect.bottom - 20,
-      right: window.innerWidth - rect.right
+      right: window.innerWidth - rect.right,
     });
     setSelectedRecord(record.original || record);
     setIsViewModalOpen(true);
@@ -278,115 +313,113 @@ const ReimbursementList: React.FC = () => {
   };
 
   // --- COLUMNS DEFINITION ---
-  const allColumnDefs = useMemo<Column<ReimbursementRecord>[]>(() => [
-    { 
-        accessorKey: "date", 
-        header: "Date", 
-        sortable: true, 
-        className:"text-[#000000]",
-    },
-    { 
-        accessorKey: "employee_name", 
-        header: "Employee Name", 
-        sortable: true, 
-    },
-    { 
-        accessorKey: "site_id", 
-        header: "Site ID", 
-        sortable: true, 
-    },
-    { 
-        accessorKey: "from", 
-        header: "From", 
-        sortable: true, 
-    },
-    { 
-        accessorKey: "to", 
-        header: "To", 
-        sortable: true, 
-    },
-    { 
-        accessorKey: "amount", 
-        header: "Amount", 
-        sortable: true, 
-    },
-    { 
-        accessorKey: "status", 
-        header: "Claim Status", 
-        sortable: true, 
-        cell: (r) => <StatusBadge status={r.status} /> 
-    },
-  ], [searchQuery]);
+  const allColumnDefs = useMemo<Column<ReimbursementRecord>[]>(
+    () => [
+      {
+        accessorKey: "date",
+        header: "Date",
+        sortable: true,
+        className: "text-[#000000]",
+      },
+      {
+        accessorKey: "employee_name",
+        header: "Employee Name",
+        sortable: true,
+      },
+      {
+        accessorKey: "site_id",
+        header: "Site ID",
+        sortable: true,
+      },
+      {
+        accessorKey: "from",
+        header: "From",
+        sortable: true,
+      },
+      {
+        accessorKey: "to",
+        header: "To",
+        sortable: true,
+      },
+      {
+        accessorKey: "amount",
+        header: "Amount",
+        sortable: true,
+      },
+      {
+        accessorKey: "status",
+        header: "Claim Status",
+        sortable: true,
+        cell: (r) => <StatusBadge status={r.status} />,
+      },
+    ],
+    [searchQuery]
+  );
 
   const columnConfigs = useMemo(() => {
-    return allColumnDefs.map(col => ({
-        key: col.accessorKey as string,
-        label: col.header as string
+    return allColumnDefs.map((col) => ({
+      key: col.accessorKey as string,
+      label: col.header as string,
     }));
   }, [allColumnDefs]);
 
   const columns = useMemo(() => {
     const visibleDataColumns = allColumnDefs
-        .filter(col => selectedColumns.includes(col.accessorKey as string))
-        .sort((a, b) => 
-            selectedColumns.indexOf(a.accessorKey as string) - 
-            selectedColumns.indexOf(b.accessorKey as string)
-        );
+      .filter((col) => selectedColumns.includes(col.accessorKey as string))
+      .sort(
+        (a, b) =>
+          selectedColumns.indexOf(a.accessorKey as string) -
+          selectedColumns.indexOf(b.accessorKey as string)
+      );
 
     const actionColumn: Column<ReimbursementRecord> = {
       accessorKey: "id",
       header: "Action",
       sortable: false,
       cell: (record) => (
-        <ActionMenu 
-          onView={(e) => handleView(record, e)} 
-          onEdit={isFinance ? () => handleEdit(record) : () => {}} 
+        <ActionMenu
+          onView={(e) => handleView(record, e)}
+          onEdit={isFinance ? () => handleEdit(record) : () => {}}
           isFinance={isFinance} // Pass isFinance prop
         />
-      )
+      ),
     };
 
     return [...visibleDataColumns, actionColumn];
   }, [allColumnDefs, selectedColumns, isFinance]);
 
-const handleRowClick = (record: ReimbursementRecord) => {
-  const original = record.original;
+  const handleRowClick = (record: ReimbursementRecord) => {
+    const original = record.original;
 
-  const employeeId = original.employee?.employee_id;
-  const siteId = original.sites?.[0]?.site_id; // FIRST site only
-  const date = original.date;
+    const employeeId = original.employee?.employee_id;
+    const siteId = original.sites?.[0]?.site_id; // FIRST site only
+    const date = original.date;
 
-  if (!employeeId || !siteId || !date) return;
+    if (!employeeId || !siteId || !date) return;
 
-  // Format date (yyyy-mm-dd)
-  const formattedDate = date.includes("T") ? date.split("T")[0] : date;
+    // Format date (yyyy-mm-dd)
+    const formattedDate = date.includes("T") ? date.split("T")[0] : date;
 
-  const queryParams = new URLSearchParams({
-    date: formattedDate,
-    site_id: siteId.toString(),
-    tab: "Reimbursement",
-  });
+    const queryParams = new URLSearchParams({
+      date: formattedDate,
+      site_id: siteId.toString(),
+      tab: "Reimbursement",
+    });
 
-  router.push(
-    `/admin/attendance/${employeeId}?${queryParams.toString()}`
-  );
-};
-
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
+    router.push(`/admin/attendance/${employeeId}?${queryParams.toString()}`);
   };
+
+
+
+
 
   const handleImport = () => {
-    
     router.push("/admin/reimbursement/Upload");
-    setIsMenuOpen(false);
+ 
   };
 
-  const handleExportClick = () => {
-    setIsMenuOpen(false);
-  
+  const handleExport = () => {
+ 
   };
 
   const canCreateClaim = hasPermission("Reimbursement", "create");
@@ -395,17 +428,17 @@ const handleRowClick = (record: ReimbursementRecord) => {
     <div className="container bg-white dark:bg-gray-900 pb-1.5 min-h-screen">
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
-          <PageHeader 
+          <PageHeader
             title="Reimbursement List"
             dropdownItems={[
-              { 
-                label: "Summary", 
-                onClick: () => router.push("/admin/reimbursement/summary") 
+              {
+                label: "Summary",
+                onClick: () => router.push("/admin/reimbursement/summary"),
               },
-              { 
-                label: "Disbursement", 
-                onClick: () => router.push("/admin/reimbursement/disbursement") 
-              }
+              {
+                label: "Disbursement",
+                onClick: () => router.push("/admin/reimbursement/disbursement"),
+              },
             ]}
           />
         </div>
@@ -423,43 +456,21 @@ const handleRowClick = (record: ReimbursementRecord) => {
               +
             </span>
           </button>
-              <div className="relative bg-[#fafafa] main-menu">
-                      <button
-                        onClick={toggleMenu}
-                        className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
-                      >
-                        <MoreHorizontal className="w-4 h-4 rotate-90" />
-                      </button>
-          
-                      {isMenuOpen && (
-                        <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
-                          <div className="py-1">
-                            <button
-                              onClick={handleImport}
-                              className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                            >
-                              <div className="flex gap-2">
-                                <div>
-                                  <ImportIcon className="w-3.5 h-3.5 font-normal mt-1 text-blue-600" />
-                                </div>
-                                <div>Import</div>
-                              </div>
-                            </button>
-                            <button
-                              onClick={handleExportClick}
-                              className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                            >
-                              <div className="flex gap-2">
-                                <div>
-                                  <ExportIcon className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal" />
-                                </div>
-                                <div>Export</div>
-                              </div>
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+          <MenuDropdown
+            trigger={<MoreHorizontal className="w-4 h-4 rotate-90" />}
+            items={[
+              {
+                label: "Import",
+                icon: <ImportIcon className="w-3.5 h-3.5 text-blue-600" />,
+                onClick: handleImport,
+              },
+              {
+                label: "Export",
+                icon: <ExportIcon className="w-3.5 h-3.5 text-blue-600" />,
+                onClick: handleExport,
+              },
+            ]}
+          />
         </div>
       </div>
 
@@ -475,10 +486,10 @@ const handleRowClick = (record: ReimbursementRecord) => {
       </div>
 
       <DataTable
-        data={filteredRecords} 
+        data={filteredRecords}
         columns={columns}
         keyField="id"
-        isLoading={isLoading} 
+        isLoading={isLoading}
         sortColumn={sortField as string}
         sortDirection={sortDirection}
         onSort={handleSort}
@@ -486,17 +497,17 @@ const handleRowClick = (record: ReimbursementRecord) => {
         onSearchChange={setSearchQuery}
         onCustomizeColumns={() => setShowColumnModal(true)}
         renderExpandedRow={renderExpandedRow}
-        onRowClick={handleRowClick}  
+        onRowClick={handleRowClick}
         pagination={{
-            currentPage: currentPage,
-            totalCount: totalCount,
-            pageSize: itemsPerPage,
-            totalPages: totalPages,
-            onPageChange: setCurrentPage,
-            onPageSizeChange: (size) => {
-              setItemsPerPage(size);
-              setCurrentPage(1);
-            }
+          currentPage: currentPage,
+          totalCount: totalCount,
+          pageSize: itemsPerPage,
+          totalPages: totalPages,
+          onPageChange: setCurrentPage,
+          onPageSizeChange: (size) => {
+            setItemsPerPage(size);
+            setCurrentPage(1);
+          },
         }}
       />
 
@@ -504,14 +515,30 @@ const handleRowClick = (record: ReimbursementRecord) => {
       <SlideInForm
         open={isSideFormOpen}
         onClose={handleClose}
-        title={expenseType === "LOCAL" ? "Create Claim > Local" : expenseType === "OUTSTATION" ? "Create Claim > Outstation" : "Create Claim"}
-        onSubmit={() => { console.log("submit"); handleClose(); }}
+        title={
+          expenseType === "LOCAL"
+            ? "Create Claim > Local"
+            : expenseType === "OUTSTATION"
+              ? "Create Claim > Outstation"
+              : "Create Claim"
+        }
+        onSubmit={() => {
+          console.log("submit");
+          handleClose();
+        }}
         onTitleClick={() => setExpenseType(null)}
+        hideFooter
       >
         <CreateClaimForm
           key={formKey}
           expenseType={expenseType}
           setExpenseType={setExpenseType}
+          onCancel={handleClose}
+          onSubmit={() => {
+            // Placeholder submit handler: close sideform after submit
+            console.log("CreateClaimForm submitted");
+            handleClose();
+          }}
         />
       </SlideInForm>
 
@@ -524,15 +551,15 @@ const handleRowClick = (record: ReimbursementRecord) => {
         title="Customize Columns"
       />
 
-      <EditClaimModal 
-        isOpen={isEditModalOpen} 
-        onClose={() => setIsEditModalOpen(false)} 
+      <EditClaimModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
         data={selectedRecord}
       />
 
-      <ViewClaimModal 
-        isOpen={isViewModalOpen} 
-        onClose={() => setIsViewModalOpen(false)} 
+      <ViewClaimModal
+        isOpen={isViewModalOpen}
+        onClose={() => setIsViewModalOpen(false)}
         data={selectedRecord}
         position={modalPosition}
       />

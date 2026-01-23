@@ -68,7 +68,7 @@ export function DataTable<T extends Record<string, any>>({
   const [expandedIds, setExpandedIds] = useState<Set<string | number>>(new Set());
   // Removed isSearchOpen if unused, or kept if it was used elsewhere in hidden code. 
   // Assuming strict adherence to snippet provided, keeping state just in case.
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
+
 
   const toggleRow = (id: string | number) => {
     const newSet = new Set(expandedIds);
@@ -124,7 +124,7 @@ export function DataTable<T extends Record<string, any>>({
       </div>
 
       {pagination && (
-        <div className="border border-t-0 border-[#f1f1f1] bg-white rounded-b-lg">
+        <div className="border border-t-0  border-[#f1f1f1] bg-white rounded-b-lg">
           <Pagination
             currentPage={pagination.currentPage}
             totalCount={pagination.totalCount}

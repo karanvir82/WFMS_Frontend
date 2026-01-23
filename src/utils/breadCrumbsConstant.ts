@@ -61,3 +61,6 @@ export const poFormHref = "/admin/po/PoForm";
 
 export const projectCreationLabel = "Project Creation";
 export const projectCreationHref = "/admin/type";
+
+export const reburismentSummaryLabel = "Summary";
+export const reburismentSummaryHref = "/admin/reimbursement/summary";

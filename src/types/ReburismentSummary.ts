@@ -1,28 +1,27 @@
 // Employee details
-interface Employee {
-  employee_id: number | string; // your IDs are large, so string is safer
+export interface Employee {
+  employee_id: number | string;
   employee_name: string;
 }
 
-// Site details
-interface Site {
+export interface Site {
   site_id: number | string;
   site_name: string;
   amount_site: number;
 }
 
-// Expense details
-interface Expense {
+
+export interface Expense {
   expense_id: number | string;
   expense_type: string;
   claimed_amount: number;
   amount_per_site: number;
 }
 
-// Individual claim
+
 export interface Claim {
   claim_id: number | string;
-  date: string; // ISO date string
+  date: string;
   employee: Employee;
   sites: Site[];
   expenses: Expense[];
@@ -32,10 +31,20 @@ export interface Claim {
   status: string;
 }
 
-// API response
+
+export interface ClaimsSummaryData {
+  page: number;
+  page_size: number;
+  total_count: number;
+  total_records: number;
+  total_pages: number;
+  records: Claim[];
+}
+
 export interface ClaimsSummaryResponse {
   code: number;
   message: string;
-  data: Claim[];
+  data: ClaimsSummaryData;
   success: boolean;
 }
+

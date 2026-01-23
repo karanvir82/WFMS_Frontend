@@ -2,7 +2,6 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown } from "lucide-react";
 
 interface CustomSelectProps {
   value?: string;
@@ -10,8 +9,7 @@ interface CustomSelectProps {
   options: string[];
   onChange: (value: string) => void;
   className?: string;
-    isLoading?: boolean;
-  
+  isLoading?: boolean;
 }
 
 export const CustomSelect = ({
@@ -49,23 +47,19 @@ export const CustomSelect = ({
           ${isLoading ? "cursor-not-allowed opacity-60" : "cursor-pointer"}
         `}
       >
-        <span
-          className={
-            value
-              ? "text-black"
-             
-              : "text-gray-9"
-          }
-        >
+        <span className={value ? "text-black" : "text-gray-9"}>
           {isLoading ? "Loading..." : value || placeholder}
         </span>
 
-        <ChevronDown
-          size={16}
-          className={`transition-transform text-gray-9 ${
+        <svg
+          className={`w-3 h-3 text-gray-9 transition-transform ${
             open && !isLoading ? "rotate-180" : ""
           }`}
-        />
+          viewBox="0 0 10 6"
+          fill="currentColor"
+        >
+          <polygon points="0,0 10,0 5,6" />
+        </svg>
       </button>
 
       {/* Dropdown */}
@@ -89,4 +83,3 @@ export const CustomSelect = ({
     </div>
   );
 };
-

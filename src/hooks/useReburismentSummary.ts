@@ -1,23 +1,22 @@
+import { useQuery } from "@tanstack/react-query";
 import { getClaimsSummaryByEmployee } from "@/lib/api/ReburismentSummary.ts/reburismentSummaryApi";
 import { Claim, ClaimsSummaryResponse } from "@/types/ReburismentSummary";
 import { formatDate } from "@/utils/helper";
-import { useQuery } from "@tanstack/react-query";
 
-
+/* ------------------ UI Types ------------------ */
 
 interface SubExpense {
   site_no: string;
   type: string;
   amount: number;
   amount_per_site: number;
-
 }
 
 interface ClaimUI {
   id: number | string;
   date: string;
 
-  employee_id: number | string;   // ✅ ADD THIS
+  employee_id: number | string;
   employee_name: string;
 
   site_id: string;
@@ -25,55 +24,82 @@ interface ClaimUI {
   to: string;
   amount: number;
   status: string;
+
   sub_expenses: SubExpense[];
   original: Claim;
 }
 
+interface ClaimsUIResponse {
+  records: ClaimUI[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+/* ------------------ Hook ------------------ */
 
 export function useClaimsByEmployee(
   employeeId: number | string,
+  page: number,
+  pageSize?: number,
   options?: { enabled?: boolean }
 ) {
   return useQuery({
-    queryKey: ["claims", employeeId],
-    queryFn: async (): Promise<ClaimUI[]> => {
-      const response = await getClaimsSummaryByEmployee(employeeId);
-      const records = response.data || [];
+    // 🔥 page & pageSize MUST be part of queryKey
+    queryKey: ["claims", employeeId, page, pageSize],
 
-      return records.map((claim) => {
+    queryFn: async (): Promise<ClaimsUIResponse> => {
+      const response: ClaimsSummaryResponse =
+        await getClaimsSummaryByEmployee(employeeId, page, pageSize);
+
+      const records = response.data.records ?? [];
+
+      const mappedRecords: ClaimUI[] = records.map((claim) => {
         const siteNames = claim.sites.map(s => s.site_name).join(", ");
-
-        const sub_expenses: SubExpense[] = claim.expenses.map(expense => ({
-          site_no: siteNames || "-",
-          type: expense.expense_type,
-          amount: expense.claimed_amount,
-          amount_per_site: expense.amount_per_site,
-     
-        }));
-
-        const displaySiteId =
-          claim.sites.length > 0
-            ? claim.sites[0].site_name +
-              (claim.sites.length > 1 ? ` (+${claim.sites.length - 1})` : "")
-            : "-";
 
         return {
           id: claim.claim_id,
           date: formatDate(claim.date),
-            employee_id: claim.employee?.employee_id ?? "-",
-          employee_name: claim.employee?.employee_name || "-",
-          site_id: displaySiteId,
+
+          employee_id: claim.employee.employee_id,
+          employee_name: claim.employee.employee_name,
+
+          site_id:
+            claim.sites.length > 0
+              ? claim.sites[0].site_name +
+                (claim.sites.length > 1
+                  ? ` (+${claim.sites.length - 1})`
+                  : "")
+              : "-",
+
           from: claim.travelling_from || "-",
           to: claim.travelling_to || "-",
           amount: claim.total_amount,
-        
           status: claim.status,
-          sub_expenses,
+
+          sub_expenses: claim.expenses.map(exp => ({
+            site_no: siteNames || "-",
+            type: exp.expense_type,
+            amount: exp.claimed_amount,
+            amount_per_site: exp.amount_per_site,
+          })),
+
           original: claim,
         };
       });
+
+      return {
+        records: mappedRecords,
+        totalCount: response.data.total_count,
+        page: response.data.page,
+        pageSize: response.data.page_size,
+        totalPages: response.data.total_pages,
+      };
     },
-    enabled: options?.enabled !== false,
+
+   
+
+    enabled: options?.enabled !== false && !!employeeId,
   });
 }
-
