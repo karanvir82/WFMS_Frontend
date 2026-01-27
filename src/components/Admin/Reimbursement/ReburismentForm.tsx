@@ -28,8 +28,9 @@ import HotelExpense from "./components/HotelExpense";
 import TravelExpense from "./components/TravelExpense";
 import OtherExpense from "./components/OtherExpense";
 import { toast } from "sonner";
-import { useSitesByDate } from "@/hooks/useReburismentForm";
+import { useCreateClaim, useSitesByDate } from "@/hooks/useReburismentForm";
 import { useProject } from "@/hooks/useProject";
+import { CreateClaimData } from "@/types/ReburismentForm";
 
 const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
   expenseType,
@@ -50,10 +51,11 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [currentCameraSection, setCurrentCameraSection] =
     useState<ExpenseSection>(null);
-  const [travelImage, setTravelImage] = useState<string | null>(null);
-  const [hotelImage, setHotelImage] = useState<string | null>(null);
-  const [daImage, setDaImage] = useState<string | null>(null);
-  const [otherImage, setOtherImage] = useState<string | null>(null);
+const [travelImages, setTravelImages] = useState<File[]>([]);
+const [hotelImages, setHotelImages] = useState<File[]>([]);
+const [daImages, setDaImages] = useState<File[]>([]);
+const [otherImages, setOtherImages] = useState<File[]>([]);
+
   const [travelAmount, setTravelAmount] = useState("");
   const [travelFrom, setTravelFrom] = useState("");
   const [travelTo, setTravelTo] = useState("");
@@ -126,13 +128,13 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
     setTravelFrom("");
     setTravelTo("");
     setTravelWith("");
-    setTravelImage(null);
+    setTravelImages([]);
     setHotelAmount("");
-    setHotelImage(null);
+    setHotelImages([]);
     setDaAmount("");
-    setDaImage(null);
+    setDaImages([]);
     setOtherAmount("");
-    setOtherImage(null);
+    setOtherImages([]);
   };
 
   const handleExpenseTypeSelect = (type: ExpenseType) => {
@@ -147,97 +149,123 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
     setLastExpenseType(type);
   };
 
-  const handleCameraCapture = (imageDataUrl: string) => {
-    switch (currentCameraSection) {
-      case "TRAVEL":
-        setTravelImage(imageDataUrl);
-        break;
-      case "HOTEL":
-        setHotelImage(imageDataUrl);
-        break;
-      case "DA":
-        setDaImage(imageDataUrl);
-        break;
-      case "OTHER":
-        setOtherImage(imageDataUrl);
-        break;
-    }
-    setIsCameraOpen(false);
-  };
+const handleCameraCapture = (file: File) => {
+  switch (currentCameraSection) {
+    case "TRAVEL":
+      setTravelImages(prev => [...prev, file]);
+      break;
+    case "HOTEL":
+      setHotelImages(prev => [...prev, file]);
+      break;
+    case "DA":
+      setDaImages(prev => [...prev, file]);
+      break;
+    case "OTHER":
+      setOtherImages(prev => [...prev, file]);
+      break;
+  }
+};
 
-  const handleAddExpense = (section: ExpenseSection) => {
-    switch (section) {
-      case "TRAVEL": {
-        if (!travelAmount || !travelFrom || !travelTo || !travelMode) return;
 
-        const entry: ExpenseItem = {
-          amount: Number(travelAmount),
-          from: travelFrom,
-          to: travelTo,
-          travelWith: travelWith || undefined,
-          mode: travelMode,
-          image: travelImage,
-        };
-        setTravelEntries((prev) => [...prev, entry]);
-        setTravelAmount("");
-        setTravelFrom(travelTo);
-        setTravelTo("");
-        setTravelWith("");
-        setTravelMode("");
-        setTravelImage(null);
-        break;
-      }
 
-      case "HOTEL": {
-        console.log("handleAddExpense: HOTEL", { hotelAmount, hotelImage });
-        if (!hotelAmount) return;
-        setHotelEntries((prev) => [
-          ...prev,
-          {
-            amount: Number(hotelAmount),
-            image: hotelImage,
-          },
-        ]);
-        setHotelAmount("");
-        setHotelImage(null);
-        break;
-      }
-
-      case "DA": {
-        console.log("handleAddExpense: DA", { daAmount, daImage });
-        if (!daAmount) return;
-        setDaEntries((prev) => [
-          ...prev,
-          {
-            amount: Number(daAmount),
-            image: daImage,
-          },
-        ]);
-        setDaAmount("");
-        setDaImage(null);
-        break;
-      }
-
-      case "OTHER": {
-        if (!otherAmount || !otherName.trim()) return;
-        setOtherEntries((prev) => [
-          ...prev,
-          {
-            amount: Number(otherAmount),
-            image: otherImage,
-            typeName: otherName.trim(),
-          } as ExpenseItem & { typeName: string },
-        ]);
-        setOtherAmount("");
-        setOtherImage(null);
-        setOtherName("");
-        break;
-      }
-
-      default:
+const handleAddExpense = (section: ExpenseSection) => {
+  switch (section) {
+    case "TRAVEL": {
+      if (!travelAmount || !travelFrom || !travelTo || !travelMode) {
+        toast.error("Please fill all travel details");
         return;
+      }
+
+      if (travelImages.length === 0) {
+        toast.error("Please attach at least one receipt/image for travel");
+        return;
+      }
+
+      const entry: ExpenseItem = {
+        amount: Number(travelAmount),
+        from: travelFrom,
+        to: travelTo,
+        travelWith: travelWith || undefined,
+        mode: travelMode,
+        image: travelImages,
+      };
+
+      setTravelEntries((prev) => [...prev, entry]);
+      setTravelAmount("");
+      setTravelFrom(travelTo);
+      setTravelTo("");
+      setTravelWith("");
+      setTravelMode("");
+      setTravelImages([]);
+      break;
     }
-  };
+
+    case "HOTEL": {
+      if (!hotelAmount) {
+        toast.error("Please enter hotel amount");
+        return;
+      }
+
+      if (hotelImages.length === 0) {
+        toast.error("Please attach at least one receipt/image for hotel");
+        return;
+      }
+
+      setHotelEntries((prev) => [
+        ...prev,
+        { amount: Number(hotelAmount), image: hotelImages },
+      ]);
+      setHotelAmount("");
+      setHotelImages([]);
+      break;
+    }
+
+    case "DA": {
+      if (!daAmount) {
+        toast.error("Please enter DA amount");
+        return;
+      }
+
+      if (daImages.length === 0) {
+        toast.error("Please attach at least one receipt/image for DA");
+        return;
+      }
+
+      setDaEntries((prev) => [
+        ...prev,
+        { amount: Number(daAmount), image: daImages },
+      ]);
+      setDaAmount("");
+      setDaImages([]);
+      break;
+    }
+
+    case "OTHER": {
+      if (!otherAmount || !otherName.trim()) {
+        toast.error("Please enter category and amount for other expense");
+        return;
+      }
+
+      if (otherImages.length === 0) {
+        toast.error("Please attach at least one receipt/image for other expense");
+        return;
+      }
+
+      setOtherEntries((prev) => [
+        ...prev,
+        { typeName: otherName.trim(), amount: Number(otherAmount), image: otherImages },
+      ]);
+      setOtherAmount("");
+      setOtherName("");
+      setOtherImages([]);
+      break;
+    }
+
+    default:
+      return;
+  }
+};
+
 
   const handleCameraClick = (section: ExpenseSection) => {
     setCurrentCameraSection(section);
@@ -298,6 +326,106 @@ const siteLabelMap = useMemo(() => {
 
   const hasValidDate = siteMode === "SINGLE" ? Boolean(selectedDates) : true; // NOT required in MULTIPLE
   const canSelectExpenseType = hasValidSite && hasValidDate;
+const { mutate: createClaim, isPending } = useCreateClaim();
+
+const handleSubmit = () => {
+  if (!canSubmit || isPending) return;
+
+  if (!selectedDates) {
+    toast.error("Please select a date");
+    return;
+  }
+
+  const formData = new FormData();
+  const allFiles: File[] = [];
+  const expenses: any[] = [];
+
+  /**
+   * Helper to process expense entries
+   */
+  const processExpense = (
+    entries: ExpenseItem[],
+    type: "travelling" | "hotel" | "DA" | "others"
+  ) => {
+    entries.forEach((e) => {
+      // collect all files
+      e.image?.forEach((file) => {
+        allFiles.push(file);
+      });
+
+      const expense: any = {
+        expense_type: type,
+        amount: e.amount,
+        file_field: "files", // ✅ backend expects STRING
+      };
+
+      // travel specific fields
+      if (type === "travelling") {
+        expense.travel_mode = e.mode;
+        expense.start_location = e.from;
+        expense.end_location = e.to;
+
+        if (e.travelWith) {
+          expense.travelling_with = [{ id: 0, name: e.travelWith }];
+        }
+      }
+
+      // other expense category
+      if (type === "others") {
+        expense.category = e.typeName;
+      }
+
+      expenses.push(expense);
+    });
+  };
+
+  // Process all expense types
+  processExpense(travelEntries, "travelling");
+  processExpense(hotelEntries, "hotel");
+  processExpense(daEntries, "DA");
+  processExpense(otherEntries, "others");
+
+  /**
+   * Final payload as backend expects
+   */
+  const payload: CreateClaimData = {
+    date: selectedDates,
+    type: siteMode === "SINGLE" ? "single_site" : "multiple_site",
+    claim_category: expenseType === "LOCAL" ? "local" : "outstation",
+    sites:
+      siteMode === "SINGLE"
+        ? [Number(selectedSite)]
+        : selectedSites.map(Number),
+    project_id: selectedProjectId ?? 0,
+    purpose: selectedPurpose || "",
+    circle_id: 1,
+    expenses,
+    remarks: remarks || "",
+  };
+
+  // Attach JSON payload
+  formData.append("data", JSON.stringify(payload));
+
+  // Attach all files under SAME key
+  allFiles.forEach((file) => {
+    formData.append("files", file);
+  });
+
+  // API call
+  createClaim(formData, {
+    onSuccess: () => {
+      toast.success("Claim submitted successfully");
+      // onSubmit?.();
+    },
+    onError: () => {
+      toast.error("Failed to submit claim");
+    },
+  });
+};
+
+
+
+
 
 
 
@@ -525,7 +653,8 @@ const siteLabelMap = useMemo(() => {
                 travelFrom={travelFrom}
                 travelTo={travelTo}
                 travelWith={travelWith}
-                travelImage={travelImage}
+               travelImages={travelImages}
+  onRemoveImage={() => setTravelImages([])}
                 setTravelMode={setTravelMode}
                 setTravelAmount={setTravelAmount}
                 setTravelFrom={setTravelFrom}
@@ -533,7 +662,7 @@ const siteLabelMap = useMemo(() => {
                 setTravelWith={setTravelWith}
                 handleAddExpense={handleAddExpense}
                 handleCameraClick={handleCameraClick}
-                onRemoveImage={() => setTravelImage(null)}
+               
                 onRemoveEntry={removeTravelEntry}
               />
 
@@ -552,11 +681,14 @@ const siteLabelMap = useMemo(() => {
                     activeSection={activeSection}
                     hotelEntries={hotelEntries}
                     hotelAmount={hotelAmount}
-                    hotelImage={hotelImage}
+                  
                     setHotelAmount={setHotelAmount}
                     onCameraClick={handleCameraClick}
                     onAdd={handleAddExpense}
-                    onRemoveImage={() => setHotelImage(null)}
+                     hotelImages={hotelImages}
+  onRemoveImage={() => setHotelImages([])}
+
+
                     onRemoveEntry={removeHotelEntry}
                   />
                 </>
@@ -575,11 +707,13 @@ const siteLabelMap = useMemo(() => {
                 activeSection={activeSection}
                 daEntries={daEntries}
                 daAmount={daAmount}
-                daImage={daImage}
+               
                 setDaAmount={setDaAmount}
                 onCameraClick={handleCameraClick}
                 onAdd={handleAddExpense}
-                onRemoveImage={() => setDaImage(null)}
+               daImages={daImages}
+  onRemoveImage={() => setDaImages([])}
+
                 onRemoveEntry={removeDaEntry}
               />
 
@@ -595,12 +729,14 @@ const siteLabelMap = useMemo(() => {
                 otherEntries={otherEntries}
                 otherName={otherName}
                 otherAmount={otherAmount}
-                otherImage={otherImage}
+               
                 setOtherName={setOtherName}
                 setOtherAmount={setOtherAmount}
                 onCameraClick={handleCameraClick}
                 onAdd={handleAddExpense}
-                onRemoveImage={() => setOtherImage(null)}
+              otherImages={otherImages}
+  onRemoveImage={() => setOtherImages([])}
+
                 onRemoveEntry={removeOtherEntry}
               />
             </div>
@@ -643,11 +779,12 @@ const siteLabelMap = useMemo(() => {
         }}
       />
 
-      <ClaimFooter
-        canSubmit={canSubmit}
-        onCancel={onCancel}
-        onSubmit={onSubmit}
-      />
+ <ClaimFooter
+  canSubmit={canSubmit && !isPending}
+  onCancel={onCancel}
+  onSubmit={handleSubmit}
+/>
+
     </div>
   );
 };

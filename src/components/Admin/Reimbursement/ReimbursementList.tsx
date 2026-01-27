@@ -523,7 +523,7 @@ const ReimbursementList: React.FC = () => {
               : "Create Claim"
         }
         onSubmit={() => {
-          console.log("submit");
+         
           handleClose();
         }}
         onTitleClick={() => setExpenseType(null)}
@@ -536,7 +536,7 @@ const ReimbursementList: React.FC = () => {
           onCancel={handleClose}
           onSubmit={() => {
             // Placeholder submit handler: close sideform after submit
-            console.log("CreateClaimForm submitted");
+           
             handleClose();
           }}
         />

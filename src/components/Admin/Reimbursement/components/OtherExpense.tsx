@@ -10,12 +10,12 @@ interface Props {
   otherEntries: any[];
   otherName: string;
   otherAmount: string;
-  otherImage: string | null;
+  otherImages: File[]; // ✅ support multiple images
   setOtherName: (v: string) => void;
   setOtherAmount: (v: string) => void;
   onCameraClick: (s: ExpenseSection) => void;
   onAdd: (s: ExpenseSection) => void;
-  onRemoveImage: () => void;
+  onRemoveImage: (index: number) => void; // remove specific image
   onRemoveEntry?: (index: number) => void;
 }
 
@@ -24,7 +24,7 @@ const OtherExpense: React.FC<Props> = ({
   otherEntries,
   otherName,
   otherAmount,
-  otherImage,
+  otherImages,
   setOtherName,
   setOtherAmount,
   onCameraClick,
@@ -38,19 +38,21 @@ const OtherExpense: React.FC<Props> = ({
         <>
           {otherEntries.map((item, idx) => (
             <div key={idx} className="flex justify-between text-sm text-[#5c5c5c] my-2 px-2">
-              <div className="flex items-center">
-                <div> {item.typeName || "Other"}</div>
-                <div>
-                  {item.image && (
+              <div className="flex items-center gap-1">
+                <div>{item.typeName || "Other"}</div>
+                <div className="flex gap-1 ml-2">
+                  {item.image?.map((img: File, i: number) => (
                     <DownloadableImage
-                      src={item.image}
-                      fileName={`Others-Recipt-${idx + 1}.png`}
-                      className="w-3.5 h-3.5 mt-1 ml-3"
+                      key={i}
+                      src={URL.createObjectURL(img)}
+                      fileName={`other-receipt-${idx + 1}-${i + 1}.png`}
+                      className="w-4 h-4 ml-1"
                     />
-                  )}
+                  ))}
                 </div>
               </div>
-              <div className="flex text-[#5c5c5c] items-center">₹ {item.amount}</div>
+              <div className="flex gap-2">
+              <div className="flex items-center">₹ {item.amount}</div>
               <button
                 type="button"
                 onClick={() => onRemoveEntry?.(idx)}
@@ -60,24 +62,26 @@ const OtherExpense: React.FC<Props> = ({
                 ✕
               </button>
             </div>
+            </div>
           ))}
 
           <div className="flex gap-3">
             <div className="w-46">
               <TextInput
-                placeholder="Other expense "
+                placeholder="Other expense"
                 value={otherName}
                 onChange={(e) => setOtherName(e.target.value)}
                 className="text-xs"
               />
             </div>
+
             <ExpenseActionRow
               amount={otherAmount}
               setAmount={setOtherAmount}
               onCameraClick={() => onCameraClick("OTHER")}
               onAdd={() => onAdd("OTHER")}
-              hasImage={!!otherImage}
-              onRemoveImage={onRemoveImage}
+              hasImage={otherImages.length > 0}
+              onRemoveImage={() => onRemoveImage(0)} // remove first image as example
             />
           </div>
         </>

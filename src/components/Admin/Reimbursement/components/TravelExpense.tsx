@@ -17,7 +17,7 @@ interface Props {
   travelFrom: string;
   travelTo: string;
   travelWith: string;
-  travelImage: string | null;
+  travelImages: File[]; // ✅ now array of files
   setTravelMode: (v: string) => void;
   setTravelAmount: (v: string) => void;
   setTravelFrom: (v: string) => void;
@@ -25,7 +25,7 @@ interface Props {
   setTravelWith: (v: string) => void;
   handleAddExpense: (section: ExpenseSection) => void;
   handleCameraClick: (section: ExpenseSection) => void;
-  onRemoveImage: () => void;
+  onRemoveImage: (index: number) => void; // updated to remove by index
   onRemoveEntry?: (index: number) => void;
 }
 
@@ -39,7 +39,7 @@ const TravelExpense: React.FC<Props> = ({
   travelTo,
   onRemoveEntry,
   travelWith,
-  travelImage,
+  travelImages,
   setTravelMode,
   setTravelAmount,
   setTravelFrom,
@@ -56,20 +56,23 @@ const TravelExpense: React.FC<Props> = ({
           {travelEntries.map((item, idx) => (
             <div key={idx} className=" px-1 text-sm text-[#5c5c5c] mb-2">
               <div className="flex items-center gap-2">
-                <div>
-                  {item.from} → {item.to}
-                </div>
-                <div className="mx-2 select-none">|</div>
+                <div>{item.from} → {item.to}</div>
+                {item.travelWith && <div className="mx-2 select-none">|</div>}
                 {item.travelWith && <div>{item.travelWith}</div>}
-                {item.image && (
-                  <DownloadableImage
-                    src={item.image}
-                    fileName={`Hotel-receipt-${idx + 1}.png`}
-                    className="w-4 h-4 rounded ml-3"
-                  />
-                )}
+                
+                <div className="flex gap-1">
+                  {item.image?.map((img, i) => (
+                    <DownloadableImage
+                      key={i}
+                      src={URL.createObjectURL(img)}
+                      fileName={`travel-receipt-${idx + 1}-${i + 1}.png`}
+                      className="w-4 h-4 ml-3"
+                    />
+                  ))}
+                </div>
+
                 <div className="flex-grow" />
-                <div className="">₹ {item.amount}</div>
+                <div>₹ {item.amount}</div>
                 <button
                   type="button"
                   onClick={() => onRemoveEntry?.(idx)}
@@ -79,7 +82,7 @@ const TravelExpense: React.FC<Props> = ({
                   ✕
                 </button>
               </div>
-              <div className="mt-1 ml-1 text-sm text-[#5c5c5c] ">({item.mode})</div>
+              <div className="mt-1 ml-1 text-sm text-[#5c5c5c]">({item.mode})</div>
             </div>
           ))}
 
@@ -87,13 +90,8 @@ const TravelExpense: React.FC<Props> = ({
             <CustomSelect
               placeholder="Mode"
               value={travelMode}
-              options={
-                expenseType === "LOCAL"
-                  ? LOCAL_TRAVEL_MODES
-                  : OUTSTATION_TRAVEL_MODES
-              }
-             onChange={(val) => setTravelMode(val as string)}
-
+              options={expenseType === "LOCAL" ? LOCAL_TRAVEL_MODES : OUTSTATION_TRAVEL_MODES}
+              onChange={(val) => setTravelMode(val as string)}
               className="w-full"
             />
 
@@ -123,32 +121,35 @@ const TravelExpense: React.FC<Props> = ({
             />
 
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1">
-                {!travelImage ? (
+              {!travelImages.length ? (
+                <Button
+                  variant="cross"
+                  size="xs"
+                  onClick={() => handleCameraClick("TRAVEL")}
+                  leftIcon={<Camera size={20} className="text-blue-light-7" />}
+                />
+              ) : (
+                <div className="flex items-center border border-green-500 text-green-600 pl-1 rounded py-1 h-6">
+                  <CheckCircle size={14} />
+                  <span className="ml-1 text-xs">Attached</span>
                   <Button
                     variant="cross"
-                    size="xs"
-                    onClick={() => handleCameraClick("TRAVEL")}
-                    leftIcon={<Camera size={20} className="text-blue-light-7" />}
-                  />
-                ) : (
-                    <div className="flex items-center  border border-green-500 text-green-600 pl-1 rounded  py-1 h-6">
-          <CheckCircle size={14} />
-          <span className=" ml-1 text-xs">Attached</span>
+                    size="xxs"
+                    onClick={() => onRemoveImage(0)}
+                    className="p-0 h-auto text-red-500 hover:text-red-600"
+                  >
+                    <X size={14} />
+                  </Button>
+                </div>
+              )}
 
-          <Button
-            variant="cross"
-            size="xxs"
-            onClick={onRemoveImage}
-            className="p-0 h-auto text-red-500 hover:text-red-600"
-          >
-            <X size={14} />
-          </Button>
-        </div>
-                )}
-              </div>
-
-              <Button variant="secondary" size="xs" onClick={() => handleAddExpense("TRAVEL")}>Add</Button>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={() => handleAddExpense("TRAVEL")}
+              >
+                Add
+              </Button>
             </div>
           </div>
         </div>

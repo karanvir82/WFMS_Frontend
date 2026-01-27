@@ -8,11 +8,11 @@ interface Props {
   activeSection: ExpenseSection;
   hotelEntries: ExpenseItem[];
   hotelAmount: string;
-  hotelImage: string | null;
+  hotelImages: File[]; // ✅ now array
   setHotelAmount: (v: string) => void;
   onCameraClick: (s: ExpenseSection) => void;
   onAdd: (s: ExpenseSection) => void;
-  onRemoveImage: () => void;
+  onRemoveImage: (index: number) => void; // updated to remove specific image
   onRemoveEntry?: (index: number) => void;
 }
 
@@ -20,7 +20,7 @@ const HotelExpense: React.FC<Props> = ({
   activeSection,
   hotelEntries,
   hotelAmount,
-  hotelImage,
+  hotelImages,
   setHotelAmount,
   onCameraClick,
   onAdd,
@@ -33,19 +33,22 @@ const HotelExpense: React.FC<Props> = ({
         <>
           {hotelEntries.map((item, idx) => (
             <div key={idx} className="flex justify-between text-sm text-[#5c5c5c] my-2 px-2 ">
-              <div className="flex items-center">
+              <div className="flex items-center gap-2">
                 <div>Hotel</div>
-                <div>
-                  {item.image && (
+                <div className="flex gap-1 ml-2">
+                  {item.image?.map((img, i) => (
                     <DownloadableImage
-                      src={item.image}
-                      fileName={`Hotel-receipt-${idx + 1}.png`}
-                      className="w-3.5 h-3.5 mt-1 ml-3"
+                      key={i}
+                      src={URL.createObjectURL(img)}
+                      fileName={`hotel-receipt-${idx + 1}-${i + 1}.png`}
+                      className="w-4 h-4 ml-3"
                     />
-                  )}
+                  ))}
                 </div>
               </div>
-              <div className="flex  items-center">₹ {item.amount}</div>
+
+              <div className="flex items-center">₹ {item.amount}</div>
+
               <button
                 type="button"
                 onClick={() => onRemoveEntry?.(idx)}
@@ -62,8 +65,8 @@ const HotelExpense: React.FC<Props> = ({
             setAmount={setHotelAmount}
             onCameraClick={() => onCameraClick("HOTEL")}
             onAdd={() => onAdd("HOTEL")}
-            hasImage={!!hotelImage}
-            onRemoveImage={onRemoveImage}
+            hasImage={hotelImages.length > 0}
+            onRemoveImage={() => onRemoveImage(0)} // remove first image as example
           />
         </>
       )}

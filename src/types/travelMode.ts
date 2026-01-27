@@ -19,6 +19,7 @@ export const OUTSTATION_TRAVEL_MODES: Option[] = [
   { label: "Train", value: "TRAIN" },
   { label: "Air", value: "AIR" },
 ];
+
 export interface ExpenseItem {
   amount: number;
   from?: string;
@@ -26,11 +27,11 @@ export interface ExpenseItem {
   travelWith?: string;
   mode?: string;
 
-  image?: string | null;   // preview only
-  file?: File;             // real file for API
-  fileKey?: string;        // mapping key
+  image: File[];        // ✅ REAL FILES ONLY
+  preview?: string[];  // 👀 UI only
   typeName?: string;
 }
+
 
 
  export interface CreateClaimFormProps {

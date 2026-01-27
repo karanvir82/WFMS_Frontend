@@ -15,7 +15,12 @@ export async function getSitesByDate(
 
   return response.data;
 }
-export async function createClaim(payload: CreateClaimData): Promise<CreateClaimResponse> {
-  const response = await httpClient.post<CreateClaimResponse>("/claim/create-claim", payload);
+// In your API service file (e.g., api/claim.ts)
+export async function createClaim(payload: FormData): Promise<CreateClaimResponse> {
+  const response = await httpClient.post<CreateClaimResponse>("/claim/create-claim", payload, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
   return response.data;
 }

@@ -93,7 +93,7 @@ const SlideInForm: React.FC<SlideInFormProps> = ({
           </div>
 
           {/* Form Content - Scrollable with padding for header and footer */}
-          <div className="flex-1 overflow-y-auto pt-[70px] pb-[80px] px-3">
+          <div className="flex-1 overflow-y-auto scrollbar-hide pt-[70px] pb-[80px] px-3">
             {children}
           </div>
 

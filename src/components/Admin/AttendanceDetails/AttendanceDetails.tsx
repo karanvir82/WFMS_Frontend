@@ -747,7 +747,7 @@ const AttendanceDetail: React.FC = () => {
     }
 
     if (isNaN(date.getTime())) {
-      console.warn("Invalid date provided, using current date");
+    
       return new Date().toISOString().split("T")[0];
     }
 
@@ -937,7 +937,7 @@ const AttendanceDetail: React.FC = () => {
       toast.success(res.message);
       setStatusText(isApproved ? "Approved" : "Rejected");
       queryClient.invalidateQueries({ queryKey: ["workSites"] });
-      console.log("API Response:", res);
+    
     },
     onError: (err) => {
       setIsActionLoading(false);
@@ -1081,7 +1081,7 @@ const AttendanceDetail: React.FC = () => {
   // Handler for type remarks changes
   const handleTypeRemarksChange = (typeId: number, remarks: string) => {
     setTypeRemarks((prev) => ({ ...prev, [typeId]: remarks }));
-    console.log(`Type ${typeId} remarks:`, remarks);
+ 
   };
 
   const handleBatchAction = async (status: 1 | 2) => {
@@ -1153,7 +1153,7 @@ const AttendanceDetail: React.FC = () => {
       setCheckedRows([]);
     } catch (error) {
       toast.error("Failed to process some items");
-      console.error(error);
+    
     } finally {
       setIsActionLoading(false);
       setIsBatchMode(false);

@@ -1,3 +1,5 @@
+import { ExpenseItem } from "./travelMode";
+
 export interface Site {
   site_id: number;
   site_name: string;
@@ -62,17 +64,19 @@ interface SiteId {
   id: number;
 }
 
+// src/types/ReburismentForm.ts
 export interface CreateClaimData {
-  date: string; // YYYY-MM-DD format
+  date: string;
   type: "single_site" | "multiple_site";
-  purpose: string;
-  site_id: SiteId[];
+  sites: number[];
   project_id: number;
-  expense_category: string;
+  purpose: string;
   circle_id: number;
-  expense_type: ExpenseType;
+  expenses: ExpenseItem[];
   remarks: string;
+  claim_category?: "local" | "outstation"; // ← add this
 }
+
 
 export interface CreateClaimResponse {
   code: number;

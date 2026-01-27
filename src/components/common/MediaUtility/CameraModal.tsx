@@ -1,16 +1,39 @@
 "use client";
+
 import { useRef, useEffect, useState } from "react";
-import { Camera, XCircle, RefreshCw, Upload } from "lucide-react";
+import {
+  Camera,
+  XCircle,
+  RefreshCw,
+  Upload,
+} from "lucide-react";
 import Portal from "../Portal";
 import { Button } from "@/components/Admin/ui/button";
 import { useFilePicker } from "./UseFilePicker";
 
-
 interface CameraModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCapture: (imageDataUrl: string) => void;
+  onCapture: (file: File, preview: string) => void;
 }
+
+interface PhotoItem {
+  file: File;
+  preview: string;
+}
+
+const dataURLtoFile = (dataUrl: string, filename: string) => {
+  const arr = dataUrl.split(",");
+  const mime = arr[0].match(/:(.*?);/)![1];
+  const bstr = atob(arr[1]);
+  const u8arr = new Uint8Array(bstr.length);
+
+  for (let i = 0; i < bstr.length; i++) {
+    u8arr[i] = bstr.charCodeAt(i);
+  }
+
+  return new File([u8arr], filename, { type: mime });
+};
 
 export const CameraModal: React.FC<CameraModalProps> = ({
   isOpen,
@@ -19,68 +42,53 @@ export const CameraModal: React.FC<CameraModalProps> = ({
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  const [cameraError, setCameraError] = useState("");
-  const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
-  const [stream, setStream] = useState<MediaStream | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
+  const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  const [showCamera, setShowCamera] = useState(true);
+  const [cameraError, setCameraError] = useState("");
 
-  // 📁 File picker (gallery upload)
   const { openPicker, inputProps } = useFilePicker(
-    (_, preview) => {
-      stopCamera();
-      setCapturedPhoto(preview);
-    },
-    { accept: "image/*", maxSizeMB: 5 }
+    (file, preview) => addPhoto(file, preview),
+    { accept: "image/*", maxSizeMB: 5, multiple: true }
   );
 
   useEffect(() => {
     if (!isOpen) return;
 
-    const timer = setTimeout(startCamera, 50);
+    startCamera();
 
     return () => {
-      clearTimeout(timer);
       stopCamera();
-      setCapturedPhoto(null);
+      setPhotos([]);
+      setShowCamera(true);
     };
   }, [isOpen]);
 
- const startCamera = async () => {
-  try {
-    const mediaStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment" },
-    });
+  const startCamera = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
 
-    streamRef.current = mediaStream;
+      streamRef.current = stream;
 
-    if (videoRef.current) {
-      videoRef.current.srcObject = mediaStream;
-      videoRef.current.play();
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+
+      setCameraError("");
+    } catch {
+      setCameraError("Camera not accessible");
     }
+  };
 
-    setCameraError("");
-  } catch {
-    setCameraError("Camera access denied or not available");
-  }
-};
-
-
-const stopCamera = () => {
-  streamRef.current?.getTracks().forEach(track => track.stop());
-  streamRef.current = null;
-
-  if (videoRef.current) {
-    videoRef.current.srcObject = null;
-  }
-};
-
-const handleClose = () => {
-  stopCamera();
-  setCapturedPhoto(null);
-  onClose();
-};
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach(t => t.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+  };
 
   const capturePhoto = () => {
     if (!videoRef.current || !canvasRef.current) return;
@@ -95,19 +103,39 @@ const handleClose = () => {
     if (!ctx) return;
 
     ctx.drawImage(video, 0, 0);
-    setCapturedPhoto(canvas.toDataURL("image/jpeg"));
+
+    const preview = canvas.toDataURL("image/jpeg", 0.9);
+    const file = dataURLtoFile(preview, `receipt_${Date.now()}.jpg`);
+
+    addPhoto(file, preview);
+    setShowCamera(false);
   };
 
- const retakePhoto = () => {
-  stopCamera();
-  setCapturedPhoto(null);
-  startCamera();
-};
+  const addPhoto = (file: File, preview: string) => {
+    setPhotos(prev => [...prev, { file, preview }]);
+    onCapture(file, preview);
+    setShowCamera(false);
+  };
 
+  const removePhoto = (index: number) => {
+    setPhotos(prev => {
+      const updated = prev.filter((_, i) => i !== index);
+      if (updated.length === 0) {
+        setShowCamera(true);
+        startCamera();
+      }
+      return updated;
+    });
+  };
 
-  const usePhoto = () => {
-    if (!capturedPhoto) return;
-    onCapture(capturedPhoto);
+  const clearAll = () => {
+    setPhotos([]);
+    setShowCamera(true);
+    stopCamera();
+    startCamera();
+  };
+
+  const done = () => {
     stopCamera();
     onClose();
   };
@@ -116,82 +144,131 @@ const handleClose = () => {
 
   return (
     <Portal>
-      <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50">
+      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
         <canvas ref={canvasRef} className="hidden" />
 
-        <div className="bg-white p-3 rounded-lg max-w-md w-full mx-4">
-          <div className="flex justify-between items-center mb-3">
-            <h3 className="text-lg font-medium text-gray-13">
-              Receipt
-            </h3>
-         <Button variant="ghost" size="xs" onClick={handleClose}>
-
-              <XCircle size={20} />
+        <div className="w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden">
+          {/* Header */}
+          <div className="flex items-center justify-between px-4 py-3 border-b">
+            <div>
+              <h3 className="text-base font-semibold text-gray-900">
+                Receipt Capture
+              </h3>
+              <p className="text-xs text-gray-500">
+                {showCamera
+                  ? "Align receipt clearly in frame"
+                  : `${photos.length} photo(s) added`}
+              </p>
+            </div>
+            <Button variant="ghost" size="xs" onClick={done}>
+              <XCircle size={18} />
             </Button>
           </div>
 
-          <div className="relative bg-black rounded overflow-hidden mb-4">
-            {!capturedPhoto ? (
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className="w-full h-64 object-cover"
-              />
-            ) : (
-              <img
-                src={capturedPhoto}
-                alt="Preview"
-                className="w-full h-64 object-cover"
-              />
+          {/* Preview */}
+          <div className="p-4">
+            <div className=" overflow-hidden border mb-4">
+              {showCamera ? (
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  className="w-full h-56 object-cover"
+                />
+              ) : (
+                <div className="grid grid-cols-3 gap-2 p-2">
+                  {photos.map((p, i) => (
+                    <div key={i} className="relative">
+                      <img
+                        src={p.preview}
+                        className="w-full h-28 object-cover rounded-md border"
+                      />
+                      <button
+                        onClick={() => removePhoto(i)}
+                        className="absolute top-1 right-1 bg-black/70 text-white rounded-full p-1"
+                      >
+                        <XCircle size={14} />
+                      </button>
+                      <span className="absolute bottom-1 left-1 text-[10px] bg-black/70 text-white px-1 rounded">
+                        {i + 1}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {cameraError && (
+              <p className="text-center text-sm text-red-500 mb-3">
+                {cameraError}
+              </p>
             )}
+
+            {/* Actions */}
+            <div className="space-y-2">
+              {showCamera ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="primary"
+                    leftIcon={<Camera size={16} />}
+                    onClick={capturePhoto}
+                  >
+                    Capture
+                  </Button>
+                  <Button
+                    variant="outline"
+                    leftIcon={<Upload size={16} />}
+                    onClick={openPicker}
+                  >
+                    Upload
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="outline"
+                      leftIcon={<Camera size={16} />}
+                      onClick={() => {
+                        setShowCamera(true);
+                        stopCamera();
+                        startCamera();
+                      }}
+                    >
+                      Add More
+                    </Button>
+                    <Button
+                      variant="outline"
+                      leftIcon={<Upload size={16} />}
+                      onClick={openPicker}
+                    >
+                      Upload More
+                    </Button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="outline"
+                      leftIcon={<RefreshCw size={16} />}
+                      className="text-red-600 hover:bg-red-50 bg-red-100"
+                      onClick={clearAll}
+                    >
+                      Clear All
+                    </Button>
+                    <Button
+                      variant="primary"
+                      onClick={done}
+                    >
+                      Done ({photos.length})
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
 
-          {/* 🔘 ACTIONS */}
-          <div className="flex justify-center gap-3 flex-wrap">
-            {!capturedPhoto ? (
-              <>
-                <Button
-                  variant="secondary"
-                  leftIcon={<Camera size={18} />}
-                  onClick={capturePhoto}
-                >
-                  Capture
-                </Button>
-
-                <Button
-                  variant="outline"
-                  leftIcon={<Upload size={18} />}
-                  onClick={openPicker}
-                >
-                  Upload
-                </Button>
-
-                <Button variant="outline" onClick={handleClose}>
-
-                  Cancel
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  variant="outline"
-                  leftIcon={<RefreshCw size={18} />}
-                  onClick={retakePhoto}
-                >
-                  Retake
-                </Button>
-
-                <Button variant="primary" onClick={usePhoto}>
-                  Use Photo
-                </Button>
-              </>
-            )}
-          </div>
-
-          {/* hidden input */}
-          <input {...inputProps} className="hidden" />
+          <input {...inputProps} multiple className="hidden" />
         </div>
       </div>
     </Portal>
