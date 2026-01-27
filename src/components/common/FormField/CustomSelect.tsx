@@ -3,14 +3,21 @@
 
 import { useState, useRef, useEffect } from "react";
 
+interface SelectOption {
+  label: string;
+  value: string | number;
+}
+
 interface CustomSelectProps {
-  value?: string;
+  value?: string | number | null;
   placeholder?: string;
-  options: string[];
-  onChange: (value: string) => void;
+  options: SelectOption[];
+  onChange: (value: string | number) => void;
   className?: string;
   isLoading?: boolean;
+  disabled?: boolean;
 }
+
 
 export const CustomSelect = ({
   value,
@@ -19,6 +26,7 @@ export const CustomSelect = ({
   onChange,
   className = "",
   isLoading = false,
+  disabled = false,
 }: CustomSelectProps) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -40,16 +48,19 @@ export const CustomSelect = ({
         type="button"
         disabled={isLoading}
         onClick={() => {
-          if (isLoading) return;
+          if (isLoading||disabled) return;
           setOpen(!open);
         }}
         className={`w-full flex items-center justify-between border border-gray-8 px-3 py-1.5 text-sm bg-white
-          ${isLoading ? "cursor-not-allowed opacity-60" : "cursor-pointer"}
+          ${isLoading || disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}${className}
         `}
       >
         <span className={value ? "text-black" : "text-gray-9"}>
-          {isLoading ? "Loading..." : value || placeholder}
-        </span>
+  {isLoading
+    ? "Loading..."
+    : options.find((o) => o.value === value)?.label || placeholder}
+</span>
+
 
         <svg
           className={`w-3 h-3 text-gray-9 transition-transform ${
@@ -65,19 +76,20 @@ export const CustomSelect = ({
       {/* Dropdown */}
       {open && !isLoading && (
         <div className="absolute left-0 right-0 mt-1 border border-gray-8 bg-white z-50">
-          {options.map((opt) => (
-            <button
-              key={opt}
-              type="button"
-              onClick={() => {
-                onChange(opt);
-                setOpen(false);
-              }}
-              className="w-full text-left px-3 py-1 text-sm hover:bg-gray-2"
-            >
-              {opt}
-            </button>
-          ))}
+         {options.map((opt) => (
+  <button
+    key={opt.value}
+    type="button"
+    onClick={() => {
+      onChange(opt.value);
+      setOpen(false);
+    }}
+    className="w-full text-left px-3 py-1 text-sm hover:bg-gray-2"
+  >
+    {opt.label}
+  </button>
+))}
+
         </div>
       )}
     </div>

@@ -26,6 +26,7 @@ interface Props {
   handleAddExpense: (section: ExpenseSection) => void;
   handleCameraClick: (section: ExpenseSection) => void;
   onRemoveImage: () => void;
+  onRemoveEntry?: (index: number) => void;
 }
 
 const TravelExpense: React.FC<Props> = ({
@@ -36,6 +37,7 @@ const TravelExpense: React.FC<Props> = ({
   travelAmount,
   travelFrom,
   travelTo,
+  onRemoveEntry,
   travelWith,
   travelImage,
   setTravelMode,
@@ -68,6 +70,14 @@ const TravelExpense: React.FC<Props> = ({
                 )}
                 <div className="flex-grow" />
                 <div className="">₹ {item.amount}</div>
+                <button
+                  type="button"
+                  onClick={() => onRemoveEntry?.(idx)}
+                  className="ml-2 text-red-500 hover:text-red-600"
+                  aria-label={`Remove travel entry ${idx + 1}`}
+                >
+                  ✕
+                </button>
               </div>
               <div className="mt-1 ml-1 text-sm text-[#5c5c5c] ">({item.mode})</div>
             </div>
@@ -82,7 +92,8 @@ const TravelExpense: React.FC<Props> = ({
                   ? LOCAL_TRAVEL_MODES
                   : OUTSTATION_TRAVEL_MODES
               }
-              onChange={setTravelMode}
+             onChange={(val) => setTravelMode(val as string)}
+
               className="w-full"
             />
 

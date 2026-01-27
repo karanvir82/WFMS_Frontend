@@ -6,11 +6,8 @@ import { MultiSelectDropdown } from "@/components/common/FormField/MultiSelectDr
 import { Chip } from "@/components/common/FormField/Chip";
 import { ExpenseTypeCard } from "@/components/common/ExpenseTypeCard";
 import { ExpenseAccordion } from "@/components/common/ExpenseAccordion";
-import { Pencil, Image, Camera, X, CheckCircle } from "lucide-react";
-import { Button } from "@/components/Admin/ui/button";
+import { Pencil } from "lucide-react";
 import {
-  LOCAL_TRAVEL_MODES,
-  OUTSTATION_TRAVEL_MODES,
   Option,
   ExpenseItem,
   CreateClaimFormProps,
@@ -20,19 +17,19 @@ import {
   ExpenseType,
 } from "@/types/travelMode";
 import { CustomSelect } from "@/components/common/FormField/CustomSelect";
-import { ExpenseActionRow } from "@/components/common/expenseActionRow";
 import { DateSummaryInput } from "@/components/common/dataSummaryInputField";
 import { CameraModal } from "@/components/common/MediaUtility/CameraModal";
 import { ConfirmationModal } from "@/components/common/Modal/ConfirmationModal";
-import DownloadableImage from "@/components/common/MediaUtility/DownLoadImage";
-import { useSite } from "@/hooks/useSite";
+import { useSite, useSitesByProject } from "@/hooks/useSite";
 import { Site } from "@/types/site";
-import { set } from "date-fns";
 import ClaimFooter from "./components/ClaimFooter";
 import DAExpense from "./components/DAExpense";
 import HotelExpense from "./components/HotelExpense";
 import TravelExpense from "./components/TravelExpense";
 import OtherExpense from "./components/OtherExpense";
+import { toast } from "sonner";
+import { useSitesByDate } from "@/hooks/useReburismentForm";
+import { useProject } from "@/hooks/useProject";
 
 const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
   expenseType,
@@ -73,26 +70,48 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
   const [remarks, setRemarks] = useState("");
   const [otherAmount, setOtherAmount] = useState("");
   const [selectedPurpose, setSelectedPurpose] = useState<string>("");
+  const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
+    null
+  );
 
-  const {
-    data: siteResponse,
-    isLoading: isLoadingSite,
-    error: siteError,
-  } = useSite({ is_all: true });
+  const { data: siteByProjectResponse , isLoading:siteByProjkectLoading } = useSitesByProject(
+    selectedProjectId || undefined
+  );
 
-  const siteOptions: Option[] =
-    siteResponse?.data?.sites?.map((site: Site) => ({
+  const siteOptionsByProject: Option[] = useMemo(() => {
+  return (
+    siteByProjectResponse?.data?.sites?.map((site: Site) => ({
       label: site.name,
       value: site.id,
+    })) ?? []
+  );
+}, [siteByProjectResponse]);
+
+
+  const { data: siteByDateResponse, isLoading: siteByDateLoading } =
+    useSitesByDate(selectedDates);
+
+  const siteOptionsByDate: Option[] =
+    siteByDateResponse?.data?.sites?.map((site) => ({
+      label: site.site_name,
+      value: site.site_id,
     })) ?? [];
 
-  const siteLabelMap = useMemo(() => {
-    const map: Record<string | number, string> = {};
-    siteOptions.forEach((s) => {
-      map[s.value] = s.label;
-    });
-    return map;
-  }, [siteOptions]);
+  const {
+    data: projectsData,
+    isLoading: isLoadingProjects,
+    isError: isErrorProjects,
+    error: projectError,
+  } = useProject({ is_all: true });
+
+  const projectOptions: Option[] = useMemo(() => {
+    return (
+      projectsData?.data?.projects?.map((project) => ({
+        label: `${project.name} (${project.client.display_name})`,
+        value: project.id, // 👈 number
+      })) ?? []
+    );
+  }, [projectsData]);
 
   const resetForm = () => {
     setTravelMode("");
@@ -225,6 +244,48 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
     setIsCameraOpen(true);
   };
 
+  const removeTravelEntry = (idx: number) => {
+    setTravelEntries((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const removeHotelEntry = (idx: number) => {
+    setHotelEntries((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const removeDaEntry = (idx: number) => {
+    setDaEntries((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const removeOtherEntry = (idx: number) => {
+    setOtherEntries((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const today = new Date().toISOString().split("T")[0];
+
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    if (value > today) {
+      toast.info("Future date is not allowed");
+      return;
+    }
+    setSelectedDates(value);
+  };
+const siteLabelMap = useMemo(() => {
+  const map: Record<string | number, string> = {};
+  
+  // From sites fetched by date
+  siteOptionsByDate.forEach((site) => {
+    map[site.value] = site.label;
+  });
+
+  // From sites fetched by project
+  siteOptionsByProject.forEach((site) => {
+    map[site.value] = site.label;
+  });
+
+  return map;
+}, [siteOptionsByDate, siteOptionsByProject]);
+
   const siteSummary =
     siteMode === "SINGLE"
       ? selectedSite
@@ -238,10 +299,7 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
   const hasValidDate = siteMode === "SINGLE" ? Boolean(selectedDates) : true; // NOT required in MULTIPLE
   const canSelectExpenseType = hasValidSite && hasValidDate;
 
-  const handlePurposeChange = (val: string) => {
-    setSelectedPurpose(val);
-    setSelectedSites([]);
-  };
+
 
   const canSubmit =
     travelEntries.length > 0 ||
@@ -255,14 +313,28 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
         {!expenseType ? (
           <TextInput
             type="date"
-            placeholder="Select Date"
+            max={today}
             value={selectedDates}
-            onChange={(e) => setSelectedDates(e.target.value)}
+            onChange={handleDateChange}
           />
         ) : (
           <TextInput value={selectedDates} />
         )}
       </FormField>
+
+      {siteMode === "MULTIPLE" && (
+        <FormField label="Project">
+          <CustomSelect
+            placeholder="Select Project"
+            value={selectedProjectId}
+            options={projectOptions}
+            onChange={(val) => setSelectedProjectId(val as number)}
+            className="w-1/3"
+            isLoading={isLoadingProjects}
+          />
+        </FormField>
+      )}
+
       {siteMode !== "SINGLE" && expenseType && (
         <FormField label="Purpose">
           <TextInput value={selectedPurpose} />
@@ -271,21 +343,21 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
 
       {/* SITE */}
       <div className="flex items-center gap-2">
-        <span
-          role="button"
-          tabIndex={0}
-          onClick={() => {
-            if (expenseType) return;
-            setSiteMode("SINGLE");
-            setSelectedSites([]);
-            setSelectedPurpose("");
-          }}
-          className={`text-sm font-normal  ${
-            siteMode === "SINGLE" ? "text-black" : "text-gray-9"
-          }${expenseType ? "cursor-not-allowed" : "cursor-pointer"}`}
-        >
-          Site
-        </span>
+       <span
+  role="button"
+  tabIndex={0}
+  onClick={() => {
+    if (expenseType) return;
+    setSiteMode("SINGLE");
+    setSelectedSites([]);
+    setSelectedPurpose("");
+  }}
+  className={`text-sm font-normal ${
+    siteMode === "SINGLE" ? "text-black" : "text-gray-400"
+  } ${expenseType ? "cursor-not-allowed" : "cursor-pointer"}`}
+>
+  Site
+</span>
 
         {!expenseType && <span className="text-sm text-black">|</span>}
 
@@ -311,12 +383,13 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
         <>
           {siteMode === "SINGLE" && (
             <CustomSelect
-              placeholder="Select Site"
+              placeholder={selectedDates ? "Select Sites" : "Select Date first"}
               value={selectedSite}
-              options={siteOptions.map((s) => s.label)}
-              onChange={setSelectedSite}
-              className="w-1/3"
-              isLoading={isLoadingSite}
+              options={siteOptionsByDate}
+              onChange={(val) => setSelectedSite(val as string)}
+              className="w-1/3 -mt-1.5"
+              isLoading={siteByDateLoading}
+              disabled={!selectedDates}
             />
           )}
 
@@ -324,24 +397,29 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
             <div className="flex items-center gap-2 -mt-1">
               <div className="flex-1 -mt-1">
                 <CustomSelect
-                  placeholder="Purpose"
+                  placeholder={
+                    selectedProjectId
+                      ? "Select Purpose"
+                      : "Select project first"
+                  }
                   value={selectedPurpose}
-                  options={purposeOptions.map((p) => p.label)}
-                  onChange={handlePurposeChange}
-                  className="w-1/2"
+                  options={purposeOptions}
+                  onChange={(val) => setSelectedPurpose(val as string)}
+                  className="w-1/2 -mt-1"
+                  disabled={!selectedProjectId}
                 />
               </div>
 
-              <div className="flex-1 -mt-1">
+              <div className="flex-1 -mt-2">
                 <MultiSelectDropdown
-                  options={siteOptions}
+                  options={siteOptionsByProject}
                   value={selectedSites}
                   onChange={setSelectedSites}
                   placeholder={
                     selectedPurpose ? "Select Sites" : "Select purpose first"
                   }
                   disabled={!selectedPurpose}
-                  isLoading={isLoadingSite}
+                  isLoading={siteByDateLoading}
                   renderChips={false}
                 />
               </div>
@@ -351,7 +429,7 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
           {siteMode === "MULTIPLE" &&
             selectedSites.length > 0 &&
             selectedPurpose && (
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className=" flex gap-2">
                 {selectedSites.map((site) => (
                   <Chip
                     key={site}
@@ -365,16 +443,17 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
             )}
         </>
       ) : (
-        <>
+        <div className="-mt-2">
           {siteMode === "SINGLE" ? (
             <TextInput
               value={siteLabelMap[selectedSite] || selectedSite || ""}
               disabled
+              className="-mt-2"
             />
           ) : (
-            <DateSummaryInput dates={siteSummary} />
+            <DateSummaryInput dates={siteSummary} className="-mt-2" />
           )}
-        </>
+        </div>
       )}
 
       {expenseType && (
@@ -382,10 +461,11 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
           <TextInput value="PUNJAB" disabled />
         </FormField>
       )}
-
-      <FormField label="Project">
-        <TextInput value="NOKIA-PB-JIO-RF" disabled />
-      </FormField>
+      {siteMode === "SINGLE" && (
+        <FormField label="Project">
+          <TextInput value="NOKIA-PB-JIO-RF" disabled />
+        </FormField>
+      )}
 
       {!expenseType && (
         <div className={`flex gap-6 justify-center py-2 `}>
@@ -454,6 +534,7 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
                 handleAddExpense={handleAddExpense}
                 handleCameraClick={handleCameraClick}
                 onRemoveImage={() => setTravelImage(null)}
+                onRemoveEntry={removeTravelEntry}
               />
 
               {expenseType === "OUTSTATION" && (
@@ -476,11 +557,11 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
                     onCameraClick={handleCameraClick}
                     onAdd={handleAddExpense}
                     onRemoveImage={() => setHotelImage(null)}
+                    onRemoveEntry={removeHotelEntry}
                   />
                 </>
               )}
 
-              {/* DA */}
               <ExpenseAccordion
                 title="DA"
                 rightLabel="(₹150)"
@@ -499,9 +580,8 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
                 onCameraClick={handleCameraClick}
                 onAdd={handleAddExpense}
                 onRemoveImage={() => setDaImage(null)}
+                onRemoveEntry={removeDaEntry}
               />
-
-              {/* OTHER */}
 
               <ExpenseAccordion
                 title="Other"
@@ -521,6 +601,7 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
                 onCameraClick={handleCameraClick}
                 onAdd={handleAddExpense}
                 onRemoveImage={() => setOtherImage(null)}
+                onRemoveEntry={removeOtherEntry}
               />
             </div>
           </FormField>
@@ -535,12 +616,12 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
         </>
       )}
 
-      {/* Camera Modal */}
       <CameraModal
         isOpen={isCameraOpen}
         onClose={() => setIsCameraOpen(false)}
         onCapture={handleCameraCapture}
       />
+
       <ConfirmationModal
         isOpen={showConfirmModal}
         title="Change Expense Type?"
@@ -561,7 +642,7 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
           setPendingExpenseType(null);
         }}
       />
-      {/* Local footer moved into form (fixed at bottom of drawer) */}
+
       <ClaimFooter
         canSubmit={canSubmit}
         onCancel={onCancel}

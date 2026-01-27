@@ -123,9 +123,9 @@ export function DataTable<T extends Record<string, any>>({
         </table>
       </div>
 
-      {pagination && (
+      {pagination &&  (
         <div className="border border-t-0  border-[#f1f1f1] bg-white rounded-b-lg">
-          <Pagination
+        {data.length !== 0 &&  <Pagination
             currentPage={pagination.currentPage}
             totalCount={pagination.totalCount}
             pageSize={pagination.pageSize}
@@ -133,8 +133,8 @@ export function DataTable<T extends Record<string, any>>({
             onPageChange={pagination.onPageChange}
             onPageSizeChange={pagination.onPageSizeChange}
             isLoading={isLoading}
-            pageSizeOptions={[10, 20, 50, 100]}
-          />
+           
+          />}
         </div>
       )}
     </div>

@@ -1,5 +1,6 @@
 import httpClient from "../httpClient";
-import { ClaimApiResponse, ClaimParams,ApproveClaimPayload } from "@/types/Reburisment";
+import { ClaimApiResponse, ClaimParams, ApproveClaimPayload } from "@/types/Reburisment";
+import { CreateClaimData, CreateClaimResponse } from "@/types/ReburismentForm";
 
 export async function getClaims(params?: ClaimParams): Promise<ClaimApiResponse> {
   const searchParams = new URLSearchParams();
@@ -54,3 +55,4 @@ export async function approveClaim(payload: ApproveClaimPayload): Promise<any> {
   const response = await httpClient.post("/claim/approve", payload);
   return response.data;
 }
+

@@ -2,35 +2,36 @@ export interface Option {
   label: string;
   value: string | number;
 }
-export const LOCAL_TRAVEL_MODES = [
-  "Auto/Local Taxi",
-  "Bus",
-  "Bike (Auto Fetch KM)",
-  "Cab (App Based)",
-  "Car",
+export const LOCAL_TRAVEL_MODES: Option[] = [
+  { label: "Auto / Local Taxi", value: "AUTO_LOCAL_TAXI" },
+  { label: "Bus", value: "BUS" },
+  { label: "Bike (Auto Fetch KM)", value: "BIKE_AUTO_KM" },
+  { label: "Cab (App Based)", value: "CAB_APP" },
+  { label: "Car", value: "CAR" },
 ];
 
-export const OUTSTATION_TRAVEL_MODES = [
-  "Auto/Local Taxi",
-  "Bus",
-  "Bike (Auto Fetch KM)",
-  "Cab (App Based)",
-  "Car",
-  "Train",
-  "Air",
+export const OUTSTATION_TRAVEL_MODES: Option[] = [
+  { label: "Auto / Local Taxi", value: "AUTO_LOCAL_TAXI" },
+  { label: "Bus", value: "BUS" },
+  { label: "Bike (Auto Fetch KM)", value: "BIKE_AUTO_KM" },
+  { label: "Cab (App Based)", value: "CAB_APP" },
+  { label: "Car", value: "CAR" },
+  { label: "Train", value: "TRAIN" },
+  { label: "Air", value: "AIR" },
 ];
-
-export type ExpenseItem = {
+export interface ExpenseItem {
   amount: number;
-  image?: string | null;
-
-  // travel specific
   from?: string;
   to?: string;
   travelWith?: string;
   mode?: string;
+
+  image?: string | null;   // preview only
+  file?: File;             // real file for API
+  fileKey?: string;        // mapping key
   typeName?: string;
-};
+}
+
 
  export interface CreateClaimFormProps {
   expenseType: "LOCAL" | "OUTSTATION" | null;

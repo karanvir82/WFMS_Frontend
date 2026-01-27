@@ -92,3 +92,5 @@ export function useApproveClaim() {
     },
   });
 }
+
+// Hook to create a new claim

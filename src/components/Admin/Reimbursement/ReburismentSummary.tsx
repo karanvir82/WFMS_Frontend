@@ -111,7 +111,7 @@ const ReimbursementSummary: React.FC = () => {
   const [sortField, setSortField] = useState<SortField>("date");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<
@@ -358,9 +358,7 @@ const ReimbursementSummary: React.FC = () => {
 
     return [...visibleDataColumns];
   }, [allColumnDefs, selectedColumns]);
-  const handleImport = () => {
-    router.push("/admin/reimbursement/Upload");
-  };
+
 
   const handleExport = () => {};
   return (
@@ -391,11 +389,7 @@ const ReimbursementSummary: React.FC = () => {
           <MenuDropdown
             trigger={<MoreHorizontal className="w-4 h-4 rotate-90" />}
             items={[
-              {
-                label: "Import",
-                icon: <ImportIcon className="w-3.5 h-3.5 text-blue-600" />,
-                onClick: handleImport,
-              },
+             
               {
                 label: "Export",
                 icon: <ExportIcon className="w-3.5 h-3.5 text-blue-600" />,
@@ -408,7 +402,7 @@ const ReimbursementSummary: React.FC = () => {
 
       <div className="flex items-center gap-4 mb-2"></div>
       <div className="flex gap-1 min-h-[calc(100vh-125px)]">
-        <div className="w-60 flex flex-col border-l border-r border-gray-200 rounded-lg overflow-hidden">
+        <div className="w-60 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto">
             <DataTable
               data={employeeList}

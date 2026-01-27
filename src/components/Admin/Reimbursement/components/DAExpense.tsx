@@ -13,6 +13,7 @@ interface Props {
   onCameraClick: (s: ExpenseSection) => void;
   onAdd: (s: ExpenseSection) => void;
   onRemoveImage: () => void;
+  onRemoveEntry?: (index: number) => void;
 }
 
 const DAExpense: React.FC<Props> = ({
@@ -24,6 +25,7 @@ const DAExpense: React.FC<Props> = ({
   onCameraClick,
   onAdd,
   onRemoveImage,
+  onRemoveEntry,
 }) => {
   return (
     <div>
@@ -43,7 +45,18 @@ const DAExpense: React.FC<Props> = ({
                   )}
                 </div>
               </div>
+              <div className="flex gap-2 items-center">
               <div className="flex  items-center">₹ {item.amount}</div>
+              
+              <button
+                type="button"
+                onClick={() => onRemoveEntry?.(idx)}
+                className="ml-2 text-red-500 hover:text-red-600"
+                aria-label={`Remove da entry ${idx + 1}`}
+              >
+                ✕
+              </button>
+            </div>
             </div>
           ))}
 
