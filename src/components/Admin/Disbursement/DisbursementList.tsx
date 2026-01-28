@@ -16,8 +16,11 @@ import { useAuthSession } from "@/hooks/useAuthSession";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { MenuDropdown } from "../ui/ImportExportMenu/ImportExportMenu";
-import { Image as ImageIcon, MoreHorizontal } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { ExportIcon, ImportIcon } from "../svg/svg";
+import ExportAttendanceModal from "@/components/Attendance/ExportAttendanceModal";
+import { getDisbursementList } from "@/lib/api/disbursement/disbursementApi";
+ // You'll need to create this API function
 
 type RowInputState = {
   amount?: string;
@@ -43,29 +46,31 @@ const DisbursementList: React.FC = () => {
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [popupData, setPopupData] = useState<{ record: DisbursementRecord | null, pos: { top: number, left: number } }>({ record: null, pos: { top: 0, left: 0 } });
   const [isPopupOpen, setIsPopupOpen] = useState(false);
+  
+  // Export State
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   const role = userInfo.role || "";
 
   // Column Customization
-  
   const initialColumns = role === "Finance" 
-  ? [
-      "employee_name",
-      "reported_manager",
-      "circle",
-      "total_amount",
-      "disbursal_col",
-      "remarks_col"
-    ]
-  : [
-      "employee_name",
-      "reported_manager",
-      "circle",
-      "total_amount",
-      "remarks_col"
-    ];
+    ? [
+        "employee_name",
+        "reported_manager",
+        "circle",
+        "total_amount",
+        "disbursal_col",
+        "remarks_col"
+      ]
+    : [
+        "employee_name",
+        "reported_manager",
+        "circle",
+        "total_amount",
+        "remarks_col"
+      ];
 
-const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns);
+  const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns);
 
   // --- API HOOK INTEGRATION ---
   const {
@@ -80,11 +85,9 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
   } = useDisbursementList({
     page: currentPage,
     page_size: itemsPerPage,
-    // Map filter component outputs to API params
     date_filter: filters?.date_filter,
     from_date: filters?.from_date,
     to_date: filters?.to_date,
-    // Note: 'date' param can be mapped here if the Filter component provides a specific date picker
   });
 
   const { mutate: payClaim, isPending: isPaying } = useDisburseClaim();
@@ -99,10 +102,159 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
     inputRefs.current[id][field] = value;
   };
 
-  // --- HANDLERS ---
+  // --- EXPORT HANDLERS ---
+  const handleExportClick = () => {
+    setIsExportModalOpen(true);
+  };
+
+  const handleConfirmExport = async ({
+    from_date,
+    to_date,
+    file_type,
+  }: {
+    from_date: string;
+    to_date: string;
+    file_type: "csv" | "xls";
+  }) => {
+    try {
+      // Call your disbursement API to get all data for export
+      // You'll need to create this API function similar to getAttendanceDetails
+      const res = await getDisbursementList({
+        from_date,
+        to_date,
+       
+       
+      });
+
+      const records = res?.data?.records || [];
+      if (!records.length) {
+        toast.error("No data found");
+        return;
+      }
+
+      // Define the export fields for disbursement
+      const exportFields = [
+        
+         
+        {
+          key: "employee_name",
+          label: "Employee Name",
+          get: (r: any) => r.employee_name || r.employee?.name || "N/A",
+        },
+        {
+          key: "employee_code",
+          label: "Employee Code",
+          get: (r: any) => r.employee?.code || "N/A",
+        },
+     
+        {
+          key: "circle",
+          label: "Circle",
+          get: (r: any) => r.circle?.name || "N/A",
+        },
+        {
+          key: "total_amount",
+          label: "Total Amount",
+          get: (r: any) => {
+            const amount = r.total_amount || 0;
+            return amount > 0 ? `₹ ${amount}` : "₹ 0";
+          },
+        },
+        {
+          key: "paid_so_far",
+          label: "Paid Amount",
+          get: (r: any) => {
+            const amount = r.paid_so_far || 0;
+            return amount > 0 ? `₹ ${amount}` : "₹ 0";
+          },
+        },
+        {
+          key: "balance_amount",
+          label: "Balance Amount",
+          get: (r: any) => {
+            const total = r.total_amount || 0;
+            const paid = r.paid_so_far || 0;
+            const balance = total - paid;
+            return balance > 0 ? `₹ ${balance}` : "₹ 0";
+          },
+        },
+     
+        {
+          key: "remarks",
+          label: "Remarks",
+         get: (r: any) => r.remarks ?? r.original?.remarks ?? "N/A",
+
+        },
+        // Add payment history if available
+       
+        
+      ];
+
+      if (file_type === "csv") {
+        const headers = exportFields.map((f) => f.label);
+        const rows = records.map((r: any) =>
+          exportFields
+            .map((f) => {
+              let value = f.get(r);
+              if (value === undefined || value === null || value === "")
+                value = "N/A";
+              return `"${String(value).replace(/"/g, '""')}"`;
+            })
+            .join(",")
+        );
+
+        const csv = [headers.join(","), ...rows].join("\n");
+        const blob = new Blob([csv], { type: "text/csv" });
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `disbursement_${from_date}_to_${to_date}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        // XLS (simple HTML table approach)
+        let table = "<table><tr>";
+        exportFields.forEach((f) => (table += `<th>${f.label}</th>`));
+        table += "</tr>";
+
+        records.forEach((r: any) => {
+          table += "<tr>";
+          exportFields.forEach((f) => {
+            let value = f.get(r);
+            if (value === undefined || value === null || value === "")
+              value = "N/A";
+            table += `<td>${value}</td>`;
+          });
+          table += "</tr>";
+        });
+        table += "</table>";
+
+        const blob = new Blob([table], {
+          type: "application/vnd.ms-excel",
+        });
+
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `disbursement_${from_date}_to_${to_date}.xls`;
+        a.click();
+      }
+
+      toast.success("Exported successfully");
+      setIsExportModalOpen(false);
+    } catch (error) {
+      console.error("Export failed:", error);
+      toast.error("Export failed");
+    }
+  };
+
+  const handleImport = () => {
+    toast.info("Import functionality coming soon");
+  };
+
+  // Handle Pay Click
   const handlePayClick = (record: DisbursementRecord) => {
     const inputs = inputRefs.current[record.id];
-    // Validation
     const amountVal = inputs?.amount ? parseFloat(inputs.amount) : 0;
     
     if (!amountVal || amountVal <= 0) {
@@ -116,7 +268,7 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
 
     const payload = {
       amount_disbursed: amountVal,
-      remarks: inputs?.remarks || record.remarks || "", // Use typed remarks, fallback to existing, or empty
+      remarks: inputs?.remarks || record.remarks || "",
     };
 
     payClaim({ id: record.id, payload });
@@ -127,12 +279,9 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
   const totalPages = disbursementData.totalPages;
 
   // --- CLIENT SIDE FILTERING & SORTING ---
-  // Since the API only supports date filters, we perform text search and sorting on the client side
-  // for the current page of data.
   const processedRecords = useMemo(() => {
     let data = [...records];
 
-    // 1. Client-side Search
     if (searchQuery) {
       const lowerQ = searchQuery.toLowerCase();
       data = data.filter(r => 
@@ -142,12 +291,10 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
       );
     }
 
-    // 2. Client-side Sorting
     data.sort((a, b) => {
         const aVal = a[sortField];
         const bVal = b[sortField];
         
-        // Handle undefined/null
         if (aVal === undefined || aVal === null) return 1;
         if (bVal === undefined || bVal === null) return -1;
         
@@ -171,21 +318,13 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
   };
 
   const handleAmountClick = (record: DisbursementRecord, e: React.MouseEvent) => {
-      e.stopPropagation();
-      const rect = e.currentTarget.getBoundingClientRect();
-      setPopupData({
-          record,
-          pos: { top: rect.bottom + 5, left: rect.left }
-      });
-      setIsPopupOpen(true);
-  };
-
-  const handleImport = () => {
- 
-  };
-
-  const handleExport = () => {
- 
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPopupData({
+        record,
+        pos: { top: rect.bottom + 5, left: rect.left }
+    });
+    setIsPopupOpen(true);
   };
 
   // --- COLUMNS DEFINITION ---
@@ -236,11 +375,10 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
             <input
               type="number"
               placeholder="0"
-              // key ensures input clears when data refreshes (paid_so_far changes)
-              key={`amt-${record.id}-${record.paid_so_far}`} 
+              key={`amt-${record.id}-${record.paid_so_far}`}
               onChange={(e) => handleInputChange(record.id, "amount", e.target.value)}
               className="w-full bg-transparent focus:outline-none text-gray-800 text-sm"
-              onWheel={(e) => e.currentTarget.blur()} // Prevents scroll changing numbers
+              onWheel={(e) => e.currentTarget.blur()}
             />
           </div>
         )
@@ -252,26 +390,24 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
         cell: (record) => (
           <input
             type="text"
-            // key ensures input clears/resets when data refreshes
             key={`rem-${record.id}-${record.payment_history.length}`}
             defaultValue={record.remarks}
             onChange={(e) => handleInputChange(record.id, "remarks", e.target.value)}
             placeholder="Remarks if any"
-            className="bg-transparent focus:outline-none  text-sm w-full placeholder:text-gray-400"
+            className="bg-transparent focus:outline-none text-sm w-full placeholder:text-gray-400"
           />
         )
       }
     ];
 
-    // Filter out disbursal_col if not Finance
     return defs.filter(col => {
-      if (col.accessorKey === 'disbursal_col' as string) {
+    if (col.accessorKey === "disbursal_col" as string)
+ {
         return role === 'Finance';
       }
       return true;
     });
-
-  }, [role]); // Dependent on role
+  }, [role]);
 
   const columnConfigs = useMemo(() => {
     return allColumnDefs.map(col => ({
@@ -280,7 +416,6 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
     }));
   }, [allColumnDefs]);
 
-  // Add role-based visibility for actionCol and disbursal_col
   const columns = useMemo(() => {
     const visibleDataColumns = allColumnDefs
       .filter(col => selectedColumns.includes(col.accessorKey as string))
@@ -299,7 +434,7 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
             className="text-[12px] font-bold px-2 py-1 rounded shadow-sm"
             variant="secondary"
             size="xs"
-            disabled={isPaying} // Disable while any payment is processing
+            disabled={isPaying}
             onClick={() => handlePayClick(record)}
           >
            {isPaying ? <Loader2 className="w-3 h-3 animate-spin" /> : "PAY"}
@@ -314,6 +449,13 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
 
   return (
     <div className="container bg-white dark:bg-gray-900 pb-1.5 min-h-screen">
+      {/* Export Modal */}
+      <ExportAttendanceModal
+        open={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onExport={handleConfirmExport}
+      />
+
       {/* Header Section */}
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
@@ -333,24 +475,26 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
         </div>
         
         <div className="flex items-center space-x-1">
-           <Breadcrumbs items={[{ label: "Reimbursement", href: "/admin/reimbursement" },{
-                 label: "Disbursement List",
-                 href: "/admin/reimbursement/disbursement",}]} />
-           <MenuDropdown
-                       trigger={<MoreHorizontal className="w-4 h-4 rotate-90" />}
-                       items={[
-                         {
-                           label: "Import",
-                           icon: <ImportIcon className="w-3.5 h-3.5 text-blue-600" />,
-                           onClick: handleImport,
-                         },
-                         {
-                           label: "Export",
-                           icon: <ExportIcon className="w-3.5 h-3.5 text-blue-600" />,
-                           onClick: handleExport,
-                         },
-                       ]}
-                     />
+          <Breadcrumbs items={[
+            { label: "Reimbursement", href: "/admin/reimbursement" },
+            { label: "Disbursement List", href: "/admin/reimbursement/disbursement" }
+          ]} />
+          
+          <MenuDropdown
+            trigger={<MoreHorizontal className="w-4 h-4 rotate-90" />}
+            items={[
+              {
+                label: "Import",
+                icon: <ImportIcon className="w-3.5 h-3.5 text-blue-600" />,
+                onClick: handleImport,
+              },
+              {
+                label: "Export",
+                icon: <ExportIcon className="w-3.5 h-3.5 text-blue-600" />,
+                onClick: handleExportClick,
+              },
+            ]}
+          />
         </div>
       </div>
 
