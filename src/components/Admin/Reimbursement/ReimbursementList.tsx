@@ -26,29 +26,8 @@ import { Button } from "../ui/button";
 import { usePermissions } from "@/hooks/usePermissions";
 import { ExportIcon, ImportIcon } from "../svg/svg";
 import { MenuDropdown } from "../ui/ImportExportMenu/ImportExportMenu";
+import { ReimbursementRecord,ReimbursementRow } from "@/types/Reburisment";
 
-interface SubExpense {
-  expense_id: number;
-  site_no: string;
-  type: string;
-  amount: number;
-  amount_per_site: number;
-  approved_amount: number | undefined;
-}
-
-interface ReimbursementRecord {
-  id: number;
-  date: string;
-  employee_name: string;
-  site_id: string;
-  from: string;
-  to: string;
-  amount: number;
-  approved_amount: number;
-  status: string;
-  sub_expenses?: SubExpense[];
-  original?: any; // To store full API object for modals
-}
 
 type SortField = keyof ReimbursementRecord;
 
@@ -330,6 +309,20 @@ const ReimbursementList: React.FC = () => {
         accessorKey: "site_id",
         header: "Site ID",
         sortable: true,
+        cell: (row, isExpanded, onToggle) => (
+        <span 
+          style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
+          onClick={(e) => {
+             e.stopPropagation(); 
+             if (onToggle) onToggle();
+          }}
+        >
+          {row.site_id}
+          <span style={{ color: '#2563eb', fontWeight: 'normal', fontSize: '14px' }}>
+            {isExpanded ? "(-)" : "(+)"}
+          </span>
+        </span>
+      ),
       },
       {
         accessorKey: "from",

@@ -64,7 +64,7 @@ export function Row<T>({
         {columns.map((col) => (
           <td key={String(col.accessorKey)} className={cn("px-2 py-1 text-sm text-[#5c5c5c]", col.className)}>
             {col.cell 
-                ? col.cell(item) 
+                ? col.cell(item, isExpanded, onToggle) 
                 : (item[col.accessorKey] as React.ReactNode)
             }
           </td>

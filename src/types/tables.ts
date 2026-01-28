@@ -5,7 +5,7 @@ export interface Column<T> {
   accessorKey: keyof T;
   className?: string;
   sortable?: boolean;
-  cell?: (item: T) => ReactNode;
+  cell?: (item: T,isExpanded?: boolean, onToggle?: () => void) => ReactNode;
 }
 
 export interface PaginationConfig {
