@@ -177,14 +177,14 @@ export default function Filter({
       </div>
 
       {/* CLEAR BUTTON (only when filters applied) */}
-      {isAnyFilterApplied && (
+      {/* {isAnyFilterApplied && (
         <button
           onClick={handleClearFilters}
           className=" px-2 py-1 border rounded text-red-600 gap-0.2 flex text-sm border-red-600 bg-white"
         >
           <X size={19} /> Clear
         </button>
-      )}
+      )} */}
 
       {/* SEARCH INPUT (Modified) */}
       {showKeyword && (

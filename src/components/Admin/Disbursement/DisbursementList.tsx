@@ -15,6 +15,9 @@ import { Button } from "../ui/button";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { MenuDropdown } from "../ui/ImportExportMenu/ImportExportMenu";
+import { Image as ImageIcon, MoreHorizontal } from "lucide-react";
+import { ExportIcon, ImportIcon } from "../svg/svg";
 
 type RowInputState = {
   amount?: string;
@@ -177,6 +180,14 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
       setIsPopupOpen(true);
   };
 
+  const handleImport = () => {
+ 
+  };
+
+  const handleExport = () => {
+ 
+  };
+
   // --- COLUMNS DEFINITION ---
   const allColumnDefs = useMemo<Column<DisbursementRecord>[]>(() => {
     const defs: Column<DisbursementRecord>[] = [
@@ -325,10 +336,21 @@ const [selectedColumns, setSelectedColumns] = useState<string[]>(initialColumns)
            <Breadcrumbs items={[{ label: "Reimbursement", href: "/admin/reimbursement" },{
                  label: "Disbursement List",
                  href: "/admin/reimbursement/disbursement",}]} />
-           <button className="p-1.5 text-gray-400 hover:text-gray-600 rounded-md border border-gray-200">
-             <span className="sr-only">Menu</span>
-             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
-           </button>
+           <MenuDropdown
+                       trigger={<MoreHorizontal className="w-4 h-4 rotate-90" />}
+                       items={[
+                         {
+                           label: "Import",
+                           icon: <ImportIcon className="w-3.5 h-3.5 text-blue-600" />,
+                           onClick: handleImport,
+                         },
+                         {
+                           label: "Export",
+                           icon: <ExportIcon className="w-3.5 h-3.5 text-blue-600" />,
+                           onClick: handleExport,
+                         },
+                       ]}
+                     />
         </div>
       </div>
 
