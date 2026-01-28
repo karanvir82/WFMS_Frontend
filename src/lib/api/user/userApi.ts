@@ -15,10 +15,10 @@ export async function getUsers(params?: {
   page?: number;
   limit?: number;
   isActive?: number;
+  is_all?: boolean;
 }): Promise<UserResponse> {
-  const { page, limit, isActive = 1 } = params || {};
+  const { page, limit, isActive, is_all } = params || {};
 
-  // Build query string only for provided parameters
   const queryParams = new URLSearchParams();
 
   if (page !== undefined) {
@@ -29,8 +29,13 @@ export async function getUsers(params?: {
     queryParams.append("page_size", limit.toString());
   }
 
+  // ✅ PASS BOTH (no conditions)
   if (isActive !== undefined) {
     queryParams.append("is_active", isActive.toString());
+  }
+
+  if (is_all !== undefined) {
+    queryParams.append("is_all", is_all ? "1" : "0");
   }
 
   const queryString = queryParams.toString();
@@ -39,6 +44,7 @@ export async function getUsers(params?: {
   const response = await httpClient.get<UserResponse>(url);
   return response.data;
 }
+
 
 export async function deleteUser(employeeId: number): Promise<void> {
   await httpClient.delete(`/employee/${employeeId}`);

@@ -24,17 +24,31 @@ export function useUser(options?: {
   page?: number;
   pageSize?: number;
   isActive?: number;
+  is_all?: boolean;
   enabled?: boolean;
 }) {
-  const { page, pageSize, isActive = 1, enabled = true } = options || {};
+  const {
+    page,
+    pageSize,
+    isActive,
+    is_all,
+    enabled = true,
+  } = options || {};
 
   return useQuery<UserResponse, Error>({
-    queryKey: ["users", page, pageSize, isActive],
-    queryFn: () => getUsers({ page, limit: pageSize, isActive }),
+    queryKey: ["users", page, pageSize, isActive, is_all],
+    queryFn: () =>
+      getUsers({
+        page,
+        limit: pageSize,
+        isActive,
+        is_all,
+      }),
     enabled,
     retry: false,
   });
 }
+
 
 // Bulk upload users hook
 // ...existing code...

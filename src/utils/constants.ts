@@ -3,6 +3,7 @@ import exp from "constants";
 export const pm = "PM";
 export const ops = "ops";
 export const admin = "Admin";
+export const finance = "Finance";
 export const unauthorizedModal = "unauthorized-modal";
 export const undefined = "undefined";
 export const dh = "DH";
