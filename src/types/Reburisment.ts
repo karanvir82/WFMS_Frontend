@@ -1,5 +1,4 @@
 // types/ReimbursementRow.ts
-import { ClaimSiteResponse } from "@/types/reburisment_workDetail";
 export interface ReimbursementRow {
   srNo: number;
   claimId: number;
@@ -66,6 +65,25 @@ export interface ApprovalLogObj {
   remarks: string;
 }
 
+// --- Main Record Record ---
+
+export interface ReimbursementRecord {
+  id: number;
+  date: string;
+  employee: EmployeeObj;
+  claim_purpose: string;
+  claim_category: string;
+  travelling_from: string | null;
+  travelling_to: string | null;
+  remarks: string;
+  status: string;
+  total_amount: number;
+  expenses: ExpenseObj[];
+  sites: SiteObj[];
+  approval_logs: ApprovalLogObj[];
+}
+
+// --- API Response Wrapper ---
 
 export interface ClaimApiResponse {
   success: boolean;
@@ -79,6 +97,8 @@ export interface ClaimApiResponse {
     records: ReimbursementRecord[];
   };
 }
+
+import { ClaimSiteResponse } from "@/types/reburisment_workDetail";
 
 
 export function mapClaimsToRows(
@@ -122,27 +142,4 @@ export interface ApproveExpenseItem {
 export interface ApproveClaimPayload {
   claim_id: number;
   expenses: ApproveExpenseItem[];
-}
-
-export interface SubExpense {
-  expense_id: number;
-  site_no: string;
-  type: string;
-  amount: number;
-  amount_per_site: number;
-  approved_amount: number | undefined;
-}
-
-export interface ReimbursementRecord {
-  id: number;
-  date: string;
-  employee_name: string;
-  site_id: string;
-  from: string;
-  to: string;
-  amount: number;
-  approved_amount: number;
-  status: string;
-  sub_expenses?: SubExpense[];
-  original?: any; 
 }
