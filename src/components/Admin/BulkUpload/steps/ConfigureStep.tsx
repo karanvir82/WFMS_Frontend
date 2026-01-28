@@ -124,7 +124,7 @@ const ConfigureStep: React.FC<ConfigureStepProps> = ({ selectedFile, setSelected
         </div>
       </div>
 
-      <p className="text-[#8E8E8E] text-left text-xs sm:text-sm mt-6 max-w-xl leading-relaxed">
+      {/* <p className="text-[#8E8E8E] text-left text-xs sm:text-sm mt-6 max-w-xl leading-relaxed">
         Download a{" "}
         <a
           href="#"
@@ -149,7 +149,7 @@ const ConfigureStep: React.FC<ConfigureStepProps> = ({ selectedFile, setSelected
         </a>{" "}
         and compare it to your import file to ensure the structure is correct
         for import.
-      </p>
+      </p> */}
     </div>
   );
 };

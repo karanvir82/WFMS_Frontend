@@ -85,9 +85,15 @@ export interface CreateClaimResponse {
   data: any;
 }
 
-export interface BulkUploadResponse{
-     code: number;
+export interface UploadResponse {
+  data: {
+    file_id: string;
+    required_columns: string[];
+    optional_columns: string[];
+    mapped_columns: Record<string, string>;
+    file_columns: string[];
+  };
   message: string;
   success: boolean;
-  data: any;
+  code: number;
 }

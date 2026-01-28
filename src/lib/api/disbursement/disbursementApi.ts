@@ -13,6 +13,8 @@ export async function getDisbursementList(params?: DisbursementParams): Promise<
   if (params?.date_filter) searchParams.append("date_filter", params.date_filter);
   if (params?.from_date) searchParams.append("from_date", params.from_date);
   if (params?.to_date) searchParams.append("to_date", params.to_date);
+if (params?.is_export) searchParams.append('is_export', params.is_export.toString());
+
 
   // Note: The provided API spec does not list 'keyword' or 'search'. 
   // If the backend supports it later, append it here.

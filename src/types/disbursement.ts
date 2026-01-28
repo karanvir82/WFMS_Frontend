@@ -1,6 +1,7 @@
 export interface Employee {
   id: number;
   employee_name: string;
+  employee_email:string;
 }
 
 export interface Manager {
@@ -11,6 +12,7 @@ export interface Manager {
 export interface Circle {
   id: number;
   name: string;
+  code:string;
 }
 
 export interface PaymentHistoryItem {
@@ -23,6 +25,7 @@ export interface PaymentHistoryItem {
 
 export interface DisbursementApiRecord {
   id: number;
+  claim_unique_id:string
   employee: Employee;
   reporting_manager: Manager;
   circle: Circle;
@@ -63,4 +66,5 @@ export interface DisbursementParams {
   date_filter?: string;
   from_date?: string;
   to_date?: string;
+  is_export?:boolean;
 }

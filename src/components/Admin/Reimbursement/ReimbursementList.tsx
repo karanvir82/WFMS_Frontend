@@ -427,14 +427,7 @@ const ReimbursementList: React.FC = () => {
 
 
 
-  const handleImport = () => {
-    router.push("/admin/reimbursement/Upload");
- 
-  };
 
-  const handleExport = () => {
- 
-  };
 
   const canCreateClaim = hasPermission("Reimbursement", "create");
 
@@ -470,7 +463,7 @@ const ReimbursementList: React.FC = () => {
               +
             </span>
           </button>
-          <MenuDropdown
+          {/* <MenuDropdown
             trigger={<MoreHorizontal className="w-4 h-4 rotate-90" />}
             items={[
               {
@@ -484,7 +477,7 @@ const ReimbursementList: React.FC = () => {
                 onClick: handleExport,
               },
             ]}
-          />
+          /> */}
         </div>
       </div>
 

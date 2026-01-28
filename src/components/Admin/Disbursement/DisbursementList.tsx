@@ -122,7 +122,7 @@ const DisbursementList: React.FC = () => {
       const res = await getDisbursementList({
         from_date,
         to_date,
-       
+       is_export:true,
        
       });
 
@@ -137,45 +137,44 @@ const DisbursementList: React.FC = () => {
         
          
         {
-          key: "employee_name",
-          label: "Employee Name",
-          get: (r: any) => r.employee_name || r.employee?.name || "N/A",
+          key: "claim_unique_id",
+          label: "Claim Unique Id ",
+          get: (r: any) => r.claim_unique_id ?? "N/A",
         },
         {
-          key: "employee_code",
-          label: "Employee Code",
-          get: (r: any) => r.employee?.code || "N/A",
+          key: "employee_email",
+          label: "Employee Email",
+          get: (r: any) => r.employee?.employee_email || "N/A",
         },
      
         {
           key: "circle",
           label: "Circle",
-          get: (r: any) => r.circle?.name || "N/A",
+          get: (r: any) => r.circle?.code || "N/A",
         },
         {
           key: "total_amount",
           label: "Total Amount",
           get: (r: any) => {
             const amount = r.total_amount || 0;
-            return amount > 0 ? `₹ ${amount}` : "₹ 0";
+            return amount > 0 ? `${amount}` : "0";
           },
         },
-        {
-          key: "paid_so_far",
-          label: "Paid Amount",
-          get: (r: any) => {
-            const amount = r.paid_so_far || 0;
-            return amount > 0 ? `₹ ${amount}` : "₹ 0";
-          },
+       {
+        key: "pending_amount",
+        label: "Pending Amount",
+        get: (r: any) => {
+          const total = r.total_amount || 0;
+          const paid = r.amount_disbursed || 0; // Changed from paid_so_far to amount_disbursed
+          const pending = total - paid;
+          return pending > 0 ? pending : 0;
         },
+      },
         {
-          key: "balance_amount",
-          label: "Balance Amount",
+          key: "pay",
+          label: "Pay",
           get: (r: any) => {
-            const total = r.total_amount || 0;
-            const paid = r.paid_so_far || 0;
-            const balance = total - paid;
-            return balance > 0 ? `₹ ${balance}` : "₹ 0";
+           return "0";
           },
         },
      
@@ -203,8 +202,12 @@ const DisbursementList: React.FC = () => {
             .join(",")
         );
 
-        const csv = [headers.join(","), ...rows].join("\n");
-        const blob = new Blob([csv], { type: "text/csv" });
+       const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+
+const blob = new Blob([csv], {
+  type: "text/csv;charset=utf-8;",
+});
+
 
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -247,9 +250,9 @@ const DisbursementList: React.FC = () => {
       toast.error("Export failed");
     }
   };
-
   const handleImport = () => {
-    toast.info("Import functionality coming soon");
+    router.push("/admin/reimbursement/Upload");
+ 
   };
 
   // Handle Pay Click
