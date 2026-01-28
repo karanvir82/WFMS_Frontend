@@ -1,8 +1,8 @@
 // hooks/useSitesByDate.ts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { SitesByDateResponse } from "@/types/ReburismentForm";
-import { createClaim, getSitesByDate } from "@/lib/api/ReburismentForm/ReburismentFormApi";
+import { BulkUploadResponse, SitesByDateResponse } from "@/types/ReburismentForm";
+import { createClaim, getSitesByDate, uploadBulkDisbursementFile } from "@/lib/api/ReburismentForm/ReburismentFormApi";
 import { toast } from "sonner";
 
 
@@ -38,3 +38,9 @@ export function useCreateClaim() {
     },
   });
 }
+
+export const useBulkDisbursementUpload = () => {
+  return useMutation<BulkUploadResponse, any, File>({
+    mutationFn: (file: File) => uploadBulkDisbursementFile(file),
+  });
+};

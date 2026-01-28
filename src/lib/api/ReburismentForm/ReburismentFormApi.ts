@@ -1,5 +1,5 @@
 // lib/api/site.ts
-import { CreateClaimData, CreateClaimResponse, SitesByDateResponse } from "@/types/ReburismentForm";
+import { BulkUploadResponse, CreateClaimData, CreateClaimResponse, SitesByDateResponse } from "@/types/ReburismentForm";
 import httpClient from "../httpClient";
 
 
@@ -24,3 +24,22 @@ export async function createClaim(payload: FormData): Promise<CreateClaimRespons
   });
   return response.data;
 }
+
+export const uploadBulkDisbursementFile = async (
+  file: File
+): Promise<BulkUploadResponse> => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await httpClient.post<BulkUploadResponse>(
+    "/claim/bulk-disbursement/upload",
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+
+  return response.data;
+};

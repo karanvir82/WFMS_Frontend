@@ -85,3 +85,9 @@ export interface CreateClaimResponse {
   data: any;
 }
 
+export interface BulkUploadResponse{
+     code: number;
+  message: string;
+  success: boolean;
+  data: any;
+}

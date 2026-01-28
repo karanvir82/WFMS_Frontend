@@ -482,7 +482,7 @@ const handleSubmit = () => {
   }}
   className={`text-sm font-normal ${
     siteMode === "SINGLE" ? "text-black" : "text-gray-400"
-  } ${expenseType ? "cursor-not-allowed" : "cursor-pointer"}`}
+  } ${expenseType ? "cursor-not-allowed text-black" : "cursor-pointer"}`}
 >
   Site
 </span>
