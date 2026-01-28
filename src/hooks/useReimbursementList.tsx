@@ -81,16 +81,26 @@ export function useApproveClaim() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: ApproveClaimPayload) => approveClaim(payload),
+    mutationFn: async (payload: ApproveClaimPayload) => {
+      // 1. Await the response
+      const response = await approveClaim(payload);
+
+      // 2. Check for error status (Axios usually puts status on the response object)
+      // If the API returns a 403 but the promise resolved, catch it here:
+      if (response?.status >= 400) {
+        throw response; // This forces the code to jump to onError
+      }
+
+      return response;
+    },
     onSuccess: () => {
       toast.success("Claim approved successfully");
-      // Refresh the list
       queryClient.invalidateQueries({ queryKey: ["claims"] });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || "Failed to approve claim");
+      // Now this will trigger correctly on 403
+      const msg = error?.response?.data?.message || "Failed to approve claim";
+      toast.error(msg);
     },
   });
 }
-
-// Hook to create a new claim

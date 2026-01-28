@@ -85,6 +85,7 @@ const ReimbursementList: React.FC = () => {
 
   const role = userInfo.role || "";
   const isFinance = role === "Finance";
+  const EDITABLE_STATUSES = ["Approved by OPS", "Approved by FINANCE"];
 
   const { mutate: approveClaim, isPending: isApproving } = useApproveClaim();
   const approvalInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -196,6 +197,7 @@ const ReimbursementList: React.FC = () => {
 
   const renderExpandedRow = (record: ReimbursementRecord) => {
     if (!record.sub_expenses || record.sub_expenses.length === 0) return null;
+    const isEditableStatus = EDITABLE_STATUSES.includes(record.status);
 
     return (
       <>
@@ -244,27 +246,26 @@ const ReimbursementList: React.FC = () => {
             </td>
             {isFinance && (
               <td className="py-1 px-2 align-top">
-                {sub.approved_amount ? (
-                  <span className="text-gray-700 font-medium text-sm">
-                    {sub.approved_amount}
-                  </span>
-                ) : (
+                {/* Only allow input if status is editable, otherwise show text */}
+                {isEditableStatus && !sub.approved_amount ? (
                   <input
                     type="number"
                     defaultValue={sub.approved_amount}
                     ref={(el) => {
-                      approvalInputRefs.current[
-                        `${record.id}_${sub.expense_id}`
-                      ] = el;
+                       approvalInputRefs.current[`${record.id}_${sub.expense_id}`] = el;
                     }}
                     className="w-20 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
                   />
+                ) : (
+                  <span className="text-gray-700 font-medium text-sm">
+                    {sub.approved_amount ?? "-"}
+                  </span>
                 )}
               </td>
             )}
             {isFinance && (
               <td className="py-1 px-2 align-top">
-                {idx === 0 && (
+                {idx === 0 && isEditableStatus && (
                   <Button
                     variant="secondary"
                     onClick={() => handleExpandedSubmit(record)}
@@ -272,8 +273,7 @@ const ReimbursementList: React.FC = () => {
                       isApproving ||
                       (record.sub_expenses?.some(
                         (sub) => sub.approved_amount
-                      ) ??
-                        false)
+                      ) ?? false)
                     }
                     className="disabled:opacity-50 text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"
                   >
@@ -390,13 +390,25 @@ const ReimbursementList: React.FC = () => {
       accessorKey: "id",
       header: "Action",
       sortable: false,
-      cell: (record) => (
-        <ActionMenu
-          onView={(e) => handleView(record, e)}
-          onEdit={isFinance ? () => handleEdit(record) : () => {}}
-          isFinance={isFinance} // Pass isFinance prop
-        />
-      ),
+      cell: (record) => {
+        const status = record.status?.toLowerCase() || "";
+        
+        // You mentioned "Accepted by Finance" works for submit, so let's include both terms
+        const isEditableStatus = 
+          status.includes("approved by ops") || 
+          status.includes("approved by finance") ||
+          status.includes("accepted by finance"); // Added this based on your comment
+
+        const canEditRow = isFinance && isEditableStatus;
+
+        return (
+          <ActionMenu
+            onView={(e) => handleView(record, e)}
+            onEdit={() => handleEdit(record)}
+            canEdit={canEditRow} // <--- Passing the prop named 'canEdit'
+          />
+        );
+      },
     };
 
     return [...visibleDataColumns, actionColumn];
