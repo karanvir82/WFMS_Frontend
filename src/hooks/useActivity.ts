@@ -18,6 +18,8 @@ export function useActivity(enabled: boolean = true) {
       }
     },
     enabled,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -37,6 +39,7 @@ export function useCreateActivity(options?: { onSuccess?: () => void }) {
       console.error("Error creating activity:", error);
       alert("Failed to create activity. Please try again.");
     },
+    retry: false,
   });
 }
 export function useActivitiesByPoType(
@@ -74,5 +77,7 @@ export function useActivitiesByPoType(
       return normalized;
     },
     enabled: enabled && !!poId && !!typeId,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }

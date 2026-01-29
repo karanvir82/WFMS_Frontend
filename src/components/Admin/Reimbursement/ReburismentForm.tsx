@@ -20,7 +20,7 @@ import { CustomSelect } from "@/components/common/FormField/CustomSelect";
 import { DateSummaryInput } from "@/components/common/dataSummaryInputField";
 import { CameraModal } from "@/components/common/MediaUtility/CameraModal";
 import { ConfirmationModal } from "@/components/common/Modal/ConfirmationModal";
-import { useSite, useSitesByProject } from "@/hooks/useSite";
+import {  useSitesByProject } from "@/hooks/useSite";
 import { Site } from "@/types/site";
 import ClaimFooter from "./components/ClaimFooter";
 import DAExpense from "./components/DAExpense";
@@ -387,13 +387,13 @@ const selectedSiteData =
 
   const hasValidDate = siteMode === "SINGLE" ? Boolean(selectedDates) : true; // NOT required in MULTIPLE
   const canSelectExpenseType = hasValidSite && hasValidDate;
-const { mutate: createClaim, isPending } = useCreateClaim();
+const { mutate: createClaim, isPending } = useCreateClaim(() => {
+  resetForm();      // optional (clean UX)
+  onCancel?.();       // 🔥 closes the form/modal/drawer
+});
 
 const handleSubmit = () => {
-  if (siteMode === "MULTIPLE" && selectedSites.length < 2) {
-  toast.error("Please select at least two sites for multiple site claim");
-  return;
-}
+ 
 
   if (!canSubmit || isPending) return;
 
@@ -494,7 +494,8 @@ project_id:
     travelEntries.length > 0 ||
     hotelEntries.length > 0 ||
     daEntries.length > 0 ||
-    otherEntries.length > 0;
+    otherEntries.length > 0 &&
+    payloadCircleCode !== null;
 
   return (
     <div className="space-y-3 mt-8">

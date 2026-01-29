@@ -20,25 +20,32 @@ export function useSitesByDate(
     queryKey: ["sites-by-date", date],
     queryFn: () => getSitesByDate(date),
     enabled: !!date && options?.enabled !== false,
-
+retry: false,
+        refetchOnWindowFocus: false,
    
   });
 }
 
-export function useCreateClaim() {
+export function useCreateClaim(onSuccessCallback?: () => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: any) => createClaim(payload), // Fixed syntax error
+    mutationFn: (payload: any) => createClaim(payload),
+
     onSuccess: () => {
       toast.success("Claim created successfully");
+
       queryClient.invalidateQueries({ queryKey: ["claims"] });
+
+      onSuccessCallback?.();   // ✅ close form from component
     },
+
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Failed to create claim");
     },
   });
 }
+
 
 export const usePreviewReimbursementUpload = () => {
   return useMutation<ImportResponse, Error, ImportPayload>({

@@ -24,6 +24,8 @@ export function useType(enabled: boolean = true) {
       }
     },
     enabled,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -50,6 +52,7 @@ export function useCreateType(options?: {
         "Error creating type";
       options?.onError?.(message);
     },
+    retry: false,
   });
 }
 
@@ -81,8 +84,11 @@ export function useTypesByPO(poId?: number, enabled: boolean = true) {
       return normalized;
     },
     enabled: enabled && !!poId,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
+  
 export function useCreateWorkAssignment() {
   const queryClient = useQueryClient();
 
@@ -97,5 +103,7 @@ export function useCreateWorkAssignment() {
     onError: (error) => {
       console.error("Create work assignment error:", error);
     },
+    retry: false,
+        
   });
 }

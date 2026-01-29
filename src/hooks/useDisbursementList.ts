@@ -35,6 +35,9 @@ export function useDisbursementList(
       };
     },
     enabled: options?.enabled !== false,
+    refetchOnWindowFocus: false,
+    retry: false,
+
   });
 }
 

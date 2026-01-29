@@ -13,6 +13,8 @@ export function useClaimsBySite(siteId: number | undefined) {
       return getClaimsBySite(siteId);
     },
     enabled: !!siteId,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
 }
 

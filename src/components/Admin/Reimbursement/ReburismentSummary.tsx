@@ -4,15 +4,12 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Image as ImageIcon, MoreHorizontal } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
-import CreateClaimForm from "./ReburismentForm";
-import SlideInForm from "@/components/common/sideform";
+
 import { DataTable } from "../ui/table";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
-import Filter from "@/components/common/Filter";
+
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { ActionMenu } from "../ui/ActionMenu";
-import { EditClaimModal } from "./ReimbursmentEditClaim";
-import { ViewClaimModal } from "./ReimbursmentViewClaim";
+
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   reburismentHref,
@@ -294,7 +291,22 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
         accessorKey: "site_id",
         header: "Site ID",
         sortable: true,
-        cell: (r) => r.site_id,
+       cell: (r, expanded) => {
+  const hasMultipleSites = r.sites?.length > 1;
+
+  return (
+    <div className="flex items-center gap-1">
+      <span>{r.site_id}</span>
+
+      {hasMultipleSites && (
+        <span className="text-[#2563eb] font-normal " >
+          {expanded ? "(-)" : "(+)"}
+        </span>
+      )}
+    </div>
+  );
+},
+
       },
       {
         accessorKey: "from",

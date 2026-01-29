@@ -276,6 +276,7 @@ const ReimbursementList: React.FC = () => {
                 </td>
               )}
               {isFinance && (
+                <>
                 <td className="py-1 px-2 align-top">
                   {idx === 0 && isEditableStatus && (
                     <Button
@@ -293,7 +294,10 @@ const ReimbursementList: React.FC = () => {
                     </Button>
                   )}
                 </td>
+                <td></td>
+                </>
               )}
+              {!isFinance && <td colSpan={3}></td>}
             </tr>
           );
         })}
@@ -492,21 +496,7 @@ const ReimbursementList: React.FC = () => {
               +
             </span>
           </button>
-          {/* <MenuDropdown
-            trigger={<MoreHorizontal className="w-4 h-4 rotate-90" />}
-            items={[
-              {
-                label: "Import",
-                icon: <ImportIcon className="w-3.5 h-3.5 text-blue-600" />,
-                onClick: handleImport,
-              },
-              {
-                label: "Export",
-                icon: <ExportIcon className="w-3.5 h-3.5 text-blue-600" />,
-                onClick: handleExport,
-              },
-            ]}
-          /> */}
+         
         </div>
       </div>
 

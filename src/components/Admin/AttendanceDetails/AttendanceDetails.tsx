@@ -845,7 +845,7 @@ const AttendanceDetail: React.FC = () => {
     const invalidRow = changedRows.find((row) => {
       if (isPM) {
         return (
-          row.pmApprovedAmount != null && row.pmApprovedAmount > row.amount
+          row.pmApprovedAmount != null && row.pmApprovedAmount > row.amount && row.pmApprovedAmount < 0
         );
       }
 
@@ -860,7 +860,7 @@ const AttendanceDetail: React.FC = () => {
 
     if (invalidRow) {
       toast.info(
-        `Approved amount cannot be greater than claimed amount (${invalidRow.amount})`
+        `Approved amount cannot be greater than claimed amount (${invalidRow.amount}) and cannot be less than 0`
       );
       return; // ⛔ stop submission
     }

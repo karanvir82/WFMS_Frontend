@@ -30,6 +30,8 @@ export function useCircle(
     queryFn: () => getCircle({ page, limit, is_all }),
     enabled,
     meta: callbacks,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 export function useCirclesByProject(projectId?: number) {
@@ -62,6 +64,8 @@ export function useCirclesByProject(projectId?: number) {
     },
 
     enabled: !!projectId, // only runs if projectId is defined
+    refetchOnWindowFocus: false,
+    retry: false,
   });
 }
 
@@ -100,6 +104,7 @@ export function useCreateCircle(
       console.error("Create circle error:", error);
       toast.error(error?.message || "Failed to create circle");
     },
+    retry: false,
   });
 }
 
@@ -130,6 +135,7 @@ export function useDeleteCircle({
         error?.message || "Failed to delete circle. Please try again later."
       );
     },
+    retry: false,
   });
 }
 
@@ -167,6 +173,7 @@ export function useUpdateCircle({ closeSideForm }: UseUpdateCircleProps) {
           error?.message || "Failed to update circle. Please try again later."
         );
       },
+      retry: false,
     }
   );
 }
@@ -209,6 +216,7 @@ export function useViewCircle({
       setIsProcessing(false);
       setIsSideFormLoading(false);
     },
+    retry: false,
   });
 }
 
@@ -250,5 +258,6 @@ export function useEditCircle({
       setIsProcessing(false);
       setIsSideFormLoading(false);
     },
+    retry: false,
   });
 }

@@ -67,10 +67,7 @@ export function useClaimsByEmployee(
           employee_name: claim.employee.employee_name,
 
          site_id:
-      sites.length > 0
-        ? sites[0] +
-          (sites.length > 1 ? ` (+)` : "")
-        : "-",
+     sites.length > 0 ? sites[0] : "-",
 
           from: claim.travelling_from || "-",
           to: claim.travelling_to || "-",
@@ -96,10 +93,13 @@ sites: sites,
         pageSize: response.data.page_size,
         totalPages: response.data.total_pages,
       };
+      
     },
 
    
 
     enabled: options?.enabled !== false && !!employeeId,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
 }

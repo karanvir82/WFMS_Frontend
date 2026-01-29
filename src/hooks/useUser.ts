@@ -46,6 +46,7 @@ export function useUser(options?: {
       }),
     enabled,
     retry: false,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -74,6 +75,7 @@ export function useBulkUpload({
       onError?.(error);
     },
     retry: false,
+
   });
 }
 
@@ -103,6 +105,8 @@ export function useDeleteUser({
       onError?.(error);
     },
     retry: false,
+    
+    
   });
 }
 
@@ -140,6 +144,7 @@ export function useUpdateUserRole({
       );
     },
     retry: false,
+
   });
 }
 export function useEmployeesByCircle(
@@ -180,6 +185,7 @@ export function useEmployeesByCircle(
     },
     enabled: enabled && !!circleCode,
     retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -198,6 +204,7 @@ export function useWorkRecords(
     },
     enabled: enabled && !!employeeId && !!today,
     retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -221,6 +228,7 @@ export function useTeam(
     enabled,
     meta: callbacks,
     retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -244,6 +252,7 @@ export function useReportedTo(
     enabled,
     meta: callbacks,
     retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -258,6 +267,7 @@ export function useEmployeeManual(callbacks?: {
     onSuccess: callbacks?.onSuccess,
     onError: callbacks?.onError,
     retry: false,
+    
   });
 }
 
@@ -312,5 +322,6 @@ export function useEmployeeById(employeeId: number, enabled: boolean = true) {
     queryFn: () => getEmployeeById(employeeId),
     enabled: enabled && !!employeeId,
     retry: false,
+        refetchOnWindowFocus: false,
   });
 }
