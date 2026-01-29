@@ -136,7 +136,7 @@ export const reimbursementColumns = (
     isEditable: true,
     editableType: "number",
     canEdit: (row) =>
-      isPM && row.pmApprovedAmount == null && row.financeApprovedAmount == null,
+      isPM  &&row.pmApprovedAt===undefined && row.financeApprovedAmount == null,
   },
   {
     header: "PM Remarks",
@@ -144,7 +144,7 @@ export const reimbursementColumns = (
     isEditable: true,
     editableType: "text",
     canEdit: (row) =>
-      isPM && row.pmApprovedAmount == null && row.financeApprovedAmount == null,
+      isPM && row.pmApprovedAt===undefined && row.financeApprovedAmount == null,
   },
   {
     header: "DH Approved Amount",

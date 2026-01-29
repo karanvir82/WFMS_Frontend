@@ -18,7 +18,6 @@ interface CustomSelectProps {
   disabled?: boolean;
 }
 
-
 export const CustomSelect = ({
   value,
   placeholder = "Select",
@@ -48,7 +47,7 @@ export const CustomSelect = ({
         type="button"
         disabled={isLoading}
         onClick={() => {
-          if (isLoading||disabled) return;
+          if (isLoading || disabled) return;
           setOpen(!open);
         }}
         className={`w-full flex items-center justify-between border border-gray-8 px-3 py-1.5 text-sm bg-white
@@ -56,11 +55,10 @@ export const CustomSelect = ({
         `}
       >
         <span className={value ? "text-black" : "text-gray-9"}>
-  {isLoading
-    ? "Loading..."
-    : options.find((o) => o.value === value)?.label || placeholder}
-</span>
-
+          {isLoading
+            ? "Loading..."
+            : options.find((o) => o.value === value)?.label || placeholder}
+        </span>
 
         <svg
           className={`w-3 h-3 text-gray-9 transition-transform ${
@@ -74,24 +72,31 @@ export const CustomSelect = ({
       </button>
 
       {/* Dropdown */}
-      {open && !isLoading && (
-        <div className="absolute left-0 right-0 mt-1 border border-gray-8 bg-white z-50">
-         {options.map((opt) => (
-  <button
-    key={opt.value}
-    type="button"
-    onClick={() => {
-      onChange(opt.value);
-      setOpen(false);
-    }}
-    className="w-full text-left px-3 py-1 text-sm hover:bg-gray-2"
-  >
-    {opt.label}
-  </button>
-))}
+     {/* Dropdown */}
+{open && !isLoading && (
+  <div className="absolute left-0 right-0 mt-1 border border-gray-8 bg-white z-50">
+    {options.length === 0 ? (
+      <div className="px-3 py-2 text-sm text-gray-9 text-center">
+        No data available
+      </div>
+    ) : (
+      options.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          onClick={() => {
+            onChange(opt.value);
+            setOpen(false);
+          }}
+          className="w-full text-left px-3 py-1 text-sm hover:bg-gray-2"
+        >
+          {opt.label}
+        </button>
+      ))
+    )}
+  </div>
+)}
 
-        </div>
-      )}
     </div>
   );
 };
