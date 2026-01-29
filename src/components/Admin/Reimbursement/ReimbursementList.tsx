@@ -85,6 +85,7 @@ const ReimbursementList: React.FC = () => {
 
   const role = userInfo.role || "";
   const isFinance = role === "Finance";
+  const EDITABLE_STATUSES = ["Approved by OPS", "Approved by FINANCE"];
 
   const { mutate: approveClaim, isPending: isApproving } = useApproveClaim();
   const approvalInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -196,6 +197,13 @@ const ReimbursementList: React.FC = () => {
 
   const renderExpandedRow = (record: ReimbursementRecord) => {
     if (!record.sub_expenses || record.sub_expenses.length === 0) return null;
+    const isEditableStatus = EDITABLE_STATUSES.includes(record.status);
+
+    // Get the full list of sites from the first sub-expense string
+    // This splits "SiteA, SiteB" into ["SiteA", "SiteB"]
+    const siteList = record.sub_expenses[0]?.site_no 
+      ? record.sub_expenses[0].site_no.split(',') 
+      : [];
 
     return (
       <>
@@ -221,69 +229,74 @@ const ReimbursementList: React.FC = () => {
           )}
           {isFinance && <th className="py-2 px-2"></th>}
         </tr>
-        {record.sub_expenses.map((sub, idx) => (
-          <tr
-            key={`${record.id}-sub-${idx}`}
-            className="bg-gray-50/30 hover:bg-gray-50 border-none"
-          >
-            <td colSpan={3} className="p-0"></td>
-            <td className="py-1 px-2 text-sm text-gray-500 font-medium align-top">
-              {idx === 0 ? sub.site_no : ""}
-            </td>
-            <td className="py-1 px-2 text-sm text-gray-700 align-top">
-              <div className="flex items-center gap-2">
-                <span>{sub.type}</span>
-                <ImageIcon size={14} className="text-blue-500" />
-              </div>
-            </td>
-            <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
-              {sub.amount}
-            </td>
-            <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
-              {sub.amount_per_site}
-            </td>
-            {isFinance && (
-              <td className="py-1 px-2 align-top">
-                {sub.approved_amount ? (
-                  <span className="text-gray-700 font-medium text-sm">
-                    {sub.approved_amount}
-                  </span>
-                ) : (
-                  <input
-                    type="number"
-                    defaultValue={sub.approved_amount}
-                    ref={(el) => {
-                      approvalInputRefs.current[
-                        `${record.id}_${sub.expense_id}`
-                      ] = el;
-                    }}
-                    className="w-20 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
-                  />
-                )}
+        {record.sub_expenses.map((sub, idx) => {
+          // LOGIC: Pick the site corresponding to this row index.
+          // If idx is 0, pick SiteA. If idx is 1, pick SiteB. 
+          // If there are more expenses than sites, it returns empty string.
+          const siteForThisRow = siteList[idx] ? siteList[idx].trim() : "";
+
+          return (
+            <tr
+              key={`${record.id}-sub-${idx}`}
+              className="bg-gray-50/30 hover:bg-gray-50 border-none"
+            >
+              <td colSpan={3} className="p-0"></td>
+              <td className="py-1 px-2 text-sm text-gray-500 font-medium align-top">
+                 {/* Displays only ONE site per row */}
+                {siteForThisRow}
               </td>
-            )}
-            {isFinance && (
-              <td className="py-1 px-2 align-top">
-                {idx === 0 && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => handleExpandedSubmit(record)}
-                    disabled={
-                      isApproving ||
-                      (record.sub_expenses?.some(
-                        (sub) => sub.approved_amount
-                      ) ??
-                        false)
-                    }
-                    className="disabled:opacity-50 text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"
-                  >
-                    {isApproving ? "..." : "SUBMIT"}
-                  </Button>
-                )}
+              <td className="py-1 px-2 text-sm text-gray-700 align-top">
+                <div className="flex items-center gap-2">
+                  <span>{sub.type}</span>
+                  <ImageIcon size={14} className="text-blue-500" />
+                </div>
               </td>
-            )}
-          </tr>
-        ))}
+              <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
+                {sub.amount}
+              </td>
+              <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
+                {sub.amount_per_site}
+              </td>
+              {isFinance && (
+                <td className="py-1 px-2 align-top">
+                  {isEditableStatus && !sub.approved_amount ? (
+                    <input
+                      type="number"
+                      defaultValue={sub.approved_amount}
+                      ref={(el) => {
+                        approvalInputRefs.current[`${record.id}_${sub.expense_id}`] = el;
+                      }}
+                      className="w-20 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
+                    />
+                  ) : (
+                    <span className="text-gray-700 font-medium text-sm">
+                      {sub.approved_amount ?? "-"}
+                    </span>
+                  )}
+                </td>
+              )}
+              {isFinance && (
+                <td className="py-1 px-2 align-top">
+                  {idx === 0 && isEditableStatus && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => handleExpandedSubmit(record)}
+                      disabled={
+                        isApproving ||
+                        (record.sub_expenses?.some(
+                          (sub) => sub.approved_amount
+                        ) ?? false)
+                      }
+                      className="disabled:opacity-50 text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"
+                    >
+                      {isApproving ? "..." : "SUBMIT"}
+                    </Button>
+                  )}
+                </td>
+              )}
+            </tr>
+          );
+        })}
       </>
     );
   };
@@ -330,20 +343,24 @@ const ReimbursementList: React.FC = () => {
         accessorKey: "site_id",
         header: "Site ID",
         sortable: true,
-        cell: (row, isExpanded, onToggle) => (
-        <span 
-          style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-          onClick={(e) => {
-             e.stopPropagation(); 
-             if (onToggle) onToggle();
-          }}
-        >
-          {row.site_id}
-          <span style={{ color: '#2563eb', fontWeight: 'normal', fontSize: '14px' }}>
-            {isExpanded ? "(-)" : "(+)"}
-          </span>
-        </span>
-      ),
+        cell: (row, isExpanded, onToggle) => {
+        const cleanSiteName = row.site_id ? row.site_id.split('(')[0].split(',')[0].trim() : "";
+
+          return (
+            <span
+              style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onToggle) onToggle();
+              }}
+            >
+              {cleanSiteName}
+              <span style={{ color: '#2563eb', fontWeight: 'normal', fontSize: '14px' }}>
+                {isExpanded ? "(-)" : "(+)"}
+              </span>
+            </span>
+          );
+        },
       },
       {
         accessorKey: "from",
@@ -390,13 +407,25 @@ const ReimbursementList: React.FC = () => {
       accessorKey: "id",
       header: "Action",
       sortable: false,
-      cell: (record) => (
-        <ActionMenu
-          onView={(e) => handleView(record, e)}
-          onEdit={isFinance ? () => handleEdit(record) : () => {}}
-          isFinance={isFinance} // Pass isFinance prop
-        />
-      ),
+      cell: (record) => {
+        const status = record.status?.toLowerCase() || "";
+        
+        // You mentioned "Accepted by Finance" works for submit, so let's include both terms
+        const isEditableStatus = 
+          status.includes("approved by ops") || 
+          status.includes("approved by finance") ||
+          status.includes("accepted by finance"); // Added this based on your comment
+
+        const canEditRow = isFinance && isEditableStatus;
+
+        return (
+          <ActionMenu
+            onView={(e) => handleView(record, e)}
+            onEdit={() => handleEdit(record)}
+            canEdit={canEditRow} // <--- Passing the prop named 'canEdit'
+          />
+        );
+      },
     };
 
     return [...visibleDataColumns, actionColumn];

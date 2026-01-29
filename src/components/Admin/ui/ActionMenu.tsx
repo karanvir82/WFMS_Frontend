@@ -4,14 +4,17 @@ import { MoreHorizontal, Eye, Edit } from "lucide-react";
 interface ActionMenuProps {
   onView: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onEdit: () => void;
-  isFinance: boolean; // Added prop to control Edit visibility
+  canEdit: boolean; // Renamed from isFinance to be more specific to the action
 }
 
-export const ActionMenu: React.FC<ActionMenuProps> = ({ onView, onEdit, isFinance }) => {
+export const ActionMenu: React.FC<ActionMenuProps> = ({
+  onView,
+  onEdit,
+  canEdit,
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Close click outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -23,13 +26,13 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({ onView, onEdit, isFinanc
   }, []);
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="relative justify-center items-center" ref={menuRef}>
       <button
         onClick={(e) => {
-          e.stopPropagation(); // Prevent row expand
+          e.stopPropagation();
           setIsOpen(!isOpen);
         }}
-        className="p-1 rounded hover:bg-gray-100 text-gray-500 transition-colors"
+        className="p-1 rounded bg-gray-100 text-gray-500 transition-colors"
       >
         <MoreHorizontal size={16} />
       </button>
@@ -47,7 +50,9 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({ onView, onEdit, isFinanc
             <Eye size={12} className="text-gray-500" />
             View
           </button>
-          {isFinance && ( // Conditionally render Edit option
+          
+          {/* Only show Edit if canEdit is true */}
+          {canEdit && (
             <button
               onClick={(e) => {
                 e.stopPropagation();

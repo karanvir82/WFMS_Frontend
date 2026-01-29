@@ -28,7 +28,7 @@ export const EditClaimModal: React.FC<EditClaimModalProps> = ({
       
       data.expenses.forEach((exp: any) => {
         // Default to claimed_amount. If you have a separate approved_amount field, use that instead.
-        initialAmounts[exp.expense_id] = (exp.claimed_amount || 0).toString();
+        initialAmounts[exp.expense_id] = (exp.final_approved_amount || 0).toString();
       });
 
       setApprovedAmounts(initialAmounts);

@@ -42,15 +42,37 @@ export function useDisburseClaim() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: DisbursePayload }) => 
-      disburseClaim(id, payload),
+    mutationFn: async ({ id, payload }: { id: number; payload: DisbursePayload }) => {
+      // FIX: Cast 'as any' so TypeScript lets us access .data and .status
+      const response = await disburseClaim(id, payload) as any;
+
+      // Determine the actual data body
+      const apiData = response?.data || response;
+
+      // CHECK 1: HTTP Status
+      if (response?.status && response.status >= 400) {
+        throw response;
+      }
+
+      // CHECK 2: Custom API Logic
+      if (apiData?.success === false) {
+        throw { 
+          response: { 
+            data: apiData,
+            status: apiData?.code || 400 
+          } 
+        };
+      }
+
+      return response;
+    },
     onSuccess: () => {
       toast.success("Disbursement successful");
-      // Refreshes the list to show updated "Paid So Far" and clears inputs
       queryClient.invalidateQueries({ queryKey: ["disbursementList"] });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || "Failed to process disbursement");
+      const message = error?.response?.data?.message || "Failed to process disbursement";
+      toast.error(message);
     },
   });
 }
