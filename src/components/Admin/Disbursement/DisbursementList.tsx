@@ -471,7 +471,7 @@ const blob = new Blob([csv], {
                },
                { 
                  label: "Summary", 
-                 onClick: () => router.push("/admin/reimbursement/summarize") 
+                 onClick: () => router.push("/admin/reimbursement/summary") 
                }
              ]}
             />
