@@ -69,7 +69,7 @@ export function useClaimsByEmployee(
          site_id:
       sites.length > 0
         ? sites[0] +
-          (sites.length > 1 ? ` (+${sites.length - 1})` : "")
+          (sites.length > 1 ? ` (+)` : "")
         : "-",
 
           from: claim.travelling_from || "-",

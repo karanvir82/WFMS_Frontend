@@ -7,7 +7,10 @@ import { Button } from "@/components/Admin/ui/button";
 import { Camera, CheckCircle, X } from "lucide-react";
 import DownloadableImage from "@/components/common/MediaUtility/DownLoadImage";
 import { LOCAL_TRAVEL_MODES, OUTSTATION_TRAVEL_MODES } from "@/types/travelMode";
-
+export interface Option {
+  label: string;
+  value: string | number;
+}
 interface Props {
   expenseType: "LOCAL" | "OUTSTATION" | null;
   activeSection: ExpenseSection;
@@ -16,18 +19,26 @@ interface Props {
   travelAmount: string;
   travelFrom: string;
   travelTo: string;
-  travelWith: string;
-  travelImages: File[]; // ✅ now array of files
+
+  travelWith: number | null;
+  setTravelWith: (v: number | null) => void;
+
+  travelImages: File[];
+
+  employeeOptions: Option[];
+  isLoadingEmployees: boolean;
+
   setTravelMode: (v: string) => void;
   setTravelAmount: (v: string) => void;
   setTravelFrom: (v: string) => void;
   setTravelTo: (v: string) => void;
-  setTravelWith: (v: string) => void;
+
   handleAddExpense: (section: ExpenseSection) => void;
   handleCameraClick: (section: ExpenseSection) => void;
-  onRemoveImage: (index: number) => void; // updated to remove by index
+  onRemoveImage: (index: number) => void;
   onRemoveEntry?: (index: number) => void;
 }
+
 
 const TravelExpense: React.FC<Props> = ({
   expenseType,
@@ -41,6 +52,8 @@ const TravelExpense: React.FC<Props> = ({
   travelWith,
   travelImages,
   setTravelMode,
+  employeeOptions,
+    isLoadingEmployees,
   setTravelAmount,
   setTravelFrom,
   setTravelTo,
@@ -101,12 +114,15 @@ const TravelExpense: React.FC<Props> = ({
               value={travelAmount}
               onChange={(e) => setTravelAmount(e.target.value)}
             />
+<CustomSelect
+  placeholder="Travel with employee"
+  value={travelWith}
+  options={employeeOptions}
+  onChange={(val) => setTravelWith(val as number)}
+  isLoading={isLoadingEmployees}
+  className="w-1/2"
+/>
 
-            <TextInput
-              placeholder="Travel with"
-              value={travelWith}
-              onChange={(e) => setTravelWith(e.target.value)}
-            />
 
             <TextInput
               placeholder="from"

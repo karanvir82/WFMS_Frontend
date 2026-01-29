@@ -816,11 +816,17 @@ const AttendanceDetail: React.FC = () => {
   };
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const[selectedsiteId,setselectedsiteId]=useState<number | null>(null);
   useEffect(() => {
     if (workSites && workSites.length > 0 && !selectedId) {
       setSelectedId(workSites[0].id);
     }
   }, [workSites, selectedId]);
+   useEffect(() => {
+    if (workSites && workSites.length > 0 && !selectedsiteId ) {
+      setselectedsiteId(workSites[0].site?.id ?? null);
+    }
+  }, [workSites, selectedsiteId]);
 
   const { data: workSiteProgressData } = useWorkSiteProgressByEmployeeAndDate(
     selectedId ?? workSites[0]?.id,
@@ -1020,13 +1026,13 @@ const AttendanceDetail: React.FC = () => {
     searchParams.get("site_id") ?? searchParams.get("siteId") ?? params?.siteId;
 
   const siteIdFromQuery = siteParam ? Number(siteParam) : undefined;
-  const effectiveSiteId = siteIdFromQuery ?? selectedId ?? workSites[0]?.id;
+  const effectiveSiteId = siteIdFromQuery ?? selectedId ?? workSites[0]?.site?.id;
 
   const {
     data,
     isLoading: reburismentIsLoading,
     isError: reburismentError,
-  } = useClaimsBySite(effectiveSiteId as number | undefined);
+  } = useClaimsBySite(selectedsiteId??workSites[0]?.site?.id);
   const [originalData, setOriginalData] = React.useState<ReimbursementRow[]>(
     []
   );
