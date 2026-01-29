@@ -199,6 +199,12 @@ const ReimbursementList: React.FC = () => {
     if (!record.sub_expenses || record.sub_expenses.length === 0) return null;
     const isEditableStatus = EDITABLE_STATUSES.includes(record.status);
 
+    // Get the full list of sites from the first sub-expense string
+    // This splits "SiteA, SiteB" into ["SiteA", "SiteB"]
+    const siteList = record.sub_expenses[0]?.site_no 
+      ? record.sub_expenses[0].site_no.split(',') 
+      : [];
+
     return (
       <>
         <tr className="bg-white animate-in fade-in slide-in-from-top-1 duration-200">
@@ -223,67 +229,74 @@ const ReimbursementList: React.FC = () => {
           )}
           {isFinance && <th className="py-2 px-2"></th>}
         </tr>
-        {record.sub_expenses.map((sub, idx) => (
-          <tr
-            key={`${record.id}-sub-${idx}`}
-            className="bg-gray-50/30 hover:bg-gray-50 border-none"
-          >
-            <td colSpan={3} className="p-0"></td>
-            <td className="py-1 px-2 text-sm text-gray-500 font-medium align-top">
-              {idx === 0 ? sub.site_no : ""}
-            </td>
-            <td className="py-1 px-2 text-sm text-gray-700 align-top">
-              <div className="flex items-center gap-2">
-                <span>{sub.type}</span>
-                <ImageIcon size={14} className="text-blue-500" />
-              </div>
-            </td>
-            <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
-              {sub.amount}
-            </td>
-            <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
-              {sub.amount_per_site}
-            </td>
-            {isFinance && (
-              <td className="py-1 px-2 align-top">
-                {/* Only allow input if status is editable, otherwise show text */}
-                {isEditableStatus && !sub.approved_amount ? (
-                  <input
-                    type="number"
-                    defaultValue={sub.approved_amount}
-                    ref={(el) => {
-                       approvalInputRefs.current[`${record.id}_${sub.expense_id}`] = el;
-                    }}
-                    className="w-20 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
-                  />
-                ) : (
-                  <span className="text-gray-700 font-medium text-sm">
-                    {sub.approved_amount ?? "-"}
-                  </span>
-                )}
+        {record.sub_expenses.map((sub, idx) => {
+          // LOGIC: Pick the site corresponding to this row index.
+          // If idx is 0, pick SiteA. If idx is 1, pick SiteB. 
+          // If there are more expenses than sites, it returns empty string.
+          const siteForThisRow = siteList[idx] ? siteList[idx].trim() : "";
+
+          return (
+            <tr
+              key={`${record.id}-sub-${idx}`}
+              className="bg-gray-50/30 hover:bg-gray-50 border-none"
+            >
+              <td colSpan={3} className="p-0"></td>
+              <td className="py-1 px-2 text-sm text-gray-500 font-medium align-top">
+                 {/* Displays only ONE site per row */}
+                {siteForThisRow}
               </td>
-            )}
-            {isFinance && (
-              <td className="py-1 px-2 align-top">
-                {idx === 0 && isEditableStatus && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => handleExpandedSubmit(record)}
-                    disabled={
-                      isApproving ||
-                      (record.sub_expenses?.some(
-                        (sub) => sub.approved_amount
-                      ) ?? false)
-                    }
-                    className="disabled:opacity-50 text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"
-                  >
-                    {isApproving ? "..." : "SUBMIT"}
-                  </Button>
-                )}
+              <td className="py-1 px-2 text-sm text-gray-700 align-top">
+                <div className="flex items-center gap-2">
+                  <span>{sub.type}</span>
+                  <ImageIcon size={14} className="text-blue-500" />
+                </div>
               </td>
-            )}
-          </tr>
-        ))}
+              <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
+                {sub.amount}
+              </td>
+              <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
+                {sub.amount_per_site}
+              </td>
+              {isFinance && (
+                <td className="py-1 px-2 align-top">
+                  {isEditableStatus && !sub.approved_amount ? (
+                    <input
+                      type="number"
+                      defaultValue={sub.approved_amount}
+                      ref={(el) => {
+                        approvalInputRefs.current[`${record.id}_${sub.expense_id}`] = el;
+                      }}
+                      className="w-20 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
+                    />
+                  ) : (
+                    <span className="text-gray-700 font-medium text-sm">
+                      {sub.approved_amount ?? "-"}
+                    </span>
+                  )}
+                </td>
+              )}
+              {isFinance && (
+                <td className="py-1 px-2 align-top">
+                  {idx === 0 && isEditableStatus && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => handleExpandedSubmit(record)}
+                      disabled={
+                        isApproving ||
+                        (record.sub_expenses?.some(
+                          (sub) => sub.approved_amount
+                        ) ?? false)
+                      }
+                      className="disabled:opacity-50 text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"
+                    >
+                      {isApproving ? "..." : "SUBMIT"}
+                    </Button>
+                  )}
+                </td>
+              )}
+            </tr>
+          );
+        })}
       </>
     );
   };
@@ -330,20 +343,24 @@ const ReimbursementList: React.FC = () => {
         accessorKey: "site_id",
         header: "Site ID",
         sortable: true,
-        cell: (row, isExpanded, onToggle) => (
-        <span 
-          style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-          onClick={(e) => {
-             e.stopPropagation(); 
-             if (onToggle) onToggle();
-          }}
-        >
-          {row.site_id}
-          <span style={{ color: '#2563eb', fontWeight: 'normal', fontSize: '14px' }}>
-            {isExpanded ? "(-)" : "(+)"}
-          </span>
-        </span>
-      ),
+        cell: (row, isExpanded, onToggle) => {
+        const cleanSiteName = row.site_id ? row.site_id.split('(')[0].split(',')[0].trim() : "";
+
+          return (
+            <span
+              style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onToggle) onToggle();
+              }}
+            >
+              {cleanSiteName}
+              <span style={{ color: '#2563eb', fontWeight: 'normal', fontSize: '14px' }}>
+                {isExpanded ? "(-)" : "(+)"}
+              </span>
+            </span>
+          );
+        },
       },
       {
         accessorKey: "from",
