@@ -1,12 +1,8 @@
-// hooks/useSitesByDate.ts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
 import { UploadResponse, SitesByDateResponse } from "@/types/ReburismentForm";
 import { createClaim, getSitesByDate, importBulkDisbursement, previewBulkDisbursement, uploadBulkDisbursementFile,  } from "@/lib/api/ReburismentForm/ReburismentFormApi";
 import { toast } from "sonner";
 import { ImportPayload, ImportResponse } from "@/types/BulkUpload";
-
-
 
 interface UseSitesByDateOptions {
   enabled?: boolean;
@@ -29,7 +25,7 @@ export function useCreateClaim() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: any) => createClaim(payload), // Fixed syntax error
+    mutationFn: (payload: any) => createClaim(payload), 
     onSuccess: () => {
       toast.success("Claim created successfully");
       queryClient.invalidateQueries({ queryKey: ["claims"] });
@@ -55,12 +51,6 @@ export const usePreviewReimbursementUpload = () => {
 export const useBulkDisbursementUpload = () => {
   return useMutation({
     mutationFn: uploadBulkDisbursementFile,
-    onSuccess: () => {
-      toast.success("File uploaded successfully!");
-    },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message || "File upload failed");
-    },
   });
 };
 
@@ -68,9 +58,6 @@ export const useBulkDisbursementUpload = () => {
 export const useImportReimbursement = () => {
   return useMutation<ImportResponse, Error, ImportPayload>({
     mutationFn: importBulkDisbursement,
-    onSuccess: () => {
-      toast.success("Import successful!");
-    },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Import failed");
     },
