@@ -1,7 +1,7 @@
 // data/reimbursementColumns.ts
 import { ReimbursementRow } from "@/types/Reburisment";
 import { Column } from "@/types/WorkDetailTable";
-import { ListIcon } from "../../svg/svg";
+
 import React from "react";
 import { ChevronDown } from "lucide-react";
 import { ApprovalHistoryItem, HistoryPopover } from "./HistoryPopOver";
@@ -102,7 +102,7 @@ export const reimbursementColumns = (
       return (
         <TravelDetailsHover>
           <div className="flex gap-1 items-center">
-          <div className="cursor-pointer ">
+          <div className="cursor-pointer text-blue-light-7 opacity-50">
             {row.expenseType}
           </div>
           
@@ -113,20 +113,20 @@ export const reimbursementColumns = (
       );
     }
 
-    return <span>{row.expenseType}</span>;
+    return <span className="text-blue-light-8 opacity-50">{row.expenseType}</span>;
   },
 },
 
   {
     header: "Amount",
     accessor: (row) => (
-      <span className="">{row.amount}</span>
+     <span className="text-blue-light-8 opacity-50">{row.amount}</span>
     ),
   },
   {
     header: "Remarks",
     accessor: (row) => (
-      <span className="">{row.remarks}</span>
+     <span className="text-blue-light-8 opacity-50">{row.remarks}</span>
     ),
   },
   // PM Approved Amount - Editable
@@ -137,6 +137,7 @@ export const reimbursementColumns = (
     editableType: "number",
     canEdit: (row) =>
       isPM  &&row.pmApprovedAt===undefined && row.financeApprovedAmount == null,
+     placeholder: "Enter Amount...",
   },
   {
     header: "PM Remarks",
@@ -145,6 +146,7 @@ export const reimbursementColumns = (
     editableType: "text",
     canEdit: (row) =>
       isPM && row.pmApprovedAt===undefined && row.financeApprovedAmount == null,
+    placeholder: "Enter Remarks...",
   },
   {
     header: "DH Approved Amount",
@@ -152,7 +154,7 @@ export const reimbursementColumns = (
     isEditable: true,
     editableType: "number",
     canEdit: (row) =>
-      isDH && row.pmApprovedAmount != null && row.financeApprovedAmount == null
+      isDH && row.pmApprovedAmount != null && row.financeApprovedAmount == null, placeholder: "Enter Amount...",
   },
   {
     header: "DH Remarks",
@@ -160,7 +162,7 @@ export const reimbursementColumns = (
     isEditable: true,
     editableType: "text",
     canEdit: (row) =>
-      isDH && row.pmApprovedAmount != null && row.financeApprovedAmount == null,
+      isDH && row.pmApprovedAmount != null && row.financeApprovedAmount == null,placeholder: "Enter Remarks...",
   },
  {
   header: "Edit History",

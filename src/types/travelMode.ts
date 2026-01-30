@@ -24,7 +24,7 @@ export interface ExpenseItem {
   amount: number;
   from?: string;
   to?: string;
-  travelWith?: string;
+  travelWith?: number|null;
   mode?: string;
 
   image: File[];        // ✅ REAL FILES ONLY

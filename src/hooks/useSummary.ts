@@ -84,6 +84,8 @@ export function useAttendanceSummary(
       }
     },
     ...(callbacks.onError && { onError: callbacks.onError }),
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -128,6 +130,8 @@ export function useEmployeeAttendanceCount(
     }),
     ...(callbacks.onSuccess && {
       onSuccess: callbacks.onSuccess,
+      retry: false,
+        refetchOnWindowFocus: false,
     }),
   });
 }
@@ -176,6 +180,8 @@ export function useEmployeeAttendanceDetails(
     }),
     ...(callbacks.onSuccess && {
       onSuccess: callbacks.onSuccess,
+      retry: false,
+        refetchOnWindowFocus: false,
     }),
   });
 }

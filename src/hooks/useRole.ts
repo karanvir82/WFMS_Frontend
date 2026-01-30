@@ -11,6 +11,7 @@ import {
 } from "@/lib/api/role/roleApi";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { retry } from "@reduxjs/toolkit/query";
 
 //-----------------------------------------------------------------------------
 // New interfaces for role update functionality
@@ -37,6 +38,8 @@ export function useRole(
     queryFn: () => getRoles({ page, limit, is_all }),
     enabled,
     meta: callbacks,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -53,6 +56,8 @@ export function useRolePermissions(
       onSuccess,
       onError,
     },
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -65,5 +70,8 @@ export function useDeleteRole() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
+    retry: false,
+  
   });
+
 }

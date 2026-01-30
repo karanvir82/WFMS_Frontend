@@ -10,7 +10,7 @@ export interface Column<T> {
 
   isEditable?: boolean;
   editableType?: "text" | "number" | "textarea";
-
+  placeholder?: string;
   /** ✅ NEW — column decides if it can be edited */
   canEdit?: (row: T) => boolean;
 }

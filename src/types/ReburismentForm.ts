@@ -1,9 +1,13 @@
 import { ExpenseItem } from "./travelMode";
 
-export interface Site {
+export interface Sites {
   site_id: number;
   site_name: string;
   site_address: string;
+  project_id: number;
+  project_name: string;
+  circle_id: number;
+  circle_name: string;
 }
 
 export interface SitesByDateResponse {
@@ -12,7 +16,7 @@ export interface SitesByDateResponse {
   success: boolean;
   data: {
     date: string; // YYYY-MM-DD
-    sites: Site[];
+    sites: Sites[];
   };
 }
 

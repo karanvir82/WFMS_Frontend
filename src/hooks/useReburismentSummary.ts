@@ -5,8 +5,8 @@ import { formatDate } from "@/utils/helper";
 
 /* ------------------ UI Types ------------------ */
 
+
 interface SubExpense {
-  site_no: string;
   type: string;
   amount: number;
   amount_per_site: number;
@@ -25,7 +25,8 @@ interface ClaimUI {
   amount: number;
   status: string;
 
-  sub_expenses: SubExpense[];
+  sites: string[];        // ✅ independent
+  sub_expenses: SubExpense[]; // ✅ independent
   original: Claim;
 }
 
@@ -56,7 +57,7 @@ export function useClaimsByEmployee(
       const records = response.data.records ?? [];
 
       const mappedRecords: ClaimUI[] = records.map((claim) => {
-        const siteNames = claim.sites.map(s => s.site_name).join(", ");
+      const sites = claim.sites.map(s => s.site_name);
 
         return {
           id: claim.claim_id,
@@ -65,25 +66,21 @@ export function useClaimsByEmployee(
           employee_id: claim.employee.employee_id,
           employee_name: claim.employee.employee_name,
 
-          site_id:
-            claim.sites.length > 0
-              ? claim.sites[0].site_name +
-                (claim.sites.length > 1
-                  ? ` (+${claim.sites.length - 1})`
-                  : "")
-              : "-",
+         site_id:
+     sites.length > 0 ? sites[0] : "-",
 
           from: claim.travelling_from || "-",
           to: claim.travelling_to || "-",
           amount: claim.total_amount,
           status: claim.status,
+sites: sites,
+    sub_expenses: claim.expenses.map(exp => ({
+  
+  type: exp.expense_type,
+  amount: exp.claimed_amount,
+  amount_per_site: exp.amount_per_site,
+})),
 
-          sub_expenses: claim.expenses.map(exp => ({
-            site_no: siteNames || "-",
-            type: exp.expense_type,
-            amount: exp.claimed_amount,
-            amount_per_site: exp.amount_per_site,
-          })),
 
           original: claim,
         };
@@ -96,10 +93,13 @@ export function useClaimsByEmployee(
         pageSize: response.data.page_size,
         totalPages: response.data.total_pages,
       };
+      
     },
 
    
 
     enabled: options?.enabled !== false && !!employeeId,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
 }

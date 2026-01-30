@@ -387,20 +387,32 @@ const blob = new Blob([csv], {
         )
       },
       {
-        accessorKey: "remarks_col" as keyof DisbursementRecord,
-        header: "Remarks",
-        sortable: false,
-        cell: (record) => (
-          <input
-            type="text"
-            key={`rem-${record.id}-${record.payment_history.length}`}
-            defaultValue={record.remarks}
-            onChange={(e) => handleInputChange(record.id, "remarks", e.target.value)}
-            placeholder="Remarks if any"
-            className="bg-transparent focus:outline-none text-sm w-full placeholder:text-gray-400"
-          />
-        )
-      }
+  accessorKey: "remarks_col" as keyof DisbursementRecord,
+  header: "Remarks",
+  sortable: false,
+  cell: (record) => {
+    // 1. Check if the user is Finance
+    if (role === "Finance") {
+      return (
+        <input
+          type="text"
+          key={`rem-${record.id}-${record.payment_history.length}`}
+          defaultValue={record.remarks}
+          onChange={(e) => handleInputChange(record.id, "remarks", e.target.value)}
+          placeholder="Remarks if any"
+          className="bg-transparent focus:outline-none text-sm w-full placeholder:text-gray-400"
+        />
+      );
+    }
+    
+    // 2. Read-only view for other roles
+    return (
+      <span className="text-sm text-gray-600">
+        {record.remarks || "-"}
+      </span>
+    );
+  }
+}
     ];
 
     return defs.filter(col => {
@@ -471,7 +483,7 @@ const blob = new Blob([csv], {
                },
                { 
                  label: "Summary", 
-                 onClick: () => router.push("/admin/reimbursement/summarize") 
+                 onClick: () => router.push("/admin/reimbursement/summary") 
                }
              ]}
             />

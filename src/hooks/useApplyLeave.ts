@@ -27,5 +27,6 @@ export function useApplyLeave(
         callbacks.onError(error);
       }
     },
+    retry: false,
   });
 }

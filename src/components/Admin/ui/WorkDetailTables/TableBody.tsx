@@ -37,6 +37,7 @@ export function TableBody<T>({
           value={row[fieldName] as any}
           editable
           type={col.editableType}
+          placeholder={col.placeholder}
           onChange={(value) =>
             handleChange(rowIndex, fieldName, value)
           }
@@ -45,7 +46,7 @@ export function TableBody<T>({
     }
 
     // read-only
-    return <span>{String(row[fieldName] ?? "-")}</span>;
+    return <span className="text-blue-light-8 opacity-50">{String(row[fieldName] ?? "-")}</span>;
   };
 
   return (

@@ -37,6 +37,8 @@ export function useProject(
     },
     enabled,
     meta: callbacks,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -71,6 +73,8 @@ export function useProjectsByClient(clientId?: number) {
     },
 
     enabled: !!clientId, // only runs when clientId exists
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -110,6 +114,7 @@ export function useCreateProject(
         error?.message || "Failed to create project. Please try again."
       );
     },
+    retry: false,
   });
 }
 
@@ -151,6 +156,7 @@ export function useUpdateProject({
         error?.message || "Failed to update project. Please try again."
       );
     },
+    retry: false,
   });
 }
 
@@ -181,6 +187,7 @@ export function useDeleteProject({
         error?.message || "Failed to delete project. Please try again."
       );
     },
+    retry: false,
   });
 }
 
@@ -221,6 +228,7 @@ export function useViewProject({
       setIsProcessing(false);
       setIsSideFormLoading(false);
     },
+    retry: false,
   });
 }
 
@@ -261,5 +269,6 @@ export function useEditProject({
       setIsProcessing(false);
       setIsSideFormLoading(false);
     },
+    retry: false,
   });
 }

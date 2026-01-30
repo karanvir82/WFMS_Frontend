@@ -4,15 +4,12 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Image as ImageIcon, MoreHorizontal } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
-import CreateClaimForm from "./ReburismentForm";
-import SlideInForm from "@/components/common/sideform";
+
 import { DataTable } from "../ui/table";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
-import Filter from "@/components/common/Filter";
+
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { ActionMenu } from "../ui/ActionMenu";
-import { EditClaimModal } from "./ReimbursmentEditClaim";
-import { ViewClaimModal } from "./ReimbursmentViewClaim";
+
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   reburismentHref,
@@ -47,7 +44,7 @@ export function DropdownHeaderIcon({ className }: { className?: string }) {
 
 // --- Types ---
 interface SubExpense {
-  site_no: string;
+ 
   type: string;
   amount: number;
   amount_per_site: number;
@@ -60,22 +57,12 @@ interface ReimbursementRecord {
   from: string;
   to: string;
   amount: number;
-
+sites: string[];
   status: string;
   sub_expenses?: SubExpense[];
   employee: string;
 }
 
-const employeeNames = [
-  "Akshay",
-  "Akhil",
-  "Jaspal",
-  "Aashish",
-  "Simar",
-  "Samit",
-  "Amit",
-  "Rohan",
-];
 
 type SortField = keyof ReimbursementRecord;
 
@@ -176,6 +163,7 @@ const ReimbursementSummary: React.FC = () => {
       to: claim.to,
       amount: claim.amount,
       status: claim.status,
+      sites: claim.sites,
       sub_expenses: claim.sub_expenses,
       employee: claim.employee_name,
     }));
@@ -213,62 +201,79 @@ const ReimbursementSummary: React.FC = () => {
     currentPage * itemsPerPage
   );
 
-  const renderExpandedRow = (record: ReimbursementRecord) => {
-    if (!record.sub_expenses || record.sub_expenses.length === 0) return null;
+const renderExpandedRow = (record: ReimbursementRecord) => {
+  const sites = record.sites ?? [];
+  const expenses = record.sub_expenses ?? [];
 
-    return (
-      <>
-        <tr className="bg-white  animate-in fade-in slide-in-from-top-1 duration-200">
-          <td colSpan={3} className="p-0"></td>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
-            Site No.
-          </th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
-            Expense Type
-          </th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
-            Amount
-          </th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
-            Amount Per Site
-          </th>
+  if (sites.length === 0 && expenses.length === 0) return null;
 
-          <th className="py-2 px-2"></th>
-          <th className="py-2 px-2"></th>
-        </tr>
+  // 👇 render max rows so nothing is lost
+  const rowCount = Math.max(sites.length, expenses.length);
 
-        {record.sub_expenses.map((sub, idx) => (
+  return (
+    <>
+      <tr className="bg-white animate-in fade-in slide-in-from-top-1 duration-200">
+        <td colSpan={3} />
+        <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
+          Site No.
+        </th>
+        <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
+          Expense Type
+        </th>
+        <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
+          Amount
+        </th>
+        <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
+          Amount Per Site
+        </th>
+        <th />
+        <th />
+      </tr>
+
+      {Array.from({ length: rowCount }).map((_, idx) => {
+        const site = sites[idx] ?? "";
+        const expense = expenses[idx];
+
+        return (
           <tr
-            key={`${record.id}-sub-${idx}`}
-            className="bg-gray-50/30 hover:bg-gray-50 border-none"
+            key={`${record.id}-row-${idx}`}
+            className="bg-gray-50/30 hover:bg-gray-50"
           >
-            <td colSpan={3} className="p-0"></td>
+            <td colSpan={3} />
 
+            {/* ✅ Site */}
             <td className="py-1 px-2 text-sm text-gray-500 font-medium">
-              {sub.site_no}
+              {site}
             </td>
 
+            {/* ✅ Expense */}
             <td className="py-1 px-2 text-sm text-gray-700">
-              <div className="flex items-center gap-2">
-                <span>{sub.type}</span>
-                <ImageIcon size={14} className="text-blue-500" />
-              </div>
+              {expense ? (
+                <div className="flex items-center gap-2">
+                  <span>{expense.type}</span>
+                  <ImageIcon size={14} className="text-blue-500" />
+                </div>
+              ) : (
+                ""
+              )}
             </td>
 
             <td className="py-1 px-2 text-sm text-gray-700 font-medium">
-              {sub.amount}
+              {expense?.amount ?? ""}
             </td>
 
             <td className="py-1 px-2 text-sm text-gray-700 font-medium">
-              {sub.amount_per_site}
+              {expense?.amount_per_site ?? ""}
             </td>
 
-            <td className="py-1"></td>
+            <td />
           </tr>
-        ))}
-      </>
-    );
-  };
+        );
+      })}
+    </>
+  );
+};
+
 
   // --- ACTIONS HANDLERS ---
 
@@ -286,7 +291,22 @@ const ReimbursementSummary: React.FC = () => {
         accessorKey: "site_id",
         header: "Site ID",
         sortable: true,
-        cell: (r) => r.site_id,
+       cell: (r, expanded) => {
+  const hasMultipleSites = r.sites?.length > 1;
+
+  return (
+    <div className="flex items-center gap-1">
+      <span>{r.site_id}</span>
+
+      {hasMultipleSites && (
+        <span className="text-[#2563eb] font-normal " >
+          {expanded ? "(-)" : "(+)"}
+        </span>
+      )}
+    </div>
+  );
+},
+
       },
       {
         accessorKey: "from",
