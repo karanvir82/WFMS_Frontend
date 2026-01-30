@@ -2,14 +2,13 @@ import { BulkUploadConfig } from "../BulkUpload";
 
 
 export const REIMBURSEMENT_UPLOAD_CONFIG: BulkUploadConfig = {
-  title: "Reimbursement Upload",
-  entityName: "Reimbursements",
+  title: "Disbursement Upload",
+  entityName: "Disbursements",
 
   acceptedFormats: [".csv", ".xls", ".xlsx"],
-  maxFileSizeMB: 25,
-
+  maxFileSizeMB: 5,
   mapView: {
-    sectionTitle: "Reimbursement Details",
+    sectionTitle: "Disbursement Details",
     fields: [
       { key: "Employee_Name", label: "Employee Name", required: true },
       { key: "Reported_Manager", label: "Reported Manager", required: true },
@@ -22,6 +21,6 @@ export const REIMBURSEMENT_UPLOAD_CONFIG: BulkUploadConfig = {
 
   previewMessages: {
     ready: (ready, total) =>
-      `${ready} of ${total} reimbursements are ready to be imported.`,
+      `${ready} of ${total} disbursements are ready to be imported.`,
   },
 };

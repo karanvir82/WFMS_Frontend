@@ -190,7 +190,7 @@ const ConfigureStep: React.FC = () => {
           )}
 
           <p className="text-xs text-[#8E8E8E] mt-2 leading-snug">
-            Maximum file size: 25 MB <br />
+            Maximum file size: 5 MB <br />
             Supported Format: CSV, TSV, or XLS
           </p>
         </div>
