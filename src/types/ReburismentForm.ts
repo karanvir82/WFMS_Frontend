@@ -8,6 +8,7 @@ export interface Sites {
   project_name: string;
   circle_id: number;
   circle_name: string;
+  circle_code?: string;
 }
 
 export interface SitesByDateResponse {

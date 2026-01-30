@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Image as ImageIcon, MoreHorizontal } from "lucide-react";
+import { Image as ImageIcon } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import CreateClaimForm from "./ReburismentForm";
 import SlideInForm from "@/components/common/sideform";
@@ -20,7 +20,7 @@ import {
 } from "@/utils/breadCrumbsConstant";
 import { Column } from "@/types/tables";
 import { useClaims, useApproveClaim } from "@/hooks/useReimbursementList";
-import { toast } from "sonner";
+
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { Button } from "../ui/button";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -465,7 +465,7 @@ const ReimbursementList: React.FC = () => {
   const canCreateClaim = hasPermission("Reimbursement", "create");
 
   return (
-    <div className="container bg-white dark:bg-gray-900 pb-1.5 min-h-screen">
+    <div className="font-inter bg-white dark:bg-gray-900 pb-1.5 ">
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
           <PageHeader

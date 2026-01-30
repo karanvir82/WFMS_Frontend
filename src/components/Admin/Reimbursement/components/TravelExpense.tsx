@@ -27,7 +27,7 @@ interface Props {
 
   employeeOptions: Option[];
   isLoadingEmployees: boolean;
-
+  payloadCircleCode?: string;
   setTravelMode: (v: string) => void;
   setTravelAmount: (v: string) => void;
   setTravelFrom: (v: string) => void;
@@ -54,6 +54,7 @@ const TravelExpense: React.FC<Props> = ({
   setTravelMode,
   employeeOptions,
     isLoadingEmployees,
+    payloadCircleCode,
   setTravelAmount,
   setTravelFrom,
   setTravelTo,
@@ -62,6 +63,12 @@ const TravelExpense: React.FC<Props> = ({
   handleCameraClick,
   onRemoveImage
 }) => {
+
+    const getEmployeeName = (id: number | null) => {
+  if (!id) return "";
+  return employeeOptions.find(e => e.value === id)?.label || id;
+};
+
   return (
     <div>
       {activeSection === "TRAVEL" && (
@@ -71,7 +78,7 @@ const TravelExpense: React.FC<Props> = ({
               <div className="flex items-center gap-2">
                 <div>{item.from} → {item.to}</div>
                 {item.travelWith && <div className="mx-2 select-none">|</div>}
-                {item.travelWith && <div>{item.travelWith}</div>}
+                {item.travelWith && <div>{getEmployeeName(item.travelWith)}</div>}
                 
                 <div className="flex gap-1">
                   {item.image?.map((img, i) => (
@@ -115,12 +122,13 @@ const TravelExpense: React.FC<Props> = ({
               onChange={(e) => setTravelAmount(e.target.value)}
             />
 <CustomSelect
-  placeholder="Travel with employee"
+  placeholder={!payloadCircleCode ? "Select Circle first" : "Travel with"}
   value={travelWith}
   options={employeeOptions}
   onChange={(val) => setTravelWith(val as number)}
   isLoading={isLoadingEmployees}
   className="w-1/2"
+  disabled={!payloadCircleCode}
 />
 
 

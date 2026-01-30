@@ -3,7 +3,7 @@ import { ReimbursementRow } from "@/types/Reburisment";
 import { Column } from "@/types/WorkDetailTable";
 
 import React from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown,ImageIcon  } from "lucide-react";
 import { ApprovalHistoryItem, HistoryPopover } from "./HistoryPopOver";
 
 
@@ -95,27 +95,42 @@ export const reimbursementColumns = (
       <span className="text-black font-semibold">{row.srNo}</span>
     ),
   },
-  {
+{
   header: "Expense Type",
   accessor: (row) => {
-    if (row.expenseType === "Travelling") {
+    const isTravel =
+      row.expenseType?.toLowerCase() === "travel"|| row.expenseType?.toLowerCase() === "travelling";
+    if (isTravel) {
       return (
         <TravelDetailsHover>
-          <div className="flex gap-1 items-center">
-          <div className="cursor-pointer text-blue-light-7 opacity-50">
-            {row.expenseType}
-          </div>
-          
-<ChevronDown size={16} />
+          <div className={`flex items-center gap-3 cursor-pointer text-blue-light-8 opacity-50 h-6`}>
+            {/* dropdown arrow */}
+            <ChevronDown size={16} className="shrink-0" />
 
+            {/* text */}
+            <span className="text-sm leading-none">
+              Travel
+            </span>
+
+            {/* image icon */}
+            <ImageIcon size={14} className="text-blue-light-8 shrink-0" />
           </div>
         </TravelDetailsHover>
       );
     }
 
-    return <span className="text-blue-light-8 opacity-50">{row.expenseType}</span>;
+    return (
+      <div className={`flex items-center justify-center ${row.expenseType?.toLowerCase() === "da" ? "gap-7" : row.expenseType?.toLowerCase()==="other" ? "gap-3.5" : "gap-3.5"}   text-blue-light-8 opacity-50 h-6`}>
+        <span className="text-sm leading-none ml-8">
+          {row.expenseType}
+        </span>
+
+        <ImageIcon size={14} className="text-blue-light-8 shrink-0" />
+      </div>
+    );
   },
 },
+
 
   {
     header: "Amount",

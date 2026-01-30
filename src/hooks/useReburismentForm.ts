@@ -32,19 +32,42 @@ export function useCreateClaim(onSuccessCallback?: () => void) {
   return useMutation({
     mutationFn: (payload: any) => createClaim(payload),
 
-    onSuccess: () => {
+    onSuccess: (response: any) => {
+      const status = response?.status || response?.code;
+
+      // 🚫 Validation / bad payload
+      if (status === 400) {
+        toast.info(
+          response?.message || "Please check the entered data"
+        );
+        return; // ❗ don't close modal
+      }
+
+      // ✅ Real success
       toast.success("Claim created successfully");
 
       queryClient.invalidateQueries({ queryKey: ["claims"] });
 
-      onSuccessCallback?.();   // ✅ close form from component
+      onSuccessCallback?.(); // close modal/form
     },
 
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || "Failed to create claim");
+      const status = error?.response?.status;
+
+      if (status === 400) {
+        toast.info(
+          error?.response?.data?.message || "Invalid data submitted"
+        );
+        return;
+      }
+
+      toast.error(
+        error?.response?.data?.message || "Failed to create claim"
+      );
     },
   });
 }
+
 
 
 export const usePreviewReimbursementUpload = () => {

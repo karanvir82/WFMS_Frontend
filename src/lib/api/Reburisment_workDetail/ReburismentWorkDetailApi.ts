@@ -1,4 +1,4 @@
-import { ApproveClaimRequest, ApproveClaimResponse, ClaimSiteResponse } from "@/types/reburisment_workDetail";
+import { ApproveClaimRequest, ApproveClaimResponse, ApproveClaimsPayload, ClaimSiteResponse } from "@/types/reburisment_workDetail";
 import httpClient from "../httpClient";
 
 
@@ -11,7 +11,7 @@ export async function getClaimsBySite(siteId: number): Promise<ClaimSiteResponse
 
 
 export async function postClaimApprove(
-  payload: ApproveClaimRequest
+  payload: ApproveClaimsPayload
 ): Promise<ApproveClaimResponse> {
   const response = await httpClient.post<ApproveClaimResponse>(
     `/claim/approve`,

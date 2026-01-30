@@ -1,5 +1,5 @@
 import { getClaimsBySite, postClaimApprove } from "@/lib/api/Reburisment_workDetail/ReburismentWorkDetailApi";
-import { ApproveClaimRequest, ApproveClaimResponse, ClaimSiteResponse } from "@/types/reburisment_workDetail";
+import { ApproveClaimRequest, ApproveClaimResponse, ApproveClaimsPayload, ClaimSiteResponse } from "@/types/reburisment_workDetail";
 import { useQuery } from "@tanstack/react-query";
 
 
@@ -32,8 +32,9 @@ export function useClaimApprove(
 ) {
   const queryClient = useQueryClient();
 
-  return useMutation<ApproveClaimResponse, Error, ApproveClaimRequest>({
-    mutationFn: postClaimApprove,
+  // Update mutation function to accept array
+  return useMutation<ApproveClaimResponse, Error, ApproveClaimsPayload>({
+    mutationFn: (payload) => postClaimApprove(payload), // Make sure this endpoint accepts array
     
     onSuccess: (data) => {
       // Invalidate related queries
@@ -51,7 +52,6 @@ export function useClaimApprove(
     },
     
     onError: (error) => {
-     
       toast.error(error.message || "Failed to approve claim");
       callbacks.onError?.(error);
     },

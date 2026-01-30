@@ -50,8 +50,18 @@ export function TableBody<T>({
   };
 
   return (
-    <tbody>
-      {data.map((row, rowIndex) => (
+  <tbody>
+    {data.length === 0 ? (
+      <tr>
+        <td
+          colSpan={columns.length}
+          className="py-2 text-center text-blue-light-8 opacity-60"
+        >
+          No records available
+        </td>
+      </tr>
+    ) : (
+      data.map((row, rowIndex) => (
         <tr key={rowIndex} className="border-b border-gray-14">
           {columns.map((col, colIndex) => (
             <td
@@ -62,7 +72,8 @@ export function TableBody<T>({
             </td>
           ))}
         </tr>
-      ))}
-    </tbody>
-  );
+      ))
+    )}
+  </tbody>
+);
 }

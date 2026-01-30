@@ -251,7 +251,7 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
               {expense ? (
                 <div className="flex items-center gap-2">
                   <span>{expense.type}</span>
-                  <ImageIcon size={14} className="text-blue-500" />
+                  <ImageIcon size={14} className="text-blue-light-7" />
                 </div>
               ) : (
                 ""
@@ -300,6 +300,7 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
 
       {hasMultipleSites && (
         <span className="text-[#2563eb] font-normal " >
+            
           {expanded ? "(-)" : "(+)"}
         </span>
       )}
@@ -382,7 +383,7 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
 
   const handleExport = () => {};
   return (
-    <div className=" bg-white dark:bg-gray-900 pb-1.5 ">
+    <div className=" bg-white dark:bg-gray-900 pb-1.5 font-inter ">
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
           <PageHeader
