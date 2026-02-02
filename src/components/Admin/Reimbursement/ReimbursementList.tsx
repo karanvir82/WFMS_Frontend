@@ -200,10 +200,14 @@ const ReimbursementList: React.FC = () => {
     const isEditableStatus = EDITABLE_STATUSES.includes(record.status);
 
     // Get the full list of sites from the first sub-expense string
-    // This splits "SiteA, SiteB" into ["SiteA", "SiteB"]
     const siteList = record.sub_expenses[0]?.site_no 
       ? record.sub_expenses[0].site_no.split(',') 
       : [];
+    
+    // We want to loop enough times to show ALL sites or ALL expenses, whichever is larger.
+    const expenses = record.sub_expenses;
+    const loopCount = Math.max(siteList.length, expenses.length);
+    const loopArray = Array.from({ length: loopCount });
 
     return (
       <>
@@ -229,11 +233,11 @@ const ReimbursementList: React.FC = () => {
           )}
           {isFinance && <th className="py-2 px-2"></th>}
         </tr>
-        {record.sub_expenses.map((sub, idx) => {
-          // LOGIC: Pick the site corresponding to this row index.
-          // If idx is 0, pick SiteA. If idx is 1, pick SiteB. 
-          // If there are more expenses than sites, it returns empty string.
+        {loopArray.map((_, idx) => {
+          // Get site name if available for this index
           const siteForThisRow = siteList[idx] ? siteList[idx].trim() : "";
+          // Get expense object if available for this index
+          const sub = expenses[idx];
 
           return (
             <tr
@@ -242,24 +246,25 @@ const ReimbursementList: React.FC = () => {
             >
               <td colSpan={3} className="p-0"></td>
               <td className="py-1 px-2 text-sm text-gray-500 font-medium align-top">
-                 {/* Displays only ONE site per row */}
                 {siteForThisRow}
               </td>
               <td className="py-1 px-2 text-sm text-gray-700 align-top">
-                <div className="flex items-center gap-2">
-                  <span>{sub.type}</span>
-                  <ImageIcon size={14} className="text-blue-500" />
-                </div>
+                {sub && (
+                  <div className="flex items-center gap-2">
+                    <span>{sub.type}</span>
+                    <ImageIcon size={14} className="text-blue-500" />
+                  </div>
+                )}
               </td>
               <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
-                {sub.amount}
+                {sub ? sub.amount : ""}
               </td>
               <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
-                {sub.amount_per_site}
+                {sub ? sub.amount_per_site : ""}
               </td>
               {isFinance && (
                 <td className="py-1 px-2 align-top">
-                  {isEditableStatus && !sub.approved_amount ? (
+                  {sub && isEditableStatus && !sub.approved_amount ? (
                     <input
                       type="number"
                       defaultValue={sub.approved_amount}
@@ -268,17 +273,16 @@ const ReimbursementList: React.FC = () => {
                       }}
                       className="w-20 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
                     />
-                  ) : (
+                  ) : sub ? (
                     <span className="text-gray-700 font-medium text-sm">
                       {sub.approved_amount ?? "-"}
                     </span>
-                  )}
+                  ) : null}
                 </td>
               )}
               {isFinance && (
-                <>
                 <td className="py-1 px-2 align-top">
-                  {idx === 0 && isEditableStatus && (
+                  {idx === 0 && isEditableStatus && sub && (
                     <Button
                       variant="secondary"
                       onClick={() => handleExpandedSubmit(record)}
@@ -294,10 +298,7 @@ const ReimbursementList: React.FC = () => {
                     </Button>
                   )}
                 </td>
-                <td></td>
-                </>
               )}
-              {!isFinance && <td colSpan={3}></td>}
             </tr>
           );
         })}
@@ -348,20 +349,33 @@ const ReimbursementList: React.FC = () => {
         header: "Site ID",
         sortable: true,
         cell: (row, isExpanded, onToggle) => {
-        const cleanSiteName = row.site_id ? row.site_id.split('(')[0].split(',')[0].trim() : "";
+          const cleanSiteName = row.site_id
+            ? row.site_id.split("(")[0].split(",")[0].trim()
+            : "";
+          
+          const subExpenseSites = row.sub_expenses?.[0]?.site_no || "";
+          const originalSites = row.original?.sites;
+          
+          const hasMultipleSites = 
+            (originalSites && Array.isArray(originalSites) && originalSites.length > 1) ||
+            (subExpenseSites.includes(",")) ||
+            (row.site_id && row.site_id.includes(","));
 
           return (
-            <span
-              style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (onToggle) onToggle();
-              }}
-            >
-              {cleanSiteName}
-              <span style={{ color: '#2563eb', fontWeight: 'normal', fontSize: '14px' }}>
-                {isExpanded ? "(-)" : "(+)"}
-              </span>
+            <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+              <span>{cleanSiteName}</span>
+              {hasMultipleSites && (
+                <span
+                  style={{
+                    color: "#2563eb",
+                    cursor: "pointer",
+                    fontWeight: "normal",
+                    fontSize: "14px",
+                  }}
+                >
+                  {isExpanded ? "(-)" : "(+)"}
+                </span>
+              )}
             </span>
           );
         },
@@ -496,7 +510,21 @@ const ReimbursementList: React.FC = () => {
               +
             </span>
           </button>
-         
+          {/* <MenuDropdown
+            trigger={<MoreHorizontal className="w-4 h-4 rotate-90" />}
+            items={[
+              {
+                label: "Import",
+                icon: <ImportIcon className="w-3.5 h-3.5 text-blue-600" />,
+                onClick: handleImport,
+              },
+              {
+                label: "Export",
+                icon: <ExportIcon className="w-3.5 h-3.5 text-blue-600" />,
+                onClick: handleExport,
+              },
+            ]}
+          /> */}
         </div>
       </div>
 
