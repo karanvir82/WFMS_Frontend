@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Lottie from "react-lottie-player";
 import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
@@ -60,6 +60,16 @@ import {
 } from "../svg/svg";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, MoreHorizontal } from "lucide-react";
+
+import { reimbursementColumns } from "./WorkDetailComponent/ReburismedntColumn";
+import { ReusableTable } from "../ui/WorkDetailTables/TableMain";
+import { mapClaimsToRows, ReimbursementRow } from "@/types/Reburisment";
+import {
+  useClaimApprove,
+  useClaimsBySite,
+} from "@/hooks/useReburismentWorkDetail";
+import { TableActions } from "../ui/WorkDetailTables/TableActionSubmitCancel";
+import { ApproveClaimRequest, ApproveClaimsPayload } from "@/types/reburisment_workDetail";
 
 const SliderToggle = ({
   value,
@@ -347,7 +357,7 @@ const AttendanceDetail: React.FC = () => {
   const tabs = [
     { key: "type", label: "Type/Activity" },
     // { key: "material", label: "Material List" },
-    // { key: "reburisment", label: "Reburisment" },
+    { key: "Reimbursement", label: "Reimbursement" },
     // { key: "wwc", label: "WWC Status" },
     // { key: "billing", label: "Billing Status" },
   ];
@@ -737,17 +747,23 @@ const AttendanceDetail: React.FC = () => {
     }
 
     if (isNaN(date.getTime())) {
-      console.warn("Invalid date provided, using current date");
+    
       return new Date().toISOString().split("T")[0];
     }
 
     return date.toISOString().split("T")[0];
   };
+  const columns = React.useMemo(
+    () => reimbursementColumns(isPM, isDH),
+    [isPM, isDH]
+  );
 
   const [isLoading, setIsLoading] = useState(true);
+  const SelectedTab =
+    (searchParams.get("tab") as string) || (params?.tab as string);
   const [activeTab, setActiveTab] = useState<
     "material" | "type" | "reburisment" | "wwc" | "billing" | string
-  >("type");
+  >(SelectedTab);
   const formattedDate = formatDateForAPI(selectedDate);
 
   const {
@@ -800,17 +816,87 @@ const AttendanceDetail: React.FC = () => {
   };
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const[selectedsiteId,setselectedsiteId]=useState<number | null>(null);
   useEffect(() => {
     if (workSites && workSites.length > 0 && !selectedId) {
       setSelectedId(workSites[0].id);
     }
   }, [workSites, selectedId]);
+   useEffect(() => {
+    if (workSites && workSites.length > 0 && !selectedsiteId ) {
+      setselectedsiteId(workSites[0].site?.id ?? null);
+    }
+  }, [workSites, selectedsiteId]);
 
   const { data: workSiteProgressData } = useWorkSiteProgressByEmployeeAndDate(
     selectedId ?? workSites[0]?.id,
     employeeId,
     formattedDate
   );
+
+  const approveMutation = useClaimApprove();
+
+const handleSubmit = () => {
+  const changedRows = getChangedRows();
+
+  if (changedRows.length === 0) return;
+
+  // ❌ AMOUNT VALIDATION
+  const invalidRow = changedRows.find((row) => {
+    if (isPM) {
+      return (
+        row.pmApprovedAmount != null && 
+        (row.pmApprovedAmount > row.amount || row.pmApprovedAmount < 0)
+      );
+    }
+
+    if (isDH) {
+      return (
+        row.dhApprovedAmount != null && 
+        (row.dhApprovedAmount > row.amount || row.dhApprovedAmount < 0)
+      );
+    }
+
+    return false;
+  });
+
+  if (invalidRow) {
+    toast.info(
+      `Approved amount cannot be greater than claimed amount (${invalidRow.amount}) and cannot be less than 0`
+    );
+    return;
+  }
+
+  // ✅ BUILD PAYLOAD matching API structure
+  // Group changed rows by claimId
+  const rowsByClaimId = changedRows.reduce((acc, row) => {
+    const claimId = row.claimId;
+    if (!acc[claimId]) {
+      acc[claimId] = [];
+    }
+    acc[claimId].push(row);
+    return acc;
+  }, {} as Record<number, typeof changedRows>);
+
+  const payload: ApproveClaimsPayload = {
+    claims: Object.entries(rowsByClaimId).map(([claimId, rows]) => ({
+      claim_id: parseInt(claimId),
+      expenses: rows.map((row) => ({
+        expense_id: row.expenseId,
+        amount: isPM ? row.pmApprovedAmount! : row.dhApprovedAmount!,
+        remarks: (isPM ? row.pmRemarks : row.dhRemarks) || "",
+      })),
+    })),
+  };
+
+  // Show info about which claims are being updated
+  const claimIds = Object.keys(rowsByClaimId);
+  if (claimIds.length > 1) {
+    toast.info(`Updating ${claimIds.length} claims: ${claimIds.join(', ')}`);
+  }
+
+  approveMutation.mutate(payload);
+};
 
   const [tripKm, setTripKm] = useState<number>(0);
 
@@ -877,7 +963,7 @@ const AttendanceDetail: React.FC = () => {
       toast.success(res.message);
       setStatusText(isApproved ? "Approved" : "Rejected");
       queryClient.invalidateQueries({ queryKey: ["workSites"] });
-      console.log("API Response:", res);
+    
     },
     onError: (err) => {
       setIsActionLoading(false);
@@ -955,11 +1041,73 @@ const AttendanceDetail: React.FC = () => {
       },
     ]);
   };
+  // Determine effective site id: prefer query param `site_id` or `siteId`, else use selectedId or first work site
+  const siteParam =
+    searchParams.get("site_id") ?? searchParams.get("siteId") ?? params?.siteId;
+
+  const siteIdFromQuery = siteParam ? Number(siteParam) : undefined;
+  const effectiveSiteId = siteIdFromQuery ?? selectedId ?? workSites[0]?.site?.id;
+
+  const {
+    data,
+    isLoading: reburismentIsLoading,
+    isError: reburismentError,
+  } = useClaimsBySite(selectedsiteId??workSites[0]?.site?.id);
+  const [originalData, setOriginalData] = React.useState<ReimbursementRow[]>(
+    []
+  );
+  const [tableData, setTableData] = React.useState<ReimbursementRow[]>([]);
+
+  useEffect(() => {
+    if (data) {
+      const mapped = mapClaimsToRows(data);
+      setOriginalData(mapped); // 🔒 keep original
+      setTableData(mapped); // ✏️ editable copy
+    }
+  }, [data]);
+  const handleCancel = () => {
+    setTableData(originalData); // 🔁 revert changes
+  };
+  const isDirty = React.useMemo(() => {
+    if (originalData.length !== tableData.length) return true;
+
+    return tableData.some((row, index) => {
+      const original = originalData[index];
+
+      return (
+        row.pmApprovedAmount !== original.pmApprovedAmount ||
+        row.pmRemarks !== original.pmRemarks ||
+        row.dhApprovedAmount !== original.dhApprovedAmount ||
+        row.dhRemarks !== original.dhRemarks
+      );
+    });
+  }, [tableData, originalData]);
+  const getChangedRows = () => {
+    return tableData.filter((row, index) => {
+      const original = originalData[index];
+
+      if (isPM) {
+        return (
+          row.pmApprovedAmount !== original.pmApprovedAmount ||
+          row.pmRemarks !== original.pmRemarks
+        );
+      }
+
+      if (isDH) {
+        return (
+          row.dhApprovedAmount !== original.dhApprovedAmount ||
+          row.dhRemarks !== original.dhRemarks
+        );
+      }
+
+      return false;
+    });
+  };
 
   // Handler for type remarks changes
   const handleTypeRemarksChange = (typeId: number, remarks: string) => {
     setTypeRemarks((prev) => ({ ...prev, [typeId]: remarks }));
-    console.log(`Type ${typeId} remarks:`, remarks);
+ 
   };
 
   const handleBatchAction = async (status: 1 | 2) => {
@@ -1031,7 +1179,7 @@ const AttendanceDetail: React.FC = () => {
       setCheckedRows([]);
     } catch (error) {
       toast.error("Failed to process some items");
-      console.error(error);
+    
     } finally {
       setIsActionLoading(false);
       setIsBatchMode(false);
@@ -1097,7 +1245,7 @@ const AttendanceDetail: React.FC = () => {
 
   return (
     <div>
-      <div className="flex-1">
+      <div className="flex-1 font-inter">
         <div className=" bg-white dark:bg-gray-900 ">
           <div className="flex justify-between items-center mb-1 mt-[-10px]">
             <div className="flex items-center space-x-2">
@@ -1117,44 +1265,6 @@ const AttendanceDetail: React.FC = () => {
                   ]}
                 />
               </div>
-
-              {/* <div className="relative bg-[#fafafa] main-menu">
-                <button
-                  onClick={toggleMenu}
-                  className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
-                >
-                  <MoreHorizontal className="w-4 h-4 rotate-90" />
-                </button>
-
-                {isMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
-                    <div className="py-1">
-                      <button
-                        onClick={handleImport}
-                        className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                      >
-                        <div className="flex gap-2">
-                          <div>
-                            <ImportIcon className="w-3.5 h-3.5 font-normal mt-1 text-blue-600" />
-                          </div>
-                          <div>Import</div>
-                        </div>
-                      </button>
-                      <button
-                        onClick={handleExport}
-                        className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                      >
-                        <div className="flex gap-2">
-                          <div>
-                            <ExportIcon className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal" />
-                          </div>
-                          <div>Export</div>
-                        </div>
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div> */}
             </div>
           </div>
           <div className="border border-[#E5EDF9] rounded-[8px] mb-1 ">
@@ -1279,7 +1389,7 @@ const AttendanceDetail: React.FC = () => {
                   {workSites.map((visit, index) => (
                     <div
                       key={visit.id}
-                      onClick={() => setSelectedId(visit.id)}
+                      onClick={() => {setSelectedId(visit.id); setselectedsiteId(visit.site?.id||null);}}
                       className={`mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]
            `}
                     >
@@ -1414,15 +1524,13 @@ const AttendanceDetail: React.FC = () => {
                   ))}
                 </div>
               </div>
-
               {/* Description */}
               <p className="text-sm text-black mb-2 mx-1 mt-2">
                 Description from the employee or user regarding the material use
                 will mention in this place.
               </p>
-
               {/* Conditional Rendering */}
-              {activeTab === "material" ? (
+              {activeTab === "material" && (
                 <div>
                   <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1 border border-[#E5EDF9]">
                     <thead className="border-b border-[#E5EDF9]">
@@ -1470,7 +1578,8 @@ const AttendanceDetail: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-              ) : (
+              )}{" "}
+              {activeTab === "type" && (
                 // Replace the entire Type/Activity table section (from line 1118 to the end) with this:
 
                 <div>
@@ -1989,6 +2098,26 @@ const AttendanceDetail: React.FC = () => {
                       </table>
                     );
                   })()}
+                </div>
+              )}
+              {activeTab === "Reimbursement" && (
+                <div className="mt-1">
+                  <ReusableTable
+                    columns={columns}
+                    data={tableData}
+                    className="border-b border-t border-gray-14"
+                    onDataChange={setTableData}
+                  />
+
+                  <TableActions
+                    show={isPM || isDH}
+                    submitLabel="SUBMIT"
+                    cancelLabel="CANCEL"
+                    onSubmit={handleSubmit}
+                    onCancel={handleCancel}
+                    isSubmitting={approveMutation.isPending}
+                    disableSubmit={!isDirty}
+                  />
                 </div>
               )}
             </div>

@@ -9,5 +9,7 @@ export function useAllClients(enabled = true) {
       return await getAllClient( true);
     },
     enabled,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 }

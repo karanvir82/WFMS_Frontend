@@ -24,17 +24,32 @@ export function useUser(options?: {
   page?: number;
   pageSize?: number;
   isActive?: number;
+  is_all?: boolean;
   enabled?: boolean;
 }) {
-  const { page, pageSize, isActive = 1, enabled = true } = options || {};
+  const {
+    page,
+    pageSize,
+    isActive,
+    is_all,
+    enabled = true,
+  } = options || {};
 
   return useQuery<UserResponse, Error>({
-    queryKey: ["users", page, pageSize, isActive],
-    queryFn: () => getUsers({ page, limit: pageSize, isActive }),
+    queryKey: ["users", page, pageSize, isActive, is_all],
+    queryFn: () =>
+      getUsers({
+        page,
+        limit: pageSize,
+        isActive,
+        is_all,
+      }),
     enabled,
     retry: false,
+    refetchOnWindowFocus: false,
   });
 }
+
 
 // Bulk upload users hook
 // ...existing code...
@@ -60,6 +75,7 @@ export function useBulkUpload({
       onError?.(error);
     },
     retry: false,
+
   });
 }
 
@@ -89,6 +105,8 @@ export function useDeleteUser({
       onError?.(error);
     },
     retry: false,
+    
+    
   });
 }
 
@@ -126,6 +144,7 @@ export function useUpdateUserRole({
       );
     },
     retry: false,
+
   });
 }
 export function useEmployeesByCircle(
@@ -166,6 +185,7 @@ export function useEmployeesByCircle(
     },
     enabled: enabled && !!circleCode,
     retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -184,6 +204,7 @@ export function useWorkRecords(
     },
     enabled: enabled && !!employeeId && !!today,
     retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -207,6 +228,7 @@ export function useTeam(
     enabled,
     meta: callbacks,
     retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -230,6 +252,7 @@ export function useReportedTo(
     enabled,
     meta: callbacks,
     retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -244,6 +267,7 @@ export function useEmployeeManual(callbacks?: {
     onSuccess: callbacks?.onSuccess,
     onError: callbacks?.onError,
     retry: false,
+    
   });
 }
 
@@ -298,5 +322,6 @@ export function useEmployeeById(employeeId: number, enabled: boolean = true) {
     queryFn: () => getEmployeeById(employeeId),
     enabled: enabled && !!employeeId,
     retry: false,
+        refetchOnWindowFocus: false,
   });
 }

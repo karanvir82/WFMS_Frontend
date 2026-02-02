@@ -14,7 +14,8 @@ const compressUserInfo = (user: any) => {
   return {
     email: user.email,
     name: `${user.first_name || ""} ${user.last_name || ""}`.trim(),
-    role: user.role,
+    role: user.role, 
+    id: user.id,
     permissions: user.permissions?.map((p: any) => ({
       f: p.feature_name,
       a: p.access_levels?.map((al: any) => al.access),

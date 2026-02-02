@@ -28,6 +28,8 @@ export function useWorkSitesByEmployeeAndDate(
       return getWorkSitesByEmployeeAndDate(employeeId, date);
     },
     enabled: !!employeeId && !!date,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -44,6 +46,8 @@ export function useGeoTrackingByEmployeeAndDate(
       return getGeoTrackingByEmployeeAndDate(employeeId, date);
     },
     enabled: !!employeeId && !!date,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -62,6 +66,8 @@ export function useWorkSiteProgressByEmployeeAndDate(
       return getWorkSiteProgressByEmployeeAndDate(workSiteId, employeeId, date);
     },
     enabled: !!workSiteId && !!employeeId && !!date,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -85,5 +91,6 @@ export function useWorkApprove(
       console.error("❌ Work approval failed:", error);
       callbacks.onError?.(error);
     },
+    retry: false,
   });
 }
