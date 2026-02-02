@@ -463,7 +463,7 @@ const blob = new Blob([csv], {
   }, [allColumnDefs, selectedColumns, role, isPaying]);
 
   return (
-    <div className="container bg-white dark:bg-gray-900 pb-1.5 min-h-screen">
+    <div className="font-inter bg-white dark:bg-gray-900 pb-1.5 ">
       {/* Export Modal */}
       <ExportAttendanceModal
         open={isExportModalOpen}

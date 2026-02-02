@@ -69,7 +69,7 @@ import {
   useClaimsBySite,
 } from "@/hooks/useReburismentWorkDetail";
 import { TableActions } from "../ui/WorkDetailTables/TableActionSubmitCancel";
-import { ApproveClaimRequest } from "@/types/reburisment_workDetail";
+import { ApproveClaimRequest, ApproveClaimsPayload } from "@/types/reburisment_workDetail";
 
 const SliderToggle = ({
   value,
@@ -836,47 +836,67 @@ const AttendanceDetail: React.FC = () => {
 
   const approveMutation = useClaimApprove();
 
-  const handleSubmit = () => {
-    const changedRows = getChangedRows();
+const handleSubmit = () => {
+  const changedRows = getChangedRows();
 
-    if (changedRows.length === 0) return;
+  if (changedRows.length === 0) return;
 
-    // ❌ AMOUNT VALIDATION
-    const invalidRow = changedRows.find((row) => {
-      if (isPM) {
-        return (
-          row.pmApprovedAmount != null && row.pmApprovedAmount > row.amount && row.pmApprovedAmount < 0
-        );
-      }
-
-      if (isDH) {
-        return (
-          row.dhApprovedAmount != null && row.dhApprovedAmount > row.amount
-        );
-      }
-
-      return false;
-    });
-
-    if (invalidRow) {
-      toast.info(
-        `Approved amount cannot be greater than claimed amount (${invalidRow.amount}) and cannot be less than 0`
+  // ❌ AMOUNT VALIDATION
+  const invalidRow = changedRows.find((row) => {
+    if (isPM) {
+      return (
+        row.pmApprovedAmount != null && 
+        (row.pmApprovedAmount > row.amount || row.pmApprovedAmount < 0)
       );
-      return; // ⛔ stop submission
     }
 
-    // ✅ BUILD PAYLOAD
-    const payload: ApproveClaimRequest = {
-      claim_id: tableData[0].claimId,
-      expenses: changedRows.map((row) => ({
+    if (isDH) {
+      return (
+        row.dhApprovedAmount != null && 
+        (row.dhApprovedAmount > row.amount || row.dhApprovedAmount < 0)
+      );
+    }
+
+    return false;
+  });
+
+  if (invalidRow) {
+    toast.info(
+      `Approved amount cannot be greater than claimed amount (${invalidRow.amount}) and cannot be less than 0`
+    );
+    return;
+  }
+
+  // ✅ BUILD PAYLOAD matching API structure
+  // Group changed rows by claimId
+  const rowsByClaimId = changedRows.reduce((acc, row) => {
+    const claimId = row.claimId;
+    if (!acc[claimId]) {
+      acc[claimId] = [];
+    }
+    acc[claimId].push(row);
+    return acc;
+  }, {} as Record<number, typeof changedRows>);
+
+  const payload: ApproveClaimsPayload = {
+    claims: Object.entries(rowsByClaimId).map(([claimId, rows]) => ({
+      claim_id: parseInt(claimId),
+      expenses: rows.map((row) => ({
         expense_id: row.expenseId,
         amount: isPM ? row.pmApprovedAmount! : row.dhApprovedAmount!,
-        remarks: isPM ? row.pmRemarks : row.dhRemarks,
+        remarks: (isPM ? row.pmRemarks : row.dhRemarks) || "",
       })),
-    };
-
-    approveMutation.mutate(payload);
+    })),
   };
+
+  // Show info about which claims are being updated
+  const claimIds = Object.keys(rowsByClaimId);
+  if (claimIds.length > 1) {
+    toast.info(`Updating ${claimIds.length} claims: ${claimIds.join(', ')}`);
+  }
+
+  approveMutation.mutate(payload);
+};
 
   const [tripKm, setTripKm] = useState<number>(0);
 
@@ -1225,7 +1245,7 @@ const AttendanceDetail: React.FC = () => {
 
   return (
     <div>
-      <div className="flex-1">
+      <div className="flex-1 font-inter">
         <div className=" bg-white dark:bg-gray-900 ">
           <div className="flex justify-between items-center mb-1 mt-[-10px]">
             <div className="flex items-center space-x-2">
@@ -1369,7 +1389,7 @@ const AttendanceDetail: React.FC = () => {
                   {workSites.map((visit, index) => (
                     <div
                       key={visit.id}
-                      onClick={() => setSelectedId(visit.id)}
+                      onClick={() => {setSelectedId(visit.id); setselectedsiteId(visit.site?.id||null);}}
                       className={`mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]
            `}
                     >

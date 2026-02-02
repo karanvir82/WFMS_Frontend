@@ -8,6 +8,7 @@ export interface ClaimSiteResponse {
   data: ClaimSite[];
 }
 
+
 // =====================
 // CLAIM SITE DATA
 // =====================
@@ -52,9 +53,13 @@ export interface ApproveExpense {
   amount: number;
   remarks?: string | null;
 }
+export interface ApproveClaimsPayload {
+  claims: ApproveClaimRequest[];
+}
+
 export interface ApproveClaimResponse {
   code: number;
   message: string;
   success: boolean;
-  data?: ApproveClaimRequest | null;
+  data?: any;
 }

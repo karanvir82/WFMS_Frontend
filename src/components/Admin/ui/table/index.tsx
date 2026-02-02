@@ -78,8 +78,8 @@ export function DataTable<T extends Record<string, any>>({
   };
 
   return (
-    <div className="w-full">
-      <div className=" bg-white rounded-t-lg border border-gray-200 border-b-0">
+    <div className="w-full font-inter">
+      <div className=" bg-white border border-[#f1f1f1] border-b-0">
         <table className="w-full border-collapse">
           <Header
             columns={columns}

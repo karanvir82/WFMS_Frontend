@@ -2,7 +2,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { FormField } from "@/components/common/FormField/FormField";
 import { TextInput } from "@/components/common/FormField/InputText";
-import { MultiSelectDropdown } from "@/components/common/FormField/MultiSelectDropdown";
 import { Chip } from "@/components/common/FormField/Chip";
 import { ExpenseTypeCard } from "@/components/common/ExpenseTypeCard";
 import { ExpenseAccordion } from "@/components/common/ExpenseAccordion";
@@ -17,10 +16,9 @@ import {
   ExpenseType,
 } from "@/types/travelMode";
 import { CustomSelect } from "@/components/common/FormField/CustomSelect";
-import { DateSummaryInput } from "@/components/common/dataSummaryInputField";
 import { CameraModal } from "@/components/common/MediaUtility/CameraModal";
 import { ConfirmationModal } from "@/components/common/Modal/ConfirmationModal";
-import {  useSitesByProject } from "@/hooks/useSite";
+import { useSitesByProject } from "@/hooks/useSite";
 import { Site } from "@/types/site";
 import ClaimFooter from "./components/ClaimFooter";
 import DAExpense from "./components/DAExpense";
@@ -30,9 +28,10 @@ import OtherExpense from "./components/OtherExpense";
 import { toast } from "sonner";
 import { useCreateClaim, useSitesByDate } from "@/hooks/useReburismentForm";
 import { useProject } from "@/hooks/useProject";
-import { CreateClaimData, Sites } from "@/types/ReburismentForm";
+import { Sites } from "@/types/ReburismentForm";
 import { useCirclesByProject } from "@/hooks/useCircle";
 import { useEmployeesByCircle } from "@/hooks/useUser";
+import SiteSelector from "./components/SiteSelector";
 
 const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
   expenseType,
@@ -53,17 +52,19 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [currentCameraSection, setCurrentCameraSection] =
     useState<ExpenseSection>(null);
-    const [payloadCircleCode, setPayloadCircleCode] = useState<string | null>(null);
+  const [payloadCircleCode, setPayloadCircleCode] = useState<string | null>(
+    null
+  );
 
-const [travelImages, setTravelImages] = useState<File[]>([]);
-const [hotelImages, setHotelImages] = useState<File[]>([]);
-const [daImages, setDaImages] = useState<File[]>([]);
-const [otherImages, setOtherImages] = useState<File[]>([]);
+  const [travelImages, setTravelImages] = useState<File[]>([]);
+  const [hotelImages, setHotelImages] = useState<File[]>([]);
+  const [daImages, setDaImages] = useState<File[]>([]);
+  const [otherImages, setOtherImages] = useState<File[]>([]);
 
   const [travelAmount, setTravelAmount] = useState("");
   const [travelFrom, setTravelFrom] = useState("");
   const [travelTo, setTravelTo] = useState("");
-const [travelWith, setTravelWith] = useState<number | null>(null);
+  const [travelWith, setTravelWith] = useState<number | null>(null);
 
   const [hotelAmount, setHotelAmount] = useState("");
   const [otherName, setOtherName] = useState("");
@@ -81,19 +82,17 @@ const [travelWith, setTravelWith] = useState<number | null>(null);
     null
   );
 
-  const { data: siteByProjectResponse , isLoading:siteByProjkectLoading } = useSitesByProject(
-    selectedProjectId || undefined
-  );
+  const { data: siteByProjectResponse, isLoading: siteByProjkectLoading } =
+    useSitesByProject(selectedProjectId || undefined);
 
   const siteOptionsByProject: Option[] = useMemo(() => {
-  return (
-    siteByProjectResponse?.data?.sites?.map((site: Site) => ({
-      label: site.name,
-      value: site.id,
-    })) ?? []
-  );
-}, [siteByProjectResponse]);
-
+    return (
+      siteByProjectResponse?.data?.sites?.map((site: Site) => ({
+        label: site.name,
+        value: site.id,
+      })) ?? []
+    );
+  }, [siteByProjectResponse]);
 
   const { data: siteByDateResponse, isLoading: siteByDateLoading } =
     useSitesByDate(selectedDates);
@@ -107,42 +106,27 @@ const [travelWith, setTravelWith] = useState<number | null>(null);
   const { data: circleResponse, isLoading: isLoadingCircles } =
     useCirclesByProject(selectedProjectId ?? undefined);
 
-   const circleOptions: Option[] = useMemo(() => {
-  return (
-    circleResponse?.data?.circles?.map((circle) => ({
-      label: circle.code,
-      value: circle.code,   // ✅ store code for employees API
-         // optional: keep id if needed elsewhere
-    })) ?? []
-  );
-}, [circleResponse]);
-
-const {
-  data: employeesResponse,
-  isLoading: isLoadingEmployees,
-} = useEmployeesByCircle(
-  payloadCircleCode ?? undefined,
-  !!payloadCircleCode
-);
-
-
- const employeeOptions: Option[] = useMemo(() => {
+  const circleOptions: Option[] = useMemo(() => {
     return (
-      employeesResponse?.data?.employees?.map((employee) => ({
-        label: `${employee.name}`,
-        value: employee.id, // 👈 number
+      circleResponse?.data?.circles?.map((circle) => ({
+        label: circle.code,
+        value: circle.code, // ✅ store code for employees API
+        // optional: keep id if needed elsewhere
       })) ?? []
     );
-  }, [employeesResponse]);
+  }, [circleResponse]);
 
-const circleCodeToIdMap = useMemo(() => {
-  const map: Record<string, number> = {};
-  circleResponse?.data?.circles?.forEach(c => {
-    map[c.code] = c.id;
-  });
-  return map;
-}, [circleResponse]);
+  
 
+ 
+
+  const circleCodeToIdMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    circleResponse?.data?.circles?.forEach((c) => {
+      map[c.code] = c.id;
+    });
+    return map;
+  }, [circleResponse]);
 
   const {
     data: projectsData,
@@ -160,6 +144,7 @@ const circleCodeToIdMap = useMemo(() => {
     );
   }, [projectsData]);
 
+  
   const resetForm = () => {
     setTravelMode("");
     setActiveSection(null);
@@ -194,123 +179,126 @@ const circleCodeToIdMap = useMemo(() => {
     setLastExpenseType(type);
   };
 
-const handleCameraCapture = (file: File) => {
-  switch (currentCameraSection) {
-    case "TRAVEL":
-      setTravelImages(prev => [...prev, file]);
-      break;
-    case "HOTEL":
-      setHotelImages(prev => [...prev, file]);
-      break;
-    case "DA":
-      setDaImages(prev => [...prev, file]);
-      break;
-    case "OTHER":
-      setOtherImages(prev => [...prev, file]);
-      break;
-  }
-};
-
-
-
-const handleAddExpense = (section: ExpenseSection) => {
-  switch (section) {
-    case "TRAVEL": {
-      if (!travelAmount || !travelFrom || !travelTo || !travelMode) {
-        toast.error("Please fill all travel details");
-        return;
-      }
-
-      if (travelImages.length === 0) {
-        toast.error("Please attach at least one receipt/image for travel");
-        return;
-      }
-
-      const entry: ExpenseItem = {
-        amount: Number(travelAmount),
-        from: travelFrom,
-        to: travelTo,
-        travelWith: travelWith || undefined,
-        mode: travelMode,
-        image: travelImages,
-      };
-
-      setTravelEntries((prev) => [...prev, entry]);
-      setTravelAmount("");
-      setTravelFrom(travelTo);
-      setTravelTo("");
-      setTravelWith(null);
-      setTravelMode("");
-      setTravelImages([]);
-      break;
+  const handleCameraCapture = (file: File) => {
+    switch (currentCameraSection) {
+      case "TRAVEL":
+        setTravelImages((prev) => [...prev, file]);
+        break;
+      case "HOTEL":
+        setHotelImages((prev) => [...prev, file]);
+        break;
+      case "DA":
+        setDaImages((prev) => [...prev, file]);
+        break;
+      case "OTHER":
+        setOtherImages((prev) => [...prev, file]);
+        break;
     }
+  };
 
-    case "HOTEL": {
-      if (!hotelAmount) {
-        toast.error("Please enter hotel amount");
-        return;
+  const handleAddExpense = (section: ExpenseSection) => {
+    switch (section) {
+      case "TRAVEL": {
+        if (!travelAmount || !travelFrom || !travelTo || !travelMode) {
+          toast.error("Please fill all travel details");
+          return;
+        }
+
+        if (travelImages.length === 0) {
+          toast.error("Please attach at least one receipt/image for travel");
+          return;
+        }
+
+        const entry: ExpenseItem = {
+          amount: Number(travelAmount),
+          from: travelFrom,
+          to: travelTo,
+          travelWith: travelWith || undefined,
+          mode: travelMode,
+          image: travelImages,
+        };
+
+        setTravelEntries((prev) => [...prev, entry]);
+        setTravelAmount("");
+        setTravelFrom(travelTo);
+        setTravelTo("");
+        setTravelWith(null);
+        setTravelMode("");
+        setTravelImages([]);
+        break;
       }
 
-      if (hotelImages.length === 0) {
-        toast.error("Please attach at least one receipt/image for hotel");
-        return;
+      case "HOTEL": {
+        if (!hotelAmount) {
+          toast.error("Please enter hotel amount");
+          return;
+        }
+
+        if (hotelImages.length === 0) {
+          toast.error("Please attach at least one receipt/image for hotel");
+          return;
+        }
+
+        setHotelEntries((prev) => [
+          ...prev,
+          { amount: Number(hotelAmount), image: hotelImages },
+        ]);
+        setHotelAmount("");
+        setHotelImages([]);
+        break;
       }
 
-      setHotelEntries((prev) => [
-        ...prev,
-        { amount: Number(hotelAmount), image: hotelImages },
-      ]);
-      setHotelAmount("");
-      setHotelImages([]);
-      break;
+      case "DA": {
+        if (!daAmount) {
+          toast.error("Please enter DA amount");
+          return;
+        }
+
+        if (daImages.length === 0) {
+          toast.error("Please attach at least one receipt/image for DA");
+          return;
+        }
+
+        setDaEntries((prev) => [
+          ...prev,
+          { amount: Number(daAmount), image: daImages },
+        ]);
+        setDaAmount("");
+        setDaImages([]);
+        break;
+      }
+
+      case "OTHER": {
+        if (!otherAmount || !otherName.trim()) {
+          toast.error("Please enter category and amount for other expense");
+          return;
+        }
+
+        if (otherImages.length === 0) {
+          toast.error(
+            "Please attach at least one receipt/image for other expense"
+          );
+          return;
+        }
+
+        setOtherEntries((prev) => [
+          ...prev,
+          {
+            typeName: otherName.trim(),
+            amount: Number(otherAmount),
+            image: otherImages,
+          },
+        ]);
+        setOtherAmount("");
+        setOtherName("");
+        setOtherImages([]);
+        break;
+      }
+
+      default:
+        return;
     }
-
-    case "DA": {
-      if (!daAmount) {
-        toast.error("Please enter DA amount");
-        return;
-      }
-
-      if (daImages.length === 0) {
-        toast.error("Please attach at least one receipt/image for DA");
-        return;
-      }
-
-      setDaEntries((prev) => [
-        ...prev,
-        { amount: Number(daAmount), image: daImages },
-      ]);
-      setDaAmount("");
-      setDaImages([]);
-      break;
-    }
-
-    case "OTHER": {
-      if (!otherAmount || !otherName.trim()) {
-        toast.error("Please enter category and amount for other expense");
-        return;
-      }
-
-      if (otherImages.length === 0) {
-        toast.error("Please attach at least one receipt/image for other expense");
-        return;
-      }
-
-      setOtherEntries((prev) => [
-        ...prev,
-        { typeName: otherName.trim(), amount: Number(otherAmount), image: otherImages },
-      ]);
-      setOtherAmount("");
-      setOtherName("");
-      setOtherImages([]);
-      break;
-    }
-
-    default:
-      return;
-  }
-};
-
+  };
 
   const handleCameraClick = (section: ExpenseSection) => {
     setCurrentCameraSection(section);
@@ -343,37 +331,36 @@ const handleAddExpense = (section: ExpenseSection) => {
     }
     setSelectedDates(value);
   };
-const siteLabelMap = useMemo(() => {
-  const map: Record<string | number, string> = {};
-  
-  // From sites fetched by date
-  siteOptionsByDate.forEach((site) => {
-    map[site.value] = site.label;
-  });
+  const siteLabelMap = useMemo(() => {
+    const map: Record<string | number, string> = {};
 
-  // From sites fetched by project
-  siteOptionsByProject.forEach((site) => {
-    map[site.value] = site.label;
-  });
+    // From sites fetched by date
+    siteOptionsByDate.forEach((site) => {
+      map[site.value] = site.label;
+    });
 
-  return map;
-}, [siteOptionsByDate, siteOptionsByProject]);
+    // From sites fetched by project
+    siteOptionsByProject.forEach((site) => {
+      map[site.value] = site.label;
+    });
 
+    return map;
+  }, [siteOptionsByDate, siteOptionsByProject]);
 
-const siteByIdMap = useMemo(() => {
-  const map = new Map<number, Sites>();
+  const siteByIdMap = useMemo(() => {
+    const map = new Map<number, Sites>();
 
-  siteByDateResponse?.data?.sites?.forEach(site => {
-    map.set(site.site_id, site);
-  });
+    siteByDateResponse?.data?.sites?.forEach((site) => {
+      map.set(site.site_id, site);
+    });
 
-  return map;
-}, [siteByDateResponse]);
+    return map;
+  }, [siteByDateResponse]);
 
-const selectedSiteData =
-  siteMode === "SINGLE" && selectedSite
-    ? siteByIdMap.get(Number(selectedSite))
-    : null;
+  const selectedSiteData =
+    siteMode === "SINGLE" && selectedSite
+      ? siteByIdMap.get(Number(selectedSite))
+      : null;
 
   const siteSummary =
     siteMode === "SINGLE"
@@ -387,115 +374,123 @@ const selectedSiteData =
 
   const hasValidDate = siteMode === "SINGLE" ? Boolean(selectedDates) : true; // NOT required in MULTIPLE
   const canSelectExpenseType = hasValidSite && hasValidDate;
-const { mutate: createClaim, isPending } = useCreateClaim(() => {
-  resetForm();      // optional (clean UX)
-  onCancel?.();       // 🔥 closes the form/modal/drawer
-});
+  const { mutate: createClaim, isPending } = useCreateClaim(() => {
+    resetForm(); // optional (clean UX)
+    onCancel?.(); // 🔥 closes the form/modal/drawer
+  });
 
-const handleSubmit = () => {
- 
+  const handleSubmit = () => {
+    if (!canSubmit || isPending) return;
 
-  if (!canSubmit || isPending) return;
+    const formData = new FormData();
 
-  const formData = new FormData();
+    let fileCounter = 1;
 
-  let fileCounter = 1;
+    const travelPayload: any[] = [];
+    const daPayload: any[] = [];
+    const hotelPayload: any[] = [];
+    const otherPayload: any[] = [];
 
-  const travelPayload: any[] = [];
-  const daPayload: any[] = [];
-  const hotelPayload: any[] = [];
-  const otherPayload: any[] = [];
+    const attachFiles = (files: File[]) => {
+      const keys: { fileKey: string }[] = [];
 
-  const attachFiles = (files: File[]) => {
-    const keys: { fileKey: string }[] = [];
+      files.forEach((file) => {
+        const key = `file_${fileCounter++}`;
+        formData.append(key, file); // 🔥 real upload key
+        keys.push({ fileKey: key }); // 🔥 same key in JSON
+      });
 
-    files.forEach(file => {
-      const key = `file_${fileCounter++}`;
-      formData.append(key, file);   // 🔥 real upload key
-      keys.push({ fileKey: key });  // 🔥 same key in JSON
+      return keys;
+    };
+
+    travelEntries.forEach((e) => {
+      travelPayload.push({
+        travel_mode: e.mode,
+        amount: e.amount,
+        travelling_with: e.travelWith ? [{ id: e.travelWith }] : [],
+
+        start_location: e.from,
+        end_location: e.to,
+        attachments: attachFiles(e.image || []),
+      });
     });
 
-    return keys;
+    daEntries.forEach((e) => {
+      daPayload.push({
+        amount: e.amount,
+        attachments: attachFiles(e.image || []),
+      });
+    });
+
+    hotelEntries.forEach((e) => {
+      hotelPayload.push({
+        amount: e.amount,
+        attachments: attachFiles(e.image || []),
+      });
+    });
+
+    otherEntries.forEach((e) => {
+      otherPayload.push({
+        amount: e.amount,
+        attachments: attachFiles(e.image || []),
+      });
+    });
+
+    const payload = {
+      date: selectedDates,
+      type: siteMode === "SINGLE" ? "single_site" : "multiple_site",
+      purpose: selectedPurpose || "",
+      site_id:
+        siteMode === "SINGLE"
+          ? [{ id: Number(selectedSite) }]
+          : selectedSites.map((id) => ({ id: Number(id) })),
+      project_id:
+        siteMode === "MULTIPLE"
+          ? selectedProjectId
+          : selectedSiteData?.project_id,
+
+      expense_category: expenseType === "LOCAL" ? "local" : "outstation",
+      circle_id:
+        siteMode === "MULTIPLE"
+          ? circleCodeToIdMap[payloadCircleCode!]
+          : selectedSiteData?.circle_id,
+
+      expense_type: {
+        travel: travelPayload,
+        da: daPayload,
+        hotel: hotelPayload,
+        other: otherPayload,
+      },
+      remarks,
+    };
+
+    formData.append("data", JSON.stringify(payload));
+
+    createClaim(formData);
   };
 
-  travelEntries.forEach(e => {
-    travelPayload.push({
-      travel_mode: e.mode,
-      amount: e.amount,
-    travelling_with: e.travelWith ? [{ id: e.travelWith }] : [],
-
-      start_location: e.from,
-      end_location: e.to,
-      attachments: attachFiles(e.image || [])
-    });
-  });
-
-  daEntries.forEach(e => {
-    daPayload.push({
-      amount: e.amount,
-      attachments: attachFiles(e.image || [])
-    });
-  });
-
-  hotelEntries.forEach(e => {
-    hotelPayload.push({
-      amount: e.amount,
-      attachments: attachFiles(e.image || [])
-    });
-  });
-
-  otherEntries.forEach(e => {
-    otherPayload.push({
-      amount: e.amount,
-      attachments: attachFiles(e.image || [])
-    });
-  });
-
-  const payload = {
-    date: selectedDates,
-    type: siteMode === "SINGLE" ? "single_site" : "multiple_site",
-    purpose: selectedPurpose || "",
-   site_id:
+  const activeCircleCode =
   siteMode === "SINGLE"
-    ? [{ id: Number(selectedSite) }]
-    : selectedSites.map(id => ({ id: Number(id) })),
-project_id:
-  siteMode === "MULTIPLE"
-    ? selectedProjectId
-    : selectedSiteData?.project_id,
-
-    expense_category: expenseType === "LOCAL" ? "local" : "outstation",
- circle_id:
-  siteMode === "MULTIPLE"
-    ? circleCodeToIdMap[payloadCircleCode!]
-    : selectedSiteData?.circle_id,
-
-    expense_type: {
-      travel: travelPayload,
-      da: daPayload,
-      hotel: hotelPayload,
-      other: otherPayload
-    },
-    remarks
-  };
-
-  formData.append("data", JSON.stringify(payload));
-
-  createClaim(formData);
-};
+    ? selectedSiteData?.circle_code
+    : payloadCircleCode;
 
 
+     const { data: employeesResponse, isLoading: isLoadingEmployees } =
+    useEmployeesByCircle(activeCircleCode ?? undefined, !!activeCircleCode);
 
-
-
-
-
+  const employeeOptions: Option[] = useMemo(() => {
+    return (
+      employeesResponse?.data?.employees?.map((employee) => ({
+        label: `${employee.name}`,
+        value: employee.id, // 👈 number
+      })) ?? []
+    );
+  }, [employeesResponse]);
   const canSubmit =
-    travelEntries.length > 0 ||
+    (travelEntries.length > 0 ||
     hotelEntries.length > 0 ||
     daEntries.length > 0 ||
-    otherEntries.length > 0 &&
-    payloadCircleCode !== null;
+    otherEntries.length > 0 )&& activeCircleCode !== null;
 
   return (
     <div className="space-y-3 mt-8">
@@ -525,150 +520,52 @@ project_id:
         </FormField>
       )}
 
-      {siteMode !== "SINGLE" && expenseType && (
-        <FormField label="Purpose">
-          <TextInput value={selectedPurpose} />
+      {/* SITE SELECTOR SECTION */}
+      <div className="space-y-2">
+        <SiteSelector
+          expenseType={expenseType}
+          siteMode={siteMode}
+          setSiteMode={setSiteMode}
+          siteSummary={siteSummary}
+          selectedSite={selectedSite}
+          setSelectedProjectId={setSelectedProjectId ||null}
+          setSelectedSite={setSelectedSite}
+          selectedSites={selectedSites}
+          setSelectedSites={setSelectedSites}
+          selectedPurpose={selectedPurpose}
+          setSelectedPurpose={setSelectedPurpose}
+          selectedProjectId={selectedProjectId || ""}
+          siteOptions={
+            siteMode === "SINGLE" ? siteOptionsByDate : siteOptionsByProject
+          }
+          isLoadingSite={
+            siteMode === "SINGLE" ? siteByDateLoading : siteByProjkectLoading
+          }
+          siteLabelMap={siteLabelMap}
+          selectedDates={selectedDates}
+        />
+      </div>
+
+      {expenseType && (
+        <FormField label="Circle">
+          {siteMode === "MULTIPLE" ? (
+            <CustomSelect
+              placeholder="Select Circle"
+              value={payloadCircleCode}
+              options={circleOptions}
+              onChange={(val) => setPayloadCircleCode(val as string)}
+              isLoading={isLoadingCircles}
+              className="w-1/3"
+            />
+          ) : (
+            <TextInput value={selectedSiteData?.circle_code || ""} disabled />
+          )}
         </FormField>
       )}
 
-      {/* SITE */}
-      <div className="flex items-center gap-2">
-       <span
-  role="button"
-  tabIndex={0}
-  onClick={() => {
-    if (expenseType) return;
-    setSiteMode("SINGLE");
-    setSelectedSites([]);
-    setSelectedPurpose("");
-  }}
-  className={`text-sm font-normal ${
-    siteMode === "SINGLE" ? "text-black" : "text-gray-400"
-  } ${expenseType ? "cursor-not-allowed text-black" : "cursor-pointer"}`}
->
-  Site
-</span>
-
-        {!expenseType && <span className="text-sm text-black">|</span>}
-
-        {!expenseType && (
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={() => {
-              if (expenseType) return;
-              setSiteMode("MULTIPLE");
-              setSelectedSite(""); // reset single
-            }}
-            className={`text-sm font-normal  ${
-              siteMode === "MULTIPLE" ? "text-black" : "text-gray-9"
-            } ${expenseType ? "cursor-not-allowed" : "cursor-pointer"}`}
-          >
-            Multiple Site
-          </span>
-        )}
-      </div>
-
-      {!expenseType ? (
-        <>
-          {siteMode === "SINGLE" && (
-            <CustomSelect
-              placeholder={selectedDates ? "Select Sites" : "Select Date first"}
-              value={selectedSite}
-              options={siteOptionsByDate}
-              onChange={(val) => setSelectedSite(val as string)}
-              className="w-1/3 -mt-1.5"
-              isLoading={siteByDateLoading}
-              disabled={!selectedDates}
-            />
-          )}
-
-          {siteMode === "MULTIPLE" && (
-            <div className="flex items-center gap-2 -mt-1">
-              <div className="flex-1 -mt-1">
-                <CustomSelect
-                  placeholder={
-                    selectedProjectId
-                      ? "Select Purpose"
-                      : "Select project first"
-                  }
-                  value={selectedPurpose}
-                  options={purposeOptions}
-                  onChange={(val) => setSelectedPurpose(val as string)}
-                  className="w-1/2 -mt-1"
-                  disabled={!selectedProjectId}
-                />
-              </div>
-
-              <div className="flex-1 -mt-2">
-                <MultiSelectDropdown
-                  options={siteOptionsByProject}
-                  value={selectedSites}
-                  onChange={setSelectedSites}
-                  placeholder={
-                    selectedPurpose ? "Select Sites" : "Select purpose first"
-                  }
-                  disabled={!selectedPurpose}
-                  isLoading={siteByDateLoading}
-                  renderChips={false}
-                />
-              </div>
-            </div>
-          )}
-
-          {siteMode === "MULTIPLE" &&
-            selectedSites.length > 0 &&
-            selectedPurpose && (
-              <div className=" flex gap-2">
-                {selectedSites.map((site) => (
-                  <Chip
-                    key={site}
-                    label={siteLabelMap[site]}
-                    onRemove={() =>
-                      setSelectedSites((prev) => prev.filter((s) => s !== site))
-                    }
-                  />
-                ))}
-              </div>
-            )}
-        </>
-      ) : (
-        <div className="-mt-2">
-          {siteMode === "SINGLE" ? (
-            <TextInput
-              value={siteLabelMap[selectedSite] || selectedSite || ""}
-              disabled
-              className="-mt-2"
-            />
-          ) : (
-            <DateSummaryInput dates={siteSummary} className="-mt-2" />
-          )}
-        </div>
-      )}
-
-    {expenseType && (
-  <FormField label="Circle">
-    {siteMode === "MULTIPLE" ? (
-     <CustomSelect
-  placeholder="Select Circle"
-  value={payloadCircleCode}
-  options={circleOptions}
-  onChange={(val) => setPayloadCircleCode(val as string)}
-  isLoading={isLoadingCircles}
-  className="w-1/3"
-/>
-
-    ) : (
-     <TextInput value={selectedSiteData?.circle_name || ""} disabled />
-
-    )}
-  </FormField>
-)}
-
       {siteMode === "SINGLE" && (
         <FormField label="Project">
-        <TextInput value={selectedSiteData?.project_name || ""} disabled />
-
+          <TextInput value={selectedSiteData?.project_name || ""} disabled />
         </FormField>
       )}
 
@@ -721,33 +618,30 @@ project_id:
                 }
               />
 
-            <TravelExpense
-  expenseType={expenseType}
-  activeSection={activeSection}
-  travelEntries={travelEntries}
-  travelMode={travelMode}
-  travelAmount={travelAmount}
-  travelFrom={travelFrom}
-  travelTo={travelTo}
+              <TravelExpense
+                expenseType={expenseType}
+                activeSection={activeSection}
+                travelEntries={travelEntries}
+                travelMode={travelMode}
+                travelAmount={travelAmount}
+                travelFrom={travelFrom}
+                travelTo={travelTo}
+               payloadCircleCode={activeCircleCode || ""}
 
-  travelWith={travelWith}
-  setTravelWith={setTravelWith}
-
-  travelImages={travelImages}
-  employeeOptions={employeeOptions}
-  isLoadingEmployees={isLoadingEmployees}
-
-  setTravelMode={setTravelMode}
-  setTravelAmount={setTravelAmount}
-  setTravelFrom={setTravelFrom}
-  setTravelTo={setTravelTo}
-
-  handleAddExpense={handleAddExpense}
-  handleCameraClick={handleCameraClick}
-  onRemoveImage={() => setTravelImages([])}
-  onRemoveEntry={removeTravelEntry}
-/>
-
+                travelWith={travelWith}
+                setTravelWith={setTravelWith}
+                travelImages={travelImages}
+                employeeOptions={employeeOptions}
+                isLoadingEmployees={isLoadingEmployees}
+                setTravelMode={setTravelMode}
+                setTravelAmount={setTravelAmount}
+                setTravelFrom={setTravelFrom}
+                setTravelTo={setTravelTo}
+                handleAddExpense={handleAddExpense}
+                handleCameraClick={handleCameraClick}
+                onRemoveImage={() => setTravelImages([])}
+                onRemoveEntry={removeTravelEntry}
+              />
 
               {expenseType === "OUTSTATION" && (
                 <>
@@ -764,14 +658,11 @@ project_id:
                     activeSection={activeSection}
                     hotelEntries={hotelEntries}
                     hotelAmount={hotelAmount}
-                  
                     setHotelAmount={setHotelAmount}
                     onCameraClick={handleCameraClick}
                     onAdd={handleAddExpense}
-                     hotelImages={hotelImages}
-  onRemoveImage={() => setHotelImages([])}
-
-
+                    hotelImages={hotelImages}
+                    onRemoveImage={() => setHotelImages([])}
                     onRemoveEntry={removeHotelEntry}
                   />
                 </>
@@ -790,13 +681,11 @@ project_id:
                 activeSection={activeSection}
                 daEntries={daEntries}
                 daAmount={daAmount}
-               
                 setDaAmount={setDaAmount}
                 onCameraClick={handleCameraClick}
                 onAdd={handleAddExpense}
-               daImages={daImages}
-  onRemoveImage={() => setDaImages([])}
-
+                daImages={daImages}
+                onRemoveImage={() => setDaImages([])}
                 onRemoveEntry={removeDaEntry}
               />
 
@@ -812,14 +701,12 @@ project_id:
                 otherEntries={otherEntries}
                 otherName={otherName}
                 otherAmount={otherAmount}
-               
                 setOtherName={setOtherName}
                 setOtherAmount={setOtherAmount}
                 onCameraClick={handleCameraClick}
                 onAdd={handleAddExpense}
-              otherImages={otherImages}
-  onRemoveImage={() => setOtherImages([])}
-
+                otherImages={otherImages}
+                onRemoveImage={() => setOtherImages([])}
                 onRemoveEntry={removeOtherEntry}
               />
             </div>
@@ -862,12 +749,11 @@ project_id:
         }}
       />
 
- <ClaimFooter
-  canSubmit={canSubmit && !isPending}
-  onCancel={onCancel}
-  onSubmit={handleSubmit}
-/>
-
+      <ClaimFooter
+        canSubmit={canSubmit && !isPending}
+        onCancel={onCancel}
+        onSubmit={handleSubmit}
+      />
     </div>
   );
 };
