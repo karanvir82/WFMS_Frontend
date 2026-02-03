@@ -835,66 +835,82 @@ const AttendanceDetail: React.FC = () => {
   );
 
   const approveMutation = useClaimApprove();
-
 const handleSubmit = () => {
-  const changedRows = getChangedRows();
-
-  if (changedRows.length === 0) return;
-
-  // ❌ AMOUNT VALIDATION
-  const invalidRow = changedRows.find((row) => {
-    if (isPM) {
-      return (
-        row.pmApprovedAmount != null && 
-        (row.pmApprovedAmount > row.amount || row.pmApprovedAmount < 0)
-      );
+  // Merge tableData with originalData for unchanged rows
+  const allRows = tableData.map((row, index) => {
+    const original = originalData[index];
+    
+    // If row is changed, use tableData values, otherwise use originalData values
+    const isChanged = 
+      (isPM && (
+        row.pmApprovedAmount !== original.pmApprovedAmount ||
+        row.pmRemarks !== original.pmRemarks
+      )) ||
+      (isDH && (
+        row.dhApprovedAmount !== original.dhApprovedAmount ||
+        row.dhRemarks !== original.dhRemarks
+      ));
+    
+    if (isChanged) {
+      return row; // Use changed values
     }
+    
+    // For unchanged rows, ensure we use the appropriate approved amount and remarks
+    return {
+      ...row,
+      pmApprovedAmount: isPM ? original.pmApprovedAmount : row.pmApprovedAmount,
+      pmRemarks: isPM ? original.pmRemarks : row.pmRemarks,
+      dhApprovedAmount: isDH ? original.dhApprovedAmount : row.dhApprovedAmount,
+      dhRemarks: isDH ? original.dhRemarks : row.dhRemarks,
+    };
+  });
 
-    if (isDH) {
-      return (
-        row.dhApprovedAmount != null && 
-        (row.dhApprovedAmount > row.amount || row.dhApprovedAmount < 0)
-      );
+  if (allRows.length === 0) {
+    toast.info("No data to submit");
+    return;
+  }
+
+  // ✅ AMOUNT VALIDATION
+  const invalidRow = allRows.find((row) => {
+    const approvedAmount = isPM ? row.pmApprovedAmount : row.dhApprovedAmount;
+    
+    if (approvedAmount != null) {
+      return approvedAmount > row.amount || approvedAmount < 0;
     }
-
     return false;
   });
 
   if (invalidRow) {
+    const fieldName = isPM ? "PM Approved Amount" : "DH Approved Amount";
     toast.info(
-      `Approved amount cannot be greater than claimed amount (${invalidRow.amount}) and cannot be less than 0`
+      `${fieldName} cannot be greater than claimed amount (${invalidRow.amount}) and cannot be less than 0`
     );
     return;
   }
 
-  // ✅ BUILD PAYLOAD matching API structure
-  // Group changed rows by claimId
-  const rowsByClaimId = changedRows.reduce((acc, row) => {
+  // ✅ BUILD PAYLOAD for ALL rows
+  const rowsByClaimId = allRows.reduce((acc, row) => {
     const claimId = row.claimId;
     if (!acc[claimId]) {
       acc[claimId] = [];
     }
     acc[claimId].push(row);
     return acc;
-  }, {} as Record<number, typeof changedRows>);
+  }, {} as Record<number, typeof allRows>);
 
   const payload: ApproveClaimsPayload = {
     claims: Object.entries(rowsByClaimId).map(([claimId, rows]) => ({
       claim_id: parseInt(claimId),
       expenses: rows.map((row) => ({
         expense_id: row.expenseId,
-        amount: isPM ? row.pmApprovedAmount! : row.dhApprovedAmount!,
+        amount: isPM ? (row.pmApprovedAmount || 0) : (row.dhApprovedAmount || 0),
         remarks: (isPM ? row.pmRemarks : row.dhRemarks) || "",
       })),
     })),
   };
 
-  // Show info about which claims are being updated
-  const claimIds = Object.keys(rowsByClaimId);
-  if (claimIds.length > 1) {
-    toast.info(`Updating ${claimIds.length} claims: ${claimIds.join(', ')}`);
-  }
-
+ 
+  
   approveMutation.mutate(payload);
 };
 
@@ -1293,7 +1309,7 @@ const handleSubmit = () => {
                   <div className="flex items-center gap-1 bg-[#EDEDED] rounded-full h-5 -mt-1 text-[11.68px] ">
                     <div className="w-4.5 h-4.5 bg-gray-300 rounded-full overflow-hidden">
                       <img
-                        src={"/api/placeholder/22/21"}
+                          src="/images/icon/profile.jpg"
                         alt="Profile"
                         className="w-full h-full object-cover"
                       />
@@ -1385,8 +1401,13 @@ const handleSubmit = () => {
                 </div>
               </h3>
               <div className="flex gap-1 ">
-                <div className="flex-1 mt-1">
-                  {workSites.map((visit, index) => (
+               <div className="flex-1 mt-1">
+  {workSites.length === 0 ? (
+    <div className="py-10 text-center text-blue-light-8 opacity-60 text-sm border border-[#E5EDF9] rounded-lg mx-2">
+      No sites visited today
+    </div>
+  ) : (
+    workSites.map((visit, index) => (
                     <div
                       key={visit.id}
                       onClick={() => {setSelectedId(visit.id); setselectedsiteId(visit.site?.id||null);}}
@@ -1472,8 +1493,10 @@ const handleSubmit = () => {
                         </div>
                       </div>
                     </div>
-                  ))}
-                </div>
+                 ))
+  )}
+</div>
+
 
                 <div className="w-[340px]  ">
                   <div className="text-black font-medium text-[15.71px] flex justify-between -mt-7 mb-2">
@@ -2088,7 +2111,7 @@ const handleSubmit = () => {
                             <tr>
                               <td
                                 colSpan={11}
-                                className="text-center text-gray-400 text-sm py-6"
+                                className="text-center text-blue-light-8 opacity-60 text-sm py-6"
                               >
                                 No work progress data available
                               </td>

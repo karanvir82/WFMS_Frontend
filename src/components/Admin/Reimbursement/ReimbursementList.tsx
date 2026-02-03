@@ -367,13 +367,13 @@ const ReimbursementList: React.FC = () => {
               {hasMultipleSites && (
                 <span
                   style={{
-                    color: "#2563eb",
+                    
                     cursor: "pointer",
                     fontWeight: "normal",
                     fontSize: "14px",
                   }}
                 >
-                  {isExpanded ? "(-)" : "(+)"}
+                  ...(+)
                 </span>
               )}
             </span>
@@ -470,12 +470,6 @@ const ReimbursementList: React.FC = () => {
     router.push(`/admin/attendance/${employeeId}?${queryParams.toString()}`);
   };
 
-
-
-
-
-
-
   const canCreateClaim = hasPermission("Reimbursement", "create");
 
   return (
@@ -534,7 +528,7 @@ const ReimbursementList: React.FC = () => {
             setFilters(newFilters);
             setSearchQuery(newFilters.keyword || "");
           }}
-          showKeyword={true}
+          showKeyword={false}
           showAddFilter={false}
         />
       </div>

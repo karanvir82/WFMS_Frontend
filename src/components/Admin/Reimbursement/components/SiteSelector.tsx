@@ -93,8 +93,9 @@ const SiteSelector: React.FC<Props> = ({
             Multiple Site
           </span>
         )}
+        <span className="text-red-500 ">*</span>
       </div>):(
-        <FormField label="Site "  >{""}</FormField>
+        <FormField label="Site " required>{""}</FormField>
       )}
     
       {!expenseType ? (

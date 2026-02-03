@@ -1,7 +1,7 @@
 import React from "react";
 import { Column } from "@/types/tables";
 import { SortableHeader , SortDirection} from "@/components/common/SortableHeader";
-import { Search } from "lucide-react";
+
 
 interface HeaderProps<T> {
   columns: Column<T>[];
@@ -9,6 +9,7 @@ interface HeaderProps<T> {
   sortDirection?: SortDirection;
   onSort?: (column: string) => void;
   onCustomizeColumns?: () => void;
+  tableHeaderClassName?: string;
 
 }
 
@@ -18,10 +19,11 @@ export function Header<T>({
   sortDirection = "asc",
   onSort,
   onCustomizeColumns,
+  tableHeaderClassName,
 
 }: HeaderProps<T>) {
   return (
-    <thead className="bg-[#Eaeaea]/60 border-b border-gray-200">
+    <thead className={`bg-[#Eaeaea]/60 border-b border-gray-200 ${tableHeaderClassName ?? ""}`}>
       <tr>
         {/* Customize Column */}
         <th className="pl-2 w-8 py-2 text-right">

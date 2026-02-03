@@ -520,7 +520,7 @@ const blob = new Blob([csv], {
             setFilters(newFilters);
             setSearchQuery(newFilters.keyword || "");
           }}
-          showKeyword={true}
+          showKeyword={false}
           showAddFilter={false}
         />
       </div>

@@ -23,6 +23,8 @@ import { useUser } from "@/hooks/useUser";
 import { useClaimsByEmployee } from "@/hooks/useReburismentSummary";
 import { MenuDropdown } from "../ui/ImportExportMenu/ImportExportMenu";
 import { ExportIcon, ImportIcon } from "../svg/svg";
+import Filter from "@/components/common/Filter";
+import { EmployeeTable } from "./components/EmployeeList";
 
 export function DropdownHeaderIcon({ className }: { className?: string }) {
   return (
@@ -67,33 +69,9 @@ sites: string[];
 type SortField = keyof ReimbursementRecord;
 
 const ReimbursementSummary: React.FC = () => {
-  const [reimbursementRecords, setReimbursementRecords] = useState<
-    ReimbursementRecord[]
-  >([]);
 
-  const [expenseType, setExpenseType] = useState<"LOCAL" | "OUTSTATION" | null>(
-    null
-  );
-  const [formKey, setFormKey] = useState(0);
   const [showColumnModal, setShowColumnModal] = useState(false);
-  const [selectedReimbursement, setSelectedReimbursement] =
-    useState("Reimbursement List");
-  const [isReimbursementDropdownOpen, setIsReimbursementDropdownOpen] =
-    useState(false);
-  const [filters, setFilters] = useState<{
-    date_filter?: string;
-    from_date?: string;
-    to_date?: string;
-    keyword?: string;
-  }>({});
-  // --- Modal States ---
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [modalPosition, setModalPosition] = useState<
-    { top: number; right: number } | undefined
-  >(undefined);
-  const [selectedRecord, setSelectedRecord] =
-    useState<ReimbursementRecord | null>(null);
+ const [filters, setFilters] = useState<any>({});
 
   const [sortField, setSortField] = useState<SortField>("date");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
@@ -131,10 +109,17 @@ const ReimbursementSummary: React.FC = () => {
     }));
   }, [userData]);
 
-  const { data: claimsResponse, isLoading: isClaimsLoading } =
-    useClaimsByEmployee(selectedEmployeeId!, currentPage, itemsPerPage, {
+ const { data: claimsResponse, isLoading: isClaimsLoading } =
+    useClaimsByEmployee(selectedEmployeeId!, {
       enabled: !!selectedEmployeeId,
-    });
+    },{
+    page: currentPage,
+    page_size: itemsPerPage,
+
+    date_filter: filters?.date_filter,
+    from_date: filters?.from_date,
+    to_date: filters?.to_date,
+  },);
 
   useEffect(() => {
     if (!selectedEmployeeId && employeeList.length > 0) {
@@ -275,9 +260,7 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
 };
 
 
-  // --- ACTIONS HANDLERS ---
 
-  // --- 1. Define ALL Data Columns (Excluding Action) ---
   const allColumnDefs = useMemo<Column<ReimbursementRecord>[]>(
     () => [
       {
@@ -299,9 +282,9 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
       <span>{r.site_id}</span>
 
       {hasMultipleSites && (
-        <span className="text-[#2563eb] font-normal " >
+        <span  >
             
-          {expanded ? "(-)" : "(+)"}
+          ...(+)
         </span>
       )}
     </div>
@@ -407,7 +390,7 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
               { label: reburismentSummaryLabel, href: reburismentSummaryHref },
             ]}
           />
-          <MenuDropdown
+          {/* <MenuDropdown
             trigger={<MoreHorizontal className="w-4 h-4 rotate-90" />}
             items={[
              
@@ -417,18 +400,29 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
                 onClick: handleExport,
               },
             ]}
-          />
+          /> */}
         </div>
       </div>
+      <div className="flex items-center gap-4 mt-1">
+              <Filter
+                onFilterChange={(newFilters) => {
+                  setFilters(newFilters);
+                  setSearchQuery(newFilters.keyword || "");
+                }}
+                showKeyword={false}
+                showAddFilter={false}
+              />
+            </div>
 
-      <div className="flex items-center gap-4 mb-2"></div>
+    
       <div className="flex gap-1 min-h-[calc(100vh-125px)]">
         <div className="w-60 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto">
-            <DataTable
+            <EmployeeTable
               data={employeeList}
               columns={employeeColumns}
               keyField="id"
+           
               isLoading={isUserLoading}
               onRowClick={(item) => setSelectedEmployeeId(item.id)}
               rowClassName={(item) =>
@@ -445,6 +439,7 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
         <DataTable
           data={currentRecords}
           columns={columns}
+          isLoading={isClaimsLoading}
           keyField="id"
           sortColumn={sortField}
           sortDirection={sortDirection}
