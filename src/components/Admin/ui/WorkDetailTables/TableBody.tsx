@@ -6,10 +6,25 @@ export function TableBody<T>({
   columns,
   data,
   onDataChange,
+  renderExpandedRow,
 }: TableBodyProps<T> & {
   onDataChange?: (data: T[]) => void;
 }) {
-  const handleChange = (rowIndex: number, field: keyof T, value: any) => {
+  const [expandedRows, setExpandedRows] = React.useState<number[]>([]);
+
+  const toggleRow = (index: number) => {
+    setExpandedRows((prev) =>
+      prev.includes(index)
+        ? prev.filter((i) => i !== index)
+        : [...prev, index]
+    );
+  };
+
+  const handleChange = (
+    rowIndex: number,
+    field: keyof T,
+    value: any
+  ) => {
     const updated = [...data];
     updated[rowIndex] = {
       ...updated[rowIndex],
@@ -23,57 +38,84 @@ export function TableBody<T>({
     row: T,
     rowIndex: number
   ) => {
-    // function accessor
+    // JSX / icon / custom accessor
     if (typeof col.accessor === "function") {
       return col.accessor(row, rowIndex);
     }
 
     const fieldName = col.accessor as keyof T;
+    const value = row[fieldName];
 
-    // ✅ Generic editable logic
+    // ✅ EDITABLE LOGIC
     if (col.isEditable && col.canEdit?.(row)) {
       return (
         <EditableCell
-          value={row[fieldName] as any}
+          value={value as any}
           editable
           type={col.editableType}
           placeholder={col.placeholder}
-          onChange={(value) =>
-            handleChange(rowIndex, fieldName, value)
+          onChange={(val) =>
+            handleChange(rowIndex, fieldName, val)
           }
         />
       );
     }
 
-    // read-only
-    return <span className="text-blue-light-8 opacity-50">{String(row[fieldName] ?? "-")}</span>;
+    // Read-only fallback
+    return (
+      <span className="text-blue-light-8 opacity-50">
+      {value === "" || value == null ? "-" : String(value)}
+
+      </span>
+    );
   };
 
   return (
-  <tbody>
-    {data.length === 0 ? (
-      <tr>
-        <td
-          colSpan={columns.length}
-          className="py-2 text-center text-blue-light-8 opacity-60"
-        >
-          No records available
-        </td>
-      </tr>
-    ) : (
-      data.map((row, rowIndex) => (
-        <tr key={rowIndex} className="border-b border-gray-14">
-          {columns.map((col, colIndex) => (
-            <td
-              key={colIndex}
-              className="px-2 py-1 text-center text-[15.71px]"
-            >
-              {renderCellContent(col, row, rowIndex)}
-            </td>
-          ))}
+    <tbody>
+      {data.length === 0 ? (
+        <tr>
+          <td
+            colSpan={columns.length}
+            className="py-2 text-center text-blue-light-8 opacity-60"
+          >
+            No records available
+          </td>
         </tr>
-      ))
-    )}
-  </tbody>
-);
+      ) : (
+        data.map((row, rowIndex) => {
+          const isExpanded = expandedRows.includes(rowIndex);
+
+          return (
+            <React.Fragment key={rowIndex}>
+              {/* MAIN ROW */}
+              <tr
+                className="border-b border-gray-14 cursor-pointer"
+                onClick={() =>
+                  renderExpandedRow && toggleRow(rowIndex)
+                }
+              >
+                {columns.map((col, colIndex) => (
+                  <td
+                    key={colIndex}
+                    className="px-2 py-1 text-center text-[15.71px]"
+                  >
+                    {renderCellContent(col, row, rowIndex)}
+                  </td>
+                ))}
+              </tr>
+
+              {/* EXPANDED ROW */}
+              {renderExpandedRow && isExpanded && (
+                <tr>
+                  <td colSpan={columns.length} className="p-0">
+                    {renderExpandedRow(row, rowIndex, handleChange)}
+                  </td>
+                </tr>
+              )}
+            </React.Fragment>
+          );
+        })
+      )}
+    </tbody>
+  );
 }

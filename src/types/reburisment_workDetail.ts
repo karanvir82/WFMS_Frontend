@@ -22,9 +22,11 @@ export interface ClaimSite {
 // =====================
 // types/Reburisment.ts
 export interface TravelLog {
+   expense_id: number;
   travelling_from: string;
   travelling_to: string;
   amount: number;
+  
   receipts: string[];
   pm_approved_amount: number | null;
   pm_remarks: string | null;
@@ -32,6 +34,9 @@ export interface TravelLog {
   ops_approved_amount: number | null;
   ops_remarks: string | null;
   ops_approved_at: string | null;
+  finance_approved_amount: number | null;
+  finance_remarks: string | null;
+  finance_approved_at: string | null;
 }
 
 export interface Expense {
@@ -63,7 +68,7 @@ export interface ApproveClaimRequest {
 
 export interface ApproveExpense {
   expense_id: number;
-  amount: number;
+  amount?: number|null;
   remarks?: string | null;
 }
 export interface ApproveClaimsPayload {

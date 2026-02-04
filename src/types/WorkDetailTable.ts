@@ -13,6 +13,7 @@ export interface Column<T> {
   placeholder?: string;
   /** ✅ NEW — column decides if it can be edited */
   canEdit?: (row: T) => boolean;
+    hideEmpty?: (row: T) => boolean;
 }
 
 
@@ -24,6 +25,11 @@ export interface TableProps<T> {
   columns: Column<T>[];
   data: T[];
   className?: string;
+    renderExpandedRow?: (
+    row: T,
+    rowIndex: number,
+    onChange: (rowIndex: number, field: keyof T, value: any) => void
+  ) => React.ReactNode;
 }
 
 export interface TableBodyProps<T> {
@@ -34,6 +40,11 @@ export interface TableBodyProps<T> {
     isDH?: boolean;
     isAdmin?: boolean;
   };
+   renderExpandedRow?: (
+    row: T,
+    rowIndex: number,
+    onChange: (rowIndex: number, field: keyof T, value: any) => void
+  ) => React.ReactNode;
 }
 
 

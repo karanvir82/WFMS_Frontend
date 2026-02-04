@@ -4,10 +4,24 @@
 
 // types/Reburisment.ts
 export interface TravelLogData {
+  expense_id: number;
   from: string;
   to: string;
   amount: number;
   receipts: string[];
+  // Approval fields (nullable)
+
+  pmApprovedAmount?: number | null;
+  pmRemarks?: string | null;
+  pmApprovedAt?: string | null;
+
+  dhApprovedAmount?: number | null;
+  dhRemarks?: string | null;
+  dhApprovedAt?: string | null;
+  financeApprovedAmount?: number | null;
+  financeRemarks?: string | null;
+  financeApprovedAt?: string | null;
+  
 }
 
 export interface ReimbursementRow {
@@ -113,6 +127,7 @@ export interface ClaimApiResponse {
 }
 
 import { ClaimSiteResponse } from "@/types/reburisment_workDetail";
+import { pm } from "@/utils/constants";
 
 
 export function mapClaimsToRows(
@@ -154,10 +169,21 @@ export function mapClaimsToRows(
 
           // 👇 attach all travel logs for UI breakdown
           travelLogs: expense.travel_logs.map(log => ({
+            expense_id: log.expense_id,
             from: log.travelling_from,
             to: log.travelling_to,
             amount: log.amount,
-            receipts: log.receipts
+            receipts: log.receipts,
+            pmApprovedAmount: log.pm_approved_amount,
+            pmRemarks: log.pm_remarks,
+            pmApprovedAt: log.pm_approved_at,
+            dhApprovedAmount: log.ops_approved_amount,
+            dhRemarks: log.ops_remarks,
+            dhApprovedAt: log.ops_approved_at,
+            financeApprovedAmount: log.finance_approved_amount,
+            financeRemarks: log.finance_remarks,
+            financeApprovedAt: log.finance_approved_at,
+
           })),
 
           totalTravelAmount: expense.total_travel_amount

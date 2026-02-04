@@ -363,8 +363,6 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
     return [...visibleDataColumns];
   }, [allColumnDefs, selectedColumns]);
 
-
-  const handleExport = () => {};
   return (
     <div className=" bg-white dark:bg-gray-900 pb-1.5 font-inter ">
       <div className="flex justify-between items-center mb-1 mt-[-10px]">

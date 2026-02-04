@@ -140,7 +140,7 @@ export const HistoryPopover: React.FC<HistoryPopoverProps> = ({
                       >
                         {item.amount
                           ? `Approved Rs ${item.amount}`
-                          : ""}
+                          : `Approved Rs 0`}
                       </span>
                     </div>
                   </div>

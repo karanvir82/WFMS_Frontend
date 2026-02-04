@@ -32,6 +32,7 @@ export interface Employee {
   designation: string;
   circle: Circle;
   reporting_manager: ReportingManager;
+  attendance_id: number;
 
   signin_time: string | null;
   signout_time: string | null;

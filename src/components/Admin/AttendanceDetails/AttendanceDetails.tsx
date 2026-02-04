@@ -12,6 +12,8 @@ import {
 
 import { useApproveAttendance } from "@/hooks/useAttendanceInfo";
 
+
+
 import { useSearchParams } from "next/navigation";
 import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 import { useAuthSession } from "@/hooks/useAuthSession";
@@ -63,13 +65,14 @@ import { Loader2, MoreHorizontal } from "lucide-react";
 
 import { reimbursementColumns } from "./WorkDetailComponent/ReburismedntColumn";
 import { ReusableTable } from "../ui/WorkDetailTables/TableMain";
-import { mapClaimsToRows, ReimbursementRow } from "@/types/Reburisment";
+import { mapClaimsToRows, ReimbursementRow, TravelLogData } from "@/types/Reburisment";
 import {
   useClaimApprove,
   useClaimsBySite,
 } from "@/hooks/useReburismentWorkDetail";
 import { TableActions } from "../ui/WorkDetailTables/TableActionSubmitCancel";
 import { ApproveClaimRequest, ApproveClaimsPayload } from "@/types/reburisment_workDetail";
+import { TravelExpandedView } from "./WorkDetailComponent/TravelExpandedView";
 
 const SliderToggle = ({
   value,
@@ -382,7 +385,7 @@ const AttendanceDetail: React.FC = () => {
     const searchParams = useSearchParams();
     const approvalStatusFromParams = attendanceLogs?.status?.code || "";
     const actionFromParams = attendanceLogs?.action || "";
-    const recordIdFromParams = searchParams.get("id");
+    const recordIdFromParams = String(users?.attendance_id || "");
 
     const { mutate: approveAttendanceMutation, isPending } =
       useApproveAttendance({
@@ -753,9 +756,24 @@ const AttendanceDetail: React.FC = () => {
 
     return date.toISOString().split("T")[0];
   };
+
+  const [expandedTravelRows, setExpandedTravelRows] = React.useState<Set<number>>(new Set());
+
+  const handleExpandTravel = (rowIndex: number) => {
+    setExpandedTravelRows((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(rowIndex)) {
+        newSet.delete(rowIndex);
+      } else {
+        newSet.add(rowIndex);
+      }
+      return newSet;
+    });
+  };
+
   const columns = React.useMemo(
-    () => reimbursementColumns(isPM, isDH),
-    [isPM, isDH]
+    () => reimbursementColumns(isPM, isDH, expandedTravelRows, handleExpandTravel),
+    [isPM, isDH, expandedTravelRows]
   );
 
   const [isLoading, setIsLoading] = useState(true);
@@ -803,17 +821,7 @@ const AttendanceDetail: React.FC = () => {
     );
   }
 
-  const formatTimeOnly = (dateString: string | null) => {
-    if (!dateString) return "-";
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "-";
 
-    return date.toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    });
-  };
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const[selectedsiteId,setselectedsiteId]=useState<number | null>(null);
@@ -835,21 +843,49 @@ const AttendanceDetail: React.FC = () => {
   );
 
   const approveMutation = useClaimApprove();
+
+
+
+const hasTravelLogChanges = (
+  currentLogs: TravelLogData[] = [],
+  originalLogs: TravelLogData[] = []
+): boolean => {
+  if (!currentLogs.length && !originalLogs.length) return false;
+  if (currentLogs.length !== originalLogs.length) return true;
+
+  return currentLogs.some((log, i) => {
+    const original = originalLogs[i];
+    if (!original) return true;
+
+    return (
+      log.pmApprovedAmount !== original.pmApprovedAmount ||
+      log.pmRemarks !== original.pmRemarks ||
+      log.dhApprovedAmount !== original.dhApprovedAmount ||
+      log.dhRemarks !== original.dhRemarks
+    );
+  });
+};
+
 const handleSubmit = () => {
   // Merge tableData with originalData for unchanged rows
   const allRows = tableData.map((row, index) => {
     const original = originalData[index];
     
     // If row is changed, use tableData values, otherwise use originalData values
-    const isChanged = 
-      (isPM && (
-        row.pmApprovedAmount !== original.pmApprovedAmount ||
-        row.pmRemarks !== original.pmRemarks
-      )) ||
-      (isDH && (
-        row.dhApprovedAmount !== original.dhApprovedAmount ||
-        row.dhRemarks !== original.dhRemarks
-      ));
+    const isChanged =
+  // Normal (non-travel) approvals
+  (isPM && (
+    row.pmApprovedAmount !== original.pmApprovedAmount ||
+    row.pmRemarks !== original.pmRemarks
+  )) ||
+  (isDH && (
+    row.dhApprovedAmount !== original.dhApprovedAmount ||
+    row.dhRemarks !== original.dhRemarks
+  )) ||
+
+  // ✅ Travel expanded approvals
+  hasTravelLogChanges(row.travelLogs, original.travelLogs);
+
     
     if (isChanged) {
       return row; // Use changed values
@@ -870,20 +906,36 @@ const handleSubmit = () => {
     return;
   }
 
-  // ✅ AMOUNT VALIDATION
-  const invalidRow = allRows.find((row) => {
-    const approvedAmount = isPM ? row.pmApprovedAmount : row.dhApprovedAmount;
-    
-    if (approvedAmount != null) {
-      return approvedAmount > row.amount || approvedAmount < 0;
-    }
-    return false;
-  });
+  // ✅ AMOUNT VALIDATION (normal + travel)
+const invalidRow = allRows.find((row) => {
+
+  // 🔹 Travel rows
+  if (row.travelLogs?.length) {
+    return row.travelLogs.some((log) => {
+      const approved = isPM ? log.pmApprovedAmount : log.dhApprovedAmount;
+
+      if (approved != null) {
+        return approved > log.amount || approved < 0;
+      }
+      return false;
+    });
+  }
+
+  // 🔹 Normal row
+  const approved = isPM ? row.pmApprovedAmount : row.dhApprovedAmount;
+
+  if (approved != null) {
+    return approved > row.amount || approved < 0;
+  }
+
+  return false;
+});
+
 
   if (invalidRow) {
     const fieldName = isPM ? "PM Approved Amount" : "DH Approved Amount";
     toast.info(
-      `${fieldName} cannot be greater than claimed amount (${invalidRow.amount}) and cannot be less than 0`
+      `${fieldName} cannot be greater than claimed amount and cannot be less than 0`
     );
     return;
   }
@@ -901,11 +953,32 @@ const handleSubmit = () => {
   const payload: ApproveClaimsPayload = {
     claims: Object.entries(rowsByClaimId).map(([claimId, rows]) => ({
       claim_id: parseInt(claimId),
-      expenses: rows.map((row) => ({
-        expense_id: row.expenseId,
-        amount: isPM ? (row.pmApprovedAmount || 0) : (row.dhApprovedAmount || 0),
-        remarks: (isPM ? row.pmRemarks : row.dhRemarks) || "",
-      })),
+expenses: rows.flatMap((row) => {
+  // Travel expenses
+  if (row.travelLogs?.length) {
+    return row.travelLogs.map((log) => ({
+      expense_id: log.expense_id,
+      amount: isPM
+        ? log.pmApprovedAmount || 0
+        : log.dhApprovedAmount || 0,
+      remarks: isPM
+        ? log.pmRemarks || ""
+        : log.dhRemarks || "",
+    }));
+  }
+
+  // Non-travel expense
+  return [{
+    expense_id: row.expenseId,
+    amount: isPM
+      ? row.pmApprovedAmount || 0
+      : row.dhApprovedAmount || 0,
+    remarks: isPM
+      ? row.pmRemarks || ""
+      : row.dhRemarks || "",
+  }];
+})
+
     })),
   };
 
@@ -1084,20 +1157,35 @@ const handleSubmit = () => {
   const handleCancel = () => {
     setTableData(originalData); // 🔁 revert changes
   };
-  const isDirty = React.useMemo(() => {
-    if (originalData.length !== tableData.length) return true;
+ const isDirty = React.useMemo(() => {
+  if (originalData.length !== tableData.length) return true;
 
-    return tableData.some((row, index) => {
-      const original = originalData[index];
+  return tableData.some((row, index) => {
+    const original = originalData[index];
 
-      return (
-        row.pmApprovedAmount !== original.pmApprovedAmount ||
-        row.pmRemarks !== original.pmRemarks ||
-        row.dhApprovedAmount !== original.dhApprovedAmount ||
-        row.dhRemarks !== original.dhRemarks
+    // Check top-level fields
+    const topLevelChanged =
+      row.pmApprovedAmount !== original.pmApprovedAmount ||
+      row.pmRemarks !== original.pmRemarks ||
+      row.dhApprovedAmount !== original.dhApprovedAmount ||
+      row.dhRemarks !== original.dhRemarks;
+
+    // Check travel logs if it's a travel expense
+    const isTravel =
+      row.expenseType?.toLowerCase() === "travel" ||
+      row.expenseType?.toLowerCase() === "travelling";
+
+    if (isTravel) {
+      const travelLogsChanged = hasTravelLogChanges(
+        row.travelLogs || [],
+        original.travelLogs || []
       );
-    });
-  }, [tableData, originalData]);
+      return topLevelChanged || travelLogsChanged;
+    }
+
+    return topLevelChanged;
+  });
+}, [tableData, originalData]);
   const getChangedRows = () => {
     return tableData.filter((row, index) => {
       const original = originalData[index];
@@ -2126,11 +2214,30 @@ const handleSubmit = () => {
               {activeTab === "Reimbursement" && (
                 <div className="mt-1">
                   <ReusableTable
-                    columns={columns}
-                    data={tableData}
-                    className="border-b border-t border-gray-14"
-                    onDataChange={setTableData}
-                  />
+  columns={columns}
+  data={tableData}
+  className="border-b border-t border-gray-14"
+  onDataChange={setTableData}
+               
+  renderExpandedRow={(row, rowIndex, onChange) => {
+    const isTravel =
+      row.expenseType?.toLowerCase() === "travel" ||
+      row.expenseType?.toLowerCase() === "travelling";
+
+    if (!isTravel) return null;
+
+    return (
+     <TravelExpandedView
+    row={row}
+    rowIndex={rowIndex}
+    onChange={onChange}
+    isPM={isPM}
+    isDH={isDH}
+  />
+    );
+  }}
+/>
+
 
                   <TableActions
                     show={isPM || isDH}

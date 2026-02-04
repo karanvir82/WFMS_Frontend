@@ -21,9 +21,9 @@ export const EditableCell: React.FC<EditableCellProps> = ({
   // Read-only mode
   if (!editable) {
     return (
-      <div className="flex items-center h-[32px] justify-center">
-        <span>{value ?? "-"}</span>
-      </div>
+      <span>
+  {value === null || value === undefined || value === "" ? "-" : value}
+</span>
     );
   }
 
