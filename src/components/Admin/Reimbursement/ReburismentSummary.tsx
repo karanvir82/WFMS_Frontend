@@ -413,7 +413,7 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
             </div>
 
     
-      <div className="flex gap-1 min-h-[calc(100vh-125px)]">
+      <div className="flex gap-1  mt-3">
         <div className="w-60 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto">
             <EmployeeTable

@@ -38,7 +38,7 @@ const Header = (props: {
 
             <SearchForm />
           </div> */}
-          <div className="flex items-center gap-6 max-w-md mx-1 -ml-0.5">
+          <div className="flex items-center gap-6 max-w-md mx-1 -ml-2">
             <button
               onClick={handleMenuToggle}
               className="p-1 hover:bg-white/10 rounded transition-colors"
@@ -50,7 +50,7 @@ const Header = (props: {
                 height={18}
               />
             </button>
-            <SearchForm />
+            {/* <SearchForm /> */}
           </div>
         </div>
 

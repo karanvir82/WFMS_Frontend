@@ -3,10 +3,13 @@
   width: 100%;
   border-collapse: collapse;
 }
+.reimbursementTable th{
+    white-space: nowrap;
+}
 
 .reimbursementTable th,
 .reimbursementTable td {
-  white-space: nowrap;
+ 
   text-align: center;
 
 

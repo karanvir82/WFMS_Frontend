@@ -493,7 +493,7 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
     otherEntries.length > 0 )&& activeCircleCode !== null;
 
   return (
-    <div className="space-y-3 mt-8">
+    <div className="space-y-3 ">
       <FormField label="Date" required>
         {!expenseType ? (
           <TextInput
@@ -513,7 +513,11 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
             placeholder="Select Project"
             value={selectedProjectId}
             options={projectOptions}
-            onChange={(val) => setSelectedProjectId(val as number)}
+            onChange={(val) => {setSelectedProjectId(val as number)
+              setSelectedSites([]);
+              setSelectedPurpose("");
+
+            }}
             className="w-1/3"
             isLoading={isLoadingProjects}
           />
