@@ -25,6 +25,7 @@ export interface TableProps<T> {
   columns: Column<T>[];
   data: T[];
   className?: string;
+  isLoading?: boolean;
     renderExpandedRow?: (
     row: T,
     rowIndex: number,
@@ -40,6 +41,7 @@ export interface TableBodyProps<T> {
     isDH?: boolean;
     isAdmin?: boolean;
   };
+  isLoading?: boolean;
    renderExpandedRow?: (
     row: T,
     rowIndex: number,

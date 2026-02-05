@@ -9,18 +9,14 @@ import {
   useWorkSitesByEmployeeAndDate,
   useWorkApprove,
 } from "@/hooks/useAttendanceDetail";
-
 import { useApproveAttendance } from "@/hooks/useAttendanceInfo";
-
-
-
+import styles from "@/components/Admin/AttendanceDetails/WorkDetailComponent/reimbursement.module.css";
 import { useSearchParams } from "next/navigation";
 import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import {
   admin,
   AppliedForLeave,
-  approvedByAdmin,
   ops,
   pm,
   Submitted,
@@ -41,7 +37,6 @@ import {
 } from "@/utils/constants";
 import { formatTime } from "@/utils/helper";
 
-// Interfaces based on API response and existing structure
 interface MaterialItem {
   id: number;
   materialName: string;
@@ -54,24 +49,27 @@ import { useRef } from "react";
 import {
   DateIcon,
   DropdownHeaderIcon,
-  ExportIcon,
-  ImportIcon,
   ListIcon,
   SignInIcon,
   SignOutIcon,
 } from "../svg/svg";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, MoreHorizontal } from "lucide-react";
-
+import { Loader2 } from "lucide-react";
 import { reimbursementColumns } from "./WorkDetailComponent/ReburismedntColumn";
 import { ReusableTable } from "../ui/WorkDetailTables/TableMain";
-import { mapClaimsToRows, ReimbursementRow, TravelLogData } from "@/types/Reburisment";
+import {
+  mapClaimsToRows,
+  ReimbursementRow,
+  TravelLogData,
+} from "@/types/Reburisment";
 import {
   useClaimApprove,
   useClaimsBySite,
 } from "@/hooks/useReburismentWorkDetail";
 import { TableActions } from "../ui/WorkDetailTables/TableActionSubmitCancel";
-import { ApproveClaimRequest, ApproveClaimsPayload } from "@/types/reburisment_workDetail";
+import {
+  ApproveClaimsPayload,
+} from "@/types/reburisment_workDetail";
 import { TravelExpandedView } from "./WorkDetailComponent/TravelExpandedView";
 
 const SliderToggle = ({
@@ -346,7 +344,7 @@ const AttendanceDetail: React.FC = () => {
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
 
   const [actionType, setActionType] = useState<"approve" | "reject" | null>(
-    null
+    null,
   );
   const queryClient = useQueryClient();
   const [isActionLoading, setIsActionLoading] = useState(false);
@@ -558,7 +556,7 @@ const AttendanceDetail: React.FC = () => {
 
       if (!isDropdownEnabled) {
         toast.error(
-          "You don't have permission to update this attendance status"
+          "You don't have permission to update this attendance status",
         );
         return;
       }
@@ -584,7 +582,7 @@ const AttendanceDetail: React.FC = () => {
 
       if (!finalAttendanceId) {
         toast.error(
-          "Cannot update attendance - attendance ID not found in URL"
+          "Cannot update attendance - attendance ID not found in URL",
         );
         return;
       }
@@ -750,14 +748,15 @@ const AttendanceDetail: React.FC = () => {
     }
 
     if (isNaN(date.getTime())) {
-    
       return new Date().toISOString().split("T")[0];
     }
 
     return date.toISOString().split("T")[0];
   };
 
-  const [expandedTravelRows, setExpandedTravelRows] = React.useState<Set<number>>(new Set());
+  const [expandedTravelRows, setExpandedTravelRows] = React.useState<
+    Set<number>
+  >(new Set());
 
   const handleExpandTravel = (rowIndex: number) => {
     setExpandedTravelRows((prev) => {
@@ -772,8 +771,9 @@ const AttendanceDetail: React.FC = () => {
   };
 
   const columns = React.useMemo(
-    () => reimbursementColumns(isPM, isDH, expandedTravelRows, handleExpandTravel),
-    [isPM, isDH, expandedTravelRows]
+    () =>
+      reimbursementColumns(isPM, isDH, expandedTravelRows, handleExpandTravel),
+    [isPM, isDH, expandedTravelRows],
   );
 
   const [isLoading, setIsLoading] = useState(true);
@@ -792,7 +792,7 @@ const AttendanceDetail: React.FC = () => {
   } = useWorkSitesByEmployeeAndDate(employeeId, formattedDate);
   const { data: geoData } = useGeoTrackingByEmployeeAndDate(
     employeeId,
-    formattedDate
+    formattedDate,
   );
 
   const geoTrackingCoords =
@@ -821,17 +821,15 @@ const AttendanceDetail: React.FC = () => {
     );
   }
 
-
-
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const[selectedsiteId,setselectedsiteId]=useState<number | null>(null);
+  const [selectedsiteId, setselectedsiteId] = useState<number | null>(null);
   useEffect(() => {
     if (workSites && workSites.length > 0 && !selectedId) {
       setSelectedId(workSites[0].id);
     }
   }, [workSites, selectedId]);
-   useEffect(() => {
-    if (workSites && workSites.length > 0 && !selectedsiteId ) {
+  useEffect(() => {
+    if (workSites && workSites.length > 0 && !selectedsiteId) {
       setselectedsiteId(workSites[0].site?.id ?? null);
     }
   }, [workSites, selectedsiteId]);
@@ -839,153 +837,147 @@ const AttendanceDetail: React.FC = () => {
   const { data: workSiteProgressData } = useWorkSiteProgressByEmployeeAndDate(
     selectedId ?? workSites[0]?.id,
     employeeId,
-    formattedDate
+    formattedDate,
   );
 
   const approveMutation = useClaimApprove();
 
+  const hasTravelLogChanges = (
+    currentLogs: TravelLogData[] = [],
+    originalLogs: TravelLogData[] = [],
+  ): boolean => {
+    if (!currentLogs.length && !originalLogs.length) return false;
+    if (currentLogs.length !== originalLogs.length) return true;
 
+    return currentLogs.some((log, i) => {
+      const original = originalLogs[i];
+      if (!original) return true;
 
-const hasTravelLogChanges = (
-  currentLogs: TravelLogData[] = [],
-  originalLogs: TravelLogData[] = []
-): boolean => {
-  if (!currentLogs.length && !originalLogs.length) return false;
-  if (currentLogs.length !== originalLogs.length) return true;
-
-  return currentLogs.some((log, i) => {
-    const original = originalLogs[i];
-    if (!original) return true;
-
-    return (
-      log.pmApprovedAmount !== original.pmApprovedAmount ||
-      log.pmRemarks !== original.pmRemarks ||
-      log.dhApprovedAmount !== original.dhApprovedAmount ||
-      log.dhRemarks !== original.dhRemarks
-    );
-  });
-};
-
-const handleSubmit = () => {
-  // Merge tableData with originalData for unchanged rows
-  const allRows = tableData.map((row, index) => {
-    const original = originalData[index];
-    
-    // If row is changed, use tableData values, otherwise use originalData values
-    const isChanged =
-  // Normal (non-travel) approvals
-  (isPM && (
-    row.pmApprovedAmount !== original.pmApprovedAmount ||
-    row.pmRemarks !== original.pmRemarks
-  )) ||
-  (isDH && (
-    row.dhApprovedAmount !== original.dhApprovedAmount ||
-    row.dhRemarks !== original.dhRemarks
-  )) ||
-
-  // ✅ Travel expanded approvals
-  hasTravelLogChanges(row.travelLogs, original.travelLogs);
-
-    
-    if (isChanged) {
-      return row; // Use changed values
-    }
-    
-    // For unchanged rows, ensure we use the appropriate approved amount and remarks
-    return {
-      ...row,
-      pmApprovedAmount: isPM ? original.pmApprovedAmount : row.pmApprovedAmount,
-      pmRemarks: isPM ? original.pmRemarks : row.pmRemarks,
-      dhApprovedAmount: isDH ? original.dhApprovedAmount : row.dhApprovedAmount,
-      dhRemarks: isDH ? original.dhRemarks : row.dhRemarks,
-    };
-  });
-
-  if (allRows.length === 0) {
-    toast.info("No data to submit");
-    return;
-  }
-
-  // ✅ AMOUNT VALIDATION (normal + travel)
-const invalidRow = allRows.find((row) => {
-
-  // 🔹 Travel rows
-  if (row.travelLogs?.length) {
-    return row.travelLogs.some((log) => {
-      const approved = isPM ? log.pmApprovedAmount : log.dhApprovedAmount;
-
-      if (approved != null) {
-        return approved > log.amount || approved < 0;
-      }
-      return false;
+      return (
+        log.pmApprovedAmount !== original.pmApprovedAmount ||
+        log.pmRemarks !== original.pmRemarks ||
+        log.dhApprovedAmount !== original.dhApprovedAmount ||
+        log.dhRemarks !== original.dhRemarks
+      );
     });
-  }
-
-  // 🔹 Normal row
-  const approved = isPM ? row.pmApprovedAmount : row.dhApprovedAmount;
-
-  if (approved != null) {
-    return approved > row.amount || approved < 0;
-  }
-
-  return false;
-});
-
-
-  if (invalidRow) {
-    const fieldName = isPM ? "PM Approved Amount" : "DH Approved Amount";
-    toast.info(
-      `${fieldName} cannot be greater than claimed amount and cannot be less than 0`
-    );
-    return;
-  }
-
-  // ✅ BUILD PAYLOAD for ALL rows
-  const rowsByClaimId = allRows.reduce((acc, row) => {
-    const claimId = row.claimId;
-    if (!acc[claimId]) {
-      acc[claimId] = [];
-    }
-    acc[claimId].push(row);
-    return acc;
-  }, {} as Record<number, typeof allRows>);
-
-  const payload: ApproveClaimsPayload = {
-    claims: Object.entries(rowsByClaimId).map(([claimId, rows]) => ({
-      claim_id: parseInt(claimId),
-expenses: rows.flatMap((row) => {
-  // Travel expenses
-  if (row.travelLogs?.length) {
-    return row.travelLogs.map((log) => ({
-      expense_id: log.expense_id,
-      amount: isPM
-        ? log.pmApprovedAmount || 0
-        : log.dhApprovedAmount || 0,
-      remarks: isPM
-        ? log.pmRemarks || ""
-        : log.dhRemarks || "",
-    }));
-  }
-
-  // Non-travel expense
-  return [{
-    expense_id: row.expenseId,
-    amount: isPM
-      ? row.pmApprovedAmount || 0
-      : row.dhApprovedAmount || 0,
-    remarks: isPM
-      ? row.pmRemarks || ""
-      : row.dhRemarks || "",
-  }];
-})
-
-    })),
   };
 
- 
-  
-  approveMutation.mutate(payload);
-};
+  const handleSubmit = () => {
+    // Merge tableData with originalData for unchanged rows
+    const allRows = tableData.map((row, index) => {
+      const original = originalData[index];
+
+      // If row is changed, use tableData values, otherwise use originalData values
+      const isChanged =
+        // Normal (non-travel) approvals
+        (isPM &&
+          (row.pmApprovedAmount !== original.pmApprovedAmount ||
+            row.pmRemarks !== original.pmRemarks)) ||
+        (isDH &&
+          (row.dhApprovedAmount !== original.dhApprovedAmount ||
+            row.dhRemarks !== original.dhRemarks)) ||
+        // ✅ Travel expanded approvals
+        hasTravelLogChanges(row.travelLogs, original.travelLogs);
+
+      if (isChanged) {
+        return row; // Use changed values
+      }
+
+      // For unchanged rows, ensure we use the appropriate approved amount and remarks
+      return {
+        ...row,
+        pmApprovedAmount: isPM
+          ? original.pmApprovedAmount
+          : row.pmApprovedAmount,
+        pmRemarks: isPM ? original.pmRemarks : row.pmRemarks,
+        dhApprovedAmount: isDH
+          ? original.dhApprovedAmount
+          : row.dhApprovedAmount,
+        dhRemarks: isDH ? original.dhRemarks : row.dhRemarks,
+      };
+    });
+
+    if (allRows.length === 0) {
+      toast.info("No data to submit");
+      return;
+    }
+
+    // ✅ AMOUNT VALIDATION (normal + travel)
+    const invalidRow = allRows.find((row) => {
+      // 🔹 Travel rows
+      if (row.travelLogs?.length) {
+        return row.travelLogs.some((log) => {
+          const approved = isPM ? log.pmApprovedAmount : log.dhApprovedAmount;
+
+          if (approved != null) {
+            return approved > log.amount || approved < 0;
+          }
+          return false;
+        });
+      }
+
+      // 🔹 Normal row
+      const approved = isPM ? row.pmApprovedAmount : row.dhApprovedAmount;
+
+      if (approved != null) {
+        return approved > row.amount || approved < 0;
+      }
+
+      return false;
+    });
+
+    if (invalidRow) {
+      const fieldName = isPM ? "PM Approved Amount" : "DH Approved Amount";
+      toast.info(
+        `${fieldName} cannot be greater than claimed amount and cannot be less than 0`,
+      );
+      return;
+    }
+
+    // ✅ BUILD PAYLOAD for ALL rows
+    const rowsByClaimId = allRows.reduce(
+      (acc, row) => {
+        const claimId = row.claimId;
+        if (!acc[claimId]) {
+          acc[claimId] = [];
+        }
+        acc[claimId].push(row);
+        return acc;
+      },
+      {} as Record<number, typeof allRows>,
+    );
+
+    const payload: ApproveClaimsPayload = {
+      claims: Object.entries(rowsByClaimId).map(([claimId, rows]) => ({
+        claim_id: parseInt(claimId),
+        expenses: rows.flatMap((row) => {
+          // Travel expenses
+          if (row.travelLogs?.length) {
+            return row.travelLogs.map((log) => ({
+              expense_id: log.expense_id,
+              amount: isPM
+                ? log.pmApprovedAmount || 0
+                : log.dhApprovedAmount || 0,
+              remarks: isPM ? log.pmRemarks || "" : log.dhRemarks || "",
+            }));
+          }
+
+          // Non-travel expense
+          return [
+            {
+              expense_id: row.expenseId,
+              amount: isPM
+                ? row.pmApprovedAmount || 0
+                : row.dhApprovedAmount || 0,
+              remarks: isPM ? row.pmRemarks || "" : row.dhRemarks || "",
+            },
+          ];
+        }),
+      })),
+    };
+
+    approveMutation.mutate(payload);
+  };
 
   const [tripKm, setTripKm] = useState<number>(0);
 
@@ -1052,7 +1044,6 @@ expenses: rows.flatMap((row) => {
       toast.success(res.message);
       setStatusText(isApproved ? "Approved" : "Rejected");
       queryClient.invalidateQueries({ queryKey: ["workSites"] });
-    
     },
     onError: (err) => {
       setIsActionLoading(false);
@@ -1135,15 +1126,16 @@ expenses: rows.flatMap((row) => {
     searchParams.get("site_id") ?? searchParams.get("siteId") ?? params?.siteId;
 
   const siteIdFromQuery = siteParam ? Number(siteParam) : undefined;
-  const effectiveSiteId = siteIdFromQuery ?? selectedId ?? workSites[0]?.site?.id;
+  const effectiveSiteId =
+    siteIdFromQuery ?? selectedId ?? workSites[0]?.site?.id;
 
   const {
     data,
     isLoading: reburismentIsLoading,
     isError: reburismentError,
-  } = useClaimsBySite(selectedsiteId??workSites[0]?.site?.id);
+  } = useClaimsBySite(selectedsiteId ?? workSites[0]?.site?.id);
   const [originalData, setOriginalData] = React.useState<ReimbursementRow[]>(
-    []
+    [],
   );
   const [tableData, setTableData] = React.useState<ReimbursementRow[]>([]);
 
@@ -1157,35 +1149,35 @@ expenses: rows.flatMap((row) => {
   const handleCancel = () => {
     setTableData(originalData); // 🔁 revert changes
   };
- const isDirty = React.useMemo(() => {
-  if (originalData.length !== tableData.length) return true;
+  const isDirty = React.useMemo(() => {
+    if (originalData.length !== tableData.length) return true;
 
-  return tableData.some((row, index) => {
-    const original = originalData[index];
+    return tableData.some((row, index) => {
+      const original = originalData[index];
 
-    // Check top-level fields
-    const topLevelChanged =
-      row.pmApprovedAmount !== original.pmApprovedAmount ||
-      row.pmRemarks !== original.pmRemarks ||
-      row.dhApprovedAmount !== original.dhApprovedAmount ||
-      row.dhRemarks !== original.dhRemarks;
+      // Check top-level fields
+      const topLevelChanged =
+        row.pmApprovedAmount !== original.pmApprovedAmount ||
+        row.pmRemarks !== original.pmRemarks ||
+        row.dhApprovedAmount !== original.dhApprovedAmount ||
+        row.dhRemarks !== original.dhRemarks;
 
-    // Check travel logs if it's a travel expense
-    const isTravel =
-      row.expenseType?.toLowerCase() === "travel" ||
-      row.expenseType?.toLowerCase() === "travelling";
+      // Check travel logs if it's a travel expense
+      const isTravel =
+        row.expenseType?.toLowerCase() === "travel" ||
+        row.expenseType?.toLowerCase() === "travelling";
 
-    if (isTravel) {
-      const travelLogsChanged = hasTravelLogChanges(
-        row.travelLogs || [],
-        original.travelLogs || []
-      );
-      return topLevelChanged || travelLogsChanged;
-    }
+      if (isTravel) {
+        const travelLogsChanged = hasTravelLogChanges(
+          row.travelLogs || [],
+          original.travelLogs || [],
+        );
+        return topLevelChanged || travelLogsChanged;
+      }
 
-    return topLevelChanged;
-  });
-}, [tableData, originalData]);
+      return topLevelChanged;
+    });
+  }, [tableData, originalData]);
   const getChangedRows = () => {
     return tableData.filter((row, index) => {
       const original = originalData[index];
@@ -1211,7 +1203,6 @@ expenses: rows.flatMap((row) => {
   // Handler for type remarks changes
   const handleTypeRemarksChange = (typeId: number, remarks: string) => {
     setTypeRemarks((prev) => ({ ...prev, [typeId]: remarks }));
- 
   };
 
   const handleBatchAction = async (status: 1 | 2) => {
@@ -1252,7 +1243,7 @@ expenses: rows.flatMap((row) => {
       if (ineligibleRows.length > 0) {
         toast.error(`Cannot process  already processed`);
         setCheckedRows((prev) =>
-          prev.filter((id) => !ineligibleRows.includes(id))
+          prev.filter((id) => !ineligibleRows.includes(id)),
         );
         return;
       }
@@ -1283,7 +1274,6 @@ expenses: rows.flatMap((row) => {
       setCheckedRows([]);
     } catch (error) {
       toast.error("Failed to process some items");
-    
     } finally {
       setIsActionLoading(false);
       setIsBatchMode(false);
@@ -1291,7 +1281,7 @@ expenses: rows.flatMap((row) => {
   };
   const buildHistory = (
     workType: any,
-    approvalStatusMap: Record<number, string>
+    approvalStatusMap: Record<number, string>,
   ) => {
     const history: any[] = [];
 
@@ -1397,7 +1387,7 @@ expenses: rows.flatMap((row) => {
                   <div className="flex items-center gap-1 bg-[#EDEDED] rounded-full h-5 -mt-1 text-[11.68px] ">
                     <div className="w-4.5 h-4.5 bg-gray-300 rounded-full overflow-hidden">
                       <img
-                          src="/images/icon/profile.jpg"
+                        src="/images/icon/profile.jpg"
                         alt="Profile"
                         className="w-full h-full object-cover"
                       />
@@ -1489,102 +1479,104 @@ expenses: rows.flatMap((row) => {
                 </div>
               </h3>
               <div className="flex gap-1 ">
-               <div className="flex-1 mt-1">
-  {workSites.length === 0 ? (
-    <div className="py-10 text-center text-blue-light-8 opacity-60 text-sm border border-[#E5EDF9] rounded-lg mx-2">
-      No sites visited today
-    </div>
-  ) : (
-    workSites.map((visit, index) => (
-                    <div
-                      key={visit.id}
-                      onClick={() => {setSelectedId(visit.id); setselectedsiteId(visit.site?.id||null);}}
-                      className={`mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]
-           `}
-                    >
-                      <div className="flex items-center gap-3 mb-1">
-                        <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
-                          {index + 1}
-                        </span>
-                        <span className="text-[#F77E16] font-medium text-[15.71px]">
-                          {visit?.site?.site_id}
-                        </span>
-                      </div>
-
-                      <div className="flex justify-between text-[13.75px] text-black">
-                        <div className="ml-9">
-                          <div className=" text-[13.75px] font-normal">
-                            Project
-                          </div>
-                          <div className="font-light text-[13.75px]">
-                            {visit?.project?.name || ""}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className=" text-[13.75px] font-normal">
-                            Visit No
-                          </div>
-                          <div className="font-light text-[13.75px]">
-                            {visit?.visit_number}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className=" text-[13.75px] font-normal">
-                            Start Time
-                          </div>
-                          <div className="font-light text-[13.75px]">
-                            {formatTime(visit?.start_time || "")}
-                          </div>
-                        </div>
-                        <div>
-                          <div className=" text-[13.75px] font-normal">
-                            End Time
-                          </div>
-                          <div className="font-light text-[13.75px]">
-                            {formatTime(visit?.end_time || "")}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                            Lat.
-                          </div>
-                          <div className="font-light text-[13.75px] whitespace-nowrap">
-                            {visit?.site?.latitude}
-                          </div>
-                        </div>
-                        <div>
-                          <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                            Lat. Actual
-                          </div>
-                          <div className="font-light text-[13.75px] whitespace-nowrap">
-                            {visit?.emp_marked_latitude}
-                          </div>
-                        </div>
-                        <div className="">
-                          <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                            Long.
-                          </div>
-                          <div className="font-light text-[13.75px] whitespace-nowrap">
-                            {visit?.site?.longitude}
-                          </div>
-                        </div>
-                        <div className="mr-2">
-                          <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                            Long. Actual
-                          </div>
-                          <div className="font-light text-[13.75px] whitespace-nowrap">
-                            {visit?.emp_marked_longitude}
-                          </div>
-                        </div>
-                      </div>
+                <div className="flex-1 mt-1">
+                  {workSites.length === 0 ? (
+                    <div className="py-10 text-center text-blue-light-8 opacity-60 text-sm border border-[#E5EDF9] rounded-lg mx-2">
+                      No sites visited today
                     </div>
-                 ))
-  )}
-</div>
+                  ) : (
+                    workSites.map((visit, index) => (
+                      <div
+                        key={visit.id}
+                        onClick={() => {
+                          setSelectedId(visit.id);
+                          setselectedsiteId(visit.site?.id || null);
+                        }}
+                        className={`mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]
+           `}
+                      >
+                        <div className="flex items-center gap-3 mb-1">
+                          <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
+                            {index + 1}
+                          </span>
+                          <span className="text-[#F77E16] font-medium text-[15.71px]">
+                            {visit?.site?.site_id}
+                          </span>
+                        </div>
 
+                        <div className="flex justify-between text-[13.75px] text-black">
+                          <div className="ml-9">
+                            <div className=" text-[13.75px] font-normal">
+                              Project
+                            </div>
+                            <div className="font-light text-[13.75px]">
+                              {visit?.project?.name || ""}
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className=" text-[13.75px] font-normal">
+                              Visit No
+                            </div>
+                            <div className="font-light text-[13.75px]">
+                              {visit?.visit_number}
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className=" text-[13.75px] font-normal">
+                              Start Time
+                            </div>
+                            <div className="font-light text-[13.75px]">
+                              {formatTime(visit?.start_time || "")}
+                            </div>
+                          </div>
+                          <div>
+                            <div className=" text-[13.75px] font-normal">
+                              End Time
+                            </div>
+                            <div className="font-light text-[13.75px]">
+                              {formatTime(visit?.end_time || "")}
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                              Lat.
+                            </div>
+                            <div className="font-light text-[13.75px] whitespace-nowrap">
+                              {visit?.site?.latitude}
+                            </div>
+                          </div>
+                          <div>
+                            <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                              Lat. Actual
+                            </div>
+                            <div className="font-light text-[13.75px] whitespace-nowrap">
+                              {visit?.emp_marked_latitude}
+                            </div>
+                          </div>
+                          <div className="">
+                            <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                              Long.
+                            </div>
+                            <div className="font-light text-[13.75px] whitespace-nowrap">
+                              {visit?.site?.longitude}
+                            </div>
+                          </div>
+                          <div className="mr-2">
+                            <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                              Long. Actual
+                            </div>
+                            <div className="font-light text-[13.75px] whitespace-nowrap">
+                              {visit?.emp_marked_longitude}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
 
                 <div className="w-[340px]  ">
                   <div className="text-black font-medium text-[15.71px] flex justify-between -mt-7 mb-2">
@@ -1703,7 +1695,7 @@ expenses: rows.flatMap((row) => {
 
                     // Helper function to check if a row is eligible for selection
                     const isRowEligibleForSelection = (
-                      typeData: any
+                      typeData: any,
                     ): boolean => {
                       if (!typeData) return false;
 
@@ -1726,7 +1718,7 @@ expenses: rows.flatMap((row) => {
                       if (workTypes.length === 0) return false;
 
                       return workTypes.every((typeData) =>
-                        isRowEligibleForSelection(typeData)
+                        isRowEligibleForSelection(typeData),
                       );
                     };
 
@@ -1736,7 +1728,7 @@ expenses: rows.flatMap((row) => {
 
                     // --- Handlers ---
                     const handleHeaderCheck = (
-                      e: React.ChangeEvent<HTMLInputElement>
+                      e: React.ChangeEvent<HTMLInputElement>,
                     ) => {
                       if (e.target.checked) {
                         // Get only eligible rows (not disabled) based on current user role
@@ -1787,7 +1779,7 @@ expenses: rows.flatMap((row) => {
                       (e: React.ChangeEvent<HTMLInputElement>) => {
                         // Find the type data for this row
                         const typeData = workTypes.find(
-                          (item) => item.id === id
+                          (item) => item.id === id,
                         );
 
                         if (!typeData) {
@@ -1817,7 +1809,7 @@ expenses: rows.flatMap((row) => {
                         if (isDisabled) {
                           e.preventDefault();
                           toast.error(
-                            "This item cannot be selected (already processed or pending)."
+                            "This item cannot be selected (already processed or pending).",
                           );
                           return;
                         }
@@ -1827,14 +1819,14 @@ expenses: rows.flatMap((row) => {
                           setCheckedRows((prev) => [...prev, id]);
                         } else {
                           setCheckedRows((prev) =>
-                            prev.filter((rowId) => rowId !== id)
+                            prev.filter((rowId) => rowId !== id),
                           );
                         }
                       };
 
                     // Get status text helper
                     const getStatusText = (
-                      status: number | undefined | null
+                      status: number | undefined | null,
                     ) => {
                       if (status === 0) return "Pending";
                       if (status === 1) return "Approved";
@@ -1876,16 +1868,16 @@ expenses: rows.flatMap((row) => {
                                       }
 
                                       return false;
-                                    }
+                                    },
                                   );
 
                                   const selectableIds = selectableRows.map(
-                                    (item) => item.id
+                                    (item) => item.id,
                                   );
                                   const allSelectableChecked =
                                     selectableIds.length > 0 &&
                                     selectableIds.every((id) =>
-                                      checkedRows.includes(id)
+                                      checkedRows.includes(id),
                                     );
 
                                   // Check if any rows are disabled
@@ -1983,7 +1975,7 @@ expenses: rows.flatMap((row) => {
                                             : ""
                                         }`}
                                         checked={checkedRows.includes(
-                                          typeData.id
+                                          typeData.id,
                                         )}
                                         onChange={handleRowCheck(typeData.id)}
                                         disabled={isCheckboxDisabled}
@@ -2089,7 +2081,7 @@ expenses: rows.flatMap((row) => {
                                           onChange={(e) =>
                                             handleTypeRemarksChange(
                                               typeData.id,
-                                              e.target.value
+                                              e.target.value,
                                             )
                                           }
                                           className="w-full px-0 py-1.5 text-xs bg-transparent focus:outline-none border-0 border-b border-gray-300 focus:border-blue-500 transition-colors"
@@ -2164,7 +2156,7 @@ expenses: rows.flatMap((row) => {
                                           onChange={(e) =>
                                             handleTypeRemarksChange(
                                               typeData.id,
-                                              e.target.value
+                                              e.target.value,
                                             )
                                           }
                                           className="w-full px-0 py-1.5 text-xs bg-transparent focus:outline-none border-0 border-b border-gray-300 focus:border-blue-500 transition-colors"
@@ -2188,7 +2180,7 @@ expenses: rows.flatMap((row) => {
                                           1: "APPROVED",
                                           2: "REJECTED",
                                           3: "COMPLETED",
-                                        }
+                                        },
                                       )}
                                     />
                                   </td>
@@ -2214,30 +2206,29 @@ expenses: rows.flatMap((row) => {
               {activeTab === "Reimbursement" && (
                 <div className="mt-1">
                   <ReusableTable
-  columns={columns}
-  data={tableData}
-  className="border-b border-t border-gray-14"
-  onDataChange={setTableData}
-               
-  renderExpandedRow={(row, rowIndex, onChange) => {
-    const isTravel =
-      row.expenseType?.toLowerCase() === "travel" ||
-      row.expenseType?.toLowerCase() === "travelling";
+                    columns={columns}
+                    data={tableData}
+                    className={styles.reimbursementTable}
+                    onDataChange={setTableData}
+                    isLoading={reburismentIsLoading}
+                    renderExpandedRow={(row, rowIndex, onChange) => {
+                      const isTravel =
+                        row.expenseType?.toLowerCase() === "travel" ||
+                        row.expenseType?.toLowerCase() === "travelling";
 
-    if (!isTravel) return null;
+                      if (!isTravel) return null;
 
-    return (
-     <TravelExpandedView
-    row={row}
-    rowIndex={rowIndex}
-    onChange={onChange}
-    isPM={isPM}
-    isDH={isDH}
-  />
-    );
-  }}
-/>
-
+                      return (
+                        <TravelExpandedView
+                          row={row}
+                          rowIndex={rowIndex}
+                          onChange={onChange}
+                          isPM={isPM}
+                          isDH={isDH}
+                        />
+                      );
+                    }}
+                  />
 
                   <TableActions
                     show={isPM || isDH}

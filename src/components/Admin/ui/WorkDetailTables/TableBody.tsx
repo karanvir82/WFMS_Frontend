@@ -2,11 +2,27 @@ import React from "react";
 import { EditableCell } from "../../AttendanceDetails/WorkDetailComponent/ReburismentTable/EditableInputField";
 import { Column, TableBodyProps } from "@/types/WorkDetailTable";
 
+
+const ShimmerCell = () => (
+  <div className="h-4 w-full rounded bg-gray-200 animate-pulse" />
+);
+
+const ShimmerRow = ({ columns }: { columns: number }) => (
+  <tr className="border-b border-gray-14">
+    {Array.from({ length: columns }).map((_, i) => (
+      <td key={i} className="px-2 py-2">
+        <ShimmerCell />
+      </td>
+    ))}
+  </tr>
+);
+
 export function TableBody<T>({
   columns,
   data,
   onDataChange,
   renderExpandedRow,
+  isLoading=false
 }: TableBodyProps<T> & {
   onDataChange?: (data: T[]) => void;
 }) {
@@ -72,16 +88,22 @@ export function TableBody<T>({
 
   return (
     <tbody>
-      {data.length === 0 ? (
-        <tr>
-          <td
-            colSpan={columns.length}
-            className="py-2 text-center text-blue-light-8 opacity-60"
-          >
-            No records available
-          </td>
-        </tr>
-      ) : (
+         {isLoading ? (
+      <>
+        {Array.from({ length: 5 }).map((_, i) => (
+          <ShimmerRow key={i} columns={columns.length} />
+        ))}
+      </>
+    ) : data.length === 0 ? (
+      <tr>
+        <td
+          colSpan={columns.length}
+          className="py-2 text-center text-blue-light-8 opacity-60"
+        >
+          No records available
+        </td>
+      </tr>
+    ) : (
         data.map((row, rowIndex) => {
           const isExpanded = expandedRows.includes(rowIndex);
 
