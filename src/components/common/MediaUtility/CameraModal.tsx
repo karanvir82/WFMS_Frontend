@@ -60,6 +60,40 @@ export const CameraModal: React.FC<CameraModalProps> = ({
     };
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || typeof navigator === "undefined" || !(navigator as any).permissions)
+      return;
+
+    let permStatus: PermissionStatus | null = null;
+
+    const handleChange = () => {
+      if (!permStatus) return;
+      if (permStatus.state === "granted") {
+        startCamera();
+      } else if (permStatus.state === "denied") {
+        setCameraError("Camera not accessible");
+        stopCamera();
+      }
+    };
+
+    (async () => {
+      try {
+        // some browsers support 'camera' permission name; use any to avoid TS errors
+        // @ts-ignore
+        permStatus = await (navigator as any).permissions.query({ name: "camera" });
+        if (permStatus) {
+          permStatus.onchange = handleChange;
+        }
+      } catch {
+        // permissions API or 'camera' name not supported — ignore
+      }
+    })();
+
+    return () => {
+      if (permStatus) permStatus.onchange = null;
+    };
+  }, [isOpen]);
+
   const startCamera = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -105,12 +139,11 @@ export const CameraModal: React.FC<CameraModalProps> = ({
     handleNewPhoto(file, preview);
   };
 
- const handleNewPhoto = (file: File, preview: string) => {
-  setPhoto({ file, preview });
-  setShowCamera(false);
-  stopCamera();
-};
-
+  const handleNewPhoto = (file: File, preview: string) => {
+    setPhoto({ file, preview });
+    setShowCamera(false);
+    stopCamera();
+  };
 
   const retake = () => {
     setPhoto(null);
@@ -118,14 +151,13 @@ export const CameraModal: React.FC<CameraModalProps> = ({
     startCamera();
   };
 
- const done = () => {
-  if (photo) {
-    onCapture(photo.file, photo.preview); // ✅ send only final image
-  }
-  stopCamera();
-  onClose();
-};
-
+  const done = () => {
+    if (photo) {
+      onCapture(photo.file, photo.preview); // ✅ send only final image
+    }
+    stopCamera();
+    onClose();
+  };
 
   if (!isOpen) return null;
 
@@ -165,9 +197,10 @@ export const CameraModal: React.FC<CameraModalProps> = ({
             </div>
 
             {cameraError && (
-              <p className="text-center text-sm text-red-500 mb-3">
-                {cameraError}
-              </p>
+              <>
+                <p className="text-center text-sm text-red-500 mb-3">{cameraError}</p>
+               
+              </>
             )}
 
             {/* Actions */}

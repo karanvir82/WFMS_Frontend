@@ -48,3 +48,12 @@ export interface ClaimsSummaryResponse {
   success: boolean;
 }
 
+export interface ClaimSummaryParams {
+  page?: number;
+  page_size?: number;
+  date?: string;          
+  date_filter?: string;   
+  from_date?: string;     
+  to_date?: string;       
+  
+}

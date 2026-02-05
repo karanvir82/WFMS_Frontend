@@ -1,47 +1,18 @@
 // data/reimbursementColumns.ts
-import { ReimbursementRow } from "@/types/Reburisment";
+import { ReimbursementRow, TravelLogData } from "@/types/Reburisment";
 import { Column } from "@/types/WorkDetailTable";
 
 import React from "react";
-import { ChevronDown,ImageIcon  } from "lucide-react";
+import { ChevronDown, ChevronUp, ImageIcon  } from "lucide-react";
 import { ApprovalHistoryItem, HistoryPopover } from "./HistoryPopOver";
 
+const isTravelExpense = (row: ReimbursementRow) =>
+  row.expenseType?.toLowerCase() === "travel" ||
+  row.expenseType?.toLowerCase() === "travelling";
 
 
-interface TravelDetailsHoverProps {
-  children: React.ReactNode;
-}
 
-const dummyTravelData = [
-  { from: "Point A", to: "Point B", amount: 50 },
-  { from: "Point B", to: "Point C", amount: 100 },
-  { from: "Point C", to: "Point D", amount: 50 },
-];
-
-export const TravelDetailsHover: React.FC<TravelDetailsHoverProps> = ({
-  children,
-}) => {
-  return (
-    <div className="relative group inline-block">
-      {children}
-
-      {/* Hover Card */}
-      <div className="absolute left-0 top-full mt-2 w-60 bg-white shadow-lg rounded-md border border-gray-200 p-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
-       
-        <div className="space-y-2 text-sm text-black opacity-50">
-          {dummyTravelData.map((item, index) => (
-            <div key={index} className="flex justify-between">
-              <span>
-                {item.from} ----- {item.to} -----₹{item.amount}
-              </span>
-              
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-};
+// You'll need to pass travel data from parent component
 
 
 export const buildReimbursementHistory = (
@@ -87,7 +58,9 @@ export const buildReimbursementHistory = (
 
 export const reimbursementColumns = (
   isPM: boolean,
-  isDH: boolean
+  isDH: boolean,
+  expandedTravelRows?: Set<number>,
+  onExpandTravel?: (rowIndex: number) => void
 ): Column<ReimbursementRow>[] => [
   {
     header: "Sr.No.",
@@ -95,53 +68,59 @@ export const reimbursementColumns = (
       <span className="text-black font-semibold">{row.srNo}</span>
     ),
   },
-{
-  header: "Expense Type",
-  accessor: (row) => {
-    const isTravel =
-      row.expenseType?.toLowerCase() === "travel"|| row.expenseType?.toLowerCase() === "travelling";
-    if (isTravel) {
-      return (
-        <TravelDetailsHover>
-          <div className={`flex items-center gap-3 cursor-pointer text-blue-light-8 opacity-50 h-6`}>
-            {/* dropdown arrow */}
-            <ChevronDown size={16} className="shrink-0" />
-
-            {/* text */}
-            <span className="text-sm leading-none">
-              Travel
-            </span>
-
-            {/* image icon */}
+  {
+    header: "Expense Type",
+    accessor: (row, rowIndex) => {
+      const isTravel =
+        row.expenseType?.toLowerCase() === "travel" ||
+        row.expenseType?.toLowerCase() === "travelling";
+      
+      if (isTravel && row.travelLogs?.length) {
+        const isExpanded = expandedTravelRows?.has(rowIndex);
+        return (
+          <button
+            onClick={() => onExpandTravel?.(rowIndex)}
+            className="flex items-center gap-3 cursor-pointer text-blue-light-8 opacity-50 h-6 hover:opacity-75 transition-opacity"
+          >
+            {isExpanded ? (
+              <ChevronUp size={16} className="shrink-0" />
+            ) : (
+              <ChevronDown size={16} className="shrink-0" />
+            )}
+            <span className="text-sm leading-none">Travel</span>
             <ImageIcon size={14} className="text-blue-light-8 shrink-0" />
-          </div>
-        </TravelDetailsHover>
+          </button>
+        );
+      }
+
+      return (
+        <div
+          className={`flex items-center justify-center ${
+            row.expenseType?.toLowerCase() === "da"
+              ? "gap-7"
+              : row.expenseType?.toLowerCase() === "other"
+              ? "gap-3.5"
+              : "gap-3.5"
+          } text-blue-light-8 opacity-50 h-6`}
+        >
+          <span className="text-sm leading-none ml-4 ">{row.expenseType}</span>
+          <ImageIcon size={14} className="text-blue-light-8 shrink-0" />
+        </div>
       );
-    }
-
-    return (
-      <div className={`flex items-center justify-center ${row.expenseType?.toLowerCase() === "da" ? "gap-7" : row.expenseType?.toLowerCase()==="other" ? "gap-3.5" : "gap-3.5"}   text-blue-light-8 opacity-50 h-6`}>
-        <span className="text-sm leading-none ml-8">
-          {row.expenseType}
-        </span>
-
-        <ImageIcon size={14} className="text-blue-light-8 shrink-0" />
-      </div>
-    );
+    },
   },
-},
 
 
   {
     header: "Amount",
     accessor: (row) => (
-     <span className="text-blue-light-8 opacity-50">{row.amount}</span>
+     <span className="text-blue-light-8 opacity-50">{row.amount || "-"}</span>
     ),
   },
   {
     header: "Remarks",
     accessor: (row) => (
-     <span className="text-blue-light-8 opacity-50">{row.remarks}</span>
+     <span className="text-blue-light-8 opacity-50"> {row.remarks || "-"}</span>
     ),
   },
   // PM Approved Amount - Editable
@@ -150,8 +129,9 @@ export const reimbursementColumns = (
     accessor: "pmApprovedAmount",
     isEditable: true,
     editableType: "number",
+       hideEmpty: isTravelExpense,
     canEdit: (row) =>
-      isPM  &&row.pmApprovedAt===undefined && row.financeApprovedAmount == null,
+      !isTravelExpense(row) &&   isPM  &&row.pmApprovedAt===undefined && row.financeApprovedAmount == null,
      placeholder: "Enter Amount...",
   },
   {
@@ -159,8 +139,9 @@ export const reimbursementColumns = (
     accessor: "pmRemarks",
     isEditable: true,
     editableType: "text",
+       hideEmpty: isTravelExpense,
     canEdit: (row) =>
-      isPM && row.pmApprovedAt===undefined && row.financeApprovedAmount == null,
+      !isTravelExpense(row) &&   isPM  &&row.pmApprovedAt===undefined && row.financeApprovedAmount == null,
     placeholder: "Enter Remarks...",
   },
   {
@@ -168,24 +149,27 @@ export const reimbursementColumns = (
     accessor: "dhApprovedAmount",
     isEditable: true,
     editableType: "number",
+      hideEmpty: isTravelExpense,
     canEdit: (row) =>
-      isDH && row.pmApprovedAmount != null && row.financeApprovedAmount == null, placeholder: "Enter Amount...",
+     !isTravelExpense(row) &&  isDH && row.pmApprovedAmount != null && row.financeApprovedAmount == null, placeholder: "Enter Amount...",
   },
   {
     header: "DH Remarks",
     accessor: "dhRemarks",
     isEditable: true,
     editableType: "text",
+      hideEmpty: isTravelExpense,
     canEdit: (row) =>
-      isDH && row.pmApprovedAmount != null && row.financeApprovedAmount == null,placeholder: "Enter Remarks...",
+    !isTravelExpense(row) &&   isDH && row.pmApprovedAmount != null && row.financeApprovedAmount == null,placeholder: "Enter Remarks...",
   },
- {
+ 
+{
   header: "Edit History",
-  accessor: (row) => (
-    <HistoryPopover
-      history={buildReimbursementHistory(row)}
-    />
-  ),
-}
+  accessor: (row) =>
+    isTravelExpense(row) ? null : (
+      <HistoryPopover history={buildReimbursementHistory(row)} />
+    ),
+},
+
 
 ];

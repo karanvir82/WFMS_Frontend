@@ -11,6 +11,7 @@ interface SlideInFormProps {
   cancelText?: string;
   onTitleClick?: () => void;
   hideFooter?: boolean;
+  
 }
 
 const SlideInForm: React.FC<SlideInFormProps> = ({
@@ -37,67 +38,66 @@ const SlideInForm: React.FC<SlideInFormProps> = ({
         onClick={onClose}
       ></div>
 
-      {/* Side Form */}
       <div
-        className={`fixed right-0 top-0 h-full w-full sm:w-[400px] md:w-[480px] max-w-[90vw] bg-white shadow-xl transform transition-transform duration-300 ease-out ${
+        className={`fixed right-0 top-0 h-screen 
+        w-full sm:w-[400px] md:w-[480px] max-w-[90vw]
+        bg-white shadow-xl transition-transform duration-300 flex flex-col ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex flex-col h-full">
-          {/* Header - Fixed at top */}
-          <div className="fixed top-0 left-0 right-0 z-10 bg-white border-b border-gray-8">
-            <div className="flex items-center justify-between px-3 py-2.5 mt-12">
-              <div className="flex items-center gap-2">
-                {title?.includes(">") && (
-                  <>
-                    {/* Clickable "Create Claim" part */}
-                    <button
-                      onClick={onTitleClick}
-                      className="text-base font-medium text-blue-light-7 hover:text-blue-light-6 hover:underline cursor-pointer"
-                    >
-                      Create Claim
-                    </button>
-                    {/* Arrow separator */}
-                    <span className="text-gray-400 mx-1">›</span>
-                    {/* Local/Outstation part (not clickable) */}
-                    <span className="text-base font-medium text-blue-light-7">
-                      {title.split(">")[1].trim()}
-                    </span>
-                  </>
-                )}
-                {!title?.includes(">") && (
-                  <div className="text-base font-medium !important text-blue-light-7">
-                    {title}
-                  </div>
-                )}
-              </div>
-              <button
-                onClick={onClose}
-                className="p-1 text-sm text-gray-light-10 border border-gray-light-8 hover:text-gray-600 rounded-sm hover:bg-gray-100"
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
+        {/* Header - Fixed at top */}
+        <div className="sticky top-0 left-0 right-0 z-10 bg-white border-b border-gray-8">
+          <div className="flex items-center justify-between px-3 py-2.5 mt-12">
+            <div className="flex items-center gap-2">
+              {title?.includes(">") && (
+                <>
+                  {/* Clickable "Create Claim" part */}
+                  <button
+                    onClick={onTitleClick}
+                    className="text-base font-medium text-blue-light-7 hover:text-blue-light-6 hover:underline cursor-pointer"
+                  >
+                    Create Claim
+                  </button>
+                  {/* Arrow separator */}
+                  <span className="text-gray-400 mx-1">›</span>
+                  {/* Local/Outstation part (not clickable) */}
+                  <span className="text-base font-medium text-blue-light-7">
+                    {title.split(">")[1].trim()}
+                  </span>
+                </>
+              )}
+              {!title?.includes(">") && (
+                <div className="text-base font-medium text-blue-light-7">
+                  {title}
+                </div>
+              )}
             </div>
+            <button
+              onClick={onClose}
+              className="p-1 text-sm text-gray-light-10 border border-gray-light-8 hover:text-gray-600 rounded-sm hover:bg-gray-100"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
           </div>
+        </div>
 
-          {/* Form Content - Scrollable with padding for header and footer */}
-          <div className="flex-1 overflow-y-auto scrollbar-hide pt-[70px] pb-[80px] px-3">
+        {/* Form Content - Scrollable */}
+        <div className="flex-1 overflow-hidden"> {/* Changed from overflow-y-auto */}
+          <div className="h-full overflow-y-auto px-3  pt-2 pb-[80px]"> {/* Added pb-4 for bottom padding */}
             {children}
           </div>
-
-          
         </div>
       </div>
     </div>

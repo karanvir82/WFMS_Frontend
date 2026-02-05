@@ -9,19 +9,21 @@ export function ReusableTable<T>({
   data,
   className,
   onDataChange,
+  renderExpandedRow,
+  isLoading,
 }: TableProps<T> & {
   onDataChange?: (data: T[]) => void;
 }) {
   return (
-    <table className={`min-w-full ${className ?? ""}`}>
+    <table className={className}>
       <TableHeader columns={columns} />
       <TableBody
         columns={columns}
         data={data}
         onDataChange={onDataChange}
+        renderExpandedRow={renderExpandedRow}
+        isLoading={isLoading}
       />
     </table>
   );
 }
-
-

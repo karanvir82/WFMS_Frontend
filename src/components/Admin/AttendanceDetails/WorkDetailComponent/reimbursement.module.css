@@ -1,0 +1,63 @@
+.reimbursementTable {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+}
+.reimbursementTable th{
+    white-space: nowrap;
+}
+
+.reimbursementTable th,
+.reimbursementTable td {
+ 
+  text-align: center;
+
+
+}
+
+/* ===== Column widths ===== */
+
+.reimbursementTable th:nth-child(1),
+.reimbursementTable td:nth-child(1) {
+  width: 120px; /* From */
+}
+
+.reimbursementTable th:nth-child(2),
+.reimbursementTable td:nth-child(2) {
+  width: 120px; /* To */
+}
+
+.reimbursementTable th:nth-child(3),
+.reimbursementTable td:nth-child(3) {
+  width: 100px; /* Amount */
+}
+
+.reimbursementTable th:nth-child(4),
+.reimbursementTable td:nth-child(4) {
+  width: 160px; /* Remarks */
+}
+
+.reimbursementTable th:nth-child(5),
+.reimbursementTable td:nth-child(5) {
+  width: 160px; /* PM Amount */
+}
+
+.reimbursementTable th:nth-child(6),
+.reimbursementTable td:nth-child(6) {
+  width: 160px; /* PM Remarks */
+}
+
+.reimbursementTable th:nth-child(7),
+.reimbursementTable td:nth-child(7) {
+  width: 160px; /* DH Amount */
+}
+
+.reimbursementTable th:nth-child(8),
+.reimbursementTable td:nth-child(8) {
+  width: 160px; /* DH Remarks */
+}
+
+.reimbursementTable th:nth-child(9),
+.reimbursementTable td:nth-child(9) {
+  width: 110px; /* History */
+}

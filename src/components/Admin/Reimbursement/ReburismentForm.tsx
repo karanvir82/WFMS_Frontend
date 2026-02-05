@@ -493,8 +493,8 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
     otherEntries.length > 0 )&& activeCircleCode !== null;
 
   return (
-    <div className="space-y-3 mt-8">
-      <FormField label="Date">
+    <div className="space-y-3 ">
+      <FormField label="Date" required>
         {!expenseType ? (
           <TextInput
             type="date"
@@ -508,12 +508,16 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
       </FormField>
 
       {siteMode === "MULTIPLE" && (
-        <FormField label="Project">
+        <FormField label="Project" required>
           <CustomSelect
             placeholder="Select Project"
             value={selectedProjectId}
             options={projectOptions}
-            onChange={(val) => setSelectedProjectId(val as number)}
+            onChange={(val) => {setSelectedProjectId(val as number)
+              setSelectedSites([]);
+              setSelectedPurpose("");
+
+            }}
             className="w-1/3"
             isLoading={isLoadingProjects}
           />
@@ -547,7 +551,7 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
       </div>
 
       {expenseType && (
-        <FormField label="Circle">
+        <FormField label="Circle" required>
           {siteMode === "MULTIPLE" ? (
             <CustomSelect
               placeholder="Select Circle"
@@ -558,13 +562,13 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
               className="w-1/3"
             />
           ) : (
-            <TextInput value={selectedSiteData?.circle_code || ""} disabled />
+            <TextInput value={selectedSiteData?.circle_code || ""} required disabled />
           )}
         </FormField>
       )}
 
       {siteMode === "SINGLE" && (
-        <FormField label="Project">
+        <FormField label="Project" required>
           <TextInput value={selectedSiteData?.project_name || ""} disabled />
         </FormField>
       )}
@@ -608,7 +612,7 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
 
       {expenseType && (
         <>
-          <FormField label="Expense Details">
+          <FormField label="Expense Details" required>
             <div className="space-y-2">
               <ExpenseAccordion
                 title="Travel"

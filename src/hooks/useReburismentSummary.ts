@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getClaimsSummaryByEmployee } from "@/lib/api/ReburismentSummary.ts/reburismentSummaryApi";
-import { Claim, ClaimsSummaryResponse } from "@/types/ReburismentSummary";
+import { Claim, ClaimsSummaryResponse, ClaimSummaryParams } from "@/types/ReburismentSummary";
 import { formatDate } from "@/utils/helper";
 
 /* ------------------ UI Types ------------------ */
@@ -42,17 +42,17 @@ interface ClaimsUIResponse {
 
 export function useClaimsByEmployee(
   employeeId: number | string,
-  page: number,
-  pageSize?: number,
-  options?: { enabled?: boolean }
+
+  options?: { enabled?: boolean },
+  params?: ClaimSummaryParams
 ) {
   return useQuery({
     // 🔥 page & pageSize MUST be part of queryKey
-    queryKey: ["claims", employeeId, page, pageSize],
+    queryKey: ["claims", employeeId, params],
 
     queryFn: async (): Promise<ClaimsUIResponse> => {
       const response: ClaimsSummaryResponse =
-        await getClaimsSummaryByEmployee(employeeId, page, pageSize);
+        await getClaimsSummaryByEmployee(employeeId, params);
 
       const records = response.data.records ?? [];
 

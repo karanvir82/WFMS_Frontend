@@ -87,7 +87,7 @@ export const HistoryPopover: React.FC<HistoryPopoverProps> = ({
 
       {isOpen && (
         <div 
-          className="absolute right-0 z-50 w-64 mt-2 bg-white rounded-lg shadow-lg border p-3"
+          className="absolute right-0 z-50 w-72 mt-2 bg-white rounded-lg shadow-lg border p-3"
           onMouseEnter={handleMouseEnter} // Keep open when hovering popover
           onMouseLeave={handleMouseLeave}
         >
@@ -140,7 +140,7 @@ export const HistoryPopover: React.FC<HistoryPopoverProps> = ({
                       >
                         {item.amount
                           ? `Approved Rs ${item.amount}`
-                          : ""}
+                          : `Approved Rs 0`}
                       </span>
                     </div>
                   </div>

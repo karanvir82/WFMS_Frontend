@@ -1,4 +1,29 @@
 // types/ReimbursementRow.ts
+
+
+
+// types/Reburisment.ts
+export interface TravelLogData {
+  expense_id: number;
+  from: string;
+  to: string;
+  amount: number;
+  receipts: string[];
+  // Approval fields (nullable)
+
+  pmApprovedAmount?: number | null;
+  pmRemarks?: string | null;
+  pmApprovedAt?: string | null;
+
+  dhApprovedAmount?: number | null;
+  dhRemarks?: string | null;
+  dhApprovedAt?: string | null;
+  financeApprovedAmount?: number | null;
+  financeRemarks?: string | null;
+  financeApprovedAt?: string | null;
+  
+}
+
 export interface ReimbursementRow {
   srNo: number;
   claimId: number;
@@ -19,6 +44,9 @@ export interface ReimbursementRow {
   financeApprovedAmount: number | null;
   financeRemarks: string | null;
   financeApprovedAt: string | null;
+
+  travelLogs?: TravelLogData[];
+  totalTravelAmount?: number;
 }
 
 export interface ClaimParams {
@@ -99,6 +127,7 @@ export interface ClaimApiResponse {
 }
 
 import { ClaimSiteResponse } from "@/types/reburisment_workDetail";
+import { pm } from "@/utils/constants";
 
 
 export function mapClaimsToRows(
@@ -107,31 +136,90 @@ export function mapClaimsToRows(
   if (!response?.data) return [];
 
   let srNo = 1;
+  const rows: ReimbursementRow[] = [];
 
-  return response.data.flatMap((claim) =>
-    claim.expenses.map((expense) => ({
-      srNo: srNo++,
-      claimId: claim.claim_id,
-      expenseId: expense.expense_id,
+  response.data.forEach((claim) => {
+    claim.expenses.forEach((expense) => {
 
-      expenseType: expense.expense_type,
-      amount: expense.amount,
-      remarks: expense.remarks,
+      // ✅ TRAVEL → ONE ROW ONLY
+      if (
+        expense.expense_type?.toLowerCase() === "travel" &&
+        expense.travel_logs?.length
+      ) {
+        rows.push({
+          srNo: srNo++,
+          claimId: claim.claim_id,
+          expenseId: expense.expense_id || 0,
 
-      pmApprovedAmount: expense.pm_approved_amount,
-      pmRemarks: expense.pm_remarks,
-      pmApprovedAt: expense.pm_approved_at,
+          expenseType: "Travel",
+          amount: expense.total_travel_amount || 0,
+          remarks: expense.remarks,
 
-      dhApprovedAmount: expense.ops_approved_amount,
-      dhRemarks: expense.ops_remarks,
-      dhApprovedAt: expense.ops_approved_at,
+          pmApprovedAmount: expense.pm_approved_amount,
+          pmRemarks: expense.pm_remarks,
+          pmApprovedAt: expense.pm_approved_at,
 
-      financeApprovedAmount: expense.finance_approved_amount,
-      financeRemarks: expense.finance_remarks,
-      financeApprovedAt: expense.finance_approved_at,
-    }))
-  );
+          dhApprovedAmount: expense.ops_approved_amount,
+          dhRemarks: expense.ops_remarks,
+          dhApprovedAt: expense.ops_approved_at,
+
+          financeApprovedAmount: expense.finance_approved_amount,
+          financeRemarks: expense.finance_remarks,
+          financeApprovedAt: expense.finance_approved_at,
+
+          // 👇 attach all travel logs for UI breakdown
+          travelLogs: expense.travel_logs.map(log => ({
+            expense_id: log.expense_id,
+            from: log.travelling_from,
+            to: log.travelling_to,
+            amount: log.amount,
+            receipts: log.receipts,
+            pmApprovedAmount: log.pm_approved_amount,
+            pmRemarks: log.pm_remarks,
+            pmApprovedAt: log.pm_approved_at,
+            dhApprovedAmount: log.ops_approved_amount,
+            dhRemarks: log.ops_remarks,
+            dhApprovedAt: log.ops_approved_at,
+            financeApprovedAmount: log.finance_approved_amount,
+            financeRemarks: log.finance_remarks,
+            financeApprovedAt: log.finance_approved_at,
+
+          })),
+
+          totalTravelAmount: expense.total_travel_amount
+        });
+
+        return;
+      }
+
+      // ✅ NORMAL EXPENSES
+      rows.push({
+        srNo: srNo++,
+        claimId: claim.claim_id,
+        expenseId: expense.expense_id || 0,
+
+        expenseType: expense.expense_type,
+        amount: expense.amount,
+        remarks: expense.remarks,
+
+        pmApprovedAmount: expense.pm_approved_amount,
+        pmRemarks: expense.pm_remarks,
+        pmApprovedAt: expense.pm_approved_at,
+
+        dhApprovedAmount: expense.ops_approved_amount,
+        dhRemarks: expense.ops_remarks,
+        dhApprovedAt: expense.ops_approved_at,
+
+        financeApprovedAmount: expense.finance_approved_amount,
+        financeRemarks: expense.finance_remarks,
+        financeApprovedAt: expense.finance_approved_at,
+      });
+    });
+  });
+
+  return rows;
 }
+
 
 export interface ApproveExpenseItem {
   expense_id: number;
