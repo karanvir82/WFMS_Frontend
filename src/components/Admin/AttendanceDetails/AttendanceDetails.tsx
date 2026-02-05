@@ -59,7 +59,7 @@ import {
   SignOutIcon,
 } from "../svg/svg";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, MoreHorizontal } from "lucide-react";
+import { Loader2, MapPin, MoreHorizontal } from "lucide-react";
 
 import { reimbursementColumns } from "./WorkDetailComponent/ReburismedntColumn";
 import { ReusableTable } from "../ui/WorkDetailTables/TableMain";
@@ -226,6 +226,7 @@ const HistoryPopover = ({ history }: { history: any[] }) => {
   const [isOpen, setIsOpen] = useState(false);
   const popoverRef = React.useRef<HTMLDivElement>(null);
 
+
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
@@ -295,19 +296,18 @@ const HistoryPopover = ({ history }: { history: any[] }) => {
                         Added:
                       </span>
                       <span
-                        className={`px-3 py-0.5 rounded text-center text-xs font-normal ${
-                          item.status === "Completed" ||
+                        className={`px-3 py-0.5 rounded text-center text-xs font-normal ${item.status === "Completed" ||
                           item.status === "COMPLETED" ||
                           item.status === "APPROVED"
-                            ? "bg-[#48952A] text-white"
-                            : item.status === "Rejected"
-                              ? "bg-[#FDF1CE] text-black"
-                              : "bg-[#D9A300] text-white"
-                        }`}
+                          ? "bg-[#48952A] text-white"
+                          : item.status === "Rejected"
+                            ? "bg-[#FDF1CE] text-black"
+                            : "bg-[#D9A300] text-white"
+                          }`}
                       >
                         {item.status
                           ? item.status.charAt(0).toUpperCase() +
-                            item.status.slice(1).toLowerCase()
+                          item.status.slice(1).toLowerCase()
                           : ""}
                       </span>
                     </div>
@@ -375,6 +375,7 @@ const AttendanceDetail: React.FC = () => {
     const [selectedStatusName, setSelectedStatusName] = useState("");
     const [remarks, setRemarks] = useState("");
     const dropdownRef = React.useRef<HTMLDivElement>(null);
+
 
     const { token, userInfo, status: sessionStatus } = useAuthSession();
     const userRole = userInfo?.role;
@@ -607,6 +608,8 @@ const AttendanceDetail: React.FC = () => {
         document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
+
+
     return (
       <>
         <div className="relative inline-block text-left" ref={dropdownRef}>
@@ -747,7 +750,7 @@ const AttendanceDetail: React.FC = () => {
     }
 
     if (isNaN(date.getTime())) {
-    
+
       return new Date().toISOString().split("T")[0];
     }
 
@@ -776,17 +779,66 @@ const AttendanceDetail: React.FC = () => {
     employeeId,
     formattedDate
   );
-
-  const geoTrackingCoords =
-    geoData?.data?.map((item) => ({
-      lat: item.latitude,
-      lng: item.longitude,
-    })) ?? [];
-
-  // Derived data
   const users = apiData?.data?.employee;
   const workSites = apiData?.data?.work_sites ?? [];
   const attendanceLogs = apiData?.data?.attendance_logs;
+
+  const siteSegments = useMemo(() => {
+    return workSites
+      .filter(
+        (w) =>
+          typeof w.emp_marked_latitude === "number" &&
+          typeof w.emp_marked_longitude === "number" &&
+          typeof w.site?.latitude === "number" &&
+          typeof w.site?.longitude === "number"
+      )
+      .map((w) => ({
+        siteId: w.site.id,
+        siteName: w.site.name,
+        start: {
+          lat: w.emp_marked_latitude as number,
+          lng: w.emp_marked_longitude as number,
+        },
+        end: {
+          lat: w.site.latitude as number,
+          lng: w.site.longitude as number,
+        },
+      }));
+  }, [workSites]);
+
+  const haversineDistanceKm = (
+    a: { lat: number; lng: number },
+    b: { lat: number; lng: number }
+  ) => {
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const R = 6371; // km
+    const dLat = toRad(b.lat - a.lat);
+    const dLng = toRad(b.lng - a.lng);
+    const lat1 = toRad(a.lat);
+    const lat2 = toRad(b.lat);
+
+    const sinDLat = Math.sin(dLat / 2);
+    const sinDLng = Math.sin(dLng / 2);
+    const h =
+      sinDLat * sinDLat +
+      Math.cos(lat1) * Math.cos(lat2) * sinDLng * sinDLng;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  };
+
+
+
+  const geoTrackingCoords =
+    geoData?.data
+      ?.filter(
+        (item) =>
+          typeof item.latitude === "number" &&
+          typeof item.longitude === "number"
+      )
+      .map((item) => ({
+        lat: item.latitude,
+        lng: item.longitude,
+      })) ?? [];
+
 
   function getInitials(name?: string): string {
     if (!name) return "";
@@ -816,14 +868,14 @@ const AttendanceDetail: React.FC = () => {
   };
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const[selectedsiteId,setselectedsiteId]=useState<number | null>(null);
+  const [selectedsiteId, setselectedsiteId] = useState<number | null>(null);
   useEffect(() => {
     if (workSites && workSites.length > 0 && !selectedId) {
       setSelectedId(workSites[0].id);
     }
   }, [workSites, selectedId]);
-   useEffect(() => {
-    if (workSites && workSites.length > 0 && !selectedsiteId ) {
+  useEffect(() => {
+    if (workSites && workSites.length > 0 && !selectedsiteId) {
       setselectedsiteId(workSites[0].site?.id ?? null);
     }
   }, [workSites, selectedsiteId]);
@@ -836,70 +888,91 @@ const AttendanceDetail: React.FC = () => {
 
   const approveMutation = useClaimApprove();
 
-const handleSubmit = () => {
-  const changedRows = getChangedRows();
+  const handleSubmit = () => {
+    const changedRows = getChangedRows();
 
-  if (changedRows.length === 0) return;
+    if (changedRows.length === 0) return;
 
-  // ❌ AMOUNT VALIDATION
-  const invalidRow = changedRows.find((row) => {
-    if (isPM) {
-      return (
-        row.pmApprovedAmount != null && 
-        (row.pmApprovedAmount > row.amount || row.pmApprovedAmount < 0)
+    // ❌ AMOUNT VALIDATION
+    const invalidRow = changedRows.find((row) => {
+      if (isPM) {
+        return (
+          row.pmApprovedAmount != null &&
+          (row.pmApprovedAmount > row.amount || row.pmApprovedAmount < 0)
+        );
+      }
+
+      if (isDH) {
+        return (
+          row.dhApprovedAmount != null &&
+          (row.dhApprovedAmount > row.amount || row.dhApprovedAmount < 0)
+        );
+      }
+
+      return false;
+    });
+
+    if (invalidRow) {
+      toast.info(
+        `Approved amount cannot be greater than claimed amount (${invalidRow.amount}) and cannot be less than 0`
       );
+      return;
     }
 
-    if (isDH) {
-      return (
-        row.dhApprovedAmount != null && 
-        (row.dhApprovedAmount > row.amount || row.dhApprovedAmount < 0)
-      );
-    }
+    // ✅ BUILD PAYLOAD matching API structure
+    // Group changed rows by claimId
+    const rowsByClaimId = changedRows.reduce((acc, row) => {
+      const claimId = row.claimId;
+      if (!acc[claimId]) {
+        acc[claimId] = [];
+      }
+      acc[claimId].push(row);
+      return acc;
+    }, {} as Record<number, typeof changedRows>);
 
-    return false;
-  });
-
-  if (invalidRow) {
-    toast.info(
-      `Approved amount cannot be greater than claimed amount (${invalidRow.amount}) and cannot be less than 0`
-    );
-    return;
-  }
-
-  // ✅ BUILD PAYLOAD matching API structure
-  // Group changed rows by claimId
-  const rowsByClaimId = changedRows.reduce((acc, row) => {
-    const claimId = row.claimId;
-    if (!acc[claimId]) {
-      acc[claimId] = [];
-    }
-    acc[claimId].push(row);
-    return acc;
-  }, {} as Record<number, typeof changedRows>);
-
-  const payload: ApproveClaimsPayload = {
-    claims: Object.entries(rowsByClaimId).map(([claimId, rows]) => ({
-      claim_id: parseInt(claimId),
-      expenses: rows.map((row) => ({
-        expense_id: row.expenseId,
-        amount: isPM ? row.pmApprovedAmount! : row.dhApprovedAmount!,
-        remarks: (isPM ? row.pmRemarks : row.dhRemarks) || "",
+    const payload: ApproveClaimsPayload = {
+      claims: Object.entries(rowsByClaimId).map(([claimId, rows]) => ({
+        claim_id: parseInt(claimId),
+        expenses: rows.map((row) => ({
+          expense_id: row.expenseId,
+          amount: isPM ? row.pmApprovedAmount! : row.dhApprovedAmount!,
+          remarks: (isPM ? row.pmRemarks : row.dhRemarks) || "",
+        })),
       })),
-    })),
+    };
+
+    // Show info about which claims are being updated
+    const claimIds = Object.keys(rowsByClaimId);
+    if (claimIds.length > 1) {
+      toast.info(`Updating ${claimIds.length} claims: ${claimIds.join(', ')}`);
+    }
+
+    approveMutation.mutate(payload);
   };
 
-  // Show info about which claims are being updated
-  const claimIds = Object.keys(rowsByClaimId);
-  if (claimIds.length > 1) {
-    toast.info(`Updating ${claimIds.length} claims: ${claimIds.join(', ')}`);
-  }
-
-  approveMutation.mutate(payload);
-};
-
   const [tripKm, setTripKm] = useState<number>(0);
+  const [siteDistances, setSiteDistances] = useState<Record<number, number>>({});
+  const [activeSiteId, setActiveSiteId] = useState<number | null>(null);
 
+  useEffect(() => {
+    if (siteSegments.length === 0) return;
+
+    setSiteDistances((prev) => {
+      const next = { ...prev };
+      siteSegments.forEach((seg) => {
+        if (typeof next[seg.siteId] !== "number") {
+          next[seg.siteId] = haversineDistanceKm(seg.start, seg.end);
+        }
+      });
+      return next;
+    });
+  }, [siteSegments]);
+
+  useEffect(() => {
+    if (workSites.length > 0 && !activeSiteId) {
+      setActiveSiteId(workSites[0].site?.id ?? null);
+    }
+  }, [workSites, activeSiteId]);
   const fetchMaterialData = () => {
     const mockMaterials: MaterialItem[] = [
       {
@@ -963,7 +1036,7 @@ const handleSubmit = () => {
       toast.success(res.message);
       setStatusText(isApproved ? "Approved" : "Rejected");
       queryClient.invalidateQueries({ queryKey: ["workSites"] });
-    
+
     },
     onError: (err) => {
       setIsActionLoading(false);
@@ -1052,7 +1125,7 @@ const handleSubmit = () => {
     data,
     isLoading: reburismentIsLoading,
     isError: reburismentError,
-  } = useClaimsBySite(selectedsiteId??workSites[0]?.site?.id);
+  } = useClaimsBySite(selectedsiteId ?? workSites[0]?.site?.id);
   const [originalData, setOriginalData] = React.useState<ReimbursementRow[]>(
     []
   );
@@ -1107,7 +1180,7 @@ const handleSubmit = () => {
   // Handler for type remarks changes
   const handleTypeRemarksChange = (typeId: number, remarks: string) => {
     setTypeRemarks((prev) => ({ ...prev, [typeId]: remarks }));
- 
+
   };
 
   const handleBatchAction = async (status: 1 | 2) => {
@@ -1179,7 +1252,7 @@ const handleSubmit = () => {
       setCheckedRows([]);
     } catch (error) {
       toast.error("Failed to process some items");
-    
+
     } finally {
       setIsActionLoading(false);
       setIsBatchMode(false);
@@ -1389,10 +1462,18 @@ const handleSubmit = () => {
                   {workSites.map((visit, index) => (
                     <div
                       key={visit.id}
-                      onClick={() => {setSelectedId(visit.id); setselectedsiteId(visit.site?.id||null);}}
-                      className={`mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]
-           `}
+                      onClick={() => {
+                        setSelectedId(visit.id);
+                        setselectedsiteId(visit.site?.id || null);
+                        setActiveSiteId(null);
+                        setTimeout(() => {
+                          setActiveSiteId(visit.site?.id || null);
+                        }, 0);
+
+                      }}
+                      className="mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]"
                     >
+
                       <div className="flex items-center gap-3 mb-1">
                         <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
                           {index + 1}
@@ -1401,6 +1482,33 @@ const handleSubmit = () => {
                           {visit?.site?.site_id}
                         </span>
                       </div>
+
+
+                      <div className="flex items-center mb-3 gap-2 ml-9 mt-1">
+                        <span className=" text-gray-500 text-sm">
+                          Distance:{" "}
+                          {siteDistances[visit.site.id]
+                            ? `${siteDistances[visit.site.id].toFixed(2)} km`
+                            : "--"}
+                        </span>
+
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveSiteId(null);
+                            setTimeout(() => {
+                              setActiveSiteId(visit.site?.id || null);
+                            }, 0);
+
+                          }}
+                          className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800"
+                          title="View site route on map"
+                        >
+                          <MapPin size={14} />
+                          Map
+                        </button>
+                      </div>
+
 
                       <div className="flex justify-between text-[13.75px] text-black">
                         <div className="ml-9">
@@ -1495,12 +1603,18 @@ const handleSubmit = () => {
                   <div className="mt-1">
                     <GoogleMapComponent
                       coords={geoTrackingCoords}
+                      siteSegments={siteSegments}
+                      activeSiteId={activeSiteId}
                       zoom={14}
-                      onDistanceCalculated={(km) => {
-                        setTripKm(km);
-                      }}
+                      onDistanceCalculated={(km) => setTripKm(km)}
+                      onSiteDistanceCalculated={(siteId, km) =>
+                        setSiteDistances((prev) => ({ ...prev, [siteId]: km }))
+                      }
                       className="h-[220px] border border-[#E5EDF9]"
                     />
+
+
+
                   </div>
                 </div>
               </div>
@@ -1513,11 +1627,10 @@ const handleSubmit = () => {
                     <button
                       key={tab.key}
                       onClick={() => setActiveTab(tab.key)}
-                      className={`relative pb-1 text-[15.71px] font-normal transition-colors ${
-                        activeTab === tab.key
-                          ? "text-black after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#F77E16]"
-                          : "text-gray-500 hover:text-black"
-                      }`}
+                      className={`relative pb-1 text-[15.71px] font-normal transition-colors ${activeTab === tab.key
+                        ? "text-black after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#F77E16]"
+                        : "text-gray-500 hover:text-black"
+                        }`}
                     >
                       {tab.label}
                     </button>
@@ -1673,53 +1786,53 @@ const handleSubmit = () => {
 
                     const handleRowCheck =
                       (id: number) =>
-                      (e: React.ChangeEvent<HTMLInputElement>) => {
-                        // Find the type data for this row
-                        const typeData = workTypes.find(
-                          (item) => item.id === id
-                        );
-
-                        if (!typeData) {
-                          e.preventDefault();
-                          return;
-                        }
-
-                        // Check if row is disabled based on role
-                        const isWorkPending = typeData.status === null;
-
-                        let isDisabled = false;
-
-                        if (isPM) {
-                          const pmStatus = typeData.pm?.status;
-                          isDisabled =
-                            (pmStatus !== 0 && pmStatus !== undefined) ||
-                            isWorkPending;
-                        } else if (isDH) {
-                          const pmStatus = typeData.pm?.status;
-                          const dhStatus = typeData.ops?.status;
-                          isDisabled = pmStatus === 0 || isWorkPending;
-                        } else if (isHR) {
-                          isDisabled = isWorkPending;
-                        }
-
-                        // Prevent checking if row is disabled
-                        if (isDisabled) {
-                          e.preventDefault();
-                          toast.error(
-                            "This item cannot be selected (already processed or pending)."
+                        (e: React.ChangeEvent<HTMLInputElement>) => {
+                          // Find the type data for this row
+                          const typeData = workTypes.find(
+                            (item) => item.id === id
                           );
-                          return;
-                        }
 
-                        // If all checks pass, update the checked rows
-                        if (e.target.checked) {
-                          setCheckedRows((prev) => [...prev, id]);
-                        } else {
-                          setCheckedRows((prev) =>
-                            prev.filter((rowId) => rowId !== id)
-                          );
-                        }
-                      };
+                          if (!typeData) {
+                            e.preventDefault();
+                            return;
+                          }
+
+                          // Check if row is disabled based on role
+                          const isWorkPending = typeData.status === null;
+
+                          let isDisabled = false;
+
+                          if (isPM) {
+                            const pmStatus = typeData.pm?.status;
+                            isDisabled =
+                              (pmStatus !== 0 && pmStatus !== undefined) ||
+                              isWorkPending;
+                          } else if (isDH) {
+                            const pmStatus = typeData.pm?.status;
+                            const dhStatus = typeData.ops?.status;
+                            isDisabled = pmStatus === 0 || isWorkPending;
+                          } else if (isHR) {
+                            isDisabled = isWorkPending;
+                          }
+
+                          // Prevent checking if row is disabled
+                          if (isDisabled) {
+                            e.preventDefault();
+                            toast.error(
+                              "This item cannot be selected (already processed or pending)."
+                            );
+                            return;
+                          }
+
+                          // If all checks pass, update the checked rows
+                          if (e.target.checked) {
+                            setCheckedRows((prev) => [...prev, id]);
+                          } else {
+                            setCheckedRows((prev) =>
+                              prev.filter((rowId) => rowId !== id)
+                            );
+                          }
+                        };
 
                     // Get status text helper
                     const getStatusText = (
@@ -1866,11 +1979,10 @@ const handleSubmit = () => {
                                     {showCheckbox && (
                                       <input
                                         type="checkbox"
-                                        className={`rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${
-                                          isCheckboxDisabled
-                                            ? "cursor-not-allowed opacity-50"
-                                            : ""
-                                        }`}
+                                        className={`rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${isCheckboxDisabled
+                                          ? "cursor-not-allowed opacity-50"
+                                          : ""
+                                          }`}
                                         checked={checkedRows.includes(
                                           typeData.id
                                         )}
@@ -1918,9 +2030,9 @@ const handleSubmit = () => {
                                   <td className="px-2 py-3 text-center">
                                     <div className="flex justify-center items-center">
                                       {pmStatus === 0 &&
-                                      isPM &&
-                                      typeData.admin?.status === 0 &&
-                                      typeData.status !== null ? (
+                                        isPM &&
+                                        typeData.admin?.status === 0 &&
+                                        typeData.status !== null ? (
                                         <SliderToggle
                                           value={
                                             typeStatuses[typeData.id] === 1
@@ -1950,13 +2062,12 @@ const handleSubmit = () => {
                                         />
                                       ) : (
                                         <span
-                                          className={`text-[14px] font-medium ${
-                                            pmStatus === 1
-                                              ? "text-[#57A566]"
-                                              : pmStatus === 2
-                                                ? "text-[#E74242]"
-                                                : "text-gray-500"
-                                          }`}
+                                          className={`text-[14px] font-medium ${pmStatus === 1
+                                            ? "text-[#57A566]"
+                                            : pmStatus === 2
+                                              ? "text-[#E74242]"
+                                              : "text-gray-500"
+                                            }`}
                                         >
                                           {getStatusText(pmStatus)}
                                         </span>
@@ -1967,9 +2078,9 @@ const handleSubmit = () => {
                                   {/* --- PM REMARKS COLUMN --- */}
                                   <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
                                     {pmStatus === 0 &&
-                                    isPM &&
-                                    typeData.admin?.status === 0 &&
-                                    typeData.status !== null ? (
+                                      isPM &&
+                                      typeData.admin?.status === 0 &&
+                                      typeData.status !== null ? (
                                       <div className="relative">
                                         <input
                                           type="text"
@@ -1996,9 +2107,9 @@ const handleSubmit = () => {
                                   <td className="px-2 py-3 text-center">
                                     <div className="flex justify-center items-center">
                                       {dhStatus === 0 &&
-                                      isDH &&
-                                      typeData.admin?.status === 0 &&
-                                      pmStatus !== 0 ? (
+                                        isDH &&
+                                        typeData.admin?.status === 0 &&
+                                        pmStatus !== 0 ? (
                                         <SliderToggle
                                           value={
                                             typeStatuses[typeData.id] === 1
@@ -2007,7 +2118,7 @@ const handleSubmit = () => {
                                                 ? false
                                                 : null
                                           }
-                                          onChange={(val) => {}}
+                                          onChange={(val) => { }}
                                           onStatusChange={
                                             handleTypeStatusChange
                                           }
@@ -2026,13 +2137,12 @@ const handleSubmit = () => {
                                         />
                                       ) : (
                                         <span
-                                          className={`text-[14px] font-medium ${
-                                            dhStatus === 1
-                                              ? "text-[#57A566]"
-                                              : dhStatus === 2
-                                                ? "text-[#E74242]"
-                                                : "text-gray-500"
-                                          }`}
+                                          className={`text-[14px] font-medium ${dhStatus === 1
+                                            ? "text-[#57A566]"
+                                            : dhStatus === 2
+                                              ? "text-[#E74242]"
+                                              : "text-gray-500"
+                                            }`}
                                         >
                                           {getStatusText(dhStatus)}
                                         </span>
@@ -2043,8 +2153,8 @@ const handleSubmit = () => {
                                   {/* --- DH REMARKS COLUMN --- */}
                                   <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
                                     {isDH &&
-                                    typeData.admin?.status === 0 &&
-                                    pmStatus !== 0 ? (
+                                      typeData.admin?.status === 0 &&
+                                      pmStatus !== 0 ? (
                                       <div className="relative">
                                         <input
                                           type="text"
@@ -2130,11 +2240,10 @@ const handleSubmit = () => {
                   <button
                     onClick={() => handleBatchAction(1)}
                     disabled={isActionLoading || shouldDisableButtons()}
-                    className={`px-3 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
-                      isActionLoading || shouldDisableButtons()
-                        ? "bg-gray-400 cursor-not-allowed opacity-50"
-                        : "bg-[#57A566] hover:bg-[#48952A]"
-                    }`}
+                    className={`px-3 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${isActionLoading || shouldDisableButtons()
+                      ? "bg-gray-400 cursor-not-allowed opacity-50"
+                      : "bg-[#57A566] hover:bg-[#48952A]"
+                      }`}
                   >
                     {isActionLoading && actionType === "approve" ? (
                       <>
@@ -2148,11 +2257,10 @@ const handleSubmit = () => {
                   <button
                     onClick={() => handleBatchAction(2)}
                     disabled={isActionLoading || shouldDisableButtons()}
-                    className={`px-4.5 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
-                      isActionLoading || shouldDisableButtons()
-                        ? "bg-gray-400 cursor-not-allowed opacity-50"
-                        : "bg-[#E74242] hover:bg-[#d63030]"
-                    }`}
+                    className={`px-4.5 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${isActionLoading || shouldDisableButtons()
+                      ? "bg-gray-400 cursor-not-allowed opacity-50"
+                      : "bg-[#E74242] hover:bg-[#d63030]"
+                      }`}
                   >
                     {isActionLoading && actionType === "reject" ? (
                       <>
