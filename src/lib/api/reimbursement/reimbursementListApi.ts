@@ -1,5 +1,5 @@
 import httpClient from "../httpClient";
-import { ClaimApiResponse, ClaimParams, ApproveClaimPayload } from "@/types/Reburisment";
+import { ClaimApiResponse, ClaimParams } from "@/types/Reburisment";
 import { CreateClaimData, CreateClaimResponse } from "@/types/ReburismentForm";
 
 export async function getClaims(params?: ClaimParams): Promise<ClaimApiResponse> {
@@ -51,8 +51,5 @@ export async function getClaims(params?: ClaimParams): Promise<ClaimApiResponse>
   return response.data;
 }
 
-export async function approveClaim(payload: ApproveClaimPayload): Promise<any> {
-  const response = await httpClient.post("/claim/approve", payload);
-  return response.data;
-}
+
 
