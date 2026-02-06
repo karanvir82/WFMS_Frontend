@@ -78,33 +78,33 @@ export const reimbursementColumns = (
       if (isTravel && row.travelLogs?.length) {
         const isExpanded = expandedTravelRows?.has(rowIndex);
         return (
+          <div className="flex items-center ">
           <button
             onClick={() => onExpandTravel?.(rowIndex)}
-            className="flex items-center gap-3 cursor-pointer text-blue-light-8 opacity-50 h-6 hover:opacity-75 transition-opacity"
+            className=" w-15 flex items-center gap-3 cursor-pointer text-blue-light-8 opacity-50 h-6 hover:opacity-75 transition-opacity"
           >
+           
             {isExpanded ? (
               <ChevronUp size={16} className="shrink-0" />
             ) : (
               <ChevronDown size={16} className="shrink-0" />
             )}
-            <span className="text-sm leading-none">Travel</span>
-            <ImageIcon size={14} className="text-blue-light-8 shrink-0" />
-          </button>
+            
+            <div className="text-sm leading-none w-12">Travel</div>
+              </button>
+              <div className="ml-4.5"> <ImageIcon size={14} className="text-blue-light-8 opacity-50 shrink-0" /></div>
+           
+            </div>
+         
         );
       }
 
       return (
         <div
-          className={`flex items-center justify-center ${
-            row.expenseType?.toLowerCase() === "da"
-              ? "gap-7"
-              : row.expenseType?.toLowerCase() === "other"
-              ? "gap-3.5"
-              : "gap-3.5"
-          } text-blue-light-8 opacity-50 h-6`}
+          className={`flex items-center justify-center  text-blue-light-8 opacity-50 h-6`}
         >
-          <span className="text-sm leading-none ml-4 ">{row.expenseType}</span>
-          <ImageIcon size={14} className="text-blue-light-8 shrink-0" />
+          <div className="text-sm leading-none w-15  ">{row.expenseType}</div>
+        <div><ImageIcon size={14} className="text-blue-light-8 shrink-0" /></div>  
         </div>
       );
     },
