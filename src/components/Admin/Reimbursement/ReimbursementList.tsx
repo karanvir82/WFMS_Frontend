@@ -256,10 +256,12 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
               </td>
               <td className="py-1 px-2 text-sm text-gray-700 align-top">
                 {sub && (
-                  <div className="flex items-center gap-2">
-                    <span>{sub.type}</span>
-                    <ImageIcon size={14} className="text-blue-500" />
-                  </div>
+                  <div className="flex items-center  gap-2">
+                                    <div className="w-15">{sub.type}</div>
+                                    <div>
+                                    <ImageIcon size={14} className="text-blue-light-7" />
+                                    </div>
+                                  </div>
                 )}
               </td>
               <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
