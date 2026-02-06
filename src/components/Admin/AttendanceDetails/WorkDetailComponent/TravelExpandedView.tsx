@@ -78,13 +78,13 @@ export const TravelExpandedView: React.FC<Props> = ({
         <tr className="bg-white text-center text-sm border-b border-gray-14 opacity-60 text-black">
           <th className="  py-2 px-2">From</th>
           <th className="py-2  px-2">To</th>
-          <th className="py-2  px-2">Amount</th>
-          <th className="py-2 px-2">Remarks</th>
-          <th className="py-2 px-2">PM Approved Amount</th>
-          <th className="py-2 px-2">PM Remarks</th>
-          <th className="py-2 px-2">DH Approved Amount</th>
-          <th className="py-2 px-2">DH Remarks</th>
-          <th className="py-2 px-2">Edit History</th>
+          <th className="py-2  px-2"></th>
+          <th className="py-2 px-2"></th>
+          <th className="py-2 px-2"></th>
+          <th className="py-2 px-2"></th>
+          <th className="py-2 px-2"></th>
+          <th className="py-2 px-2"></th>
+          <th className="py-2 px-2"></th>
         </tr>
       </thead>
 
@@ -101,7 +101,7 @@ export const TravelExpandedView: React.FC<Props> = ({
               {log.to ?? "-"}
             </td>
             <td className=" text-blue-light-8 opacity-50 py-2 px-2">
-              ₹{log.amount ?? "-"}
+              {log.amount ?? "-"}
             </td>
             <td className=" text-blue-light-8 opacity-50 py-2 px-2">
               {" "}

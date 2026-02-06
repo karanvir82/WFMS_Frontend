@@ -11,8 +11,8 @@ import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 import Filter from "@/components/common/Filter";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ActionMenu } from "../ui/ActionMenu";
-import { EditClaimModal } from "./ReimbursmentEditClaim";
-import { ViewClaimModal } from "./ReimbursmentViewClaim";
+import { EditClaimModal } from "./components/ReimbursmentEditClaim";
+import { ViewClaimModal } from "./components/ReimbursmentViewClaim";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   reburismentHref,
