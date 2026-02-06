@@ -68,47 +68,45 @@ export const reimbursementColumns = (
       <span className="text-black font-semibold">{row.srNo}</span>
     ),
   },
-  {
-    header: "Expense Type",
-    accessor: (row, rowIndex) => {
-      const isTravel =
-        row.expenseType?.toLowerCase() === "travel" ||
-        row.expenseType?.toLowerCase() === "travelling";
-      
-      if (isTravel && row.travelLogs?.length) {
-        const isExpanded = expandedTravelRows?.has(rowIndex);
-        return (
-          <div className="flex items-center ">
+{
+  header: "Expense Type",
+  accessor: (row, rowIndex) => {
+    const isTravel =
+      row.expenseType?.toLowerCase() === "travel" ||
+      row.expenseType?.toLowerCase() === "travelling";
+    
+    if (isTravel && row.travelLogs?.length) {
+      const isExpanded = expandedTravelRows?.has(rowIndex);
+      return (
+        <div className="flex items-center gap-1.5">
+          <div className="w-20">
           <button
             onClick={() => onExpandTravel?.(rowIndex)}
-            className=" w-15 flex items-center gap-3 cursor-pointer text-blue-light-8 opacity-50 h-6 hover:opacity-75 transition-opacity"
+            className="flex items-center gap-1.5 cursor-pointer text-blue-light-8 opacity-50 h-6 hover:opacity-75 transition-opacity"
           >
-           
             {isExpanded ? (
               <ChevronUp size={16} className="shrink-0" />
             ) : (
               <ChevronDown size={16} className="shrink-0" />
             )}
-            
-            <div className="text-sm leading-none w-12">Travel</div>
-              </button>
-              <div className="ml-4.5"> <ImageIcon size={14} className="text-blue-light-8 opacity-50 shrink-0" /></div>
-           
-            </div>
-         
-        );
-      }
-
-      return (
-        <div
-          className={`flex items-center justify-center  text-blue-light-8 opacity-50 h-6`}
-        >
-          <div className="text-sm leading-none w-15  ">{row.expenseType}</div>
-        <div><ImageIcon size={14} className="text-blue-light-8 shrink-0" /></div>  
+            <div className="text-sm leading-none min-w-[60px]">Travel</div>
+          </button>
+          </div>
+          <ImageIcon size={14} className="text-blue-light-8 opacity-50 shrink-0" />
         </div>
       );
-    },
+    }
+
+    return (
+      <div className="flex items-center gap-1.5 text-blue-light-8 opacity-50 h-6">
+        <div className="text-sm leading-none w-20 text-center">
+          {row.expenseType}
+        </div>
+        <ImageIcon size={14} className="text-blue-light-8 shrink-0" />
+      </div>
+    );
   },
+},
 
 
   {
