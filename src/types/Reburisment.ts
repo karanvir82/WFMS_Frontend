@@ -221,13 +221,3 @@ export function mapClaimsToRows(
 }
 
 
-export interface ApproveExpenseItem {
-  expense_id: number;
-  amount: number;
-  remarks: string;
-}
-
-export interface ApproveClaimPayload {
-  claim_id: number;
-  expenses: ApproveExpenseItem[];
-}

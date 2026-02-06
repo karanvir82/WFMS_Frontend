@@ -11,21 +11,22 @@ import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 import Filter from "@/components/common/Filter";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ActionMenu } from "../ui/ActionMenu";
-import { EditClaimModal } from "./ReimbursmentEditClaim";
-import { ViewClaimModal } from "./ReimbursmentViewClaim";
+import { EditClaimModal } from "./components/ReimbursmentEditClaim";
+import { ViewClaimModal } from "./components/ReimbursmentViewClaim";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   reburismentHref,
   reimbursementLabel,
 } from "@/utils/breadCrumbsConstant";
 import { Column } from "@/types/tables";
-import { useClaims, useApproveClaim } from "@/hooks/useReimbursementList";
+import { useClaims } from "@/hooks/useReimbursementList";
 
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { Button } from "../ui/button";
 import { usePermissions } from "@/hooks/usePermissions";
 import { ExportIcon, ImportIcon } from "../svg/svg";
 import { MenuDropdown } from "../ui/ImportExportMenu/ImportExportMenu";
+import { useClaimApprove } from "@/hooks/useReburismentWorkDetail";
 
 interface SubExpense {
   expense_id: number;
@@ -87,7 +88,7 @@ const ReimbursementList: React.FC = () => {
   const isFinance = role === "Finance";
   const EDITABLE_STATUSES = ["Approved by OPS", "Approved by FINANCE"];
 
-  const { mutate: approveClaim, isPending: isApproving } = useApproveClaim();
+  const { mutate: approveClaim, isPending: isApproving } = useClaimApprove();
   const approvalInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   // Column Customization
@@ -171,29 +172,34 @@ const ReimbursementList: React.FC = () => {
     }
   };
 
-  const handleExpandedSubmit = (record: ReimbursementRecord) => {
-    if (!record.sub_expenses) return;
+const handleExpandedSubmit = (record: ReimbursementRecord) => {
+  if (!record.sub_expenses) return;
 
-    const expensesPayload = record.sub_expenses.map((sub) => {
-      // Try to get value from Ref, fallback to default approved_amount (which is usually claimed amount)
-      const inputRef =
-        approvalInputRefs.current[`${record.id}_${sub.expense_id}`];
-      const finalAmount = inputRef
-        ? parseFloat(inputRef.value)
-        : sub.approved_amount;
+  const expensesPayload = record.sub_expenses.map((sub) => {
+    const inputRef =
+      approvalInputRefs.current[`${record.id}_${sub.expense_id}`];
 
-      return {
-        expense_id: sub.expense_id,
-        amount: isNaN(finalAmount ?? NaN) ? 0 : finalAmount ?? 0,
-        remarks: "Approved via Quick Action", // Default remark for list view action
-      };
-    });
+    const finalAmount = inputRef
+      ? parseFloat(inputRef.value)
+      : sub.approved_amount;
 
-    approveClaim({
-      claim_id: record.id,
-      expenses: expensesPayload,
-    });
-  };
+    return {
+      expense_id: sub.expense_id,
+      amount: isNaN(finalAmount ?? NaN) ? 0 : finalAmount ?? 0,
+      remarks: "Approved via Quick Action",
+    };
+  });
+
+  approveClaim({
+    claims: [
+      {
+        claim_id: record.id,
+        expenses: expensesPayload,
+      },
+    ],
+  });
+};
+
 
   const renderExpandedRow = (record: ReimbursementRecord) => {
     if (!record.sub_expenses || record.sub_expenses.length === 0) return null;

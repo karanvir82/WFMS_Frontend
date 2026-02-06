@@ -819,6 +819,10 @@ const EmployeeInput: React.FC = () => {
       );
       return;
     }
+    if(formData.phone && !/^\d{10}$/.test(formData.phone)) {
+      toast.error("Phone number must be 10 digits.");
+      return;
+    }
 
     const addresses = ["present", "permanent"].reduce((acc, type) => {
       const anyFieldFilled = addressFields.some((field) =>
@@ -849,7 +853,7 @@ const EmployeeInput: React.FC = () => {
         middle_name: formData.middle_name || "",
         last_name: formData.last_name || "",
         short_name: formData.short_name || "",
-        phone: formData.phone || "",
+        phone: "+91" + formData.phone || "",
         date_of_birth: formData.date_of_birth || "",
         gender: formData.gender || "",
       },

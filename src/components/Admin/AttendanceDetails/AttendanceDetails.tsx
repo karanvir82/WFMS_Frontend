@@ -1557,7 +1557,7 @@ const AttendanceDetail: React.FC = () => {
               </h3>
               <div className="flex gap-1 ">
                 <div className="flex-1 mt-1">
-                  {workSites.length === 0 ? (
+       {workSites.length === 0 ? (
                     <div className="py-10 text-center text-blue-light-8 opacity-60 text-sm border border-[#E5EDF9] rounded-lg mx-2">
                       No sites visited today
                     </div>
@@ -1683,6 +1683,9 @@ const AttendanceDetail: React.FC = () => {
                         </div>
                       </div>
                     ))
+
+
+
                   )}
                 </div>
 
