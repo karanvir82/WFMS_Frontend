@@ -234,9 +234,11 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
             {/* ✅ Expense */}
             <td className="py-1 px-2 text-sm text-gray-700">
               {expense ? (
-                <div className="flex items-center gap-2">
-                  <span>{expense.type}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="w-25">{expense.type}</div>
+                  <div>
                   <ImageIcon size={14} className="text-blue-light-7" />
+                  </div>
                 </div>
               ) : (
                 ""

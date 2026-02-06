@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { X, Image as ImageIcon } from "lucide-react";
-import { useApproveClaim } from "@/hooks/useReimbursementList"; // Ensure this path is correct
+
+import { useClaimApprove } from "@/hooks/useReburismentWorkDetail";
 
 interface EditClaimModalProps {
   isOpen: boolean;
@@ -14,7 +15,7 @@ export const EditClaimModal: React.FC<EditClaimModalProps> = ({
   data,
 }) => {
   // --- API HOOK ---
-  const { mutate: approveClaim, isPending } = useApproveClaim();
+  const { mutate: approveClaim, isPending } = useClaimApprove();
 
   // --- LOCAL STATE ---
   // Store amounts by expense_id. Using string to allow empty input while typing.
@@ -53,23 +54,27 @@ export const EditClaimModal: React.FC<EditClaimModalProps> = ({
     }
   };
 
-  const handleSubmit = () => {
-    const payload = {
-      claim_id: data.id,
-      expenses: expenses.map((exp: any) => ({
-        expense_id: exp.expense_id,
-        // Convert string state back to number, default to 0 if empty
-        amount: parseFloat(approvedAmounts[exp.expense_id] || "0"),
-        remarks: remarks, // Applying the global remark to individual items as per payload structure
-      })),
-    };
-
-    approveClaim(payload, {
-      onSuccess: () => {
-        onClose();
+const handleSubmit = () => {
+  const payload = {
+    claims: [
+      {
+        claim_id: data.id,
+        expenses: expenses.map((exp: any) => ({
+          expense_id: exp.expense_id,
+          amount: parseFloat(approvedAmounts[exp.expense_id] || "0"),
+          remarks: remarks,
+        })),
       },
-    });
+    ],
   };
+
+  approveClaim(payload, {
+    onSuccess: () => {
+      onClose();
+    },
+  });
+};
+
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30 backdrop-blur-sm">
