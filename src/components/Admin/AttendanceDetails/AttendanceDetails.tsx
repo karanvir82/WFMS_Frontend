@@ -979,8 +979,7 @@ const AttendanceDetail: React.FC = () => {
 
       return false;
     });
-      return false;
-    });
+      
 
     if (invalidRow) {
       const fieldName = isPM ? "PM Approved Amount" : "DH Approved Amount";
@@ -1211,7 +1210,7 @@ const AttendanceDetail: React.FC = () => {
     isLoading: reburismentIsLoading,
     isError: reburismentError,
   } = useClaimsBySite(selectedsiteId ?? workSites[0]?.site?.id);
-  } = useClaimsBySite(selectedsiteId ?? workSites[0]?.site?.id);
+  
   const [originalData, setOriginalData] = React.useState<ReimbursementRow[]>(
     [],
   );
@@ -1558,7 +1557,11 @@ const AttendanceDetail: React.FC = () => {
               </h3>
               <div className="flex gap-1 ">
                 <div className="flex-1 mt-1">
-                  {workSites.map((visit, index) => (
+                  {workSites.length === 0 ? (
+                    <div className="py-10 text-center text-blue-light-8 opacity-60 text-sm border border-[#E5EDF9] rounded-lg mx-2">
+                      No sites visited today
+                    </div>
+                  ) : (workSites.map((visit, index) => (
                     <div
                       key={visit.id}
                       onClick={() => {
