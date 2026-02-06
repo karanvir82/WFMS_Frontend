@@ -25,6 +25,8 @@ export function usePurchaseOrders(
     queryFn: () => getPurchaseOrders({ page, limit }),
     enabled,
     meta: callbacks,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -83,7 +85,9 @@ export function usePurchaseOrdersByProjectId(projectId?: number) {
       return normalized;
     },
 
-    enabled: !!projectId, // only runs if projectId is defined
+    enabled: !!projectId, 
+    retry: false,   
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -97,6 +101,8 @@ export function useUpdatePurchaseOrder(callbacks?: {
       mutationFn: ({ poId, body }) => updatePurchaseOrder(poId, body),
       onSuccess: callbacks?.onSuccess,
       onError: callbacks?.onError,
+      retry: false, 
+      
     }
   );
 }

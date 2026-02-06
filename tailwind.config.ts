@@ -47,7 +47,15 @@ const config: Config = {
           5: "#9CA3AF",
           6: "#6B7280",
           7: "#374151",
+          8: "#e3e3e3",
+          9: "#b1b1b1",
+          10: "#a7a7a7",
+          11: "#f3f3f3",
+          12: "#f9f9f9",
+          13: "#5c5c5c",
+          14:"#E5EDF9",
         },
+
         green: {
           DEFAULT: "#22AD5C",
           dark: "#1A8245",
@@ -60,6 +68,8 @@ const config: Config = {
             5: "#C2F3D6",
             6: "#DAF8E6",
             7: "#E9FBF0",
+            8: "#18882C",
+            9:"#48952A"
           },
         },
         red: {
@@ -79,10 +89,13 @@ const config: Config = {
           dark: "#1C3FB7",
           light: {
             DEFAULT: "#5475E5",
-            2: "#8099EC",
+            2: "#3A5DCF",
             3: "#ADBCF2",
             4: "#C3CEF6",
             5: "#E1E8FF",
+            6: "#0E3A7A",
+            7: "#1763D0",
+            8: "#071C50",
           },
         },
         orange: {
@@ -98,6 +111,7 @@ const config: Config = {
           light: {
             DEFAULT: "#FCD34D",
             4: "#FFFBEB",
+            5: "#BA8321"
           },
         },
 

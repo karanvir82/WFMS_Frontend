@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Lottie from "react-lottie-player";
 import loadingSpinner from "@/assets/animations/Loading-Spinner.json";
@@ -9,16 +9,14 @@ import {
   useWorkSitesByEmployeeAndDate,
   useWorkApprove,
 } from "@/hooks/useAttendanceDetail";
-
 import { useApproveAttendance } from "@/hooks/useAttendanceInfo";
-
+import styles from "@/components/Admin/AttendanceDetails/WorkDetailComponent/reimbursement.module.css";
 import { useSearchParams } from "next/navigation";
 import GoogleMapComponent from "@/components/googleMap/GoogleMapComponent";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import {
   admin,
   AppliedForLeave,
-  approvedByAdmin,
   ops,
   pm,
   Submitted,
@@ -39,7 +37,6 @@ import {
 } from "@/utils/constants";
 import { formatTime } from "@/utils/helper";
 
-// Interfaces based on API response and existing structure
 interface MaterialItem {
   id: number;
   materialName: string;
@@ -52,14 +49,29 @@ import { useRef } from "react";
 import {
   DateIcon,
   DropdownHeaderIcon,
-  ExportIcon,
-  ImportIcon,
   ListIcon,
   SignInIcon,
   SignOutIcon,
 } from "../svg/svg";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, MoreHorizontal } from "lucide-react";
+import { Loader2, MapPin, MoreHorizontal } from "lucide-react";
+
+import { reimbursementColumns } from "./WorkDetailComponent/ReburismedntColumn";
+import { ReusableTable } from "../ui/WorkDetailTables/TableMain";
+import {
+  mapClaimsToRows,
+  ReimbursementRow,
+  TravelLogData,
+} from "@/types/Reburisment";
+import {
+  useClaimApprove,
+  useClaimsBySite,
+} from "@/hooks/useReburismentWorkDetail";
+import { TableActions } from "../ui/WorkDetailTables/TableActionSubmitCancel";
+import {
+  ApproveClaimsPayload,
+} from "@/types/reburisment_workDetail";
+import { TravelExpandedView } from "./WorkDetailComponent/TravelExpandedView";
 
 const SliderToggle = ({
   value,
@@ -216,6 +228,7 @@ const HistoryPopover = ({ history }: { history: any[] }) => {
   const [isOpen, setIsOpen] = useState(false);
   const popoverRef = React.useRef<HTMLDivElement>(null);
 
+
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
@@ -285,19 +298,18 @@ const HistoryPopover = ({ history }: { history: any[] }) => {
                         Added:
                       </span>
                       <span
-                        className={`px-3 py-0.5 rounded text-center text-xs font-normal ${
-                          item.status === "Completed" ||
+                        className={`px-3 py-0.5 rounded text-center text-xs font-normal ${item.status === "Completed" ||
                           item.status === "COMPLETED" ||
                           item.status === "APPROVED"
-                            ? "bg-[#48952A] text-white"
-                            : item.status === "Rejected"
-                              ? "bg-[#FDF1CE] text-black"
-                              : "bg-[#D9A300] text-white"
-                        }`}
+                          ? "bg-[#48952A] text-white"
+                          : item.status === "Rejected"
+                            ? "bg-[#FDF1CE] text-black"
+                            : "bg-[#D9A300] text-white"
+                          }`}
                       >
                         {item.status
                           ? item.status.charAt(0).toUpperCase() +
-                            item.status.slice(1).toLowerCase()
+                          item.status.slice(1).toLowerCase()
                           : ""}
                       </span>
                     </div>
@@ -333,7 +345,7 @@ const AttendanceDetail: React.FC = () => {
   const [materialList, setMaterialList] = useState<MaterialItem[]>([]);
 
   const [actionType, setActionType] = useState<"approve" | "reject" | null>(
-    null
+    null,
   );
   const queryClient = useQueryClient();
   const [isActionLoading, setIsActionLoading] = useState(false);
@@ -347,7 +359,7 @@ const AttendanceDetail: React.FC = () => {
   const tabs = [
     { key: "type", label: "Type/Activity" },
     // { key: "material", label: "Material List" },
-    // { key: "reburisment", label: "Reburisment" },
+    { key: "Reimbursement", label: "Reimbursement" },
     // { key: "wwc", label: "WWC Status" },
     // { key: "billing", label: "Billing Status" },
   ];
@@ -366,13 +378,14 @@ const AttendanceDetail: React.FC = () => {
     const [remarks, setRemarks] = useState("");
     const dropdownRef = React.useRef<HTMLDivElement>(null);
 
+
     const { token, userInfo, status: sessionStatus } = useAuthSession();
     const userRole = userInfo?.role;
 
     const searchParams = useSearchParams();
     const approvalStatusFromParams = attendanceLogs?.status?.code || "";
     const actionFromParams = attendanceLogs?.action || "";
-    const recordIdFromParams = searchParams.get("id");
+    const recordIdFromParams = String(users?.attendance_id || "");
 
     const { mutate: approveAttendanceMutation, isPending } =
       useApproveAttendance({
@@ -545,7 +558,7 @@ const AttendanceDetail: React.FC = () => {
 
       if (!isDropdownEnabled) {
         toast.error(
-          "You don't have permission to update this attendance status"
+          "You don't have permission to update this attendance status",
         );
         return;
       }
@@ -571,7 +584,7 @@ const AttendanceDetail: React.FC = () => {
 
       if (!finalAttendanceId) {
         toast.error(
-          "Cannot update attendance - attendance ID not found in URL"
+          "Cannot update attendance - attendance ID not found in URL",
         );
         return;
       }
@@ -596,6 +609,8 @@ const AttendanceDetail: React.FC = () => {
       return () =>
         document.removeEventListener("mousedown", handleClickOutside);
     }, []);
+
+
 
     return (
       <>
@@ -737,17 +752,41 @@ const AttendanceDetail: React.FC = () => {
     }
 
     if (isNaN(date.getTime())) {
-      console.warn("Invalid date provided, using current date");
+
       return new Date().toISOString().split("T")[0];
     }
 
     return date.toISOString().split("T")[0];
   };
 
+  const [expandedTravelRows, setExpandedTravelRows] = React.useState<
+    Set<number>
+  >(new Set());
+
+  const handleExpandTravel = (rowIndex: number) => {
+    setExpandedTravelRows((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(rowIndex)) {
+        newSet.delete(rowIndex);
+      } else {
+        newSet.add(rowIndex);
+      }
+      return newSet;
+    });
+  };
+
+  const columns = React.useMemo(
+    () =>
+      reimbursementColumns(isPM, isDH, expandedTravelRows, handleExpandTravel),
+    [isPM, isDH, expandedTravelRows],
+  );
+
   const [isLoading, setIsLoading] = useState(true);
+  const SelectedTab =
+    (searchParams.get("tab") as string) || (params?.tab as string);
   const [activeTab, setActiveTab] = useState<
     "material" | "type" | "reburisment" | "wwc" | "billing" | string
-  >("type");
+  >(SelectedTab);
   const formattedDate = formatDateForAPI(selectedDate);
 
   const {
@@ -758,19 +797,68 @@ const AttendanceDetail: React.FC = () => {
   } = useWorkSitesByEmployeeAndDate(employeeId, formattedDate);
   const { data: geoData } = useGeoTrackingByEmployeeAndDate(
     employeeId,
-    formattedDate
+    formattedDate,
   );
-
-  const geoTrackingCoords =
-    geoData?.data?.map((item) => ({
-      lat: item.latitude,
-      lng: item.longitude,
-    })) ?? [];
-
-  // Derived data
   const users = apiData?.data?.employee;
   const workSites = apiData?.data?.work_sites ?? [];
   const attendanceLogs = apiData?.data?.attendance_logs;
+
+  const siteSegments = useMemo(() => {
+    return workSites
+      .filter(
+        (w) =>
+          typeof w.emp_marked_latitude === "number" &&
+          typeof w.emp_marked_longitude === "number" &&
+          typeof w.site?.latitude === "number" &&
+          typeof w.site?.longitude === "number"
+      )
+      .map((w) => ({
+        siteId: w.site.id,
+        siteName: w.site.name,
+        start: {
+          lat: w.emp_marked_latitude as number,
+          lng: w.emp_marked_longitude as number,
+        },
+        end: {
+          lat: w.site.latitude as number,
+          lng: w.site.longitude as number,
+        },
+      }));
+  }, [workSites]);
+
+  const haversineDistanceKm = (
+    a: { lat: number; lng: number },
+    b: { lat: number; lng: number }
+  ) => {
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const R = 6371; // km
+    const dLat = toRad(b.lat - a.lat);
+    const dLng = toRad(b.lng - a.lng);
+    const lat1 = toRad(a.lat);
+    const lat2 = toRad(b.lat);
+
+    const sinDLat = Math.sin(dLat / 2);
+    const sinDLng = Math.sin(dLng / 2);
+    const h =
+      sinDLat * sinDLat +
+      Math.cos(lat1) * Math.cos(lat2) * sinDLng * sinDLng;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  };
+
+
+
+  const geoTrackingCoords =
+    geoData?.data
+      ?.filter(
+        (item) =>
+          typeof item.latitude === "number" &&
+          typeof item.longitude === "number"
+      )
+      .map((item) => ({
+        lat: item.latitude,
+        lng: item.longitude,
+      })) ?? [];
+
 
   function getInitials(name?: string): string {
     if (!name) return "";
@@ -787,33 +875,188 @@ const AttendanceDetail: React.FC = () => {
     );
   }
 
-  const formatTimeOnly = (dateString: string | null) => {
-    if (!dateString) return "-";
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "-";
-
-    return date.toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    });
-  };
-
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedsiteId, setselectedsiteId] = useState<number | null>(null);
   useEffect(() => {
     if (workSites && workSites.length > 0 && !selectedId) {
       setSelectedId(workSites[0].id);
     }
   }, [workSites, selectedId]);
+  useEffect(() => {
+    if (workSites && workSites.length > 0 && !selectedsiteId) {
+      setselectedsiteId(workSites[0].site?.id ?? null);
+    }
+  }, [workSites, selectedsiteId]);
 
   const { data: workSiteProgressData } = useWorkSiteProgressByEmployeeAndDate(
     selectedId ?? workSites[0]?.id,
     employeeId,
-    formattedDate
+    formattedDate,
   );
 
-  const [tripKm, setTripKm] = useState<number>(0);
+  const approveMutation = useClaimApprove();
 
+  const hasTravelLogChanges = (
+    currentLogs: TravelLogData[] = [],
+    originalLogs: TravelLogData[] = [],
+  ): boolean => {
+    if (!currentLogs.length && !originalLogs.length) return false;
+    if (currentLogs.length !== originalLogs.length) return true;
+
+    return currentLogs.some((log, i) => {
+      const original = originalLogs[i];
+      if (!original) return true;
+
+      return (
+        log.pmApprovedAmount !== original.pmApprovedAmount ||
+        log.pmRemarks !== original.pmRemarks ||
+        log.dhApprovedAmount !== original.dhApprovedAmount ||
+        log.dhRemarks !== original.dhRemarks
+      );
+    });
+  };
+
+  const handleSubmit = () => {
+    // Merge tableData with originalData for unchanged rows
+    const allRows = tableData.map((row, index) => {
+      const original = originalData[index];
+
+      // If row is changed, use tableData values, otherwise use originalData values
+      const isChanged =
+        // Normal (non-travel) approvals
+        (isPM &&
+          (row.pmApprovedAmount !== original.pmApprovedAmount ||
+            row.pmRemarks !== original.pmRemarks)) ||
+        (isDH &&
+          (row.dhApprovedAmount !== original.dhApprovedAmount ||
+            row.dhRemarks !== original.dhRemarks)) ||
+        // ✅ Travel expanded approvals
+        hasTravelLogChanges(row.travelLogs, original.travelLogs);
+
+      if (isChanged) {
+        return row; // Use changed values
+      }
+
+      // For unchanged rows, ensure we use the appropriate approved amount and remarks
+      return {
+        ...row,
+        pmApprovedAmount: isPM
+          ? original.pmApprovedAmount
+          : row.pmApprovedAmount,
+        pmRemarks: isPM ? original.pmRemarks : row.pmRemarks,
+        dhApprovedAmount: isDH
+          ? original.dhApprovedAmount
+          : row.dhApprovedAmount,
+        dhRemarks: isDH ? original.dhRemarks : row.dhRemarks,
+      };
+    });
+
+    if (allRows.length === 0) {
+      toast.info("No data to submit");
+      return;
+    }
+
+    // ✅ AMOUNT VALIDATION (normal + travel)
+    const invalidRow = allRows.find((row) => {
+      // 🔹 Travel rows
+      if (row.travelLogs?.length) {
+        return row.travelLogs.some((log) => {
+          const approved = isPM ? log.pmApprovedAmount : log.dhApprovedAmount;
+
+          if (approved != null) {
+            return approved > log.amount || approved < 0;
+          }
+          return false;
+        });
+      }
+
+      // 🔹 Normal row
+      const approved = isPM ? row.pmApprovedAmount : row.dhApprovedAmount;
+
+      if (approved != null) {
+        return approved > row.amount || approved < 0;
+      }
+
+      return false;
+    });
+      
+
+    if (invalidRow) {
+      const fieldName = isPM ? "PM Approved Amount" : "DH Approved Amount";
+      toast.info(
+        `${fieldName} cannot be greater than claimed amount and cannot be less than 0`,
+      );
+      return;
+    }
+
+    // ✅ BUILD PAYLOAD for ALL rows
+    const rowsByClaimId = allRows.reduce(
+      (acc, row) => {
+        const claimId = row.claimId;
+        if (!acc[claimId]) {
+          acc[claimId] = [];
+        }
+        acc[claimId].push(row);
+        return acc;
+      },
+      {} as Record<number, typeof allRows>,
+    );
+
+    const payload: ApproveClaimsPayload = {
+      claims: Object.entries(rowsByClaimId).map(([claimId, rows]) => ({
+        claim_id: parseInt(claimId),
+        expenses: rows.flatMap((row) => {
+          // Travel expenses
+          if (row.travelLogs?.length) {
+            return row.travelLogs.map((log) => ({
+              expense_id: log.expense_id,
+              amount: isPM
+                ? log.pmApprovedAmount || 0
+                : log.dhApprovedAmount || 0,
+              remarks: isPM ? log.pmRemarks || "" : log.dhRemarks || "",
+            }));
+          }
+
+          // Non-travel expense
+          return [
+            {
+              expense_id: row.expenseId,
+              amount: isPM
+                ? row.pmApprovedAmount || 0
+                : row.dhApprovedAmount || 0,
+              remarks: isPM ? row.pmRemarks || "" : row.dhRemarks || "",
+            },
+          ];
+        }),
+      })),
+    };
+
+    approveMutation.mutate(payload);
+  };
+
+  const [tripKm, setTripKm] = useState<number>(0);
+  const [siteDistances, setSiteDistances] = useState<Record<number, number>>({});
+  const [activeSiteId, setActiveSiteId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (siteSegments.length === 0) return;
+
+    setSiteDistances((prev) => {
+      const next = { ...prev };
+      siteSegments.forEach((seg) => {
+        if (typeof next[seg.siteId] !== "number") {
+          next[seg.siteId] = haversineDistanceKm(seg.start, seg.end);
+        }
+      });
+      return next;
+    });
+  }, [siteSegments]);
+
+  useEffect(() => {
+    if (workSites.length > 0 && !activeSiteId) {
+      setActiveSiteId(workSites[0].site?.id ?? null);
+    }
+  }, [workSites, activeSiteId]);
   const fetchMaterialData = () => {
     const mockMaterials: MaterialItem[] = [
       {
@@ -877,7 +1120,6 @@ const AttendanceDetail: React.FC = () => {
       toast.success(res.message);
       setStatusText(isApproved ? "Approved" : "Rejected");
       queryClient.invalidateQueries({ queryKey: ["workSites"] });
-      console.log("API Response:", res);
     },
     onError: (err) => {
       setIsActionLoading(false);
@@ -955,11 +1197,89 @@ const AttendanceDetail: React.FC = () => {
       },
     ]);
   };
+  // Determine effective site id: prefer query param `site_id` or `siteId`, else use selectedId or first work site
+  const siteParam =
+    searchParams.get("site_id") ?? searchParams.get("siteId") ?? params?.siteId;
+
+  const siteIdFromQuery = siteParam ? Number(siteParam) : undefined;
+  const effectiveSiteId =
+    siteIdFromQuery ?? selectedId ?? workSites[0]?.site?.id;
+
+  const {
+    data,
+    isLoading: reburismentIsLoading,
+    isError: reburismentError,
+  } = useClaimsBySite(selectedsiteId ?? workSites[0]?.site?.id);
+  
+  const [originalData, setOriginalData] = React.useState<ReimbursementRow[]>(
+    [],
+  );
+  const [tableData, setTableData] = React.useState<ReimbursementRow[]>([]);
+
+  useEffect(() => {
+    if (data) {
+      const mapped = mapClaimsToRows(data);
+      setOriginalData(mapped); // 🔒 keep original
+      setTableData(mapped); // ✏️ editable copy
+    }
+  }, [data]);
+  const handleCancel = () => {
+    setTableData(originalData); // 🔁 revert changes
+  };
+  const isDirty = React.useMemo(() => {
+    if (originalData.length !== tableData.length) return true;
+
+    return tableData.some((row, index) => {
+      const original = originalData[index];
+
+      // Check top-level fields
+      const topLevelChanged =
+        row.pmApprovedAmount !== original.pmApprovedAmount ||
+        row.pmRemarks !== original.pmRemarks ||
+        row.dhApprovedAmount !== original.dhApprovedAmount ||
+        row.dhRemarks !== original.dhRemarks;
+
+      // Check travel logs if it's a travel expense
+      const isTravel =
+        row.expenseType?.toLowerCase() === "travel" ||
+        row.expenseType?.toLowerCase() === "travelling";
+
+      if (isTravel) {
+        const travelLogsChanged = hasTravelLogChanges(
+          row.travelLogs || [],
+          original.travelLogs || [],
+        );
+        return topLevelChanged || travelLogsChanged;
+      }
+
+      return topLevelChanged;
+    });
+  }, [tableData, originalData]);
+  const getChangedRows = () => {
+    return tableData.filter((row, index) => {
+      const original = originalData[index];
+
+      if (isPM) {
+        return (
+          row.pmApprovedAmount !== original.pmApprovedAmount ||
+          row.pmRemarks !== original.pmRemarks
+        );
+      }
+
+      if (isDH) {
+        return (
+          row.dhApprovedAmount !== original.dhApprovedAmount ||
+          row.dhRemarks !== original.dhRemarks
+        );
+      }
+
+      return false;
+    });
+  };
 
   // Handler for type remarks changes
   const handleTypeRemarksChange = (typeId: number, remarks: string) => {
     setTypeRemarks((prev) => ({ ...prev, [typeId]: remarks }));
-    console.log(`Type ${typeId} remarks:`, remarks);
   };
 
   const handleBatchAction = async (status: 1 | 2) => {
@@ -1000,7 +1320,7 @@ const AttendanceDetail: React.FC = () => {
       if (ineligibleRows.length > 0) {
         toast.error(`Cannot process  already processed`);
         setCheckedRows((prev) =>
-          prev.filter((id) => !ineligibleRows.includes(id))
+          prev.filter((id) => !ineligibleRows.includes(id)),
         );
         return;
       }
@@ -1031,7 +1351,6 @@ const AttendanceDetail: React.FC = () => {
       setCheckedRows([]);
     } catch (error) {
       toast.error("Failed to process some items");
-      console.error(error);
     } finally {
       setIsActionLoading(false);
       setIsBatchMode(false);
@@ -1039,7 +1358,7 @@ const AttendanceDetail: React.FC = () => {
   };
   const buildHistory = (
     workType: any,
-    approvalStatusMap: Record<number, string>
+    approvalStatusMap: Record<number, string>,
   ) => {
     const history: any[] = [];
 
@@ -1097,7 +1416,7 @@ const AttendanceDetail: React.FC = () => {
 
   return (
     <div>
-      <div className="flex-1">
+      <div className="flex-1 font-inter">
         <div className=" bg-white dark:bg-gray-900 ">
           <div className="flex justify-between items-center mb-1 mt-[-10px]">
             <div className="flex items-center space-x-2">
@@ -1117,44 +1436,6 @@ const AttendanceDetail: React.FC = () => {
                   ]}
                 />
               </div>
-
-              {/* <div className="relative bg-[#fafafa] main-menu">
-                <button
-                  onClick={toggleMenu}
-                  className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
-                >
-                  <MoreHorizontal className="w-4 h-4 rotate-90" />
-                </button>
-
-                {isMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
-                    <div className="py-1">
-                      <button
-                        onClick={handleImport}
-                        className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                      >
-                        <div className="flex gap-2">
-                          <div>
-                            <ImportIcon className="w-3.5 h-3.5 font-normal mt-1 text-blue-600" />
-                          </div>
-                          <div>Import</div>
-                        </div>
-                      </button>
-                      <button
-                        onClick={handleExport}
-                        className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                      >
-                        <div className="flex gap-2">
-                          <div>
-                            <ExportIcon className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal" />
-                          </div>
-                          <div>Export</div>
-                        </div>
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div> */}
             </div>
           </div>
           <div className="border border-[#E5EDF9] rounded-[8px] mb-1 ">
@@ -1183,7 +1464,7 @@ const AttendanceDetail: React.FC = () => {
                   <div className="flex items-center gap-1 bg-[#EDEDED] rounded-full h-5 -mt-1 text-[11.68px] ">
                     <div className="w-4.5 h-4.5 bg-gray-300 rounded-full overflow-hidden">
                       <img
-                        src={"/api/placeholder/22/21"}
+                        src="/images/icon/profile.jpg"
                         alt="Profile"
                         className="w-full h-full object-cover"
                       />
@@ -1276,13 +1557,25 @@ const AttendanceDetail: React.FC = () => {
               </h3>
               <div className="flex gap-1 ">
                 <div className="flex-1 mt-1">
-                  {workSites.map((visit, index) => (
+       {workSites.length === 0 ? (
+                    <div className="py-10 text-center text-blue-light-8 opacity-60 text-sm border border-[#E5EDF9] rounded-lg mx-2">
+                      No sites visited today
+                    </div>
+                  ) : (workSites.map((visit, index) => (
                     <div
                       key={visit.id}
-                      onClick={() => setSelectedId(visit.id)}
-                      className={`mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]
-           `}
+                      onClick={() => {
+                        setSelectedId(visit.id);
+                        setselectedsiteId(visit.site?.id || null);
+                        setActiveSiteId(null);
+                        setTimeout(() => {
+                          setActiveSiteId(visit.site?.id || null);
+                        }, 0);
+
+                      }}
+                      className="mb-3 py-3 hover:bg-[#F5F5F5] bg-white shadow-[0px_4px_4px_0px_#5A5A5A40] px-2 mx-1 rounded-[8px] cursor-pointer transition-all duration-200 border border-[#E5EDF9]"
                     >
+
                       <div className="flex items-center gap-3 mb-1">
                         <span className=" text-black px-2 py-1 border bg-white rounded-full text-xs font-medium w-6 h-6 flex items-center justify-center">
                           {index + 1}
@@ -1292,77 +1585,108 @@ const AttendanceDetail: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="flex justify-between text-[13.75px] text-black">
-                        <div className="ml-9">
-                          <div className=" text-[13.75px] font-normal">
-                            Project
-                          </div>
-                          <div className="font-light text-[13.75px]">
-                            {visit?.project?.name || ""}
-                          </div>
-                        </div>
 
-                        <div>
-                          <div className=" text-[13.75px] font-normal">
-                            Visit No
-                          </div>
-                          <div className="font-light text-[13.75px]">
-                            {visit?.visit_number}
-                          </div>
-                        </div>
+                      <div className="flex items-center mb-3 gap-2 ml-9 mt-1">
+                        <span className=" text-gray-500 text-sm">
+                          Distance:{" "}
+                          {siteDistances[visit.site.id]
+                            ? `${siteDistances[visit.site.id].toFixed(2)} km`
+                            : "--"}
+                        </span>
 
-                        <div>
-                          <div className=" text-[13.75px] font-normal">
-                            Start Time
-                          </div>
-                          <div className="font-light text-[13.75px]">
-                            {formatTime(visit?.start_time || "")}
-                          </div>
-                        </div>
-                        <div>
-                          <div className=" text-[13.75px] font-normal">
-                            End Time
-                          </div>
-                          <div className="font-light text-[13.75px]">
-                            {formatTime(visit?.end_time || "")}
-                          </div>
-                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveSiteId(null);
+                            setTimeout(() => {
+                              setActiveSiteId(visit.site?.id || null);
+                            }, 0);
 
-                        <div>
-                          <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                            Lat.
+                          }}
+                          className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800"
+                          title="View site route on map"
+                        >
+                          <MapPin size={14} />
+                          Map
+                        </button>
+                      </div>
+
+
+                        <div className="flex justify-between text-[13.75px] text-black">
+                          <div className="ml-9">
+                            <div className=" text-[13.75px] font-normal">
+                              Project
+                            </div>
+                            <div className="font-light text-[13.75px]">
+                              {visit?.project?.name || ""}
+                            </div>
                           </div>
-                          <div className="font-light text-[13.75px] whitespace-nowrap">
-                            {visit?.site?.latitude}
+
+                          <div>
+                            <div className=" text-[13.75px] font-normal">
+                              Visit No
+                            </div>
+                            <div className="font-light text-[13.75px]">
+                              {visit?.visit_number}
+                            </div>
                           </div>
-                        </div>
-                        <div>
-                          <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                            Lat. Actual
+
+                          <div>
+                            <div className=" text-[13.75px] font-normal">
+                              Start Time
+                            </div>
+                            <div className="font-light text-[13.75px]">
+                              {formatTime(visit?.start_time || "")}
+                            </div>
                           </div>
-                          <div className="font-light text-[13.75px] whitespace-nowrap">
-                            {visit?.emp_marked_latitude}
+                          <div>
+                            <div className=" text-[13.75px] font-normal">
+                              End Time
+                            </div>
+                            <div className="font-light text-[13.75px]">
+                              {formatTime(visit?.end_time || "")}
+                            </div>
                           </div>
-                        </div>
-                        <div className="">
-                          <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                            Long.
+
+                          <div>
+                            <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                              Lat.
+                            </div>
+                            <div className="font-light text-[13.75px] whitespace-nowrap">
+                              {visit?.site?.latitude}
+                            </div>
                           </div>
-                          <div className="font-light text-[13.75px] whitespace-nowrap">
-                            {visit?.site?.longitude}
+                          <div>
+                            <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                              Lat. Actual
+                            </div>
+                            <div className="font-light text-[13.75px] whitespace-nowrap">
+                              {visit?.emp_marked_latitude}
+                            </div>
                           </div>
-                        </div>
-                        <div className="mr-2">
-                          <div className=" text-[13.75px] font-normal whitespace-nowrap">
-                            Long. Actual
+                          <div className="">
+                            <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                              Long.
+                            </div>
+                            <div className="font-light text-[13.75px] whitespace-nowrap">
+                              {visit?.site?.longitude}
+                            </div>
                           </div>
-                          <div className="font-light text-[13.75px] whitespace-nowrap">
-                            {visit?.emp_marked_longitude}
+                          <div className="mr-2">
+                            <div className=" text-[13.75px] font-normal whitespace-nowrap">
+                              Long. Actual
+                            </div>
+                            <div className="font-light text-[13.75px] whitespace-nowrap">
+                              {visit?.emp_marked_longitude}
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))
+
+
+
+                  )}
                 </div>
 
                 <div className="w-[340px]  ">
@@ -1385,12 +1709,18 @@ const AttendanceDetail: React.FC = () => {
                   <div className="mt-1">
                     <GoogleMapComponent
                       coords={geoTrackingCoords}
+                      siteSegments={siteSegments}
+                      activeSiteId={activeSiteId}
                       zoom={14}
-                      onDistanceCalculated={(km) => {
-                        setTripKm(km);
-                      }}
+                      onDistanceCalculated={(km) => setTripKm(km)}
+                      onSiteDistanceCalculated={(siteId, km) =>
+                        setSiteDistances((prev) => ({ ...prev, [siteId]: km }))
+                      }
                       className="h-[220px] border border-[#E5EDF9]"
                     />
+
+
+
                   </div>
                 </div>
               </div>
@@ -1403,26 +1733,23 @@ const AttendanceDetail: React.FC = () => {
                     <button
                       key={tab.key}
                       onClick={() => setActiveTab(tab.key)}
-                      className={`relative pb-1 text-[15.71px] font-normal transition-colors ${
-                        activeTab === tab.key
-                          ? "text-black after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#F77E16]"
-                          : "text-gray-500 hover:text-black"
-                      }`}
+                      className={`relative pb-1 text-[15.71px] font-normal transition-colors ${activeTab === tab.key
+                        ? "text-black after:absolute after:bottom-[1px] after:left-0 after:w-full after:h-[1px] after:bg-[#F77E16]"
+                        : "text-gray-500 hover:text-black"
+                        }`}
                     >
                       {tab.label}
                     </button>
                   ))}
                 </div>
               </div>
-
               {/* Description */}
               <p className="text-sm text-black mb-2 mx-1 mt-2">
                 Description from the employee or user regarding the material use
                 will mention in this place.
               </p>
-
               {/* Conditional Rendering */}
-              {activeTab === "material" ? (
+              {activeTab === "material" && (
                 <div>
                   <table className="w-full [&>thead>tr>th]:py-2 [&>tbody>tr>td]:py-2 mx-1 border border-[#E5EDF9]">
                     <thead className="border-b border-[#E5EDF9]">
@@ -1470,7 +1797,8 @@ const AttendanceDetail: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-              ) : (
+              )}{" "}
+              {activeTab === "type" && (
                 // Replace the entire Type/Activity table section (from line 1118 to the end) with this:
 
                 <div>
@@ -1483,7 +1811,7 @@ const AttendanceDetail: React.FC = () => {
 
                     // Helper function to check if a row is eligible for selection
                     const isRowEligibleForSelection = (
-                      typeData: any
+                      typeData: any,
                     ): boolean => {
                       if (!typeData) return false;
 
@@ -1506,7 +1834,7 @@ const AttendanceDetail: React.FC = () => {
                       if (workTypes.length === 0) return false;
 
                       return workTypes.every((typeData) =>
-                        isRowEligibleForSelection(typeData)
+                        isRowEligibleForSelection(typeData),
                       );
                     };
 
@@ -1516,7 +1844,7 @@ const AttendanceDetail: React.FC = () => {
 
                     // --- Handlers ---
                     const handleHeaderCheck = (
-                      e: React.ChangeEvent<HTMLInputElement>
+                      e: React.ChangeEvent<HTMLInputElement>,
                     ) => {
                       if (e.target.checked) {
                         // Get only eligible rows (not disabled) based on current user role
@@ -1567,54 +1895,54 @@ const AttendanceDetail: React.FC = () => {
                       (e: React.ChangeEvent<HTMLInputElement>) => {
                         // Find the type data for this row
                         const typeData = workTypes.find(
-                          (item) => item.id === id
+                          (item) => item.id === id,
                         );
 
-                        if (!typeData) {
-                          e.preventDefault();
-                          return;
-                        }
+                          if (!typeData) {
+                            e.preventDefault();
+                            return;
+                          }
 
-                        // Check if row is disabled based on role
-                        const isWorkPending = typeData.status === null;
+                          // Check if row is disabled based on role
+                          const isWorkPending = typeData.status === null;
 
-                        let isDisabled = false;
+                          let isDisabled = false;
 
-                        if (isPM) {
-                          const pmStatus = typeData.pm?.status;
-                          isDisabled =
-                            (pmStatus !== 0 && pmStatus !== undefined) ||
-                            isWorkPending;
-                        } else if (isDH) {
-                          const pmStatus = typeData.pm?.status;
-                          const dhStatus = typeData.ops?.status;
-                          isDisabled = pmStatus === 0 || isWorkPending;
-                        } else if (isHR) {
-                          isDisabled = isWorkPending;
-                        }
+                          if (isPM) {
+                            const pmStatus = typeData.pm?.status;
+                            isDisabled =
+                              (pmStatus !== 0 && pmStatus !== undefined) ||
+                              isWorkPending;
+                          } else if (isDH) {
+                            const pmStatus = typeData.pm?.status;
+                            const dhStatus = typeData.ops?.status;
+                            isDisabled = pmStatus === 0 || isWorkPending;
+                          } else if (isHR) {
+                            isDisabled = isWorkPending;
+                          }
 
-                        // Prevent checking if row is disabled
-                        if (isDisabled) {
-                          e.preventDefault();
-                          toast.error(
-                            "This item cannot be selected (already processed or pending)."
-                          );
-                          return;
-                        }
+                          // Prevent checking if row is disabled
+                          if (isDisabled) {
+                            e.preventDefault();
+                            toast.error(
+                              "This item cannot be selected (already processed or pending)."
+                            );
+                            return;
+                          }
 
-                        // If all checks pass, update the checked rows
-                        if (e.target.checked) {
-                          setCheckedRows((prev) => [...prev, id]);
-                        } else {
-                          setCheckedRows((prev) =>
-                            prev.filter((rowId) => rowId !== id)
-                          );
-                        }
-                      };
+                          // If all checks pass, update the checked rows
+                          if (e.target.checked) {
+                            setCheckedRows((prev) => [...prev, id]);
+                          } else {
+                            setCheckedRows((prev) =>
+                              prev.filter((rowId) => rowId !== id)
+                            );
+                          }
+                        };
 
                     // Get status text helper
                     const getStatusText = (
-                      status: number | undefined | null
+                      status: number | undefined | null,
                     ) => {
                       if (status === 0) return "Pending";
                       if (status === 1) return "Approved";
@@ -1656,16 +1984,16 @@ const AttendanceDetail: React.FC = () => {
                                       }
 
                                       return false;
-                                    }
+                                    },
                                   );
 
                                   const selectableIds = selectableRows.map(
-                                    (item) => item.id
+                                    (item) => item.id,
                                   );
                                   const allSelectableChecked =
                                     selectableIds.length > 0 &&
                                     selectableIds.every((id) =>
-                                      checkedRows.includes(id)
+                                      checkedRows.includes(id),
                                     );
 
                                   // Check if any rows are disabled
@@ -1757,13 +2085,12 @@ const AttendanceDetail: React.FC = () => {
                                     {showCheckbox && (
                                       <input
                                         type="checkbox"
-                                        className={`rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${
-                                          isCheckboxDisabled
-                                            ? "cursor-not-allowed opacity-50"
-                                            : ""
-                                        }`}
+                                        className={`rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${isCheckboxDisabled
+                                          ? "cursor-not-allowed opacity-50"
+                                          : ""
+                                          }`}
                                         checked={checkedRows.includes(
-                                          typeData.id
+                                          typeData.id,
                                         )}
                                         onChange={handleRowCheck(typeData.id)}
                                         disabled={isCheckboxDisabled}
@@ -1809,9 +2136,9 @@ const AttendanceDetail: React.FC = () => {
                                   <td className="px-2 py-3 text-center">
                                     <div className="flex justify-center items-center">
                                       {pmStatus === 0 &&
-                                      isPM &&
-                                      typeData.admin?.status === 0 &&
-                                      typeData.status !== null ? (
+                                        isPM &&
+                                        typeData.admin?.status === 0 &&
+                                        typeData.status !== null ? (
                                         <SliderToggle
                                           value={
                                             typeStatuses[typeData.id] === 1
@@ -1841,13 +2168,12 @@ const AttendanceDetail: React.FC = () => {
                                         />
                                       ) : (
                                         <span
-                                          className={`text-[14px] font-medium ${
-                                            pmStatus === 1
-                                              ? "text-[#57A566]"
-                                              : pmStatus === 2
-                                                ? "text-[#E74242]"
-                                                : "text-gray-500"
-                                          }`}
+                                          className={`text-[14px] font-medium ${pmStatus === 1
+                                            ? "text-[#57A566]"
+                                            : pmStatus === 2
+                                              ? "text-[#E74242]"
+                                              : "text-gray-500"
+                                            }`}
                                         >
                                           {getStatusText(pmStatus)}
                                         </span>
@@ -1858,9 +2184,9 @@ const AttendanceDetail: React.FC = () => {
                                   {/* --- PM REMARKS COLUMN --- */}
                                   <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
                                     {pmStatus === 0 &&
-                                    isPM &&
-                                    typeData.admin?.status === 0 &&
-                                    typeData.status !== null ? (
+                                      isPM &&
+                                      typeData.admin?.status === 0 &&
+                                      typeData.status !== null ? (
                                       <div className="relative">
                                         <input
                                           type="text"
@@ -1869,7 +2195,7 @@ const AttendanceDetail: React.FC = () => {
                                           onChange={(e) =>
                                             handleTypeRemarksChange(
                                               typeData.id,
-                                              e.target.value
+                                              e.target.value,
                                             )
                                           }
                                           className="w-full px-0 py-1.5 text-xs bg-transparent focus:outline-none border-0 border-b border-gray-300 focus:border-blue-500 transition-colors"
@@ -1887,9 +2213,9 @@ const AttendanceDetail: React.FC = () => {
                                   <td className="px-2 py-3 text-center">
                                     <div className="flex justify-center items-center">
                                       {dhStatus === 0 &&
-                                      isDH &&
-                                      typeData.admin?.status === 0 &&
-                                      pmStatus !== 0 ? (
+                                        isDH &&
+                                        typeData.admin?.status === 0 &&
+                                        pmStatus !== 0 ? (
                                         <SliderToggle
                                           value={
                                             typeStatuses[typeData.id] === 1
@@ -1898,7 +2224,7 @@ const AttendanceDetail: React.FC = () => {
                                                 ? false
                                                 : null
                                           }
-                                          onChange={(val) => {}}
+                                          onChange={(val) => { }}
                                           onStatusChange={
                                             handleTypeStatusChange
                                           }
@@ -1917,13 +2243,12 @@ const AttendanceDetail: React.FC = () => {
                                         />
                                       ) : (
                                         <span
-                                          className={`text-[14px] font-medium ${
-                                            dhStatus === 1
-                                              ? "text-[#57A566]"
-                                              : dhStatus === 2
-                                                ? "text-[#E74242]"
-                                                : "text-gray-500"
-                                          }`}
+                                          className={`text-[14px] font-medium ${dhStatus === 1
+                                            ? "text-[#57A566]"
+                                            : dhStatus === 2
+                                              ? "text-[#E74242]"
+                                              : "text-gray-500"
+                                            }`}
                                         >
                                           {getStatusText(dhStatus)}
                                         </span>
@@ -1934,8 +2259,8 @@ const AttendanceDetail: React.FC = () => {
                                   {/* --- DH REMARKS COLUMN --- */}
                                   <td className="px-2 py-3 text-center text-[14px] text-[#000000] font-normal">
                                     {isDH &&
-                                    typeData.admin?.status === 0 &&
-                                    pmStatus !== 0 ? (
+                                      typeData.admin?.status === 0 &&
+                                      pmStatus !== 0 ? (
                                       <div className="relative">
                                         <input
                                           type="text"
@@ -1944,7 +2269,7 @@ const AttendanceDetail: React.FC = () => {
                                           onChange={(e) =>
                                             handleTypeRemarksChange(
                                               typeData.id,
-                                              e.target.value
+                                              e.target.value,
                                             )
                                           }
                                           className="w-full px-0 py-1.5 text-xs bg-transparent focus:outline-none border-0 border-b border-gray-300 focus:border-blue-500 transition-colors"
@@ -1968,7 +2293,7 @@ const AttendanceDetail: React.FC = () => {
                                           1: "APPROVED",
                                           2: "REJECTED",
                                           3: "COMPLETED",
-                                        }
+                                        },
                                       )}
                                     />
                                   </td>
@@ -1979,7 +2304,7 @@ const AttendanceDetail: React.FC = () => {
                             <tr>
                               <td
                                 colSpan={11}
-                                className="text-center text-gray-400 text-sm py-6"
+                                className="text-center text-blue-light-8 opacity-60 text-sm py-6"
                               >
                                 No work progress data available
                               </td>
@@ -1989,6 +2314,44 @@ const AttendanceDetail: React.FC = () => {
                       </table>
                     );
                   })()}
+                </div>
+              )}
+              {activeTab === "Reimbursement" && (
+                <div className="mt-1">
+                  <ReusableTable
+                    columns={columns}
+                    data={tableData}
+                    className={styles.reimbursementTable}
+                    onDataChange={setTableData}
+                    isLoading={reburismentIsLoading}
+                    renderExpandedRow={(row, rowIndex, onChange) => {
+                      const isTravel =
+                        row.expenseType?.toLowerCase() === "travel" ||
+                        row.expenseType?.toLowerCase() === "travelling";
+
+                      if (!isTravel) return null;
+
+                      return (
+                        <TravelExpandedView
+                          row={row}
+                          rowIndex={rowIndex}
+                          onChange={onChange}
+                          isPM={isPM}
+                          isDH={isDH}
+                        />
+                      );
+                    }}
+                  />
+
+                  <TableActions
+                    show={isPM || isDH}
+                    submitLabel="SUBMIT"
+                    cancelLabel="CANCEL"
+                    onSubmit={handleSubmit}
+                    onCancel={handleCancel}
+                    isSubmitting={approveMutation.isPending}
+                    disableSubmit={!isDirty}
+                  />
                 </div>
               )}
             </div>
@@ -2001,11 +2364,10 @@ const AttendanceDetail: React.FC = () => {
                   <button
                     onClick={() => handleBatchAction(1)}
                     disabled={isActionLoading || shouldDisableButtons()}
-                    className={`px-3 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
-                      isActionLoading || shouldDisableButtons()
-                        ? "bg-gray-400 cursor-not-allowed opacity-50"
-                        : "bg-[#57A566] hover:bg-[#48952A]"
-                    }`}
+                    className={`px-3 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${isActionLoading || shouldDisableButtons()
+                      ? "bg-gray-400 cursor-not-allowed opacity-50"
+                      : "bg-[#57A566] hover:bg-[#48952A]"
+                      }`}
                   >
                     {isActionLoading && actionType === "approve" ? (
                       <>
@@ -2019,11 +2381,10 @@ const AttendanceDetail: React.FC = () => {
                   <button
                     onClick={() => handleBatchAction(2)}
                     disabled={isActionLoading || shouldDisableButtons()}
-                    className={`px-4.5 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${
-                      isActionLoading || shouldDisableButtons()
-                        ? "bg-gray-400 cursor-not-allowed opacity-50"
-                        : "bg-[#E74242] hover:bg-[#d63030]"
-                    }`}
+                    className={`px-4.5 py-1 text-sm font-medium text-white border border-transparent rounded-md focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] transition-colors flex items-center justify-center min-w-[80px] ${isActionLoading || shouldDisableButtons()
+                      ? "bg-gray-400 cursor-not-allowed opacity-50"
+                      : "bg-[#E74242] hover:bg-[#d63030]"
+                      }`}
                   >
                     {isActionLoading && actionType === "reject" ? (
                       <>
