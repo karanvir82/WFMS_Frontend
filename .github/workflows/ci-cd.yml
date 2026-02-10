@@ -5,8 +5,6 @@ on:
   push:
     branches:
       - development
-      - beta
-      - main
  
 jobs:
   build-and-deploy-dev:
