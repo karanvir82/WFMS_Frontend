@@ -64,6 +64,29 @@ export function TableBody<T>({
 
     // ✅ EDITABLE LOGIC
     if (col.isEditable && col.canEdit?.(row)) {
+      // Auto-initialize PM/DH approved amounts with row.amount when empty
+      if (
+        (fieldName === ("pmApprovedAmount" as keyof T) ||
+          fieldName === ("dhApprovedAmount" as keyof T)) &&
+        (value === null || value === undefined || value === "")
+      ) {
+        const defaultVal = (row as any).amount;
+        if (defaultVal != null) {
+          // write initial value back to parent data so it's persisted
+          handleChange(rowIndex, fieldName, defaultVal);
+          // render editable cell with the default value for immediate UX
+          return (
+            <EditableCell
+              value={defaultVal as any}
+              editable
+              type={col.editableType}
+              placeholder={col.placeholder}
+              onChange={(val) => handleChange(rowIndex, fieldName, val)}
+            />
+          );
+        }
+      }
+
       return (
         <EditableCell
           value={value as any}
