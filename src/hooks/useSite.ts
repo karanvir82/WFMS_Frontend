@@ -69,6 +69,8 @@ export function useSitesByProject(projectId?: number, enabled: boolean = true) {
       return normalized;
     },
     enabled: enabled && !!projectId,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -107,6 +109,8 @@ export function useCreateSite(
 
       toast.error(error?.message || "Failed to create site. Please try again.");
     },
+    retry: false,
+
   });
 }
 
@@ -136,6 +140,7 @@ export function useDeleteSite({
 
       toast.error(error?.message || "Failed to delete site. Please try again.");
     },
+    retry: false,
   });
 }
 
@@ -172,6 +177,7 @@ export function useUpdateSite({ closeSideForm }: UseUpdateSiteProps) {
 
       toast.error(error?.message || "Failed to update site. Please try again.");
     },
+    retry: false,
   });
 }
 
@@ -212,6 +218,8 @@ export function useViewSite({
       setIsProcessing(false);
       setIsSideFormLoading(false);
     },
+    retry: false,
+   
   });
 }
 
@@ -252,5 +260,6 @@ export function useEditSite({
       setIsProcessing(false);
       setIsSideFormLoading(false);
     },
+    retry: false,
   });
 }

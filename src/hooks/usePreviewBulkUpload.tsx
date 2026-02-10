@@ -16,8 +16,5 @@ export const usePreviewBulkUpload = () => {
     onSuccess: () => {
       toast.success("Preview generated successfully!");
     },
-    onError: (err: any) => {
-      toast.error(err?.message || "Preview failed.");
-    }
   });
 };

@@ -28,6 +28,9 @@ export function useClient(
     queryFn: () => getClient({ page, limit, is_all }),
     enabled,
     meta: callbacks,
+    retry: false,
+        refetchOnWindowFocus: false,
+    
   });
 }
 
@@ -66,6 +69,7 @@ export function useCreateClient(
       toast.error("Failed to create client. Please try again.");
       // Don't close form on error - form stays open for user to correct
     },
+    retry: false,
   });
 }
 
@@ -94,6 +98,7 @@ export function useDeleteClient({
 
       toast.error("Failed to delete client. Please try again.");
     },
+    retry: false,
   });
 }
 
@@ -135,7 +140,9 @@ export function useUpdateClient({ closeSideForm }: UseUpdateClientProps) {
         toast.error("Failed to update client. Please try again.");
         // Don't close form on error
       },
+      retry: false,
     }
+
   );
 }
 
@@ -174,6 +181,7 @@ export function useViewClient({
       setIsProcessing(false);
       setIsSideFormLoading(false);
     },
+    retry: false,
   });
 }
 
@@ -214,5 +222,6 @@ export function useEditClient({
       setIsProcessing(false);
       setIsSideFormLoading(false);
     },
+    retry: false,
   });
 }

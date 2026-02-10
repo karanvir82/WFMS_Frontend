@@ -121,6 +121,8 @@ export function useAttendance(
     },
     enabled,
     meta: callbacks,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -145,6 +147,8 @@ export function useCheckIn({
       }
     },
     onError,
+    retry: false, 
+    
   });
 }
 
@@ -169,6 +173,7 @@ export function useCheckOut({
       }
     },
     onError,
+    retry: false,
   });
 }
 
@@ -181,6 +186,7 @@ export function useAttendanceStatus(enabled = true) {
     },
     enabled,
     refetchOnWindowFocus: false,
+    retry: false,
   });
 }
 
@@ -215,6 +221,8 @@ export function useApproveAttendance({
     },
 
     onError,
+    retry: false,
+    
   });
 }
 import { getApprovalStatuses } from "@/lib/api/attendance/attendanceApi";
@@ -230,5 +238,6 @@ export function useApprovalStatuses(enabled = true) {
     },
     enabled,
     refetchOnWindowFocus: false,
+    retry: false,
   });
 }

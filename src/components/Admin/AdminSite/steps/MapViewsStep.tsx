@@ -49,7 +49,7 @@ const { required_columns, file_columns, mapped_columns } = apiData;
 
   const systemFields = Object.keys(mapped_columns).map((apiKey) => labelMap[apiKey]);
 
-  // ⭐ Auto-fill from mapped_columns when component loads
+
   useEffect(() => {
     const auto: Record<string, string | null> = {};
 

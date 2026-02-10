@@ -133,6 +133,8 @@ export function useTasks(
     },
     enabled,
     meta: callbacks,
+    retry: false,
+        refetchOnWindowFocus: false,
   });
 }
 
@@ -155,5 +157,7 @@ export function useReassignTask() {
       // Refresh tasks list after successful reassignment
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
+    retry: false, 
+    
   });
 }

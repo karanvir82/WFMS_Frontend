@@ -277,7 +277,7 @@ const { token } = useAuthSession();
       const data = await response.json();
       return data;
     } catch (error) {
-      console.error("API Error:", error);
+     
       throw error;
     }
   };
@@ -369,7 +369,7 @@ const { token } = useAuthSession();
       );
       setOptions((prev) => ({ ...prev, activities: response.data || [] }));
     } catch (error) {
-      console.error("Error fetching activities:", error);
+      
       setOptions((prev) => ({ ...prev, activities: [] }));
     } finally {
       setApiLoading((prev) => ({ ...prev, activities: false }));
