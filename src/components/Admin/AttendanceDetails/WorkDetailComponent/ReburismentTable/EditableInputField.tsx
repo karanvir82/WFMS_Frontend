@@ -16,7 +16,7 @@ export const EditableCell: React.FC<EditableCellProps> = ({
   onChange,
 }) => {
   const baseClasses =
-    "w-36 text-[14px] bg-transparent px-3 text-center border-0 border-b border-gray-200 focus:outline-none focus:border-blue-500 resize-none  ";
+    "w-36 text-[14px] bg-transparent px-3 text-center border-0 border-b border-gray-300 focus:outline-none focus:border-blue-500 resize-none  ";
 
   // Read-only mode
   if (!editable) {

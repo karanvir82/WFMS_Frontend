@@ -108,21 +108,75 @@ export const TravelExpandedView: React.FC<Props> = ({
               {row.remarks ?? "-"}
             </td>
             <td>
-              <EditableCell
-                editable={isPM && canPMEdit(log)}
-                type="number"
-                value={log.pmApprovedAmount}
-                placeholder="Enter Amount..."
-                onChange={(val) =>
-                  onChange(
-                    rowIndex,
-                    "travelLogs",
-                    row.travelLogs!.map((l, i) =>
-                      i === index ? { ...l, pmApprovedAmount: val } : l,
-                    ),
-                  )
-                }
-              />
+              {
+                // If pmApprovedAmount is empty and we have a log.amount, initialize it
+                isPM && canPMEdit(log) && (log.pmApprovedAmount === null || log.pmApprovedAmount === undefined ) ? (
+                  // persist initial value and render with that value
+                  (() => {
+                    const defaultVal = log.amount;
+                    if (defaultVal != null) {
+                      onChange(
+                        rowIndex,
+                        "travelLogs",
+                        row.travelLogs!.map((l, i) =>
+                          i === index ? { ...l, pmApprovedAmount: defaultVal } : l,
+                        ),
+                      );
+                      return (
+                        <EditableCell
+                          editable
+                          type="number"
+                          value={defaultVal}
+                          placeholder="Enter Amount..."
+                          onChange={(val) =>
+                            onChange(
+                              rowIndex,
+                              "travelLogs",
+                              row.travelLogs!.map((l, i) =>
+                                i === index ? { ...l, pmApprovedAmount: val } : l,
+                              ),
+                            )
+                          }
+                        />
+                      );
+                    }
+
+                    return (
+                      <EditableCell
+                        editable
+                        type="number"
+                        value={log.pmApprovedAmount}
+                        placeholder="Enter Amount..."
+                        onChange={(val) =>
+                          onChange(
+                            rowIndex,
+                            "travelLogs",
+                            row.travelLogs!.map((l, i) =>
+                              i === index ? { ...l, pmApprovedAmount: val } : l,
+                            ),
+                          )
+                        }
+                      />
+                    );
+                  })()
+                ) : (
+                  <EditableCell
+                    editable={isPM && canPMEdit(log)}
+                    type="number"
+                    value={log.pmApprovedAmount}
+                    placeholder="Enter Amount..."
+                    onChange={(val) =>
+                      onChange(
+                        rowIndex,
+                        "travelLogs",
+                        row.travelLogs!.map((l, i) =>
+                          i === index ? { ...l, pmApprovedAmount: val } : l,
+                        ),
+                      )
+                    }
+                  />
+                )
+              }
             </td>
             <td>
               <EditableCell
@@ -142,21 +196,74 @@ export const TravelExpandedView: React.FC<Props> = ({
               />
             </td>
             <td>
-              <EditableCell
-                editable={isDH && canDHEdit(log)}
-                type="number"
-                value={log.dhApprovedAmount}
-                placeholder="Enter Amount..."
-                onChange={(val) =>
-                  onChange(
-                    rowIndex,
-                    "travelLogs",
-                    row.travelLogs!.map((l, i) =>
-                      i === index ? { ...l, dhApprovedAmount: val } : l,
-                    ),
-                  )
-                }
-              />
+              {
+                // If dhApprovedAmount is empty and we have a log.amount, initialize it
+                isDH && canDHEdit(log) && (log.dhApprovedAmount === null || log.dhApprovedAmount === undefined ) ? (
+                  (() => {
+                    const defaultVal = log.amount;
+                    if (defaultVal != null) {
+                      onChange(
+                        rowIndex,
+                        "travelLogs",
+                        row.travelLogs!.map((l, i) =>
+                          i === index ? { ...l, dhApprovedAmount: defaultVal } : l,
+                        ),
+                      );
+                      return (
+                        <EditableCell
+                          editable
+                          type="number"
+                          value={defaultVal}
+                          placeholder="Enter Amount..."
+                          onChange={(val) =>
+                            onChange(
+                              rowIndex,
+                              "travelLogs",
+                              row.travelLogs!.map((l, i) =>
+                                i === index ? { ...l, dhApprovedAmount: val } : l,
+                              ),
+                            )
+                          }
+                        />
+                      );
+                    }
+
+                    return (
+                      <EditableCell
+                        editable
+                        type="number"
+                        value={log.dhApprovedAmount}
+                        placeholder="Enter Amount..."
+                        onChange={(val) =>
+                          onChange(
+                            rowIndex,
+                            "travelLogs",
+                            row.travelLogs!.map((l, i) =>
+                              i === index ? { ...l, dhApprovedAmount: val } : l,
+                            ),
+                          )
+                        }
+                      />
+                    );
+                  })()
+                ) : (
+                  <EditableCell
+                    editable={isDH && canDHEdit(log)}
+                    type="number"
+                    value={log.dhApprovedAmount}
+                    placeholder="Enter Amount..."
+                    onChange={(val) =>
+                      onChange(
+                        rowIndex,
+                        "travelLogs",
+                        row.travelLogs!.map((l, i) =>
+                          i === index ? { ...l, dhApprovedAmount: val } : l,
+                        ),
+                      )
+                    }
+                  />
+                )
+              }
             </td>
             <td>
               <EditableCell
