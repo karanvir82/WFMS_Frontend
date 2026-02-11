@@ -17,8 +17,9 @@ import ConfirmModal from "@/components/PO/ConfirmUnsavedModal";
 
 interface POForm {
   client: string;
-  circle: string;
+  circle: (string | number)[];
   project: string;
+  is_milestone_po?: boolean;
   poDate: string;
   poNumber: string;
   poQuantity: string;
@@ -58,17 +59,15 @@ interface TypeActivityData {
   totalAmount: number;
 }
 
-
-
 export default function POFormPage() {
-
   const { token, userInfo, status: sessionStatus } = useAuthSession();
   const router = useRouter();
   const queryClient = useQueryClient();
 
   const [form, setForm] = useState<POForm>({
     client: "",
-    circle: "",
+    circle: [],
+    is_milestone_po: false,
     project: "",
     poDate: "",
     poNumber: "",
@@ -87,12 +86,12 @@ export default function POFormPage() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [submitMessage, setSubmitMessage] = useState("");
   const [submitStatus, setSubmitStatus] = useState<"success" | "error" | "">(
-    ""
+    "",
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showTypeActivity, setShowTypeActivity] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
-const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
+  const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
 
   // View mode state
   const [isViewMode, setIsViewMode] = useState(false);
@@ -104,7 +103,7 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
   // Duplicate mode state
   const [isDuplicateMode, setIsDuplicateMode] = useState(false);
   const [duplicateSourcePoId, setDuplicateSourcePoId] = useState<number | null>(
-    null
+    null,
   );
 
   // Dirty form state
@@ -140,7 +139,12 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
   } = useCirclesByProject(selectedProjectObj?.id);
 
   const circles: Circle[] = circleData?.data?.circles || [];
-  const selectedCircleObj = circles.find((c) => c.code === form.circle);
+  const selectedCircleObj =
+    Array.isArray(form.circle) && form.circle.length > 0
+      ? circles.find(
+          (c) => c.code === form.circle[0] || c.id === form.circle[0],
+        )
+      : undefined;
 
   // ------------------- MUTATIONS -------------------
   const { mutateAsync: createPurchaseOrderAsync } = useCreatePurchaseOrder();
@@ -156,17 +160,10 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
     const duplicateData = sessionStorage.getItem("duplicatePOData");
     const duplicateMode = sessionStorage.getItem("isDuplicateMode");
 
-    console.log("Form Mode Initialization:", {
-      viewMode,
-      editMode,
-      duplicateMode,
-    });
-
     // Handle View Mode (highest priority - should not be editable)
     if (viewMode === "true" && viewData) {
       try {
         const poData = JSON.parse(viewData);
-        console.log("Parsed PO Data for viewing:", poData);
 
         setIsViewMode(true);
         setShowTypeActivity(true);
@@ -174,7 +171,13 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
         // Pre-fill form with existing PO data
         setForm({
           client: poData.client?.company_name || poData.client?.name || "",
-          circle: poData.circle?.code || poData.circle?.name || "",
+          circle: Array.isArray(poData.circles) && poData.circles.length > 0
+            ? poData.circles.map((c: any) => c.code ?? c.name ?? c.id)
+            : poData.circle?.code
+              ? [poData.circle.code]
+              : poData.circle?.name
+                ? [poData.circle.name]
+                : [],
           project: poData.project?.name || "",
           poDate: poData.po_date || "",
           poNumber: poData.po_number || "",
@@ -185,16 +188,14 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
           validTo: poData.valid_to || "",
           siteId: poData.site_id || "",
           status: poData.status || "",
+            is_milestone_po: poData.is_milestone_po || false,
         });
 
         // Pre-fill type activities with proper structure
         if (poData.types && Array.isArray(poData.types)) {
-          console.log("Processing types for view:", poData.types);
           const typesData: Record<string, TypeActivityData> = {};
 
           poData.types.forEach((type: any, index: number) => {
-            console.log(`Type ${index}:`, type);
-
             const typeId = type.id || type.type_id || index;
             const typeName = type.name || type.type_name || `Type-${typeId}`;
 
@@ -205,7 +206,7 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
                   id: act.id || act.activity_id || actIndex,
                   name: act.name || act.activity_name || `Activity-${actIndex}`,
                   amount: act.amount || act.value || 0,
-                })
+                }),
               );
             }
 
@@ -215,16 +216,11 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
               activities: activities,
               totalAmount: activities.reduce(
                 (sum: number, act: any) => sum + (act.amount || 0),
-                0
+                0,
               ),
             };
-
-            console.log(
-              `Added type "${typeName}" with ${activities.length} activities for view`
-            );
           });
 
-          console.log("Final typesData for view:", typesData);
           setSelectedTypeActivities(typesData);
         }
 
@@ -232,7 +228,6 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
         sessionStorage.removeItem("viewPOData");
         // DO NOT remove isViewMode here - it's needed for restoration
       } catch (error) {
-        console.error("Error parsing view PO data:", error);
         toast.error(`${error} - Failed to load PO data for viewing`);
       }
     }
@@ -240,7 +235,6 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
     else if (editMode === "true" && editData) {
       try {
         const poData = JSON.parse(editData);
-        console.log("Parsed PO Data for editing:", poData);
 
         setIsEditMode(true);
         setEditingPoId(poData.id);
@@ -249,7 +243,13 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
         // Pre-fill form with existing PO data (including PO number)
         setForm({
           client: poData.client?.company_name || poData.client?.name || "",
-          circle: poData.circle?.code || poData.circle?.name || "",
+          circle: Array.isArray(poData.circles) && poData.circles.length > 0
+            ? poData.circles.map((c: any) => c.code ?? c.name ?? c.id)
+            : poData.circle?.code
+              ? [poData.circle.code]
+              : poData.circle?.name
+                ? [poData.circle.name]
+                : [],
           project: poData.project?.name || "",
           poDate: poData.po_date || "",
           poNumber: poData.po_number || "", // Keep PO number for edit
@@ -260,16 +260,14 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
           validTo: poData.valid_to || "",
           siteId: poData.site_id || "",
           status: poData.status || "",
+            is_milestone_po: poData.is_milestone_po || false,
         });
 
         // Pre-fill type activities with proper structure
         if (poData.types && Array.isArray(poData.types)) {
-          console.log("Processing types for edit:", poData.types);
           const typesData: Record<string, TypeActivityData> = {};
 
           poData.types.forEach((type: any, index: number) => {
-            console.log(`Type ${index}:`, type);
-
             const typeId = type.id || type.type_id || index;
             const typeName = type.name || type.type_name || `Type-${typeId}`;
 
@@ -280,7 +278,7 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
                   id: act.id || act.activity_id || actIndex,
                   name: act.name || act.activity_name || `Activity-${actIndex}`,
                   amount: act.amount || act.value || 0,
-                })
+                }),
               );
             }
 
@@ -290,16 +288,11 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
               activities: activities,
               totalAmount: activities.reduce(
                 (sum: number, act: any) => sum + (act.amount || 0),
-                0
+                0,
               ),
             };
-
-            console.log(
-              `Added type "${typeName}" with ${activities.length} activities`
-            );
           });
 
-          console.log("Final typesData for edit:", typesData);
           setSelectedTypeActivities(typesData);
         }
 
@@ -307,7 +300,6 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
         sessionStorage.removeItem("editPOData");
         // DO NOT remove isEditMode here - it's needed for restoration
       } catch (error) {
-        console.error("Error parsing edit PO data:", error);
         toast.error(`${error} - Failed to load PO data for editing`);
       }
     }
@@ -316,7 +308,6 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
     else if (duplicateMode === "true" && duplicateData) {
       try {
         const poData = JSON.parse(duplicateData);
-        console.log("Parsed PO Data for duplication:", poData);
 
         setIsDuplicateMode(true);
         setDuplicateSourcePoId(poData.id);
@@ -325,7 +316,13 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
         // Pre-fill form with existing PO data but clear PO number
         setForm({
           client: poData.client?.company_name || poData.client?.name || "",
-          circle: poData.circle?.code || poData.circle?.name || "",
+          circle: Array.isArray(poData.circles) && poData.circles.length > 0
+            ? poData.circles.map((c: any) => c.code ?? c.name ?? c.id)
+            : poData.circle?.code
+              ? [poData.circle.code]
+              : poData.circle?.name
+                ? [poData.circle.name]
+                : [],
           project: poData.project?.name || "",
           poDate: poData.po_date || "",
           poNumber: "", // EMPTY for duplicate!
@@ -336,11 +333,11 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
           validTo: poData.valid_to || "",
           siteId: poData.site_id || "",
           status: poData.status || "",
+            is_milestone_po: poData.is_milestone_po || false,
         });
 
         // Pre-fill type activities (same structure as edit)
         if (poData.types && Array.isArray(poData.types)) {
-          console.log("Processing types for duplicate:", poData.types);
           const typesData: Record<string, TypeActivityData> = {};
 
           poData.types.forEach((type: any, index: number) => {
@@ -354,7 +351,7 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
                   id: act.id || act.activity_id || actIndex,
                   name: act.name || act.activity_name || `Activity-${actIndex}`,
                   amount: act.amount || act.value || 0,
-                })
+                }),
               );
             }
 
@@ -364,16 +361,11 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
               activities: activities,
               totalAmount: activities.reduce(
                 (sum: number, act: any) => sum + (act.amount || 0),
-                0
+                0,
               ),
             };
-
-            console.log(
-              `Added type "${typeName}" with ${activities.length} activities for duplicate`
-            );
           });
 
-          console.log("Final typesData for duplicate:", typesData);
           setSelectedTypeActivities(typesData);
         }
 
@@ -381,7 +373,6 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
         sessionStorage.removeItem("duplicatePOData");
         // DO NOT remove isDuplicateMode here - it's needed for restoration
       } catch (error) {
-        console.error("Error parsing duplicate PO data:", error);
         toast.error(`${error} - Failed to load PO data for duplication`);
       }
     }
@@ -392,25 +383,24 @@ const popStateHandlerRef = useRef<((e: PopStateEvent) => void) | null>(null);
     const isAnyFieldFilled = Object.values(form).some((v) => v && v !== "");
     setIsDirty(isAnyFieldFilled);
   }, [form]);
-useEffect(() => {
-  if (!isDirty) return;
+  useEffect(() => {
+    if (!isDirty) return;
 
-  const onPopState = (e: PopStateEvent) => {
-    e.preventDefault();
-    setShowConfirmModal(true);
+    const onPopState = (e: PopStateEvent) => {
+      e.preventDefault();
+      setShowConfirmModal(true);
+      window.history.pushState(null, "", window.location.href);
+    };
+
+    popStateHandlerRef.current = onPopState;
+
     window.history.pushState(null, "", window.location.href);
-  };
+    window.addEventListener("popstate", onPopState);
 
-  popStateHandlerRef.current = onPopState;
-
-  window.history.pushState(null, "", window.location.href);
-  window.addEventListener("popstate", onPopState);
-
-  return () => {
-    window.removeEventListener("popstate", onPopState);
-  };
-}, [isDirty]);
-
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [isDirty]);
 
   // =================== BLOCK REFRESH / TAB CLOSE ====================
   useEffect(() => {
@@ -424,30 +414,24 @@ useEffect(() => {
     return () => window.removeEventListener("beforeunload", handler);
   }, [isDirty]);
 
+  const handleConfirmLeave = () => {
+    setShowConfirmModal(false);
 
- const handleConfirmLeave = () => {
-  setShowConfirmModal(false);
+    // Remove popstate listener before navigating
+    if (popStateHandlerRef.current) {
+      window.removeEventListener("popstate", popStateHandlerRef.current);
+    }
 
-  // Remove popstate listener before navigating
-  if (popStateHandlerRef.current) {
-    window.removeEventListener("popstate", popStateHandlerRef.current);
-  }
+    // Navigate to PO listing page
+    router.push("/admin/po/PoTable");
+  };
 
-  // Navigate to PO listing page
-  router.push("/admin/po/PoTable");
-};
-
-
- const handleCancelLeave = () => {
+  const handleCancelLeave = () => {
     setShowConfirmModal(false);
   };
-  // Handle browser back/forward navigation (popstate)
-
-
-
-  // ------------------- FORM HANDLERS -------------------
+ 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     // Don't allow changes in view mode
     if (isViewMode) return;
@@ -459,13 +443,18 @@ useEffect(() => {
     }
   };
 
+  const handleCheckboxChange = (name: string, checked: boolean) => {
+    if (isViewMode) return;
+    setForm((prev) => ({ ...prev, [name]: checked }));
+  };
+
   const handleClientChange = (clientName: string) => {
     if (isViewMode) return;
 
     setForm({
       client: clientName,
       project: "",
-      circle: "",
+      circle: [],
       poDate: form.poDate,
       poNumber: form.poNumber,
       poQuantity: form.poQuantity,
@@ -482,13 +471,15 @@ useEffect(() => {
   const handleProjectChange = (projectName: string) => {
     if (isViewMode) return;
 
-    setForm((prev) => ({ ...prev, project: projectName, circle: "" }));
+    setForm((prev) => ({ ...prev, project: projectName, circle: [] }));
   };
-
-  const handleCircleChange = (circleCode: string) => {
+  const handleCircleChange = (circleCodes: (string | number)[]) => {
     if (isViewMode) return;
 
-    setForm((prev) => ({ ...prev, circle: circleCode }));
+    setForm((prev) => ({
+      ...prev,
+      circle: circleCodes,
+    }));
   };
 
   const handleAddTypeActivity = () => {
@@ -499,18 +490,9 @@ useEffect(() => {
       sessionStorage.setItem("poFormData", JSON.stringify(form));
       sessionStorage.setItem(
         "selectedTypeActivities",
-        JSON.stringify(selectedTypeActivities || {})
+        JSON.stringify(selectedTypeActivities || {}),
       );
       sessionStorage.setItem("returnToPOForm", "true");
-
-      // DEBUG: Log what we're saving
-      console.log("Saving to sessionStorage:", {
-        isViewMode,
-        isEditMode,
-        isDuplicateMode,
-        duplicateSourcePoId,
-        editingPoId,
-      });
 
       // Clear all previous mode flags
       sessionStorage.removeItem("isEditMode");
@@ -524,11 +506,9 @@ useEffect(() => {
 
       // Set only the CURRENT active mode
       if (isEditMode && editingPoId) {
-        console.log("Setting EDIT mode for session storage");
         sessionStorage.setItem("isEditMode", "true");
         sessionStorage.setItem("editPOId", editingPoId.toString());
       } else if (isDuplicateMode && duplicateSourcePoId) {
-        console.log("Setting DUPLICATE mode for session storage");
         sessionStorage.setItem("isDuplicateMode", "true");
         sessionStorage.setItem("duplicatePOId", duplicateSourcePoId.toString());
 
@@ -551,30 +531,23 @@ useEffect(() => {
         };
         sessionStorage.setItem(
           "duplicatePOData",
-          JSON.stringify(duplicateSourceData)
+          JSON.stringify(duplicateSourceData),
         );
       } else if (isViewMode) {
-        console.log("Setting VIEW mode for session storage");
         sessionStorage.setItem("isViewMode", "true");
-      } else {
-        console.log("Setting CREATE mode (no flags)");
-        // For create mode, don't set any flags
       }
     } catch (err) {
-      console.error("Failed to preserve PO form data:", err);
+      toast.error(`Failed to preserve PO form data: ${err}`);
     }
 
     router.push("/admin/type");
   };
 
   // ------------------- RESTORE SESSION DATA -------------------
-  // ------------------- RESTORE SESSION DATA -------------------
   useEffect(() => {
     const returnToPO = sessionStorage.getItem("returnToPOForm");
 
     if (returnToPO) {
-      console.log("Restoring from TypeActivity page...");
-
       const savedForm = sessionStorage.getItem("poFormData");
       const savedTypes = sessionStorage.getItem("selectedTypeActivities");
 
@@ -585,24 +558,14 @@ useEffect(() => {
       const duplicateMode = sessionStorage.getItem("isDuplicateMode");
       const duplicatePoId = sessionStorage.getItem("duplicatePOId");
       const duplicateData = sessionStorage.getItem("duplicatePOData");
-
-      console.log("Session storage flags found:", {
-        viewMode,
-        editMode,
-        editPoId,
-        duplicateMode,
-        duplicatePoId,
-        duplicateData: !!duplicateData,
-      });
-
       // Restore form data
       if (savedForm) {
         try {
           const parsed = JSON.parse(savedForm);
-          console.log("Restoring form data:", parsed);
+
           setForm((prev) => ({ ...prev, ...parsed }));
         } catch (e) {
-          console.error("Failed to parse saved PO form data", e);
+          toast.error(`Failed to parse saved PO form data: ${e}`);
         }
       }
 
@@ -610,10 +573,10 @@ useEffect(() => {
       if (savedTypes) {
         try {
           const parsedTypes = JSON.parse(savedTypes);
-          console.log("Restoring type activities:", parsedTypes);
+
           setSelectedTypeActivities(parsedTypes);
         } catch (e) {
-          console.error("Failed to parse saved selectedTypeActivities", e);
+          toast.error(`Failed to parse saved selectedTypeActivities: ${e}`);
         }
       }
 
@@ -626,7 +589,6 @@ useEffect(() => {
 
       // Determine which mode to restore - FIXED: Check both duplicateMode and duplicatePoId
       if (duplicateMode === "true" || duplicatePoId) {
-        console.log("✅ Restoring DUPLICATE mode");
         setIsDuplicateMode(true);
         if (duplicatePoId) {
           setDuplicateSourcePoId(parseInt(duplicatePoId));
@@ -635,26 +597,17 @@ useEffect(() => {
         if (duplicateData) {
           try {
             const parsedDuplicateData = JSON.parse(duplicateData);
-            console.log(
-              "Restoring duplicate source data:",
-              parsedDuplicateData
-            );
           } catch (e) {
-            console.error("Failed to parse duplicatePOData", e);
+            toast.error(`Failed to parse duplicatePOData:${e}`);
           }
         }
       } else if (editMode === "true") {
-        console.log("Restoring EDIT mode");
         setIsEditMode(true);
         if (editPoId) {
           setEditingPoId(parseInt(editPoId));
         }
       } else if (viewMode === "true") {
-        console.log("Restoring VIEW mode");
         setIsViewMode(true);
-      } else {
-        console.log("Restoring CREATE mode (no flags)");
-        // Create mode - no flags to set
       }
 
       setShowTypeActivity(true);
@@ -663,18 +616,9 @@ useEffect(() => {
       sessionStorage.removeItem("returnToPOForm");
       sessionStorage.removeItem("poFormData");
       sessionStorage.removeItem("selectedTypeActivities");
-
-      // DO NOT remove mode flags yet - they're needed until final submission
-      console.log("Restoration complete. Current mode:", {
-        isViewMode,
-        isEditMode,
-        isDuplicateMode,
-        duplicateSourcePoId,
-      });
     }
   }, []);
 
-  // ------------------- SUBMIT HANDLER (UPDATED) -------------------
   // ------------------- SUBMIT HANDLER (UPDATED) -------------------
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -695,34 +639,38 @@ useEffect(() => {
           type_id: Number(typeObj.typeId),
           activities: Array.isArray(typeObj.activities)
             ? typeObj.activities.map((activity: any) => ({
-              activity_id: Number(activity.id),
-              amount: Number(activity.amount),
-            }))
+                activity_id: Number(activity.id),
+                amount: Number(activity.amount),
+              }))
             : [],
-        })
+        }),
       );
+
+      // Get circle_id - use only the first circle from the multi-select array
+      // Build circles array from multi-select values
+      const mappedCircles = Array.isArray(form.circle)
+        ? form.circle
+            .map((val) =>
+              circles.find((c) => c.code === val || c.id === val) ||
+              (typeof val === "number" ? { id: val, name: "" } : null),
+            )
+            .filter(Boolean)
+            .map((c: any) => ({ id: c.id, name: c.name }))
+        : [];
 
       const payload = {
         po_number: form.poNumber,
         po_date: form.poDate,
         client_id: selectedClientObj?.id,
         project_id: selectedProjectObj?.id,
-        circle_id: selectedCircleObj?.id,
+        is_milestone_po: !!form.is_milestone_po,
+        circles: mappedCircles,
         quantity: parseInt(form.poQuantity) || 0,
         valid_from: form.validFrom,
         valid_to: form.validTo,
         location: form.location,
         types,
       };
-
-      console.log(
-        isEditMode
-          ? "Updating PO with payload:"
-          : isDuplicateMode
-            ? "Creating duplicate PO with payload:"
-            : "Creating PO with payload:",
-        payload
-      );
 
       let data;
       if (isEditMode && editingPoId) {
@@ -773,7 +721,8 @@ useEffect(() => {
           if (!isDuplicateMode) {
             setForm({
               client: "",
-              circle: "",
+              circle: [],
+              is_milestone_po: false,
               project: "",
               poDate: "",
               poNumber: "",
@@ -808,12 +757,10 @@ useEffect(() => {
         errorMsg.includes("duplicate") ||
         errorMsg.includes("exist")
       ) {
-        toast.error(
-          `PO already exists with number: ${form.poNumber}. Please use a different PO number.`
-        );
+        
         // Focus on PO number field
         const poNumberInput = document.querySelector(
-          'input[name="poNumber"]'
+          'input[name="poNumber"]',
         ) as HTMLInputElement;
         if (poNumberInput) {
           poNumberInput.focus();
@@ -823,9 +770,8 @@ useEffect(() => {
         toast.error(errorMsg);
       }
 
-      console.error("PO submission error:", error?.message);
+      toast.error(error?.message || "An error occurred");
 
-      // DO NOT redirect on error - stay on the form page
       return; // Important: return here to prevent further execution
     } finally {
       setIsSubmitting(false);
@@ -848,7 +794,7 @@ useEffect(() => {
     if (types.length === 0) return false;
 
     return types.some(
-      (type) => Array.isArray(type.activities) && type.activities.length > 0
+      (type) => Array.isArray(type.activities) && type.activities.length > 0,
     );
   }, [selectedTypeActivities]);
   const onRemoveActivity = (type: string, activityName: string) => {
@@ -859,12 +805,12 @@ useEffect(() => {
       if (!typeData) return prev;
 
       const updatedActivities = typeData.activities.filter(
-        (act: any) => act.name !== activityName
+        (act: any) => act.name !== activityName,
       );
 
       const updatedTotalAmount = updatedActivities.reduce(
         (sum: number, act: any) => sum + (act.amount || 0),
-        0
+        0,
       );
 
       return {
@@ -886,22 +832,6 @@ useEffect(() => {
     return "PO Form";
   };
 
-  // ------------------- AUTH STATES -------------------
-  if (sessionStatus === "loading") {
-    return (
-      <div className="flex justify-center items-center h-screen bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-      </div>
-    );
-  }
-
-  if (sessionStatus === "unauthenticated") {
-    return (
-      <div className="flex justify-center items-center h-screen bg-gray-50">
-        <p className="text-gray-600">Please log in to access this page.</p>
-      </div>
-    );
-  }
 
   const handleCancel = (e?: React.MouseEvent) => {
     if (isDirty) {
@@ -911,7 +841,6 @@ useEffect(() => {
       router.push("/admin/po/PoTable");
     }
   };
-
 
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-12">
@@ -944,6 +873,7 @@ useEffect(() => {
         handleClientChange={handleClientChange}
         handleProjectChange={handleProjectChange}
         handleCircleChange={handleCircleChange}
+        handleCheckboxChange={handleCheckboxChange}
         handleAddTypeActivity={handleAddTypeActivity}
         handleSubmit={handleSubmit}
         showTypeActivity={showTypeActivity}
@@ -974,7 +904,6 @@ useEffect(() => {
         onCancel={handleCancelLeave}
         message="You have unsaved changes. Are you sure you want to leave?"
       />
-
     </div>
   );
 }

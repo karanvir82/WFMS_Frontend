@@ -122,19 +122,33 @@ export default function Table() {
   }, [defaultColumns]);
 
   // Map API data to TableRow[]
-  const tableData: TableRow[] = purchaseOrders.map((item: any) => ({
-    date: item.created_at?.split("T")[0] || "",
-    poNumber: item.po_number || "",
-    project: item.project?.name || "N/A",
-    client: item.client?.name || "N/A",
-    circle: item.circle?.name || "N/A",
-    poDate: item.po_date || "",
-    quantity: item.quantity || 0,
-    validFrom: item.valid_from || null,
-    validTo: item.valid_to || null,
-    location: item.location || null,
-    originalData: item,
-  }));
+// In Table.tsx, update the tableData mapping:
+const tableData: TableRow[] = purchaseOrders.map((item: any) => ({
+  date: item.created_at?.split("T")[0] || "",
+  poNumber: item.po_number || "",
+  project: item.project?.name || "-",
+  client: item.client?.name || "-",
+  circle: Array.isArray(item.circle)
+    ? item.circle.map((c: any) => c.code || c.name).join(", ")
+    : "-",
+  poDate: item.po_date || "",
+  quantity: item.quantity || 0,
+  validFrom: item.valid_from || null,
+  validTo: item.valid_to || null,
+  location: item.location || null,
+  is_milestone: item.is_milestone_po, // This line is fine
+  originalData: {
+    ...item,
+    // Ensure circles is always an array in originalData
+    circles: Array.isArray(item.circles) 
+      ? item.circles 
+      : item.circle 
+        ? [item.circle]
+        : [],
+    // Make sure is_milestone_po is included
+    is_milestone_po: item.is_milestone_po || false, // Add this line
+  },
+}));
 
   // Handle sorting
   const handleSort = (field: SortField) => {
@@ -290,44 +304,71 @@ export default function Table() {
   const displayedColumns = allColumns.filter((col) =>
     selectedColumns.includes(col.key)
   );
+const handleViewClick = (row: any) => {
+  if (!canView && !hasFullAccess) {
+    alert("You don't have permission to view purchase orders");
+    return;
+  }
 
-  const handleViewClick = (row: any) => {
-    if (!canView && !hasFullAccess) {
-      alert("You don't have permission to view purchase orders");
-      return;
-    }
-
-    sessionStorage.setItem("viewPOData", JSON.stringify(row.originalData));
-    sessionStorage.setItem("isViewMode", "true");
-    router.push("/admin/po/PoForm");
+  // Store circle data properly as an array
+  const viewData = {
+    ...row.originalData,
+    is_milestone_po: row.originalData.is_milestone_po || false, // Ensure this is included
+    circles: Array.isArray(row.originalData.circle) 
+      ? row.originalData.circle 
+      : row.originalData.circle 
+        ? [row.originalData.circle]
+        : [],
   };
 
-  const handleEditClick = (row: any) => {
-    if (!canEdit && !hasFullAccess) {
-      alert("You don't have permission to edit purchase orders");
-      return;
-    }
+  sessionStorage.setItem("viewPOData", JSON.stringify(viewData));
+  sessionStorage.setItem("isViewMode", "true");
+  router.push("/admin/po/PoForm");
+};
 
-    sessionStorage.setItem("editPOData", JSON.stringify(row.originalData));
-    sessionStorage.setItem("isEditMode", "true");
-    router.push("/admin/po/PoForm");
+const handleEditClick = (row: any) => {
+  if (!canEdit && !hasFullAccess) {
+    alert("You don't have permission to edit purchase orders");
+    return;
+  }
+
+  // Store circle data properly as an array
+  const editData = {
+    ...row.originalData,
+    is_milestone_po: row.originalData.is_milestone_po || false, // Ensure this is included
+    circles: Array.isArray(row.originalData.circle) 
+      ? row.originalData.circle 
+      : row.originalData.circle 
+        ? [row.originalData.circle]
+        : [],
   };
 
-  const handleDuplicateClick = (row: any) => {
-    if (!canCreate && !hasFullAccess) {
-      alert("You don't have permission to duplicate purchase orders");
-      return;
-    }
+  sessionStorage.setItem("editPOData", JSON.stringify(editData));
+  sessionStorage.setItem("isEditMode", "true");
+  router.push("/admin/po/PoForm");
+};
 
-    const duplicateData = {
-      ...row.originalData,
-      po_number: "",
-    };
+const handleDuplicateClick = (row: any) => {
+  if (!canCreate && !hasFullAccess) {
+    alert("You don't have permission to duplicate purchase orders");
+    return;
+  }
 
-    sessionStorage.setItem("duplicatePOData", JSON.stringify(duplicateData));
-    sessionStorage.setItem("isDuplicateMode", "true");
-    router.push("/admin/po/PoForm");
+  const duplicateData = {
+    ...row.originalData,
+    po_number: "",
+    is_milestone_po: row.originalData.is_milestone_po || false, // Ensure this is included
+    circles: Array.isArray(row.originalData.circle) 
+      ? row.originalData.circle 
+      : row.originalData.circle 
+        ? [row.originalData.circle]
+        : [],
   };
+
+  sessionStorage.setItem("duplicatePOData", JSON.stringify(duplicateData));
+  sessionStorage.setItem("isDuplicateMode", "true");
+  router.push("/admin/po/PoForm");
+};
 
   const handleRowClick = (row: any) => {
     if (canEdit || hasFullAccess) {

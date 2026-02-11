@@ -17,7 +17,12 @@ import {
   X,
 } from "lucide-react";
 // Import new hooks
-import { useTasks, useEmployees, useReassignTask } from "@/hooks/useAssign";
+import {
+  useTasks,
+  useEmployees,
+  useReassignTask,
+  useCancelTask,
+} from "@/hooks/useAssign";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import Pagination from "@/components/TableComponent/pagination";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -27,8 +32,10 @@ import { assignTaskHref, assignTaskLabel } from "@/utils/breadCrumbsConstant";
 import { toast } from "sonner";
 import Image from "next/image";
 import { GridIcon } from "../svg/svg";
-import { ReassignParams } from "@/types/assign";
+import { CancelRequest, ReassignParams } from "@/types/assign";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
+import { ConfirmationModal } from "@/components/common/Modal/ConfirmationModal";
+import { Button } from "../ui/button";
 
 // --- REMOVE DUMMY USERS ARRAY ---
 
@@ -70,7 +77,7 @@ const SingleCalendarDateRangePicker = ({
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [endDate, setEndDate] = useState<Date | null>(null);
   const [selectingField, setSelectingField] = useState<"start" | "end">(
-    "start"
+    "start",
   );
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -245,7 +252,7 @@ const TaskDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState("All Task");
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [expandedRowIds, setExpandedRowIds] = useState<Set<string | number>>(
-    new Set()
+    new Set(),
   );
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -315,7 +322,100 @@ const TaskDashboard: React.FC = () => {
   const { data: employeesData, isLoading: isEmployeesLoading } = useEmployees();
 
   // Reassign Mutation
+
+  const cancelTaskMutation = useCancelTask();
   const reassignMutation = useReassignTask();
+
+  // Inside TaskDashboard component state section, update/add:
+  const [cancelModalState, setCancelModalState] = useState<{
+    isOpen: boolean;
+    task: any | null;
+    payload: CancelRequest | null;
+    confirmText?: string;
+    cancelText?: string;
+  }>({
+    isOpen: false,
+    task: null,
+    payload: null,
+    confirmText: "Yes, Cancel",
+    cancelText: "No, Keep",
+  });
+
+  const [selectedSubTasks, setSelectedSubTasks] = useState<
+  Record<number, { id: number; name: string }[]>
+>({});
+
+
+  // Add cancel button handler
+  // Update or add this handler
+  const handleCancelClick = (
+    e: React.MouseEvent<HTMLButtonElement>,
+    subTask: any,
+    parentTask: any,
+  ) => {
+    e.stopPropagation();
+
+    // Construct payload for cancel API
+    const payload: CancelRequest = {
+      employee_id: Number(parentTask.employeeId || subTask.employeeId),
+      work_site_id: Number(subTask.siteDbId),
+      type_id: [
+        {
+          id: Number(subTask.id),
+          name: String(subTask.name),
+        },
+      ],
+    };
+
+    setCancelModalState({
+      isOpen: true,
+      task: subTask,
+      payload: payload,
+      confirmText: "Yes, Cancel",
+      cancelText: "No, Keep",
+    });
+  };
+  // Add cancel confirmation handler
+  // Add these handlers
+const handleConfirmCancel = () => {
+  if (!cancelModalState.payload) return;
+
+  cancelTaskMutation.mutate(cancelModalState.payload, {
+    onSuccess: (data) => {
+      toast.success(data?.message || "Tasks cancelled successfully");
+
+      // 🔥 Clear selected checkboxes
+      if (cancelModalState.task?.id) {
+        setSelectedSubTasks((prev) => {
+          const updated = { ...prev };
+          delete updated[cancelModalState.task.id];
+          return updated;
+        });
+      }
+    },
+    onError: (error: any) => {
+      const msg =
+        error?.response?.data?.message || "Failed to cancel selected tasks";
+      toast.error(msg);
+    },
+    onSettled: () => {
+      setCancelModalState({
+        isOpen: false,
+        task: null,
+        payload: null,
+      });
+    },
+  });
+};
+
+
+  const handleCancelModal = () => {
+    setCancelModalState({
+      isOpen: false,
+      task: null,
+      payload: null,
+    });
+  };
 
   useEffect(() => {
     if (!token) router.push("/");
@@ -459,7 +559,7 @@ const TaskDashboard: React.FC = () => {
   const handleReassignClick = (
     e: React.MouseEvent<HTMLButtonElement>,
     subTask: any, // The specific activity type being reassigned
-    parentTask: any // The parent row containing the current employee info
+    parentTask: any, // The parent row containing the current employee info
   ) => {
     e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
@@ -583,7 +683,7 @@ const TaskDashboard: React.FC = () => {
         </mark>
       ) : (
         part
-      )
+      ),
     );
   };
 
@@ -648,7 +748,6 @@ const TaskDashboard: React.FC = () => {
         onSave={(newColumns) => setSelectedColumns(newColumns as SortField[])}
         title="Customize Task Columns"
       />
-
       {/* --- SUCCESS MODAL --- */}
       {showSuccessModal && successModalData && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
@@ -715,7 +814,6 @@ const TaskDashboard: React.FC = () => {
           </div>
         </div>
       )}
-
       {/* --- REASSIGN POPOVER --- */}
       {popoverState.isOpen && popoverState.position && (
         <>
@@ -769,7 +867,7 @@ const TaskDashboard: React.FC = () => {
                       ?.filter((u) =>
                         u.name
                           .toLowerCase()
-                          .includes(reassignSearch.toLowerCase())
+                          .includes(reassignSearch.toLowerCase()),
                       )
                       .map((user) => {
                         const isCurrent =
@@ -853,7 +951,6 @@ const TaskDashboard: React.FC = () => {
           </div>
         </>
       )}
-
       {/* --- HEADER --- */}
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
@@ -941,7 +1038,6 @@ const TaskDashboard: React.FC = () => {
           )}
         </div>
       </div>
-
       <div className="bg-[#FAFAFA] rounded-lg border border-gray-200 p-2 mb-1">
         <h3 className="text-[13px] font-regular text-[#5C5C5C] mb-2 mt-[2px]">
           TASK SUMMARY
@@ -973,7 +1069,6 @@ const TaskDashboard: React.FC = () => {
           />
         </div>
       </div>
-
       <div className=" bg-white">
         {/* ... (Search and View Mode Controls remain the same) ... */}
         <div className="flex justify-between items-center p-2 border-b border-gray-200">
@@ -1129,11 +1224,31 @@ const TaskDashboard: React.FC = () => {
                             <td className="py-2 px-2">
                               <div className="flex items-center gap-1">
                                 {(sub.status === "OPEN" ||
-                                  sub.status === "REJECTED") && (
-                                  <input
-                                    type="checkbox"
-                                    className="w-3.5 h-3.5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
-                                  />
+                                  sub.status === "REJECTED"||sub.status==="WIP") && (
+                                <input
+  type="checkbox"
+  checked={
+    selectedSubTasks[task.id]?.some((t) => t.id === sub.id) || false
+  }
+  onChange={() => {
+    setSelectedSubTasks((prev) => {
+      const current = prev[task.id] || [];
+      const exists = current.find((t) => t.id === sub.id);
+
+      const updated = exists
+        ? current.filter((t) => t.id !== sub.id)
+        : [...current, { id: sub.id, name: sub.name }];
+
+      return {
+        ...prev,
+        [task.id]: updated,
+      };
+    });
+  }}
+ 
+  className="w-3.5 h-3.5 text-blue-600 rounded border-gray-300"
+/>
+
                                 )}
                                 <span className="text-sm text-[#5C5C5C] leading-tight">
                                   {sub.name}
@@ -1180,6 +1295,68 @@ const TaskDashboard: React.FC = () => {
                                     </span>
                                   </button>
                                 )}
+                               {(sub.status === "OPEN" || sub.status === "WIP") && (
+  <Button
+    variant="danger"
+    size="xs"
+    
+    onClick={(e) => {
+      e.stopPropagation();
+     
+      // Get selected tasks for this parent
+      const selectedTasksForParent = selectedSubTasks[task.id] || [];
+      
+      if (selectedTasksForParent.length === 0) {
+        // SINGLE TASK: Cancel just this one task
+        const payload: CancelRequest = {
+          employee_id: Number(sub.employeeId || task.employeeId),
+          work_site_id: Number(sub.siteDbId || task.siteDbId),
+          type_id: [
+            {
+              id: Number(sub.id),
+              name: String(sub.name),
+            },
+          ],
+        };
+        
+        setCancelModalState({
+          isOpen: true,
+          task: null,
+          payload: payload,
+          confirmText: "Yes, Cancel",
+          cancelText: "No, Keep",
+        });
+      } else {
+        // MULTIPLE TASKS: Cancel all selected tasks
+        // Use the first selected task's properties as reference
+        const firstSubTask = task.allSubTypes.find(
+          (st: any) => st.id === selectedTasksForParent[0]?.id
+        );
+        
+        if (!firstSubTask) {
+          toast.error("Could not find task details. Please try again.");
+          return;
+        }
+        
+        const payload: CancelRequest = {
+          employee_id: Number(firstSubTask.employeeId || task.employeeId),
+          work_site_id: Number(firstSubTask.siteDbId || task.siteDbId),
+          type_id: selectedTasksForParent,
+        };
+        
+        setCancelModalState({
+          isOpen: true,
+          task: task,
+          payload: payload,
+          confirmText: `Yes, Cancel `,
+          cancelText: "No, Keep",
+        });
+      }
+    }}
+  >
+    Cancel
+  </Button>
+)}
                               </div>
                             </td>
                           </tr>
@@ -1262,6 +1439,20 @@ const TaskDashboard: React.FC = () => {
           onPageSizeChange={handlePageSizeChange}
         />
       </div>
+   
+      <ConfirmationModal
+        isOpen={cancelModalState.isOpen}
+        title="Cancel Task"
+        message={
+          cancelModalState.task
+            ? `Are you sure you want to cancel these tasks? This action cannot be undone.`
+            : "Are you sure you want to cancel this task?  This action cannot be undone"
+        }
+        onConfirm={handleConfirmCancel}
+        onCancel={handleCancelModal}
+        confirmText={cancelModalState.confirmText}
+        cancelText={cancelModalState.cancelText}
+      />
     </div>
   );
 };
