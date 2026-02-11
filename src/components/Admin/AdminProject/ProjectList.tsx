@@ -29,6 +29,9 @@ import {
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import { projectHref, projectLabel } from "@/utils/breadCrumbsConstant";
 import { toast } from "sonner";
+import { MultiSelectDropdown } from "@/components/common/FormField/MultiSelectDropdown";
+import { PageHeader } from "@/components/common/PageHeader";
+import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 
 interface Project {
   id: number;
@@ -88,8 +91,7 @@ type SortField =
   | "client_name"
   | "project_name"
   | "circle"
-  | "type"
-  | "activity";
+
 type SortDirection = "asc" | "desc";
 type FilterStatus = "all" | "active" | "inactive";
 type FormMode = "create" | "view" | "edit";
@@ -128,9 +130,8 @@ const ProjectList: React.FC = () => {
 
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [projectName, setProjectName] = useState<string>(""); // Changed to manual input
-  const [selectedCircleId, setSelectedCircleId] = useState<number | null>(null); // Single selection
+  const [selectedCircleIds, setSelectedCircleIds] = useState<number[]>([]); // Multi-select
   const clientRef = useRef<HTMLDivElement | null>(null);
-  const circleRef = useRef<HTMLDivElement | null>(null);
   const { hasPermission, getFeaturePermissions } = usePermissions();
 
   const canView = hasPermission(Project, view);
@@ -223,7 +224,7 @@ const ProjectList: React.FC = () => {
         setFormData(parsedData);
         setSelectedClientId(parsedData.client_id);
         setProjectName(parsedData.project_name || "");
-        setSelectedCircleId(parsedData.circle_id);
+        setSelectedCircleIds(Array.isArray(parsedData.circle_ids) ? parsedData.circle_ids : []);
 
         // Restore type activities
         if (savedTypeActivities) {
@@ -251,14 +252,14 @@ const ProjectList: React.FC = () => {
         // Set form data for edit/view
         setSelectedClientId(project.client?.id.toString() || null);
         setProjectName(project.name || "");
-        setSelectedCircleId(project.circle?.[0]?.id || null);
+        setSelectedCircleIds(project.circle?.map(c => c.id) || []);
       } else {
         // Normal flow - reset everything
         setSelectedTypeActivities({});
         setFormData({ client_name: "", project_name: "", circle: "" });
         setSelectedClientId(null);
         setProjectName("");
-        setSelectedCircleId(null);
+        setSelectedCircleIds([]);
       }
     } catch (err) {
       console.error("Failed to load initial data:", err);
@@ -275,9 +276,8 @@ const ProjectList: React.FC = () => {
     setFormData({ client_name: "", project_name: "", circle: "" }); // clear all dynamic input data
 
     setSelectedClientId(null);
-    setSelectedCircleId(null);
+    setSelectedCircleIds([]);
     setIsClientDropdownOpen(false);
-    setIsCircleDropdownOpen(false);
 
     setSelectedTypeActivities({});
     setTypeActivities({});
@@ -306,19 +306,18 @@ const ProjectList: React.FC = () => {
     setSortDirection(newDirection);
   };
 
-  const handleImport = () => {
-    console.log("Import clicked");
-    setIsMenuOpen(false);
-  };
 
   const toggleActionMenu = (projectId: number) => {
     setActionMenuOpen(actionMenuOpen === projectId ? null : projectId);
   };
 
-  const handleExport = () => {
-    console.log("Export clicked");
-    setIsMenuOpen(false);
-  };
+  const columnConfigs = [
+    { key: "id" as SortField, label: "Sr.No" },
+    { key: "client_name" as SortField, label: "Client Name" },
+    { key: "project_name" as SortField, label: "Project Name" },
+    { key: "circle" as SortField, label: "Circle" },
+
+  ];
 
   const { mutateAsync: createProjectAsync } = useCreateProject(
     closeSideForm,
@@ -342,7 +341,7 @@ const ProjectList: React.FC = () => {
     const projectData = {
       client_id: selectedClient?.id,
       name: projectName.trim(),
-      circle: selectedCircleId ? [{ id: selectedCircleId }] : [],
+      circle: selectedCircleIds.map(id => ({ id })),
       type: Object.entries(selectedTypeActivities).map(
         ([typeName, activities]) => ({
           name: typeName,
@@ -358,11 +357,9 @@ const ProjectList: React.FC = () => {
     }
   };
 
-  // Handle circle selection
-  // Accepts both native select and simulated event from button
-  const handleCircleChange = (e: { target: { value: string } }) => {
-    const circleId = e.target.value ? parseInt(e.target.value) : null;
-    setSelectedCircleId(circleId);
+  // Handle circle selection (multi-select)
+  const handleCircleChange = (ids: (string | number)[]) => {
+    setSelectedCircleIds(ids.map(id => Number(id)));
   };
 
   const handleProjectAction = async (action: string, projectId: number) => {
@@ -458,7 +455,7 @@ const ProjectList: React.FC = () => {
     const projectData = {
       name: projectName.trim(),
       client_id: selectedClient?.id || selectedProject.client?.id,
-      circle: selectedCircleId ? [{ id: selectedCircleId }] : [],
+      circle: selectedCircleIds.map(id => ({ id })),
       types,
     };
 
@@ -517,70 +514,7 @@ const ProjectList: React.FC = () => {
     });
   }, [projects, filterStatus]);
 
-  // function sortProjects(
-  //   projectsToSort: Project[],
-  //   sortField: string,
-  //   sortDirection: SortDirection = "asc"
-  // ): Project[] {
-  //   const dir = String(sortDirection).toLowerCase().startsWith("a") ? 1 : -1;
-
-  //   const getVal = (p: Project): string | number => {
-  //     switch (sortField) {
-  //       case "id":
-  //       case "project_id":
-  //         return Number(p.id ?? 0);
-
-  //       case "client_name":
-  //       case "client":
-  //         return (p.client?.company_name ?? "").toString().toLowerCase();
-
-  //       case "project_name":
-  //       case "name":
-  //         return (p.name ?? "").toString().toLowerCase();
-
-  //       case "circle":
-  //       case "circles":
-  //         return (
-  //           p.circle?.map((c) => c.code ?? "").join(", ") ?? ""
-  //         ).toString();
-
-  //       case "type":
-  //         return (p.type?.map((t) => t.name ?? "").join(", ") ?? "")
-  //           .toString()
-  //           .toLowerCase();
-
-  //       case "activity":
-  //         // flatten activities safely
-  //         return (
-  //           p.type
-  //             ?.flatMap((t) => (t.activity ?? []).map((a) => a.name ?? ""))
-  //             .join(", ") ?? ""
-  //         )
-  //           .toString()
-  //           .toLowerCase();
-
-  //       default:
-  //         // Fall back to name if unknown field (helps if UI uses different keys)
-  //         return (p.name ?? "").toString().toLowerCase();
-  //     }
-  //   };
-
-  //   return [...projectsToSort].sort((a, b) => {
-  //     const aVal = getVal(a);
-  //     const bVal = getVal(b);
-
-  //     // numeric comparison when both are numbers
-  //     if (typeof aVal === "number" && typeof bVal === "number") {
-  //       return (aVal - bVal) * dir;
-  //     }
-
-  //     // fallback to string compare (locale-aware)
-  //     const aStr = String(aVal ?? "");
-  //     const bStr = String(bVal ?? "");
-  //     return aStr.localeCompare(bStr) * dir;
-  //   });
-  // }
-
+ 
   const sortedProjects = useMemo(() => {
     if (!sortField) return filteredProjects;
 
@@ -670,12 +604,6 @@ const ProjectList: React.FC = () => {
         !clientRef.current.contains(event.target as Node)
       ) {
         setIsClientDropdownOpen(false);
-      }
-      if (
-        circleRef.current &&
-        !circleRef.current.contains(event.target as Node)
-      ) {
-        setIsCircleDropdownOpen(false);
       }
 
       if (searchRef.current && !searchRef.current.contains(target)) {
@@ -773,23 +701,7 @@ const ProjectList: React.FC = () => {
     </tr>
   );
 
-  if (sessionStatus === "loading") {
-    return (
-      <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-      </div>
-    );
-  }
 
-  if (sessionStatus === "unauthenticated") {
-    return (
-      <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
-        <p className="text-gray-600 dark:text-gray-300">
-          Please log in to view projects.
-        </p>
-      </div>
-    );
-  }
   const [selectedEntries, setSelectedEntries] = useState(10);
   const [isEntriesDropdownOpen, setIsEntriesDropdownOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -857,9 +769,6 @@ const ProjectList: React.FC = () => {
   // For Client Name dropdown
   const [isClientDropdownOpen, setIsClientDropdownOpen] = useState(false);
 
-  // For Circle dropdown
-  const [isCircleDropdownOpen, setIsCircleDropdownOpen] = useState(false);
-
   return (
     <div className="container mx-auto bg-white dark:bg-gray-900 pb-1.5 ">
       <div className="flex justify-between items-center mb-1 mt-[-10px] ">
@@ -926,12 +835,7 @@ const ProjectList: React.FC = () => {
         <div className="flex space-x-1">
           <Breadcrumbs items={[{ label: projectLabel, href: projectHref }]} />
 
-          {/* <button className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-1 text-sm">
-                        <span>Add Filter</span>
-                        <span className="bg-white dark:bg-gray-600 text-xs px-1 rounded">
-                            +
-                        </span>
-                    </button> */}
+         
           {canCreate && (
             <button
               onClick={() => openSideForm("create")}
@@ -943,71 +847,7 @@ const ProjectList: React.FC = () => {
               </span>
             </button>
           )}
-          {/* <div className="relative bg-[#fafafa] main-menu">
-            <button
-              onClick={toggleMenu}
-              className="px-1.5 py-1 bg-[#FAFAFA] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-[3px] hover:bg-gray-100 dark:hover:bg-gray-700"
-            >
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-              </svg>
-            </button>
-
-            {/* {isMenuOpen && (
-              <div className="absolute right-0 mt-2 w-30 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700 z-50">
-                <div className="py-1">
-                  <button
-                    onClick={handleImport}
-                    className="w-full text-left px-4 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                  >
-                    <div className="flex gap-2">
-                      <div>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="w-3.5 h-3.5 font-normal mt-1 text-blue-600"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"
-                          />
-                        </svg>
-                      </div>
-                      <div>Import</div>
-                    </div>
-                  </button>
-                  <button
-                    onClick={handleExport}
-                    className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                  >
-                    <div className="flex gap-2">
-                      <div>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="w-3.5 h-3.5 mt-1 text-blue-600 font-normal"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"
-                          />
-                        </svg>
-                      </div>
-                      <div>Export</div>
-                    </div>
-                  </button>
-                </div>
-              </div>
-            )} */}
-          {/* </div> */}
+         
         </div>
       </div>
 
@@ -1241,144 +1081,14 @@ const ProjectList: React.FC = () => {
           </tbody>
         </table>
 
-        {/* Column Customization Modal */}
-        {showColumnModal && (
-          <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
-            <div className="bg-white rounded-lg shadow-lg w-[550px] h-[80vh] pt-4 flex flex-col">
-              {/* Header */}
-              <div className="flex justify-between items-center mb-1 mx-4">
-                <h2 className="text-[18px] text-[#1763D0] font-medium">
-                  Customize Columns
-                </h2>
-                <button
-                  className="text-[#A7A7A7] hover:text-gray-600 text-sm py-[2px] border border-[#e3e3e3] rounded px-2"
-                  onClick={() => setShowColumnModal(false)}
-                >
-                  ✕
-                </button>
-              </div>
-
-              {/* Divider below heading */}
-              <div className="h-px bg-[#e5edf9] mb-2"></div>
-
-              {/* Main Content */}
-              <div className="flex gap-3 flex-1 overflow-y-auto mx-4">
-                {/* Available Columns */}
-                <div className="w-1/2">
-                  <h3 className="font-normal text-black mb-3 text-md">
-                    Available Columns
-                  </h3>
-
-                  <div className="space-y-1 max-h-64 overflow-y-auto p-2">
-                    {allColumns.map((col) => (
-                      <label
-                        key={col.key}
-                        className="flex items-center space-x-2 text-[14px] text-black font-normal"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={tempColumns.includes(col.key)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setTempColumns((prev) => [...prev, col.key]);
-                            } else {
-                              setTempColumns((prev) =>
-                                prev.filter((c) => c !== col.key)
-                              );
-                            }
-                          }}
-                          className="border border-[#B5B5B5] shadow-[0px_4px_4px_0px_#BBBBBB]"
-                        />
-                        <span>{col.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Vertical Divider */}
-                <div className="w-px bg-[#e5edf9]"></div>
-
-                {/* Selected Columns */}
-                <div className="w-1/2">
-                  <h3 className="font-normal text-black text-[16px] mb-0">
-                    Selected Columns
-                  </h3>
-                  <div className="text-[10px] text-black font-light mb-1.5 mt-[-6px]">
-                    Drag to Reorder
-                  </div>
-                  <div className="space-y-1 max-h-64 overflow-y-auto">
-                    {tempColumns.map((colKey, idx) => {
-                      const col = allColumns.find((c) => c.key === colKey);
-                      return (
-                        <span
-                          key={colKey}
-                          className="flex w-fit gap-2 text-black border border-[#e3e3e3] font-normal text-[10px] items-center px-2 rounded-full cursor-move"
-                          draggable
-                          onDragStart={(e) => {
-                            e.dataTransfer.effectAllowed = "move";
-                            e.dataTransfer.setData(
-                              "text/plain",
-                              idx.toString()
-                            );
-                          }}
-                          onDragOver={(e) => {
-                            e.preventDefault();
-                            e.dataTransfer.dropEffect = "move";
-                          }}
-                          onDrop={(e) => {
-                            e.preventDefault();
-                            const fromIdx = Number(
-                              e.dataTransfer.getData("text/plain")
-                            );
-                            const toIdx = idx;
-                            if (fromIdx === toIdx) return;
-                            setTempColumns((prev) => {
-                              const updated = [...prev];
-                              const [removed] = updated.splice(fromIdx, 1);
-                              updated.splice(toIdx, 0, removed);
-                              return updated;
-                            });
-                          }}
-                        >
-                          <span className="cursor-move">{col?.label}</span>
-                          <button
-                            onClick={() =>
-                              setTempColumns((prev) =>
-                                prev.filter((c) => c !== colKey)
-                              )
-                            }
-                            className="text-[#A7A7A7] text-[8px]"
-                          >
-                            ✕
-                          </button>
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer Buttons */}
-              <div className="flex justify-end gap-2 mt-4 px-4 pb-2">
-                <button
-                  className="px-4 py-1 text-sm font-medium text-black bg-white border border-[#e3e3e3] rounded-md hover:bg-gray-50 focus:outline-none focus:ring-offset-2 focus:ring-black transition-colors"
-                  onClick={() => setShowColumnModal(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  onClick={() => {
-                    setSelectedColumns(tempColumns);
-                    setShowColumnModal(false);
-                  }}
-                >
-                  Submit
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+          <CustomizeColumnsModal
+               isOpen={showColumnModal}
+               onClose={() => setShowColumnModal(false)}
+               columns={columnConfigs}
+               selectedColumns={selectedColumns}
+               onSave={(newColumns) => setSelectedColumns(newColumns as SortField[])}
+             />
+     
 
         {displayedProjects.length > 0 && canView && (
           <Pagination
@@ -1584,79 +1294,25 @@ const ProjectList: React.FC = () => {
                   </div>
 
                   <div
-                    ref={circleRef}
                     className="flex flex-col font-normal text-sm sm:text-[14px] w-full text-black relative"
                   >
                     <label className="block mb-0.5 text-sm font-normal text-black dark:text-gray-400">
                       Circle
                     </label>
 
-                    {/* Button that shows current selection */}
-                    <div className="relative">
-                      <button
-                        type="button"
-                        disabled={circles.length === 0}
-                        onClick={() =>
-                          setIsCircleDropdownOpen(!isCircleDropdownOpen)
-                        }
-                        className={`flex items-center justify-between w-full min-h-[34px] sm:min-h-[38px] px-2 py-2 border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm text-xs font-normal
-        ${selectedCircleId ? "text-black dark:text-white" : "text-[#b1b1b1]"}
-        ${circles.length === 0 ? "cursor-not-allowed" : "cursor-pointer"}
-        focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0]`}
-                      >
-                        <span>
-                          {circles.length === 0
-                            ? "No Circles Available"
-                            : selectedCircleId
-                              ? circles.find((c) => c.id === selectedCircleId)
-                                  ?.code
-                              : "Select Circle"}
-                        </span>
-                        <svg
-                          className={`w-3 h-3 text-[#B1B1B1] transition-transform ${
-                            isCircleDropdownOpen ? "rotate-180" : ""
-                          }`}
-                          viewBox="0 0 10 6"
-                          fill="currentColor"
-                        >
-                          <polygon points="0,0 10,0 5,6" />
-                        </svg>
-                      </button>
-
-                      {/* Dropdown menu */}
-                      {isCircleDropdownOpen && circles.length > 0 && (
-                        <div className="absolute left-0 mt-1 w-full bg-white dark:bg-gray-700 rounded-md shadow-lg border border-[#e3e3e3] dark:border-[#444] z-50">
-                          <div className="py-1 max-h-56 overflow-y-auto">
-                            {circles.map((circle) => (
-                              <button
-                                key={circle.id}
-                                type="button"
-                                onClick={() => {
-                                  handleCircleChange({
-                                    target: { value: String(circle.id) },
-                                  });
-                                  setIsCircleDropdownOpen(false);
-                                }}
-                                className={`w-full text-left px-4 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-600 ${
-                                  selectedCircleId === circle.id
-                                    ? "bg-blue-50 text-blue-700 dark:bg-blue-600 dark:text-white"
-                                    : "text-gray-700 dark:text-gray-200"
-                                }`}
-                              >
-                                {circle.code}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* No circles fallback */}
-                    {circles.length === 0 && (
-                      <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                        No circles available
-                      </div>
-                    )}
+                    <MultiSelectDropdown
+                      key={`circle-multiselect-${isSideFormOpen}`}
+                      options={circles.map((c) => ({
+                        label: c.code,
+                        value: c.id,
+                      }))}
+                      value={selectedCircleIds}
+                      onChange={handleCircleChange}
+                      placeholder={circles.length === 0 ? "No Circles Available" : "Select Circles"}
+                      isLoading={isLoadingCircles}
+                      disabled={circles.length === 0}
+                      renderChips={true}
+                    />
                   </div>
 
                   <div>
@@ -1692,7 +1348,7 @@ const ProjectList: React.FC = () => {
                   form="projectForm"
                   className="px-4 py-1 text-sm font-medium text-white bg-[#1763D0] border border-transparent rounded-md hover:bg-[#1763D0] focus:outline-none focus:ring-offset-2 focus:ring-[#1763D0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   disabled={
-                    isProcessing || !projectName.trim() || !selectedCircleId
+                    isProcessing || !projectName.trim() || selectedCircleIds.length === 0
                     //   Object.keys(selectedTypeActivities).length === 0
                   }
                 >
@@ -1750,44 +1406,6 @@ const ProjectList: React.FC = () => {
         </div>
       )}
 
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-              Create New
-            </h2>
-            <div className="space-y-4">
-              <Link
-                href="/admin/client"
-                className="w-full py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-md block text-center"
-              >
-                Create Client
-              </Link>
-              <Link
-                href="/admin/circle"
-                className="w-full py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-md block text-center"
-              >
-                Create Circle
-              </Link>
-              <button
-                onClick={() => {
-                  setIsModalOpen(false);
-                  openSideForm("create");
-                }}
-                className="w-full py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 rounded-md text-center"
-              >
-                Create Project
-              </button>
-            </div>
-            <button
-              onClick={toggleModal}
-              className="mt-4 w-full py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

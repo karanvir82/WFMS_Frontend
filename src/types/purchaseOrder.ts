@@ -1,7 +1,9 @@
 export interface Activity {
   id: number;
   name: string;
+  amount: number;
 }
+
 
 export interface Type {
   id: number;
@@ -29,7 +31,7 @@ export interface PurchaseOrder {
   id: number;
   po_number: string;
   po_date: string;
-  circle: Circle | null;
+circle: Circle[]; 
   client: Client;
   project: Project;
   quantity: number;
@@ -38,6 +40,7 @@ export interface PurchaseOrder {
   location: string | null;
   created_at: string;
   types: Type[];
+    is_milestone_po: number | null;
 }
 
 export interface PurchaseOrderResponse {

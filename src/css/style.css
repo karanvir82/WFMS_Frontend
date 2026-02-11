@@ -46,7 +46,11 @@
 .rs-picker-daterange-menu {
   z-index: 10001 !important;
 }
- 
+
+ input[type="checkbox"] {
+  accent-color: #2563eb; /* Tailwind blue-600 */
+}
+
 @layer components {
 }
 

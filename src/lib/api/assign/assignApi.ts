@@ -1,5 +1,5 @@
 // lib/api/assign/assignApi.ts
-import { ApiResponse, EmployeeResponse, ReassignParams } from "@/types/assign";
+import { ApiResponse, CancelRequest, EmployeeResponse, ReassignParams } from "@/types/assign";
 import httpClient from "../httpClient";
 
 export async function getAssign(params?: {
@@ -46,5 +46,11 @@ export async function getEmployees(): Promise<EmployeeResponse> {
 // 2. Reassign Work
 export async function reassignWork(params: ReassignParams): Promise<any> {
   const response = await httpClient.post(`/work/reassign`, params);
+  return response.data;
+}
+
+// 3. Cancel Work
+export async function cancelWork(params: CancelRequest): Promise<any> {
+  const response = await httpClient.post(`/work/cancel`, params);
   return response.data;
 }

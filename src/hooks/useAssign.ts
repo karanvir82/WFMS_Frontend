@@ -1,12 +1,14 @@
 // hooks/useTasks.ts
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  cancelWork,
   getAssign,
   getEmployees,
   reassignWork,
 } from "@/lib/api/assign/assignApi";
-import { ReassignParams } from "@/types/assign";
+import { CancelRequest, ReassignParams } from "@/types/assign";
 import { formatTime } from "@/utils/helper";
+import { toast } from "sonner";
 
 // Helper to format date dd-mm-yyyy
 const formatDate = (dateString: string) => {
@@ -161,3 +163,26 @@ export function useReassignTask() {
     
   });
 }
+
+export function useCancelTask() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (params: CancelRequest) => cancelWork(params),
+    onSuccess: (data: any) => {
+      // Refresh tasks list after successful cancellation
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["work"] });
+      
+      // Show success message
+     
+    },
+    onError: (error: any) => {
+      // Show error message
+      const errorMessage = error.response?.data?.message || error.message || "Failed to cancel task";
+      toast.error(errorMessage);
+    },
+    retry: false,
+  });
+}
+
