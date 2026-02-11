@@ -128,3 +128,13 @@ export interface ReassignParams {
     name: string;
   }[];
 }
+
+
+export interface CancelRequest {
+  employee_id: number;
+  work_site_id: number;
+  type_id: Array<{
+    id: number;
+    name: string;
+  }>;
+}

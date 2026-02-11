@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Chip } from "./Chip";
 
 interface Option {
@@ -13,8 +13,8 @@ interface Props {
   value: (string | number)[];
   onChange: (val: (string | number)[]) => void;
   placeholder?: string;
-  isLoading?: boolean;   // real loading (API)
-  disabled?: boolean;    // purpose not selected
+  isLoading?: boolean;  
+  disabled?: boolean;  
   renderChips?: boolean;
 }
 
@@ -29,6 +29,7 @@ export const MultiSelectDropdown = ({
   renderChips = true,
 }: Props) => {
   const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const toggle = (val: string | number) => {
     onChange(
@@ -40,8 +41,24 @@ export const MultiSelectDropdown = ({
 
   const isBlocked = isLoading || disabled;
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+
+    if (open) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => {
+        document.removeEventListener("mousedown", handleClickOutside);
+      };
+    }
+  }, [open]);
+
   return (
-    <div className="relative space-y-1">
+    <div ref={containerRef} className="relative space-y-1">
       <div
         onClick={() => {
           if (!isBlocked) setOpen(!open);

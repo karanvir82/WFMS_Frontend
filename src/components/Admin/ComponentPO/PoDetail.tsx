@@ -1,10 +1,13 @@
 "use client";
 import React from "react";
 import { useRouter } from "next/navigation";
+import { MultiSelectDropdown } from "@/components/common/FormField/MultiSelectInline";
 
 interface POForm {
   client: string;
-  circle: string;
+circle: (string | number)[];
+  is_milestone_po?: boolean;
+
   project: string;
   poDate: string;
   poNumber: string;
@@ -47,10 +50,11 @@ interface Props {
   handleChange: (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => void;
+  handleCheckboxChange?: (name: string, checked: boolean) => void;
   handleClientChange: (clientName: string) => void;
   handleProjectChange: (projectName: string) => void;
-  handleCircleChange: (circleCode: string) => void;
-  handleAddTypeActivity: () => void;
+handleCircleChange: (circleCodes: (string | number)[]) => void;
+ handleAddTypeActivity: () => void;
   handleSubmit: (e: React.FormEvent) => void;
   isSubmitting?: boolean;
   showTypeActivity?: boolean;
@@ -73,6 +77,7 @@ const POFormFields: React.FC<Props> = ({
   submitMessage,
   submitStatus,
   handleChange,
+  handleCheckboxChange,
   handleClientChange,
   handleProjectChange,
   handleCircleChange,
@@ -100,6 +105,19 @@ const POFormFields: React.FC<Props> = ({
       form.poQuantity.trim() !== ""
   );
   const router = useRouter();
+  const _handleCheckboxChange = (name: string, checked: boolean) => {
+    if (typeof handleCheckboxChange === "function") {
+      handleCheckboxChange(name, checked);
+    }
+  };
+const circleOptions = circles.map((c) => ({
+  label: `${c.code} `,
+  value: c.code,
+}));
+const handleCircleMultiChange = (values: (string | number)[]) => {
+  handleCircleChange(values);
+};
+
 
   // If in view mode, show read-only display
   if (isViewMode) {
@@ -145,9 +163,11 @@ const POFormFields: React.FC<Props> = ({
               Circle
             </label>
             <div className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm  text-black dark:text-white text-xs">
-              {form.circle || "-"}
+              {Array.isArray(form.circle) && form.circle.length > 0 ? form.circle.join(", ") : "-"}
             </div>
           </div>
+
+      {/* Is Milestone - Read Only Checkbox */}
 
           {/* PO Date - Read Only */}
           <div>
@@ -208,16 +228,24 @@ const POFormFields: React.FC<Props> = ({
               {form.validTo || "-"}
             </div>
           </div>
-
-          {/* Status - Read Only */}
           <div>
-            <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
-              Status
-            </label>
-            <div className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm  text-black dark:text-white text-xs">
-              {form.status || "-"}
-            </div>
-          </div>
+  <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+    Is Milestone PO
+  </label>
+  <div className="flex items-center h-[38px] px-2">
+    <input
+      type="checkbox"
+      checked={!!form.is_milestone_po}
+      disabled={true}
+      className="w-4 h-4"
+      readOnly
+    />
+   <span className="ml-2 text-sm">Milestone PO</span>
+  </div>
+</div>
+
+
+         
         </div>
 
         {/* Footer button - Only Close in view mode */}
@@ -312,34 +340,30 @@ const POFormFields: React.FC<Props> = ({
           </select>
         </div>
         {/* Circle */}
-        <div>
-          <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
-            Circle
-          </label>
-          <select
-            name="circle"
-            value={form.circle}
-            onChange={(e) => handleCircleChange(e.target.value)}
-            disabled={isLoadingCircles || !form.project}
-            className={`w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white text-xs
-    ${form.circle ? "text-black dark:text-white" : "text-[#b1b1b1]"}`}
-          >
-            <option value="" disabled hidden>
-              {!form.project
-                ? "Select Project First"
-                : isLoadingCircles
-                  ? "Loading..."
-                  : circles.length === 0
-                    ? "No Circles Available"
-                    : "Select Circle"}
-            </option>
-            {circles.map((circle) => (
-              <option key={circle.id} value={circle.code}>
-                {circle.code} - {circle.name}
-              </option>
-            ))}
-          </select>
-        </div>
+   <div>
+  <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+    Circle
+  </label>
+
+  <MultiSelectDropdown
+    key={form.project} // 🔥 resets when project changes
+    options={circleOptions}
+    value={form.circle}
+    onChange={handleCircleMultiChange}
+    placeholder={
+      !form.project
+        ? "Select Project First"
+        : isLoadingCircles
+        ? "Loading..."
+        : "Select Circle(s)"
+    }
+    disabled={!form.project || isLoadingCircles}
+    isLoading={isLoadingCircles}
+  />
+</div>
+
+  
+
         {/* PO Date */}
         <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
@@ -447,7 +471,24 @@ const POFormFields: React.FC<Props> = ({
             className="w-full px-2 py-2 font-normal border border-[#e3e3e3] dark:border-[#e5e5e5] rounded-sm focus:outline-none focus:ring-2 focus:ring-[#1763D0] focus:border-[#1763D0] dark:bg-gray-700 dark:text-white placeholder-[#b1b1b1] text-black text-xs"
           />
         </div>
-        <div></div>
+                {/* Is Milestone PO checkbox */}
+          <div>
+            <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
+              Is Milestone PO
+            </label>
+            <div className="flex items-center">
+              <input
+                type="checkbox"
+                name="is_milestone_po"
+                checked={!!form.is_milestone_po}
+                onChange={(e) => _handleCheckboxChange(e.target.name, e.target.checked)}
+                disabled={isViewMode}
+                className="w-4 h-4"
+              />
+              <span className="ml-2 text-sm">Milestone PO</span>
+            </div>
+          </div>
+      
         {/* Status */}
         {/* <div>
           <label className="block text-sm font-normal text-black dark:text-gray-400 mb-1">
