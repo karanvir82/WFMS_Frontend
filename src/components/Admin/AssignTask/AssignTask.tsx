@@ -1297,11 +1297,12 @@ const handleConfirmCancel = () => {
                                 )}
                                {(sub.status === "OPEN" || sub.status === "WIP") && (
   <Button
-    variant="outline"
+    variant="danger"
     size="xs"
+    
     onClick={(e) => {
       e.stopPropagation();
-      
+     
       // Get selected tasks for this parent
       const selectedTasksForParent = selectedSubTasks[task.id] || [];
       
