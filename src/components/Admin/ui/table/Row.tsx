@@ -41,7 +41,7 @@ export function Row<T>({
         )}
       >
         {/* Toggle Button Column */}
-        <td className="pl-2 py-1 text-right w-8 align-middle">
+        <td className={`pl-2 py-2 text-right w-8 align-middle`}>
           {renderExpandedRow && (
             <button
               onClick={(e) => {

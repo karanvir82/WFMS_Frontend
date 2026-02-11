@@ -83,20 +83,29 @@ export function DataTable<T extends Record<string, any>>({
   return (
     <>
       {/* Scoped scrollbar styling */}
-      <style>{`
-        .datatable-scroll::-webkit-scrollbar {
-          width: 3px;
-        }
-        .datatable-scroll::-webkit-scrollbar-thumb {
-          background: #d1d5db;
-          border-radius: 3px;
-        }
+       <style>{`
+      .datatable-scroll::-webkit-scrollbar {
+        width: 6px;
+        height: 6px; /* Add height for horizontal scrollbar */
+      }
+      .datatable-scroll::-webkit-scrollbar-thumb {
+        background: #d1d5db;
+        border-radius: 3px;
+      }
+      .datatable-scroll::-webkit-scrollbar-track {
+        background: #f3f4f6;
+      }
+      /* For Firefox */
+      .datatable-scroll {
+        scrollbar-width: thin;
+      
+      }
       `}</style>
 
       <div className={`w-full font-inter `}>
-      <div className=" bg-white border border-[#f1f1f1] border-b-0  datatable-scroll">
+       <div className=" bg-white border border-[#f1f1f1] border-b-0  datatable-scroll">
         <div className={`datatable-scroll  ${tableClassName ?? ""}`}>
-          <table className="w-full border-collapse">
+          <table className={`w-full border-collapse`}>
             <Header
               columns={columns}
               sortColumn={sortColumn}

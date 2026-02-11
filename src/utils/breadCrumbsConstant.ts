@@ -64,3 +64,9 @@ export const projectCreationHref = "/admin/type";
 
 export const reburismentSummaryLabel = "Summary";
 export const reburismentSummaryHref = "/admin/reimbursement/summary";
+
+export const dprLabel="DPR";
+export const dprHref="/admin/workdone";
+
+export const wccLabel="WCC";
+export const wccHref="/admin/WCC";

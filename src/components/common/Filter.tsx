@@ -131,7 +131,7 @@ export default function Filter({
       <div className="relative" ref={dropdownRef}>
         <button
           onClick={() => setIsDateDropdownOpen((p) => !p)}
-          className="flex items-center gap-2 text-sm text-[#5C5C5C] bg-[#FAFAFA] px-3 py-1 rounded-md border border-[#e5e5e5]"
+          className="flex items-center gap-2 text-sm text-[#5C5C5C] bg-[#FAFAFA] px-3 py-0.5 rounded-md border border-[#e5e5e5]"
         >
           <CalendarClock size={16} /> {selectedDate || "Select Date"}{" "}
           <ChevronDown size={16} />

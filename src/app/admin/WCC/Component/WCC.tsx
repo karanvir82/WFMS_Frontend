@@ -1,0 +1,277 @@
+"use client";
+
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { MoreHorizontal, ImportIcon, ArrowDownLeft } from "lucide-react";
+
+import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import {
+  dprHref,
+  dprLabel,
+  wccHref,
+  wccLabel,
+} from "@/utils/breadCrumbsConstant";
+
+import { MenuDropdown } from "@/components/Admin/ui/ImportExportMenu/ImportExportMenu";
+import { ExportIcon } from "@/components/Admin/svg/svg";
+import { PageHeader } from "@/components/common/PageHeader";
+import SummarySection from "@/components/Admin/ui/Summary/SummarySection";
+import Filter from "@/components/common/Filter";
+import Tabs from "@/components/Admin/ui/tab/Tab";
+import { WccRecord } from "./Types/WccRecord";
+import { Column } from "@/types/tables";
+import { mockData } from "./Constant/Moackdata";
+
+import { DataTable } from "@/components/Admin/ui/table";
+import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
+const WCC: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<string | number>("Pending");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const handleImport = () => {};
+  const handleExport = () => {};
+  const [filters, setFilters] = useState<any>({});
+
+  const tabs = [
+    { id: "Pending", label: "Pending" },
+    { id: "Completed", label: "Completed" },
+  ];
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [sortField, setSortField] = useState<keyof WccRecord>("date");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [visibleColumns, setVisibleColumns] = useState<string[]>([
+    "date",
+    "site_id",
+    "sign_completion_date",
+    "work_done",
+    "wcc_submit_date",
+    "wcc_receive_date",
+    "status",
+    "grn_no",
+    "rec_amount",
+    "remarks",
+    "invoice_no",
+  ]);
+
+  const filteredByTab = useMemo(() => {
+    return mockData.filter((item) =>
+      activeTab === "Pending"
+        ? item.status !== "Accepted"
+        : item.status === "Accepted",
+    );
+  }, [activeTab]);
+
+  const sortedData = useMemo(() => {
+    const data = [...filteredByTab];
+
+    data.sort((a, b) => {
+      const aVal = a[sortField];
+      const bVal = b[sortField];
+
+      if (!aVal) return 1;
+      if (!bVal) return -1;
+
+      if (aVal < bVal) return sortDirection === "asc" ? -1 : 1;
+      if (aVal > bVal) return sortDirection === "asc" ? 1 : -1;
+      return 0;
+    });
+
+    return data;
+  }, [filteredByTab, sortField, sortDirection]);
+
+  const handleSort = (field: string) => {
+    const key = field as keyof WccRecord;
+
+    if (sortField === key) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(key);
+      setSortDirection("asc");
+    }
+  };
+
+  const allColumns: Column<WccRecord>[] = [
+    { accessorKey: "date", header: "Date", sortable: true },
+    { accessorKey: "site_id", header: "Site ID", sortable: true },
+    {
+      accessorKey: "sign_completion_date",
+      header: "Sign Completion Date",
+      sortable: true,
+    },
+    { accessorKey: "work_done", header: "Work Done", sortable: true },
+    {
+      accessorKey: "wcc_submit_date",
+      header: "WCC Submit Date",
+      sortable: true,
+    },
+    {
+      accessorKey: "wcc_receive_date",
+      header: "WCC Receive Date",
+      sortable: true,
+    },
+    {
+      accessorKey: "status",
+      header: "WCC Status",
+      sortable: true,
+      cell: (row) => {
+        const color =
+          row.status === "Accepted"
+            ? "text-[#48952A]"
+            : row.status === "Reject"
+              ? "text-[#DB1010]"
+              : row.status === "Submit"
+                ? "text-[#3A5DCF]"
+                : "text-[#E9AC12]";
+
+        return <span className={`font-normal ${color}`}>{row.status}</span>;
+      },
+    },
+    { accessorKey: "grn_no", header: "WCC/GRN No." },
+    { accessorKey: "rec_amount", header: "WCC Rec Amt." },
+    { accessorKey: "remarks", header: "Remarks" },
+    { accessorKey: "invoice_no", header: "Invoice No." },
+  ];
+
+  const columns = useMemo(() => {
+    return allColumns.filter((col) =>
+      visibleColumns.includes(col.accessorKey as string),
+    );
+  }, [visibleColumns]);
+
+  return (
+    <div className="bg-white dark:bg-gray-900 pb-1.5  relative">
+      <div className="flex justify-between items-center mb-1 mt-[-14px]">
+        <div className="flex items-center space-x-2">
+          <PageHeader title="WCC" />
+        </div>
+        <div className="flex items-center space-x-1 ">
+          <Breadcrumbs items={[{ label: wccLabel, href: wccHref }]} />
+
+          {/* DATE FILTER DROPDOWN */}
+          <div className="relative mt-2">
+            <Filter
+              onFilterChange={(newFilters) => {
+                setFilters(newFilters);
+                setSearchQuery(newFilters.keyword || "");
+              }}
+              showKeyword={false}
+              showAddFilter={false}
+            />
+          </div>
+          <div className="relative ">
+            <MenuDropdown
+              trigger={<MoreHorizontal className="w-4 h-4 rotate-90 " />}
+              items={[
+                {
+                  label: "Import",
+                  icon: <ImportIcon className="w-3.5 h-3.5 text-blue-600" />,
+                  onClick: handleImport,
+                },
+                {
+                  label: "Export",
+                  icon: <ExportIcon className="w-3.5 h-3.5 text-blue-600" />,
+                  onClick: handleExport,
+                },
+              ]}
+            />
+          </div>
+        </div>
+      </div>
+
+      <SummarySection
+        heading="PAYMENT SUMMARY"
+        className="gap-13"
+        items={[
+          {
+            title: "Client",
+            count: "XYZ Pvt. Ltd.",
+            icon: (
+              <ArrowDownLeft
+                size={25}
+                strokeWidth={2}
+                className="text-orange-light-2 rounded-full"
+              />
+            ),
+            bg: "bg-orange-light-1",
+          },
+          {
+            title: "Circle",
+            count: "Haryana",
+          },
+          {
+            title: "Project",
+            count: "NOKIA-HR-RF",
+          },
+          {
+            title: "PO Date",
+            count: "27/01/2026",
+          },
+          {
+            title: "PO Number",
+            count: "58",
+          },
+          {
+            title: "Quantity",
+            count: 10 / 48,
+          },
+          {
+            title: "Location",
+            count: "Haryana",
+          },
+          {
+            title: "Valid From",
+            count: "10/04/2026",
+          },
+          {
+            title: "Valid To",
+            count: "10/04/2027",
+          },
+        ]}
+      />
+
+      <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
+
+      <DataTable
+        data={sortedData}
+        columns={columns}
+        keyField="id"
+        tableClassName="overflow-x-auto"
+        rowClassName="whitespace-nowrap py-2"
+      
+        sortColumn={sortField}
+        sortDirection={sortDirection}
+        onSort={handleSort}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+                onCustomizeColumns={() => setShowColumnModal(true)}
+        pagination={{
+          currentPage,
+          totalCount: sortedData.length,
+          pageSize: itemsPerPage,
+          totalPages: Math.ceil(sortedData.length / itemsPerPage),
+          onPageChange: setCurrentPage,
+          onPageSizeChange: (size) => {
+            setItemsPerPage(size);
+            setCurrentPage(1);
+          },
+        }}
+      />
+
+      <CustomizeColumnsModal
+        isOpen={showColumnModal}
+        onClose={() => setShowColumnModal(false)}
+        columns={allColumns.map((col) => ({
+          key: col.accessorKey as string,
+          label: col.header as string,
+        }))}
+        selectedColumns={visibleColumns}
+        onSave={(newColumns) => setVisibleColumns(newColumns as string[])}
+        title="Customize Columns"
+      />
+    </div>
+  );
+};
+export default WCC;

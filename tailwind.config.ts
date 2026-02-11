@@ -54,6 +54,7 @@ const config: Config = {
           12: "#f9f9f9",
           13: "#5c5c5c",
           14:"#E5EDF9",
+          15:"#FAFAFA",
         },
 
         green: {
@@ -101,6 +102,8 @@ const config: Config = {
         orange: {
           light: {
             DEFAULT: "#F59460",
+            1:"#F2C27E",
+            2:"#915500"
           },
         },
         yellow: {
