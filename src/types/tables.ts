@@ -4,6 +4,7 @@ export interface Column<T> {
   header: string | ReactNode;
   accessorKey: keyof T;
   className?: string;
+    filterable?: boolean; 
   sortable?: boolean;
   cell?: (item: T,isExpanded?: boolean, onToggle?: () => void) => ReactNode;
 }

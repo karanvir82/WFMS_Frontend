@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { MoreHorizontal, ImportIcon, ArrowDownLeft } from "lucide-react";
+import { MoreHorizontal, ArrowDownLeft } from "lucide-react";
 
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import {
@@ -12,17 +12,24 @@ import {
 } from "@/utils/breadCrumbsConstant";
 
 import { MenuDropdown } from "@/components/Admin/ui/ImportExportMenu/ImportExportMenu";
-import { ExportIcon } from "@/components/Admin/svg/svg";
+
 import { PageHeader } from "@/components/common/PageHeader";
 import SummarySection from "@/components/Admin/ui/Summary/SummarySection";
 import Filter from "@/components/common/Filter";
 import Tabs from "@/components/Admin/ui/tab/Tab";
-import { WccRecord } from "./Types/WccRecord";
+
 import { Column } from "@/types/tables";
-import { mockData } from "./Constant/Moackdata";
+
 
 import { DataTable } from "@/components/Admin/ui/table";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
+
+import { cn } from "@/utils/classMerge";
+import { Button } from "@/components/Admin/ui/button";
+import { ExportIcon, ImportIcon } from "@/components/Admin/svg/svg";
+import { WccRecord } from "./Type/WccRecord";
+import { mockData } from "./Constant/Moackdata";
+import { getWccStatusColor } from "./Constant/StatusColor";
 const WCC: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string | number>("Pending");
   const [searchQuery, setSearchQuery] = useState("");
@@ -37,7 +44,7 @@ const WCC: React.FC = () => {
   ];
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [sortField, setSortField] = useState<keyof WccRecord>("date");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
 
@@ -93,6 +100,31 @@ const WCC: React.FC = () => {
     }
   };
 
+  const [selectedRows, setSelectedRows] = useState<number[]>([]);
+
+  const selectableRowIds = useMemo(() => {
+    return sortedData
+      .filter((row) => row.status === "Ready for Submission")
+      .map((row) => row.id);
+  }, [sortedData]);
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedRows(selectableRowIds);
+    } else {
+      setSelectedRows([]);
+    }
+  };
+  const handleRowSelect = (id: string | number) => {
+    const numericId = Number(id);
+
+    setSelectedRows((prev) =>
+      prev.includes(numericId)
+        ? prev.filter((rowId) => rowId !== numericId)
+        : [...prev, numericId],
+    );
+  };
+
   const allColumns: Column<WccRecord>[] = [
     { accessorKey: "date", header: "Date", sortable: true },
     { accessorKey: "site_id", header: "Site ID", sortable: true },
@@ -117,18 +149,12 @@ const WCC: React.FC = () => {
       header: "WCC Status",
       sortable: true,
       cell: (row) => {
-        const color =
-          row.status === "Accepted"
-            ? "text-[#48952A]"
-            : row.status === "Reject"
-              ? "text-[#DB1010]"
-              : row.status === "Submit"
-                ? "text-[#3A5DCF]"
-                : "text-[#E9AC12]";
+        const color = getWccStatusColor(row.status);
 
         return <span className={`font-normal ${color}`}>{row.status}</span>;
       },
     },
+
     { accessorKey: "grn_no", header: "WCC/GRN No." },
     { accessorKey: "rec_amount", header: "WCC Rec Amt." },
     { accessorKey: "remarks", header: "Remarks" },
@@ -140,6 +166,11 @@ const WCC: React.FC = () => {
       visibleColumns.includes(col.accessorKey as string),
     );
   }, [visibleColumns]);
+  const paginatedData = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    const end = start + itemsPerPage;
+    return sortedData.slice(start, end);
+  }, [sortedData, currentPage, itemsPerPage]);
 
   return (
     <div className="bg-white dark:bg-gray-900 pb-1.5  relative">
@@ -151,7 +182,7 @@ const WCC: React.FC = () => {
           <Breadcrumbs items={[{ label: wccLabel, href: wccHref }]} />
 
           {/* DATE FILTER DROPDOWN */}
-          <div className="relative mt-2">
+          <div className="relative mt-2 flex justify-between items-center">
             <Filter
               onFilterChange={(newFilters) => {
                 setFilters(newFilters);
@@ -183,7 +214,7 @@ const WCC: React.FC = () => {
 
       <SummarySection
         heading="PAYMENT SUMMARY"
-        className="gap-13"
+        className="gap-16"
         items={[
           {
             title: "Client",
@@ -215,7 +246,7 @@ const WCC: React.FC = () => {
           },
           {
             title: "Quantity",
-            count: 10 / 48,
+            count: " 10 / 48",
           },
           {
             title: "Location",
@@ -231,22 +262,55 @@ const WCC: React.FC = () => {
           },
         ]}
       />
+<div className="relative mt-2 flex justify-between items-center">
+  {/* Left: Tabs */}
+  <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
-      <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
+  {/* Right: Action Buttons (only when rows selected) */}
+ 
+    <div className="flex items-center gap-2">
+       <Button
+  variant="secondary"
+  size="xs"
+  disabled={selectedRows.length === 0}
+
+>
+  Submit
+</Button>
+
+<Button
+  variant="outline"
+  size="xs"
+  disabled={selectedRows.length === 0}
+
+>
+  Revert
+</Button>
+
+    </div>
+
+</div>
+
 
       <DataTable
-        data={sortedData}
+        data={paginatedData}
         columns={columns}
         keyField="id"
         tableClassName="overflow-x-auto"
-        rowClassName="whitespace-nowrap py-2"
-      
+        enableSelection
+        selectedRows={selectedRows}
+        onRowSelect={handleRowSelect}
+        onSelectAll={handleSelectAll}
+        isRowSelectable={(row) => row.status === "Ready for Submission"}
+        rowClassName={(row) =>
+          cn("whitespace-nowrap ", row.status === "Invoiced" && "text-gray-16")
+        }
         sortColumn={sortField}
         sortDirection={sortDirection}
         onSort={handleSort}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-                onCustomizeColumns={() => setShowColumnModal(true)}
+        onCustomizeColumns={() => setShowColumnModal(true)}
         pagination={{
           currentPage,
           totalCount: sortedData.length,

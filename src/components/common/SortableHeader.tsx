@@ -24,7 +24,7 @@ export const SortableHeader: React.FC<SortableHeaderProps> = ({
   return (
     <th
       className={cn(
-        "px-2 py-2 text-left text-sm 2xl:text-base font-normal text-[#2D2D2D]",
+        "px-2 py-2 text-left text-sm  font-normal text-[#2D2D2D]",
         sortable && "cursor-pointer hover:text-black group select-none whitespace-nowrap",
         className
       )}

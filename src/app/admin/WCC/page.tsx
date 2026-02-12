@@ -2,8 +2,9 @@ import React from "react";
 
 import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
+import WCC from "@/components/Admin/WCC";
 
-import WCC from "./Component/WCC";
+
 
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 const Create: React.FC = () => {
   return (
     <DefaultLayout>
-      <WCC />
+    <WCC />
     </DefaultLayout>
   );
 };

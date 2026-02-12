@@ -1,4 +1,4 @@
-import { WccRecord } from "../Types/WccRecord";
+import { WccRecord } from "../Type/WccRecord";
 
 export const mockData: WccRecord[] = [
   {
@@ -88,4 +88,38 @@ export const mockData: WccRecord[] = [
     grn_no: "58761234",
     rec_amount: 2500,
   },
+
+   {
+    id: 10,
+    date: "06-07-2025",
+    site_id: "ERIC-HP-AIR-5G",
+    sign_completion_date: "6/1/25 2:42",
+    work_done: 4000,
+    wcc_submit_date: "16/10/25",
+    status: "Reject",
+  },
+  {
+    id: 11,
+    date: "06-07-2025",
+    site_id: "NOKIA-HR-JIO-RF",
+    sign_completion_date: "6/1/25 2:42",
+    work_done: 2500,
+    wcc_submit_date: "16/10/25",
+    wcc_receive_date: "16/1/26",
+    status: "Reject with Amendment",
+    grn_no: "58761234",
+    rec_amount: 2500,
+  },
+  {
+     id: 12,
+    date: "06-07-2025",
+    site_id: "NOKIA-HR-JIO-RF",
+    sign_completion_date: "6/1/25 2:42",
+    work_done: 2500,
+    wcc_submit_date: "16/10/25",
+    wcc_receive_date: "16/1/26",
+    status: "Invoiced",
+    grn_no: "58761234",
+    rec_amount: 2500,
+  }
 ];

@@ -6,7 +6,7 @@ export interface WccRecord {
   work_done: number;
   wcc_submit_date?: string;
   wcc_receive_date?: string;
-  status: "Ready for Submission" | "Submit" | "Accepted" | "Reject";
+  status: "Ready for Submission" | "Submit" | "Accepted" | "Reject" | "Reject with Amendment"|"Invoiced";
   grn_no?: string;
   rec_amount?: number;
   remarks?: string;

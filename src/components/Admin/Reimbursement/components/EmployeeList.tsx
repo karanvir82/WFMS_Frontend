@@ -93,7 +93,7 @@ export function EmployeeTable<T extends Record<string, any>>({
       <div className={`w-full font-inter `}>
       <div className=" bg-white border border-[#f1f1f1] border-b-0  datatable-scroll">
         <div className={`datatable-scroll  ${tableClassName ?? ""}`}>
-          <table className="w-full border-collapse">
+          <table className="w-full border-collapse text-center">
             <Header
               columns={columns}
             
