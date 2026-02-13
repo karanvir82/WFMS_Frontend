@@ -2,7 +2,8 @@ import React from "react";
 
 import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
-import WorkDone from "./Component/WorkDone";
+import WorkDone from "@/components/Admin/WorkDone";
+
 
 
 export const metadata: Metadata = {

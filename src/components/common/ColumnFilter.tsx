@@ -28,7 +28,11 @@ export function ColumnFilter({
   onChange,
 }: ColumnFilterProps) {
   const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState({ top: 0, left: 0 });
+const [position, setPosition] = useState<{
+  top: number;
+  left: number;
+} | null>(null);
+
   const buttonRef = useRef<HTMLDivElement>(null);
 
 const handleChange = (values: (string | number)[]) => {
@@ -119,14 +123,33 @@ const handleChange = (values: (string | number)[]) => {
       <div ref={buttonRef}>
         <FilterIcon
           className="cursor-pointer text-gray-500 hover:text-blue-600 -ml-2"
-          onClick={(e) => {
-            e.stopPropagation();
-            setOpen((prev) => !prev);
-          }}
+       onClick={(e) => {
+  e.stopPropagation();
+
+  if (!open && buttonRef.current) {
+    const rect = buttonRef.current.getBoundingClientRect();
+
+    const dropdownWidth = 150;
+    const screenWidth = window.innerWidth;
+
+    let left = rect.left;
+    if (rect.left + dropdownWidth > screenWidth) {
+      left = screenWidth - dropdownWidth - 10;
+    }
+
+    setPosition({
+      top: rect.bottom + 6,
+      left: Math.max(10, left),
+    });
+  }
+
+  setOpen((prev) => !prev);
+}}
+
         />
       </div>
 
-      {open &&
+      {open &&position&&
         createPortal(
           <div
             className="filter-dropdown"

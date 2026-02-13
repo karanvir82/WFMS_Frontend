@@ -10,6 +10,7 @@ import {
   wccHref,
   wccLabel,
 } from "@/utils/breadCrumbsConstant";
+import { useRouter } from "next/navigation";
 
 import { MenuDropdown } from "@/components/Admin/ui/ImportExportMenu/ImportExportMenu";
 
@@ -19,7 +20,6 @@ import Filter from "@/components/common/Filter";
 import Tabs from "@/components/Admin/ui/tab/Tab";
 
 import { Column } from "@/types/tables";
-
 
 import { DataTable } from "@/components/Admin/ui/table";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
@@ -62,16 +62,15 @@ const WCC: React.FC = () => {
     "remarks",
     "invoice_no",
   ]);
-
+const router=useRouter();
   const [columnFilters, setColumnFilters] = useState<Record<string, any[]>>({});
 
-// Temporary hardcoded
-const siteFilterOptions = [
-  { label: "Site 1", value: "site1" },
-  { label: "Site 2", value: "site2" },
-  { label: "Site 3", value: "site3" },
-];
-
+  // Temporary hardcoded
+  const siteFilterOptions = [
+    { label: "Site 1", value: "site1" },
+    { label: "Site 2", value: "site2" },
+    { label: "Site 3", value: "site3" },
+  ];
 
   const filteredByTab = useMemo(() => {
     return mockData.filter((item) =>
@@ -137,7 +136,13 @@ const siteFilterOptions = [
 
   const allColumns: Column<WccRecord>[] = [
     { accessorKey: "date", header: "Date", sortable: true },
-    { accessorKey: "site_id", header: "Site ID", sortable: true , filterable:true, filterOption: siteFilterOptions},
+    {
+      accessorKey: "site_id",
+      header: "Site ID",
+      sortable: true,
+      filterable: true,
+      filterOption: siteFilterOptions,
+    },
     {
       accessorKey: "sign_completion_date",
       header: "Sign Completion Date",
@@ -182,6 +187,9 @@ const siteFilterOptions = [
     return sortedData.slice(start, end);
   }, [sortedData, currentPage, itemsPerPage]);
 
+  const RowClickHandler =()=>{
+    router.push('/admin/workdone')
+  }
   return (
     <div className="bg-white dark:bg-gray-900 pb-1.5  relative">
       <div className="flex justify-between items-center mb-1 mt-[-14px]">
@@ -272,42 +280,36 @@ const siteFilterOptions = [
           },
         ]}
       />
-<div className="relative mt-2 flex justify-between items-center">
-  {/* Left: Tabs */}
-  <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
+      <div className="relative mt-2 flex justify-between items-center">
+        {/* Left: Tabs */}
+        <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
-  {/* Right: Action Buttons (only when rows selected) */}
- 
-    <div className="flex items-center gap-2">
-       <Button
-  variant="secondary"
-  size="xs"
-  disabled={selectedRows.length === 0}
+        {/* Right: Action Buttons (only when rows selected) */}
 
->
-  Submit
-</Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="xs"
+            disabled={selectedRows.length === 0}
+          >
+            Submit
+          </Button>
 
-<Button
-  variant="outline"
-  size="xs"
-  disabled={selectedRows.length === 0}
-
->
-  Revert
-</Button>
-
-    </div>
-
-</div>
-
+          <Button
+            variant="outline"
+            size="xs"
+            disabled={selectedRows.length === 0}
+          >
+            Revert
+          </Button>
+        </div>
+      </div>
 
       <DataTable
         data={paginatedData}
         columns={columns}
         keyField="id"
         tableClassName="overflow-x-auto"
-      
         selectedRows={selectedRows}
         onRowSelect={handleRowSelect}
         onSelectAll={handleSelectAll}
@@ -315,6 +317,7 @@ const siteFilterOptions = [
         rowClassName={(row) =>
           cn("whitespace-nowrap ", row.status === "Invoiced" && "text-gray-16")
         }
+        onRowClick={RowClickHandler}
         sortColumn={sortField}
         sortDirection={sortDirection}
         onSort={handleSort}
