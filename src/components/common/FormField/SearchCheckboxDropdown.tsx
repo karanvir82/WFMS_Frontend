@@ -42,22 +42,25 @@ const SearchCheckboxDropdown: React.FC<SearchCheckboxDropdownProps> = ({
 
   return (
     <div
-      className={`w-72 bg-white rounded-xl shadow-md p-4 ${className}`}
+      className={`w-36 max-h-40 h-fit bg-white rounded-[7px] shadow-md pr-2 pb-3 pt-1${className}`}
     >
       {/* Search */}
-      <div className="relative mb-4">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-700 w-5 h-5" />
+      <div className="rounded-[6px]">
+     <div className="shadow-[0px_5.36px_5.36px_0px_#00000040] relative mb-2 ">
+
+        <Search className="absolute  ml-2 left-0 top-1/2 -translate-y-1/2 text-[#0E3A7A] w-3 h-3 " />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={placeholder}
-          className="w-full pl-10 pr-3 py-2 rounded-lg bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-300 text-blue-900"
+          className="w-full pl-8 px-2 py-1 text-[11px] font-normal focus:outline-none  text-black placeholder:text-[#0e3a7a]"
         />
+      </div>
       </div>
 
       {/* List */}
-      <div className={`overflow-y-auto ${height} space-y-2`}>
+      <div className={`overflow-y-auto `}>
         {filteredOptions.length === 0 && (
           <div className="text-gray-400 text-sm text-center py-4">
             No results found
@@ -67,15 +70,15 @@ const SearchCheckboxDropdown: React.FC<SearchCheckboxDropdownProps> = ({
         {filteredOptions.map((option) => (
           <label
             key={option.value}
-            className="flex items-center gap-3 py-2 border-b border-gray-200 cursor-pointer"
+            className="flex items-center gap-2 py-1 cursor-pointer ml-2 border-b border-[#E0E0E0] "
           >
             <input
               type="checkbox"
               checked={selectedValues.includes(option.value)}
               onChange={() => handleToggle(option.value)}
-              className="w-4 h-4 accent-blue-600"
+              className="w-3 h-3 accent-blue-600 border-[#2d2d2d]"
             />
-            <span className="text-gray-700 text-sm">
+            <span className="text-[#2d2d2d] font-normal text-[10px] ">
               {option.label}
             </span>
           </label>

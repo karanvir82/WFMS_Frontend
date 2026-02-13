@@ -63,6 +63,16 @@ const WCC: React.FC = () => {
     "invoice_no",
   ]);
 
+  const [columnFilters, setColumnFilters] = useState<Record<string, any[]>>({});
+
+// Temporary hardcoded
+const siteFilterOptions = [
+  { label: "Site 1", value: "site1" },
+  { label: "Site 2", value: "site2" },
+  { label: "Site 3", value: "site3" },
+];
+
+
   const filteredByTab = useMemo(() => {
     return mockData.filter((item) =>
       activeTab === "Pending"
@@ -127,7 +137,7 @@ const WCC: React.FC = () => {
 
   const allColumns: Column<WccRecord>[] = [
     { accessorKey: "date", header: "Date", sortable: true },
-    { accessorKey: "site_id", header: "Site ID", sortable: true },
+    { accessorKey: "site_id", header: "Site ID", sortable: true , filterable:true, filterOption: siteFilterOptions},
     {
       accessorKey: "sign_completion_date",
       header: "Sign Completion Date",
@@ -297,7 +307,7 @@ const WCC: React.FC = () => {
         columns={columns}
         keyField="id"
         tableClassName="overflow-x-auto"
-        enableSelection
+      
         selectedRows={selectedRows}
         onRowSelect={handleRowSelect}
         onSelectAll={handleSelectAll}
@@ -309,6 +319,7 @@ const WCC: React.FC = () => {
         sortDirection={sortDirection}
         onSort={handleSort}
         searchQuery={searchQuery}
+        enableSelection
         onSearchChange={setSearchQuery}
         onCustomizeColumns={() => setShowColumnModal(true)}
         pagination={{

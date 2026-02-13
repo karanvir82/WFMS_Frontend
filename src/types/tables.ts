@@ -4,10 +4,12 @@ export interface Column<T> {
   header: string | ReactNode;
   accessorKey: keyof T;
   className?: string;
-    filterable?: boolean; 
+  filterable?: boolean; 
   sortable?: boolean;
   cell?: (item: T,isExpanded?: boolean, onToggle?: () => void) => ReactNode;
+  filterOption?: { label: string; value: string | number }[]; // <-- fix here
 }
+
 
 export interface PaginationConfig {
   currentPage: number;

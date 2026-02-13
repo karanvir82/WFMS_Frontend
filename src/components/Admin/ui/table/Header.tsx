@@ -1,6 +1,7 @@
 import React from "react";
 import { Column } from "@/types/tables";
 import { SortableHeader , SortDirection} from "@/components/common/SortableHeader";
+import { ColumnFilter } from "@/components/common/ColumnFilter";
 
 
 interface HeaderProps<T> {
@@ -16,6 +17,11 @@ interface HeaderProps<T> {
   keyField?: keyof T;
   onSelectAll?: (checked: boolean) => void;
    isRowSelectable?: (row: T) => boolean;
+   columnFilters: Record<string, (string | number)[]>;
+setColumnFilters: React.Dispatch<
+  React.SetStateAction<Record<string, (string | number)[]>>
+>;
+
 
 }
 
@@ -32,6 +38,8 @@ export function Header<T>({
   keyField,
   onSelectAll,
   isRowSelectable,
+    columnFilters,        // ✅
+  setColumnFilters,
 
 }: HeaderProps<T>) {
   return (
@@ -40,7 +48,7 @@ export function Header<T>({
 
         {/* Customize Column */}
 <th className="pl-2 py-2 w-10">
-  <div className="flex items-center justify-end gap-2">
+  <div className="flex items-center  gap-2">
     {onCustomizeColumns && (
       <button
         className="flex items-center hover:opacity-70"
@@ -68,18 +76,49 @@ export function Header<T>({
 
 
         {/* Dynamic Columns */}
-        {columns.map((col) => (
-          <SortableHeader
-            key={String(col.accessorKey)} 
-            label={col.header}
-            sortKey={String(col.accessorKey)}
-            currentSortKey={sortColumn || null}
-            sortDirection={sortDirection}
-            onSort={(key) => col.sortable && onSort?.(key)}
-            className={col.className}
-            sortable={col.sortable !== false}
-          />
-        ))}
+    {columns.map((col) => {
+  const key = String(col.accessorKey);
+
+  // derive options: prefer explicit filterOption, otherwise collect unique values from data
+  const options = (col as any).filterOption
+    ? (col as any).filterOption
+    : Array.from(new Set((data ?? []).map((item: any) => item[col.accessorKey])))
+        .filter((v: any) => typeof v === "string" || typeof v === "number")
+        .map((val: any) => ({ label: String(val), value: val }));
+
+  const selectedValues = columnFilters[key] ?? [];
+
+  return (
+    <th key={key} className="relative">
+      <div className="flex items-center">
+
+        {/* Sortable Header */}
+        <SortableHeader
+          label={col.header}
+          sortKey={key}
+          currentSortKey={sortColumn || null}
+          sortDirection={sortDirection}
+          onSort={(k) => col.sortable && onSort?.(k)}
+          sortable={col.sortable !== false}
+        />
+
+        {/* Filter Icon */}
+       {col.filterable && (
+  <ColumnFilter
+    columnKey={key}
+    options={options}
+    selectedValues={selectedValues}
+    onChange={(values) =>
+      setColumnFilters((prev) => ({ ...prev, [key]: values }))
+    }
+  />
+)}
+
+      </div>
+    </th>
+  );
+})}
+
 
         {/* Search Column */}
      <td ></td>

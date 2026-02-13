@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { PaginationConfig, Column } from "@/types/tables";
 import Pagination from "@/components/TableComponent/pagination";
 import { Header } from "@/components/Admin/ui/table/Header";
@@ -87,7 +87,10 @@ export function DataTable<T extends Record<string, any>>({
   const [expandedIds, setExpandedIds] = useState<Set<string | number>>(
     new Set(),
   );
-  
+  const [columnFilters, setColumnFilters] = useState<
+  Record<string, (string | number)[]>
+>({});
+
   // Removed isSearchOpen if unused, or kept if it was used elsewhere in hidden code.
   // Assuming strict adherence to snippet provided, keeping state just in case.
 
@@ -97,6 +100,9 @@ export function DataTable<T extends Record<string, any>>({
     else newSet.add(id);
     setExpandedIds(newSet);
   };
+
+
+
 
   return (
     <>
@@ -130,6 +136,7 @@ export function DataTable<T extends Record<string, any>>({
                 sortDirection={sortDirection}
                 onSort={onSort}
                 tableHeaderClassName={tableHeaderClassName}
+                
                 data={data}
                 keyField={keyField}
                 onCustomizeColumns={onCustomizeColumns}
@@ -137,6 +144,8 @@ export function DataTable<T extends Record<string, any>>({
                 selectedRows={selectedRows}
                 onSelectAll={onSelectAll}
                 isRowSelectable={isRowSelectable}
+                  columnFilters={columnFilters}         
+  setColumnFilters={setColumnFilters}
               />
 
               {/* Scrollable body */}
