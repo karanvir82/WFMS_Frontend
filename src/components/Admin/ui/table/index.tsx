@@ -87,9 +87,11 @@ export function DataTable<T extends Record<string, any>>({
   const [expandedIds, setExpandedIds] = useState<Set<string | number>>(
     new Set(),
   );
+  const tableContainerRef = React.useRef<HTMLDivElement>(null);
+
   const [columnFilters, setColumnFilters] = useState<
-  Record<string, (string | number)[]>
->({});
+    Record<string, (string | number)[]>
+  >({});
 
   // Removed isSearchOpen if unused, or kept if it was used elsewhere in hidden code.
   // Assuming strict adherence to snippet provided, keeping state just in case.
@@ -101,34 +103,29 @@ export function DataTable<T extends Record<string, any>>({
     setExpandedIds(newSet);
   };
 
-
-
-
   return (
     <>
       {/* Scoped scrollbar styling */}
       <style>{`
-      .datatable-scroll::-webkit-scrollbar {
-        width: 6px;
-        height: 6px; /* Add height for horizontal scrollbar */
-      }
-      .datatable-scroll::-webkit-scrollbar-thumb {
-        background: #d1d5db;
-        border-radius: 3px;
-      }
-      .datatable-scroll::-webkit-scrollbar-track {
-        background: #f3f4f6;
-      }
-      /* For Firefox */
-      .datatable-scroll {
-        scrollbar-width: thin;
-      
-      }
+ .datatable-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.datatable-scroll::-webkit-scrollbar-thumb 
+{ background: #d1d5db; 
+border-radius: 5px; }
+ .datatable-scroll::-webkit-scrollbar-track { background: transparent; }
+
+.datatable-scroll {
+  scrollbar-width: auto; /* not thin */
+}
+
       `}</style>
 
       <div className={`w-full font-inter `}>
         <div className=" bg-white border border-[#f1f1f1] border-b-0  datatable-scroll">
-          <div className={`datatable-scroll  relative ${tableClassName ?? ""}`}>
+          <div className={`datatable-scroll   ref={tableContainerRef}  relative ${tableClassName ?? ""}`}>
             <table className="min-w-max w-full ">
               <Header
                 columns={columns}
@@ -136,7 +133,6 @@ export function DataTable<T extends Record<string, any>>({
                 sortDirection={sortDirection}
                 onSort={onSort}
                 tableHeaderClassName={tableHeaderClassName}
-                
                 data={data}
                 keyField={keyField}
                 onCustomizeColumns={onCustomizeColumns}
@@ -144,8 +140,9 @@ export function DataTable<T extends Record<string, any>>({
                 selectedRows={selectedRows}
                 onSelectAll={onSelectAll}
                 isRowSelectable={isRowSelectable}
-                  columnFilters={columnFilters}         
-  setColumnFilters={setColumnFilters}
+                columnFilters={columnFilters}
+                setColumnFilters={setColumnFilters}
+                  tableContainerRef={tableContainerRef}
               />
 
               {/* Scrollable body */}

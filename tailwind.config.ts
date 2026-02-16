@@ -56,6 +56,8 @@ const config: Config = {
           14:"#E5EDF9",
           15:"#FAFAFA",
           16:"#CFCFCF",
+          17:"#2d2d2d",
+                 18: "#e5e5e5",
         },
 
         green: {
@@ -85,6 +87,7 @@ const config: Config = {
             4: "#FDD8D8",
             5: "#FEEBEB",
             6: "#FEF3F3",
+            
 
           },
         },
@@ -100,7 +103,8 @@ const config: Config = {
             6: "#0E3A7A",
             7: "#1763D0",
             8: "#071C50",
-           
+           9:"#1454B1",
+           10:"#DEECFF"
           },
         },
         orange: {
@@ -114,6 +118,7 @@ const config: Config = {
           dark: {
             DEFAULT: "#F59E0B",
             2: "#D97706",
+            
           
           },
           light: {

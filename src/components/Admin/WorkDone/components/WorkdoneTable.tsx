@@ -1,0 +1,192 @@
+"use client";
+
+import React from "react";
+import Tabs from "@/components/Admin/ui/tab/Tab";
+import { DataTable } from "@/components/Admin/ui/table";
+import { Column } from "@/types/tables";
+import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { Button } from "../../ui/button";
+import { cn } from "@/utils/classMerge";
+import { WorkDoneItem, WorkDoneTableProps, getExpandedRows } from "../types/workdone.types";
+
+
+
+const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
+  tabs,
+  activeTab,
+  onTabChange,
+  data,
+  columns,
+  sortField,
+  sortDirection,
+  onSort,
+  searchQuery,
+  onSearchChange,
+  pagination,
+  isCustomizeOpen,
+  setIsCustomizeOpen,
+  allColumns,
+  visibleColumns,
+  setVisibleColumns,
+  checkedRows,
+  handleCheckboxChange,
+    // New props for selection
+  selectedRows,
+  handleRowSelect,
+  handleSelectAll,
+  isRowSelectable,
+}) => {
+  
+
+const isSelectionEnabled = activeTab === "Work Done Submission";
+  const renderExpandedRow = (record: WorkDoneItem) => {
+    const rows = getExpandedRows(record);
+    if (!rows.length) return null;  
+    return (
+      <>
+        {/* Header Row */}
+        <tr className="bg-white animate-in fade-in slide-in-from-top-1 duration-200">
+          <td></td>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+            Start Date
+          </th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+            Assignee
+          </th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+            Type
+          </th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+            Activity
+          </th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+            Status
+          </th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+            WD Status
+          </th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+            Amount
+          </th>
+        </tr>
+
+        {rows.map((row, i) => (
+          <tr
+            key={row.id ?? i}
+            className="bg-gray-50/30 hover:bg-gray-50 border-none text-gray-13"
+          >
+            <td></td>
+            <td className="px-2 py-2 text-sm">{row.start_date}</td>
+            <td className="px-2 py-2 text-sm">{row.assignee}</td>
+            <td className="px-2 py-2 text-sm">{row.type}</td>
+
+            {/* Activity + Buttons */}
+            <td className="px-2 py-2 text-sm">
+              <div className="flex gap-2 items-center">
+                <input
+                  type="checkbox"
+                  disabled={row.status !== "Pending"}
+                  checked={checkedRows.has(row.id)}
+                  onChange={() => handleCheckboxChange(row.id)}
+                  className={cn(
+                    "cursor-pointer",
+                    row.status !== "Pending" && "cursor-not-allowed opacity-50",
+                  )}
+                />
+                {row.activity_name}
+              </div>
+
+              {/* Buttons only on first expanded row */}
+            </td>
+
+            <td className="px-2 py-2 text-sm">
+              <StatusBadge status={row.status} />
+            </td>
+            <td className="px-2 py-2 text-sm">
+              <StatusBadge status={row.wd_status} />
+            </td>
+            <td className="px-2 py-2 text-sm text-yellow-light-3">
+              ₹ {row.wd_amount}
+            </td>
+            {i === 0 && (
+              <div className="mt-2 flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  disabled={checkedRows.size === 0}
+                >
+                  Submit
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={checkedRows.size === 0}
+                  className="bg-[#F9F9F9]"
+                >
+                  Cancel
+                </Button>
+              </div>
+            )}
+            <td colSpan={11}></td>
+          </tr>
+        ))}
+      </>
+    );
+  };
+
+  return (
+    
+   
+<>
+      <div className="relative mt-2 flex justify-between items-center">
+        {/* Left: Tabs */}
+        <Tabs tabs={tabs} activeTab={activeTab} onChange={onTabChange} />
+      </div>
+      {/* Table */}
+
+      <DataTable
+        data={data}
+        columns={columns}
+        keyField="id"
+        sortColumn={sortField as string}
+        sortDirection={sortDirection}
+        onSort={onSort}
+        renderExpandedRow={renderExpandedRow}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
+        onCustomizeColumns={() => setIsCustomizeOpen(true)}
+        pagination={pagination}
+           rowClassName={(row) => cn("whitespace-nowrap")}
+                tableClassName="overflow-x-auto"
+  //                enableSelection={isSelectionEnabled}
+  // selectedRows={isSelectionEnabled ? selectedRows : []}
+  // onRowSelect={isSelectionEnabled ? handleRowSelect : undefined}
+  // onSelectAll={isSelectionEnabled ? handleSelectAll : undefined}
+      />
+
+      {/* Customize */}
+
+      <CustomizeColumnsModal
+        isOpen={isCustomizeOpen}
+        onClose={() => setIsCustomizeOpen(false)}
+        columns={allColumns.map(col => ({
+          key: col.accessorKey as string,
+          label: col.header as string
+        }))}
+        selectedColumns={visibleColumns}
+        onSave={(cols) => {
+
+          setVisibleColumns(cols as string[]);
+
+          setIsCustomizeOpen(false);
+
+        }}
+        title="Customize Work Done Columns"
+      />
+    </>
+  );
+};
+
+export default WorkDoneTableSection;

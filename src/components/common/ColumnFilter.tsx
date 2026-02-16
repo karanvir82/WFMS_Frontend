@@ -18,6 +18,7 @@ interface ColumnFilterProps {
 
   selectedValues: (string | number)[];
   onChange: (values: (string | number)[]) => void;
+    containerRef?: React.RefObject<HTMLElement>;
 }
 
 
@@ -62,7 +63,7 @@ const handleChange = (values: (string | number)[]) => {
       const dropdownWidth = 150;
       const screenWidth = window.innerWidth;
 
-      let left = rect.left;
+      let left = rect.left-80;
       if (rect.left + dropdownWidth > screenWidth) {
         left = screenWidth - dropdownWidth - 10;
       }
@@ -81,9 +82,10 @@ const handleChange = (values: (string | number)[]) => {
   useEffect(() => {
     if (!open) return;
 
-    const handleScroll = () => {
-      updatePosition();
-    };
+ const handleScroll = () => {
+  setOpen(false);
+};
+
 
     const handleResize = () => {
       updatePosition();

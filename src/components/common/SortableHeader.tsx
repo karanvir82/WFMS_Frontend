@@ -24,14 +24,14 @@ export const SortableHeader: React.FC<SortableHeaderProps> = ({
   return (
     <th
       className={cn(
-        "px-2 py-2 text-left text-sm  font-normal text-[#2D2D2D]",
+        "px-2 py-2 text-left text-sm  font-normal text-[#2D2D2D ]",
         sortable && "cursor-pointer hover:text-black group select-none whitespace-nowrap",
         className
       )}
       onClick={sortable ? () => onSort(sortKey) : undefined}
     >
       <div className="flex items-center space-x-1">
-        <span>{label}</span>
+        <span className="text-gray-17">{label}</span>
         {sortable && (
           <span className="flex items-center">
             <svg
@@ -43,7 +43,7 @@ export const SortableHeader: React.FC<SortableHeaderProps> = ({
               stroke="currentColor"
               strokeWidth="1.5"
               className={cn(
-                "text-[#2d2d2d] hover:text-black text-[10px] font-medium 2xl:text-xs transition-transform duration-200",
+                "text-gray-17 hover:text-black text-[10px] font-medium 2xl:text-xs transition-transform duration-200",
                 currentSortKey === sortKey && "text-black font-bold"
               )}
             >

@@ -2,8 +2,7 @@ import React from "react";
 
 import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
-import WorkDone from "@/components/Admin/WorkDone";
-
+import WorkDoneContainer from "@/components/Admin/workdone";
 
 
 export const metadata: Metadata = {
@@ -17,7 +16,7 @@ export const metadata: Metadata = {
 const Create: React.FC = () => {
   return (
     <DefaultLayout>
-      <WorkDone />
+<WorkDoneContainer/>
     </DefaultLayout>
   );
 };

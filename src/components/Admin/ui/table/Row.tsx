@@ -60,7 +60,9 @@ export function Row<T>({
           </td>
           </>
         )}
-
+{!enableSelection&& !renderExpandedRow &&(
+  <td></td>
+)}
         {/* Toggle Button Column */}
       {/* Toggle Button Column */}
 {renderExpandedRow && (
@@ -92,10 +94,11 @@ export function Row<T>({
           <td
             key={String(col.accessorKey)}
             className={cn(
-              "px-2 text-sm",
-              !calculatedRowClassName && "text-[#5c5c5c]",
-              calculatedRowClassName ? "py-1.5" : "py-1",
+              "px-2 text-sm ",
+             
+              calculatedRowClassName ? ` py-1.5 ${calculatedRowClassName}`: "py-1 text-[#5c5c5c]",
               col.className,
+             
             )}
           >
             {col.cell

@@ -28,8 +28,9 @@ import { cn } from "@/utils/classMerge";
 import { Button } from "@/components/Admin/ui/button";
 import { ExportIcon, ImportIcon } from "@/components/Admin/svg/svg";
 import { WccRecord } from "./Type/WccRecord";
-import { mockData } from "./Constant/Moackdata";
+
 import { getWccStatusColor } from "./Constant/StatusColor";
+import { mockData } from "./Constant/Moackdata";
 const WCC: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string | number>("Pending");
   const [searchQuery, setSearchQuery] = useState("");
@@ -42,6 +43,8 @@ const WCC: React.FC = () => {
     { id: "Pending", label: "Pending" },
     { id: "Completed", label: "Completed" },
   ];
+  const isSelectionEnabled = activeTab === "Pending";
+
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
@@ -62,7 +65,7 @@ const WCC: React.FC = () => {
     "remarks",
     "invoice_no",
   ]);
-const router=useRouter();
+  const router = useRouter();
   const [columnFilters, setColumnFilters] = useState<Record<string, any[]>>({});
 
   // Temporary hardcoded
@@ -187,11 +190,16 @@ const router=useRouter();
     return sortedData.slice(start, end);
   }, [sortedData, currentPage, itemsPerPage]);
 
-  const RowClickHandler =()=>{
-    router.push('/admin/workdone')
-  }
+  const RowClickHandler = () => {
+    router.push("/admin/workdone");
+  };
+
+  useEffect(() => {
+  setSelectedRows([]);
+}, [activeTab]);
+
   return (
-    <div className="bg-white dark:bg-gray-900 pb-1.5  relative">
+    <div className="bg-white font-inter dark:bg-gray-900 pb-1.5  relative">
       <div className="flex justify-between items-center mb-1 mt-[-14px]">
         <div className="flex items-center space-x-2">
           <PageHeader title="WCC" />
@@ -310,9 +318,9 @@ const router=useRouter();
         columns={columns}
         keyField="id"
         tableClassName="overflow-x-auto"
-        selectedRows={selectedRows}
-        onRowSelect={handleRowSelect}
-        onSelectAll={handleSelectAll}
+        // selectedRows={selectedRows}
+        // onRowSelect={handleRowSelect}
+        // onSelectAll={handleSelectAll}
         isRowSelectable={(row) => row.status === "Ready for Submission"}
         rowClassName={(row) =>
           cn("whitespace-nowrap ", row.status === "Invoiced" && "text-gray-16")
@@ -322,7 +330,10 @@ const router=useRouter();
         sortDirection={sortDirection}
         onSort={handleSort}
         searchQuery={searchQuery}
-        enableSelection
+      enableSelection={isSelectionEnabled}
+  selectedRows={isSelectionEnabled ? selectedRows : []}
+  onRowSelect={isSelectionEnabled ? handleRowSelect : undefined}
+  onSelectAll={isSelectionEnabled ? handleSelectAll : undefined}
         onSearchChange={setSearchQuery}
         onCustomizeColumns={() => setShowColumnModal(true)}
         pagination={{

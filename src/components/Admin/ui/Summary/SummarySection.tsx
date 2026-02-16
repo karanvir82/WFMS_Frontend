@@ -7,7 +7,7 @@ const SummarySection: React.FC<SummarySectionProps> = ({
   className,
 }) => {
   return (
-    <div className="bg-gray-15 rounded-lg border border-gray-200 p-3 mb-2 ">
+    <div className="bg-gray-15 rounded-lg  p-4 mb-2 border border-[#e5e5e5] ">
       <h3 className="text-sm text-gray-13 mb-3 font-normal">{heading}</h3>
     <div
   className={cn(
