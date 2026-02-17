@@ -13,11 +13,14 @@ import { PageHeader } from "@/components/common/PageHeader";
 import Filter from "@/components/common/Filter";
 import { WorkDoneHeaderProps } from "../types/workdone.types";
 import SummarySection from "../../ui/Summary/SummarySection";
-import { SUMMARY_ITEMS } from "../constants/workdone.constant";
 
 
 
-const WorkDoneHeader: React.FC<WorkDoneHeaderProps> = ({ onFilterChange }) => {
+
+const WorkDoneHeader: React.FC<WorkDoneHeaderProps> = ({
+  onFilterChange,
+  summaryItems,
+}) => {
   const router = useRouter();
 
   const handleImport = () => {};
@@ -65,7 +68,7 @@ const WorkDoneHeader: React.FC<WorkDoneHeaderProps> = ({ onFilterChange }) => {
           />
         </div>
       </div>
-      <SummarySection heading="PAYMENT SUMMARY" items={SUMMARY_ITEMS} />
+      <SummarySection heading="PAYMENT SUMMARY" items={summaryItems||[]} />
     </>
   );
 };

@@ -2,11 +2,17 @@
 
 import React, { useState, useMemo } from "react";
 
-
 import WorkDoneHeader from "./WorkdoneHeader";
 import { WorkDoneItem } from "../types/workdone.types";
 import WorkDoneTableSection from "./WorkdoneTable";
-import { defaultVisibleColumns, mockWorkDoneData, workdoneColumns, workdoneTabs } from "../constants/workdone.constant";
+import {
+  defaultVisibleColumns,
+  workdoneColumns,
+  workdoneTabs,
+  SUMMARY_ITEMS,
+} from "../constants/workdone.constant";
+import { useSubmitWorkDone, useWorkDone } from "../hooks/useWorkdone";
+import { transformApiResponseToWorkDoneItems } from "../utils/helper";
 
 const WorkDoneContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string | number>("All Sites");
@@ -27,7 +33,63 @@ const WorkDoneContent: React.FC = () => {
   const [checkedRows, setCheckedRows] = useState<Set<string | number>>(
     new Set(),
   );
-    const [selectedRows, setSelectedRows] = useState<(string | number)[]>([]);
+  const [selectedRows, setSelectedRows] = useState<(string | number)[]>([]);
+
+  const {
+    data: workData,
+    isLoading: isWorkdataLoading,
+    error,
+  } = useWorkDone({
+    page: currentPage,
+    limit: itemsPerPage,
+    isSubmission: activeTab === "Work Done Submission",
+  });
+
+  const apiData: WorkDoneItem[] = useMemo(() => {
+    if (!workData?.data?.records) return [];
+    return transformApiResponseToWorkDoneItems(workData.data.records);
+  }, [workData]);
+
+  const summaryData = useMemo(() => {
+    if (!workData?.data) return undefined;
+    return {
+      total_wd_this_month: workData.data.total_wd_this_month,
+      wd_today: workData.data.wd_today,
+      active_resources: workData.data.active_resources,
+      active_site_today: workData.data.active_site_today,
+      total_cost: workData.data.total_cost,
+    };
+  }, [workData]);
+
+  // Prepare summary items array for SummarySection (use API values when available)
+  const summaryItems = useMemo(() => {
+    if (!summaryData) return undefined;
+
+    return SUMMARY_ITEMS.map((item, idx) => {
+      const copy = { ...item } as any;
+      if (idx === 0) {
+        copy.count =
+          typeof summaryData.total_wd_this_month === "number"
+            ? `₹ ${summaryData.total_wd_this_month.toLocaleString()}`
+            : summaryData.total_wd_this_month;
+      } else if (idx === 1) {
+        copy.count =
+          typeof summaryData.wd_today === "number"
+            ? `₹ ${summaryData.wd_today.toLocaleString()}`
+            : summaryData.wd_today;
+      } else if (idx === 2) {
+        copy.count = summaryData.active_resources;
+      } else if (idx === 3) {
+        copy.count = summaryData.active_site_today;
+      } else if (idx === 4) {
+        copy.count =
+          typeof summaryData.total_cost === "number"
+            ? `₹ ${summaryData.total_cost.toLocaleString()}`
+            : summaryData.total_cost;
+      }
+      return copy;
+    });
+  }, [summaryData]);
 
   const handleCheckboxChange = (id: string | number) => {
     const newSet = new Set(checkedRows);
@@ -38,46 +100,32 @@ const WorkDoneContent: React.FC = () => {
     }
     setCheckedRows(newSet);
   };
-const handleRowSelect = (id: string | number) => {
+  const handleRowSelect = (id: string | number) => {
+    const row = paginatedData.find((r) => r.id === id);
 
-  const row = paginatedData.find(r => r.id === id);
+    if (!row || row.status !== "SUBMITTED") return;
 
-  if (!row || row.status !== "Completed") return;
+    setSelectedRows((prev) =>
+      prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id],
+    );
+  };
 
-  setSelectedRows(prev =>
-    prev.includes(id)
-      ? prev.filter(rowId => rowId !== id)
-      : [...prev, id]
-  );
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      const selectableIds = paginatedData
+        .filter((row) => row.status === "SUBMITTED")
+        .map((row) => row.id);
 
-};
-
-const handleSelectAll = (checked: boolean) => {
-
-  if (checked) {
-
-    const selectableIds = paginatedData
-      .filter(row => row.status === "Completed")
-      .map(row => row.id);
-
-    setSelectedRows(selectableIds);
-
-  }
-
-  else {
-
-    setSelectedRows([]);
-
-  }
-
-};
-
-
+      setSelectedRows(selectableIds);
+    } else {
+      setSelectedRows([]);
+    }
+  };
 
   const isRowSelectable = (row: WorkDoneItem) => {
     // Define your logic for which rows can be selected
     // For example, only rows with status "Pending" can be selected
-    return row.status === "Completed";
+    return row.status === "SUBMITTED";
   };
 
   // Column filtering state
@@ -98,7 +146,7 @@ const handleSelectAll = (checked: boolean) => {
 
   // Filter data based on active tab
   const tabFilteredData = useMemo(() => {
-    let data = [...mockWorkDoneData];
+    let data = [...apiData];
 
     // Apply tab filtering
     if (activeTab === "Completed") {
@@ -109,7 +157,7 @@ const handleSelectAll = (checked: boolean) => {
     // Add other tab filters as needed
 
     return data;
-  }, [activeTab]);
+  }, [activeTab, apiData]);
 
   // Filter data based on column filters
   const columnFilteredData = useMemo(() => {
@@ -127,6 +175,19 @@ const handleSelectAll = (checked: boolean) => {
 
     return data;
   }, [tabFilteredData, columnFilters]);
+
+  const { mutate: submitWorkDone, isPending } = useSubmitWorkDone();
+
+  const handleSubmit = () => {
+    const payload = selectedRows.map((id) => ({
+      work_assignment_id: Number(id),
+    }));
+
+    submitWorkDone(payload);
+  };
+  const handleCancel =()=>{
+    setSelectedRows([]);
+  }
 
   // Sort filtered data
   const sortedData = useMemo(() => {
@@ -153,16 +214,6 @@ const handleSelectAll = (checked: boolean) => {
     return sortedData.slice(start, end);
   }, [sortedData, currentPage, itemsPerPage]);
 
-  // Handle column filter change
-  const handleColumnFilter = (field: string, values: any[]) => {
-    setColumnFilters((prev) => ({
-      ...prev,
-      [field]: values,
-    }));
-    // Reset to first page when filtering
-    setCurrentPage(1);
-  };
-
   const handleSort = (field: string) => {
     if (sortField === field) {
       setSortDirection(sortDirection === "asc" ? "desc" : "asc");
@@ -177,13 +228,7 @@ const handleSelectAll = (checked: boolean) => {
     setActiveTab(tabId);
     setCurrentPage(1);
   };
-const selectableIdsOnPage = useMemo(() => {
 
-  return paginatedData
-    .filter(row => row.status === "Completed")
-    .map(row => row.id);
-
-}, [paginatedData]);
   return (
     <div className="bg-white dark:bg-gray-900 font-inter pb-1.5 relative">
       <WorkDoneHeader
@@ -191,6 +236,7 @@ const selectableIdsOnPage = useMemo(() => {
           setFilters(newFilters);
           setSearchQuery(newFilters.keyword || "");
         }}
+        summaryItems={summaryItems}
       />
 
       <WorkDoneTableSection
@@ -206,9 +252,11 @@ const selectableIdsOnPage = useMemo(() => {
         onSearchChange={setSearchQuery}
         pagination={{
           currentPage,
-          totalCount: sortedData.length,
+          totalCount: workData?.data.total_records || 0,
+          totalPages: workData?.data.total_pages || 0,
+
           pageSize: itemsPerPage,
-          totalPages: Math.ceil(sortedData.length / itemsPerPage),
+
           onPageChange: setCurrentPage,
           onPageSizeChange: setItemsPerPage,
         }}
@@ -219,10 +267,14 @@ const selectableIdsOnPage = useMemo(() => {
         setVisibleColumns={setVisibleColumns}
         checkedRows={checkedRows}
         handleCheckboxChange={handleCheckboxChange}
-          selectedRows={selectedRows}
+        selectedRows={selectedRows}
         handleRowSelect={handleRowSelect}
         handleSelectAll={handleSelectAll}
         isRowSelectable={isRowSelectable}
+        onSubmit={handleSubmit}
+        isSubmitting={isPending}
+        isLoading={isWorkdataLoading}
+        handleCancel={handleCancel}
       />
     </div>
   );

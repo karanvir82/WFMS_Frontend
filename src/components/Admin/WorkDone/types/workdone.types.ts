@@ -1,21 +1,23 @@
 import { Column } from "@/types/tables";
 
-export type ActivityStatus = "Completed" | "Pending" | "NA";
+export type ActivityStatus = "Completed" | "Pending" |"OPEN"| "NA";
 export type WDStatus = "Submitted" | "Completed" | "Pending" | "NA";
 
-export interface Activity {
+export interface UIActivity {
+  id:number,
+    work_assignment_id: number;
   name: string;
   status: ActivityStatus;
   wd_status: WDStatus;
   wd_amount: number;
 }
-export interface WorkType {
+export interface UIWorkType {
   start_date: string;
   assignee: string;
   type: string;
-  activities: Activity[];
+  activities: UIActivity[];
 }
-export type WorkDoneStatus = "Completed" | "Pending";
+export type WorkDoneStatus = "Completed" | "Pending"|"NA"|"OPEN"|"SUBMITTED";
 
 export interface WorkDoneItem {
   id: number;
@@ -29,20 +31,20 @@ export interface WorkDoneItem {
   po_number: string;
   status?: WorkDoneStatus;
   wd?: number; // total WD for the row
-  vendor?:string;
-  claim?:string;
-  salary?:string;
-  transport?:string;
-  material?:string;
-  misc?:string;
-  total_cost?:string;
-  delta?:string;
+  vendor?: string;
+  claim?: string;
+  salary?: string;
+  transport?: string;
+  material?: string;
+  misc?: string;
+  total_cost?: string;
+  delta?: string;
 
-  
-  work_types: WorkType[];
+  work_types: UIWorkType[];
 }
 export interface ExpandedRowItem {
-    id: string; 
+  id: number;
+    work_assignment_id:number,
   start_date?: string;
   assignee?: string;
   type?: string;
@@ -52,35 +54,20 @@ export interface ExpandedRowItem {
   wd_amount: number;
   isFirstRow: boolean;
 }
-export const getExpandedRows = (
-  record: WorkDoneItem
-): ExpandedRowItem[] => {
-  const rows: ExpandedRowItem[] = [];
 
-  record.work_types.forEach((workType, wtIndex) => {
-    workType.activities.forEach((activity, actIndex) => {
-      rows.push({
-        id: `${record.id}-${wtIndex}-${actIndex}`,  // 👈 UNIQUE ID
-
-        start_date: actIndex === 0 ? workType.start_date : "",
-        assignee: actIndex === 0 ? workType.assignee : "",
-        type: actIndex === 0 ? workType.type : "",
-
-        activity_name: activity.name,
-        status: activity.status,
-        wd_status: activity.wd_status,
-        wd_amount: activity.wd_amount,
-        isFirstRow: actIndex === 0,
-      });
-    });
-  });
-
-  return rows;
-};
-
-/////
 export interface WorkDoneHeaderProps {
   onFilterChange: (filters: any) => void;
+  summaryData?: {
+    total_wd_this_month: number;
+    wd_today: number;
+    active_resources: number;
+    active_site_today: number;
+    total_cost: number;
+    total_wd_icon?: React.ReactNode;
+    total_wd_bg?: string;
+  };
+  // Optional prepared items array for the summary section (overrides summaryData)
+  summaryItems?: any[];
 }
 /////////////////
 export interface WorkDoneTableProps {
@@ -102,9 +89,191 @@ export interface WorkDoneTableProps {
   setVisibleColumns: (cols: string[]) => void;
   checkedRows: Set<string | number>;
   handleCheckboxChange: (id: string | number) => void;
-    // New props for selection
+  // New props for selection
   selectedRows?: (string | number)[];
   handleRowSelect?: (id: string | number) => void;
   handleSelectAll?: (checked: boolean) => void;
   isRowSelectable?: (row: WorkDoneItem) => boolean;
+  onSubmit?: () => void;
+isSubmitting?: boolean;
+isLoading?:boolean;
+handleCancel?:()=>void;
+
 }
+
+// ===== Common Types =====
+
+export interface Status {
+  code: number;
+  label: string;
+}
+
+export interface AmountStatus {
+  amount: number;
+  status: Status;
+}
+
+export interface CostClaim {
+  claimed_amount: number;
+  disbursed_amount: number;
+}
+
+export interface Vendor {
+  id: number;
+  name: string;
+  total_cost: number;
+}
+
+export interface Activity {
+  id: number;
+  work_assignment_id: number;
+  name: string;
+}
+
+export interface WorkType {
+  id: number;
+  name: string;
+  activities: Activity[];
+  status?: Status;
+  work_done?: AmountStatus;
+}
+
+export interface AssignedBy {
+  id: number;
+  name: string;
+}
+
+export interface Assignee {
+  id: number;
+  name: string;
+  start_date: string;
+  type: WorkType[];
+  vendor: Vendor | null;
+  claims: CostClaim | null;
+  total_salary_cost: number;
+  transport: CostClaim | null;
+  material: CostClaim | null;
+  misc: number;
+  total_cost: number;
+  net_value: number;
+  assigned_by: AssignedBy | null;
+}
+
+export interface Unassigned {
+  type: WorkType[];
+  vendor: Vendor | null;
+  claims: CostClaim | null;
+  total_salary_cost: number;
+  transport: CostClaim | null;
+  material: CostClaim | null;
+  misc: number;
+  total_cost: number;
+  net_value: number;
+  assigned_by: AssignedBy | null;
+}
+
+export interface Project {
+  id: number;
+  client: number;
+  name: string;
+}
+
+export interface Circle {
+  id: number;
+  name: string;
+}
+
+export interface PM {
+  id: number;
+  name: string;
+}
+
+export interface PO {
+  id: number;
+  po_number: string;
+}
+
+// ===== Work Record =====
+
+export interface WorkAssignmentRecord {
+  work_site_id: number;
+  site_uid: number;
+  site_id: string;
+  site_name: string;
+  po: PO;
+  project: Project;
+  circle: Circle;
+  pm: PM;
+  start_date: string;
+  end_date: string;
+  visit_no: number;
+  created_at: string;
+  updated_at: string;
+  work_done: number;
+  vendor: Vendor;
+  claims: CostClaim;
+  total_salary_cost: number;
+  transport: CostClaim;
+  material: CostClaim;
+  misc: number;
+  total_cost: number;
+  net_value: number;
+  status: Status;
+  assignee: Assignee[];
+  unassigned: Unassigned[];
+}
+
+// ===== Main Data =====
+
+export interface WorkAssignmentData {
+  page: number;
+  page_size: number;
+  total_count: number;
+  total_records: number;
+  total_pages: number;
+  currency: string;
+  total_wd_this_month: number;
+  wd_today: number;
+  active_resources: number;
+  active_site_today: number;
+  total_cost: number;
+  columns: string[];
+  total_columns: number;
+  default_columns: string[];
+  records: WorkAssignmentRecord[];
+}
+
+// ===== Final API Response =====
+
+export interface WorkAssignmentResponse {
+  code: number;
+  message: string;
+  success: boolean;
+  data: WorkAssignmentData;
+}
+
+
+
+
+//// submission /mv
+export interface SubmitWorkDonePayload {
+  work_assignment_id: number;
+}
+
+export interface postResponse {
+  success: boolean;
+  message: string;
+  code: number;
+  data:any;
+}
+
+export interface WDSubmissionLockAssignment {
+  id: number;
+}
+
+export interface WDSubmissionLockItem {
+  work_site_id: number;
+  work_assignment_id: WDSubmissionLockAssignment[];
+}
+
+export type WDSubmissionLockPayload = WDSubmissionLockItem[];

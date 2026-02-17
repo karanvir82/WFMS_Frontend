@@ -1,0 +1,114 @@
+// utils/dataTransformer.ts
+
+export const getExpandedRows = (record: WorkDoneItem): ExpandedRowItem[] => {
+  const rows: ExpandedRowItem[] = [];
+
+  record.work_types.forEach((workType) => {
+    workType.activities.forEach((activity, actIndex) => {
+    rows.push({
+  id: activity.id,
+    work_assignment_id:activity.work_assignment_id,
+ 
+
+
+        start_date: actIndex === 0 ? workType.start_date : "",
+        assignee: actIndex === 0 ? workType.assignee : "",
+        type: actIndex === 0 ? workType.type : "",
+
+        activity_name: activity.name,
+        status: activity.status,
+        wd_status: activity.wd_status,
+        wd_amount: activity.wd_amount,
+        isFirstRow: actIndex === 0,
+      });
+    });
+  });
+
+  return rows;
+};
+import { 
+  WorkAssignmentRecord, 
+  WorkDoneItem,
+  ActivityStatus,
+  WDStatus, 
+  ExpandedRowItem
+} from "../types/workdone.types";
+
+export const transformApiRecordToWorkDoneItem = (
+  record: WorkAssignmentRecord
+): WorkDoneItem => {
+  // Transform assignees to work_types format
+const work_types = record.assignee.flatMap((assignee) =>
+  assignee.type.map((type, index) => ({
+    start_date: index === 0 ? assignee.start_date : "",
+    assignee: index === 0 ? assignee.name : "",
+    type: type.name,
+    activities: type.activities.map((activity) => ({
+        id:activity.id,
+          work_assignment_id:activity.work_assignment_id,
+      name: activity.name,
+      status: type.status?.label as ActivityStatus || "NA",
+      wd_status: type.work_done?.status?.label as WDStatus || "NA",
+      wd_amount: type.work_done?.amount || 0,
+    })),
+  }))
+);
+
+
+  // Add unassigned work if any
+if (record.unassigned && record.unassigned.length > 0) {
+  record.unassigned.forEach((unassigned) => {
+    unassigned.type.forEach((type, index) => {
+      work_types.push({
+        start_date: index === 0 ? record.start_date : "",
+        assignee: index === 0 ? "Unassigned" : "",
+        type: type.name,
+        activities: type.activities.map((activity) => ({
+               id:activity.id,
+          work_assignment_id:activity.work_assignment_id,
+          name: activity.name,
+          status: type.status?.label as ActivityStatus || "NA",
+          wd_status: type.work_done?.status?.label as WDStatus || "NA",
+          wd_amount: type.work_done?.amount || 0,
+        })),
+      });
+    });
+  });
+}
+
+
+  return {
+    id: record.work_site_id,
+    start_date: record.start_date,
+    end_date: record.end_date,
+    site_id: record.site_id,
+    circle: record.circle.name,
+    pm_name: record.pm.name,
+    project: record.project.name,
+    visit_no: record.visit_no,
+    po_number: record.po.po_number,
+    status: record.status?.label as 'Completed' | 'Pending' || '',
+    wd: record.work_done,
+    vendor: record.vendor?.name,
+    claim: record.claims ? 
+      `₹ ${record.claims.claimed_amount?.toLocaleString()}` : undefined,
+    salary: record.total_salary_cost ? 
+      `₹ ${record.total_salary_cost?.toLocaleString()}` : undefined,
+    transport: record.transport ? 
+      `₹ ${record.transport.claimed_amount?.toLocaleString()}` : undefined,
+    material: record.material ? 
+      `₹ ${record.material.claimed_amount?.toLocaleString()}` : undefined,
+    misc: record.misc ? `₹ ${record.misc?.toLocaleString()}` : undefined,
+    total_cost: record.total_cost ? 
+      `₹ ${record.total_cost?.toLocaleString()}` : undefined,
+    delta: record.net_value ? 
+      `₹ ${record.net_value?.toLocaleString()}` : undefined,
+    work_types
+  };
+};
+
+export const transformApiResponseToWorkDoneItems = (
+  records: WorkAssignmentRecord[]
+): WorkDoneItem[] => {
+  return records.map(transformApiRecordToWorkDoneItem);
+};

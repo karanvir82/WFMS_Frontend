@@ -8,11 +8,8 @@ import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "../../ui/button";
 import { cn } from "@/utils/classMerge";
-import {
-  WorkDoneItem,
-  WorkDoneTableProps,
-  getExpandedRows,
-} from "../types/workdone.types";
+import { WorkDoneItem, WorkDoneTableProps } from "../types/workdone.types";
+import { getExpandedRows } from "../utils/helper";
 
 const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   tabs,
@@ -38,6 +35,10 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   handleRowSelect,
   handleSelectAll,
   isRowSelectable,
+  onSubmit,
+  isSubmitting,
+  isLoading,
+  handleCancel,
 }) => {
   const isSelectionEnabled = activeTab === "Work Done Submission";
   const renderExpandedRow = (record: WorkDoneItem) => {
@@ -88,12 +89,12 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
                   activeTab !== "Work Done Submission" && (
                     <input
                       type="checkbox"
-                      disabled={row.status !== "Pending"}
+                  disabled={row.status !== "Pending" && row.status !== "OPEN"}
                       checked={checkedRows.has(row.id)}
                       onChange={() => handleCheckboxChange(row.id)}
                       className={cn(
                         "cursor-pointer",
-                        row.status !== "Pending" &&
+                        row.status !== "Pending" && row.status !== "OPEN"&&
                           "cursor-not-allowed opacity-50",
                       )}
                     />
@@ -120,9 +121,10 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
                   <Button
                     variant="secondary"
                     size="xs"
-                    disabled={checkedRows.size === 0}
+                    disabled={checkedRows.size === 0|| isSubmitting}
+                    
                   >
-                    Submit
+                    {isSubmitting ? "Submitting..." : "Submit"}
                   </Button>
 
                   <Button
@@ -131,7 +133,7 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
                     disabled={checkedRows.size === 0}
                     className="bg-[#F9F9F9]"
                   >
-                    Cancel
+                    Revert
                   </Button>
                 </div>
               )}
@@ -152,16 +154,18 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
             <Button
               variant="secondary"
               size="xs"
-              disabled={selectedRows.length === 0}
+              disabled={selectedRows.length === 0||isSubmitting}
+              onClick={onSubmit}
             >
               Submit
             </Button>
             <Button
               variant="outline"
               size="xs"
+              onClick={handleCancel}
               disabled={selectedRows.length === 0}
             >
-              Revert
+              Cancel
             </Button>
           </div>
         )}
@@ -187,6 +191,7 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
         onRowSelect={isSelectionEnabled ? handleRowSelect : undefined}
         onSelectAll={isSelectionEnabled ? handleSelectAll : undefined}
         isRowSelectable={isRowSelectable}
+        isLoading={isLoading}
       />
 
       {/* Customize */}

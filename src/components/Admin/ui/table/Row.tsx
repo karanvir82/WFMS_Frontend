@@ -54,7 +54,7 @@ export function Row<T extends Record<string, any>>({
         className={cn(
           "transition-colors group last:border-0 cursor-pointer hover:bg-gray-50",
           calculatedRowClassName,
-          isExpanded ? "bg-gray-50/50 border-b-0" : "border-b border-[#f1f1f1]",
+          isExpanded ? " border-b-0" : "border-b border-[#f1f1f1]",
           isSelected && "bg-blue-50/30",
         )}
       >
