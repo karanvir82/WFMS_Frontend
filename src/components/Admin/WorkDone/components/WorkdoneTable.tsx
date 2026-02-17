@@ -8,9 +8,11 @@ import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "../../ui/button";
 import { cn } from "@/utils/classMerge";
-import { WorkDoneItem, WorkDoneTableProps, getExpandedRows } from "../types/workdone.types";
-
-
+import {
+  WorkDoneItem,
+  WorkDoneTableProps,
+  getExpandedRows,
+} from "../types/workdone.types";
 
 const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   tabs,
@@ -31,18 +33,16 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   setVisibleColumns,
   checkedRows,
   handleCheckboxChange,
-    // New props for selection
-  selectedRows,
+  // New props for selection
+  selectedRows = [],
   handleRowSelect,
   handleSelectAll,
   isRowSelectable,
 }) => {
-  
-
-const isSelectionEnabled = activeTab === "Work Done Submission";
+  const isSelectionEnabled = activeTab === "Work Done Submission";
   const renderExpandedRow = (record: WorkDoneItem) => {
     const rows = getExpandedRows(record);
-    if (!rows.length) return null;  
+    if (!rows.length) return null;
     return (
       <>
         {/* Header Row */}
@@ -84,16 +84,20 @@ const isSelectionEnabled = activeTab === "Work Done Submission";
             {/* Activity + Buttons */}
             <td className="px-2 py-2 text-sm">
               <div className="flex gap-2 items-center">
-                <input
-                  type="checkbox"
-                  disabled={row.status !== "Pending"}
-                  checked={checkedRows.has(row.id)}
-                  onChange={() => handleCheckboxChange(row.id)}
-                  className={cn(
-                    "cursor-pointer",
-                    row.status !== "Pending" && "cursor-not-allowed opacity-50",
+                {activeTab !== "Completed" &&
+                  activeTab !== "Work Done Submission" && (
+                    <input
+                      type="checkbox"
+                      disabled={row.status !== "Pending"}
+                      checked={checkedRows.has(row.id)}
+                      onChange={() => handleCheckboxChange(row.id)}
+                      className={cn(
+                        "cursor-pointer",
+                        row.status !== "Pending" &&
+                          "cursor-not-allowed opacity-50",
+                      )}
+                    />
                   )}
-                />
                 {row.activity_name}
               </div>
 
@@ -109,26 +113,28 @@ const isSelectionEnabled = activeTab === "Work Done Submission";
             <td className="px-2 py-2 text-sm text-yellow-light-3">
               ₹ {row.wd_amount}
             </td>
-            {i === 0 && (
-              <div className="mt-2 flex items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="xs"
-                  disabled={checkedRows.size === 0}
-                >
-                  Submit
-                </Button>
+            {i === 0 &&
+              activeTab !== "Completed" &&
+              activeTab !== "Work Done Submission" && (
+                <div className="mt-2 flex items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="xs"
+                    disabled={checkedRows.size === 0}
+                  >
+                    Submit
+                  </Button>
 
-                <Button
-                  variant="outline"
-                  size="xs"
-                  disabled={checkedRows.size === 0}
-                  className="bg-[#F9F9F9]"
-                >
-                  Cancel
-                </Button>
-              </div>
-            )}
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    disabled={checkedRows.size === 0}
+                    className="bg-[#F9F9F9]"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              )}
             <td colSpan={11}></td>
           </tr>
         ))}
@@ -137,12 +143,28 @@ const isSelectionEnabled = activeTab === "Work Done Submission";
   };
 
   return (
-    
-   
-<>
+    <>
       <div className="relative mt-2 flex justify-between items-center">
         {/* Left: Tabs */}
         <Tabs tabs={tabs} activeTab={activeTab} onChange={onTabChange} />
+        {activeTab === "Work Done Submission" && (
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="xs"
+              disabled={selectedRows.length === 0}
+            >
+              Submit
+            </Button>
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={selectedRows.length === 0}
+            >
+              Revert
+            </Button>
+          </div>
+        )}
       </div>
       {/* Table */}
 
@@ -158,12 +180,13 @@ const isSelectionEnabled = activeTab === "Work Done Submission";
         onSearchChange={onSearchChange}
         onCustomizeColumns={() => setIsCustomizeOpen(true)}
         pagination={pagination}
-           rowClassName={(row) => cn("whitespace-nowrap")}
-                tableClassName="overflow-x-auto"
-  //                enableSelection={isSelectionEnabled}
-  // selectedRows={isSelectionEnabled ? selectedRows : []}
-  // onRowSelect={isSelectionEnabled ? handleRowSelect : undefined}
-  // onSelectAll={isSelectionEnabled ? handleSelectAll : undefined}
+        rowClassName={(row) => cn("whitespace-nowrap")}
+        tableClassName="overflow-x-auto"
+        enableSelection={isSelectionEnabled}
+        selectedRows={isSelectionEnabled ? selectedRows : []}
+        onRowSelect={isSelectionEnabled ? handleRowSelect : undefined}
+        onSelectAll={isSelectionEnabled ? handleSelectAll : undefined}
+        isRowSelectable={isRowSelectable}
       />
 
       {/* Customize */}
@@ -171,17 +194,15 @@ const isSelectionEnabled = activeTab === "Work Done Submission";
       <CustomizeColumnsModal
         isOpen={isCustomizeOpen}
         onClose={() => setIsCustomizeOpen(false)}
-        columns={allColumns.map(col => ({
+        columns={allColumns.map((col) => ({
           key: col.accessorKey as string,
-          label: col.header as string
+          label: col.header as string,
         }))}
         selectedColumns={visibleColumns}
         onSave={(cols) => {
-
           setVisibleColumns(cols as string[]);
 
           setIsCustomizeOpen(false);
-
         }}
         title="Customize Work Done Columns"
       />

@@ -16,9 +16,10 @@ interface RowProps<T> {
   onRowSelect?: (id: string | number) => void;
   isRowSelectable?: (row: T) => boolean;
   keyField?: keyof T;
+  showExpandIcon?: boolean;
 }
 
-export function Row<T>({
+export function Row<T extends Record<string, any>>({
   item,
   columns,
   isExpanded,
@@ -31,10 +32,19 @@ export function Row<T>({
   onRowSelect,
   isRowSelectable,
   keyField,
+  showExpandIcon = true,
 }: RowProps<T>) {
   // Calculate the row class based on the item
   const calculatedRowClassName =
     typeof rowClassName === "function" ? rowClassName(item) : rowClassName;
+
+  // Determine if this row is selectable
+  const isSelectable = isRowSelectable?.(item) ?? true;
+
+  // Safely get the row ID with type checking
+  const rowId = keyField ? item[keyField] : undefined;
+  const isSelected =
+    rowId !== undefined && selectedRows?.includes(rowId as any);
 
   return (
     <>
@@ -42,64 +52,65 @@ export function Row<T>({
       <tr
         onClick={() => onRowClick?.(item)}
         className={cn(
-          "transition-colors group last:border-0 cursor-pointer",
-          calculatedRowClassName, // Apply the calculated class
+          "transition-colors group last:border-0 cursor-pointer hover:bg-gray-50",
+          calculatedRowClassName,
           isExpanded ? "bg-gray-50/50 border-b-0" : "border-b border-[#f1f1f1]",
+          isSelected && "bg-blue-50/30",
         )}
       >
-        {enableSelection && keyField && (
-          <>
-          <td className=" w-6 text-right">
-            <input
-              type="checkbox"
-              disabled={!isRowSelectable?.(item)}
-              checked={selectedRows?.includes(item[keyField] as any)}
-              onChange={() => onRowSelect?.(item[keyField] as string | number)}
-              onClick={(e) => e.stopPropagation()}
-            />
-          </td>
-          </>
-        )}
-{!enableSelection&& !renderExpandedRow &&(
-  <td></td>
-)}
-        {/* Toggle Button Column */}
-      {/* Toggle Button Column */}
-{renderExpandedRow && (
-  <td className="pl-2 py-2 text-right w-8 align-middle bg-white dark:bg-gray-900 z-40">
-    <button
-      onClick={(e) => {
-        e.stopPropagation();
-        onToggle();
-      }}
-      className={cn(
-        "w-4 h-4 rounded text-white flex items-center justify-center transition-colors shadow-sm",
-        isExpanded
-          ? "bg-red-500 hover:bg-red-600"
-          : "bg-green-500 hover:bg-green-600",
-      )}
-    >
-      {isExpanded ? (
-        <Minus size={10} strokeWidth={3} />
-      ) : (
-        <Plus size={10} strokeWidth={3} />
-      )}
-    </button>
-  </td>
-)}
+        {/* Combined Cell: Checkbox + Expand Icon */}
+        <td className="pl-2 py-2 w-12 ">
+          <div className="flex items-center gap-1">
+            {/* Checkbox - only when selection is enabled */}
 
+            {/* Expand/Collapse Icon - only when expanded row is available */}
+            {/* Expand / Collapse Icon */}
+            {showExpandIcon && renderExpandedRow ? (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggle();
+                }}
+                className={cn(
+                  "w-4 h-4 ml-1 rounded text-white flex items-center justify-center transition-colors shadow-sm",
+                  isExpanded
+                    ? "bg-red-500 hover:bg-red-600"
+                    : "bg-green-500 hover:bg-green-600",
+                )}
+                title={isExpanded ? "Collapse" : "Expand"}
+              >
+                {isExpanded ? (
+                  <Minus size={9} strokeWidth={3} />
+                ) : (
+                  <Plus size={9} strokeWidth={3} />
+                )}
+              </button>
+            ) : (
+              <div className="w-4 h-4 flex-shrink-0" />
+            )}
+
+            {enableSelection && keyField && rowId !== undefined && (
+              <input
+                type="checkbox"
+                disabled={!isSelectable}
+                checked={isSelected}
+                onChange={() => onRowSelect?.(rowId as string | number)}
+                onClick={(e) => e.stopPropagation()}
+                className={cn(
+                  "cursor-pointer ml-1.5",
+                  !isSelectable && "cursor-not-allowed opacity-50",
+                )}
+                title={isSelectable ? "Select row" : "Row cannot be selected"}
+              />
+            )}
+          </div>
+        </td>
 
         {/* Data Cells */}
         {columns.map((col) => (
           <td
             key={String(col.accessorKey)}
-            className={cn(
-              "px-2 text-sm ",
-             
-              calculatedRowClassName ? ` py-1.5 ${calculatedRowClassName}`: "py-1 text-[#5c5c5c]",
-              col.className,
-             
-            )}
+            className={cn("px-2 py-1 text-sm text-[#5c5c5c]", col.className)}
           >
             {col.cell
               ? col.cell(item, isExpanded, onToggle)
@@ -107,8 +118,8 @@ export function Row<T>({
           </td>
         ))}
 
-        {/* Spacer for Search/Actions Column */}
-        <td className="px-2 py-1"></td>
+        {/* Empty cell for alignment with potential action buttons */}
+        <td className="px-2 py-1 w-8"></td>
       </tr>
 
       {/* Expanded Content */}

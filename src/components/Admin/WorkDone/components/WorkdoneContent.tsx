@@ -38,25 +38,41 @@ const WorkDoneContent: React.FC = () => {
     }
     setCheckedRows(newSet);
   };
+const handleRowSelect = (id: string | number) => {
 
-  const handleRowSelect = (id: string | number) => {
-    setSelectedRows(prev => 
-      prev.includes(id) 
-        ? prev.filter(rowId => rowId !== id)
-        : [...prev, id]
-    );
-  };
-   const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      // Select all rows that are selectable from current page data
-      const selectableIds = paginatedData
-        .filter(row => isRowSelectable(row))
-        .map(row => row.id);
-      setSelectedRows(selectableIds);
-    } else {
-      setSelectedRows([]);
-    }
-  };
+  const row = paginatedData.find(r => r.id === id);
+
+  if (!row || row.status !== "Completed") return;
+
+  setSelectedRows(prev =>
+    prev.includes(id)
+      ? prev.filter(rowId => rowId !== id)
+      : [...prev, id]
+  );
+
+};
+
+const handleSelectAll = (checked: boolean) => {
+
+  if (checked) {
+
+    const selectableIds = paginatedData
+      .filter(row => row.status === "Completed")
+      .map(row => row.id);
+
+    setSelectedRows(selectableIds);
+
+  }
+
+  else {
+
+    setSelectedRows([]);
+
+  }
+
+};
+
+
 
   const isRowSelectable = (row: WorkDoneItem) => {
     // Define your logic for which rows can be selected
@@ -161,7 +177,13 @@ const WorkDoneContent: React.FC = () => {
     setActiveTab(tabId);
     setCurrentPage(1);
   };
+const selectableIdsOnPage = useMemo(() => {
 
+  return paginatedData
+    .filter(row => row.status === "Completed")
+    .map(row => row.id);
+
+}, [paginatedData]);
   return (
     <div className="bg-white dark:bg-gray-900 font-inter pb-1.5 relative">
       <WorkDoneHeader
@@ -197,10 +219,10 @@ const WorkDoneContent: React.FC = () => {
         setVisibleColumns={setVisibleColumns}
         checkedRows={checkedRows}
         handleCheckboxChange={handleCheckboxChange}
-        //   selectedRows={selectedRows}
-        // handleRowSelect={handleRowSelect}
-        // handleSelectAll={handleSelectAll}
-        // isRowSelectable={isRowSelectable}
+          selectedRows={selectedRows}
+        handleRowSelect={handleRowSelect}
+        handleSelectAll={handleSelectAll}
+        isRowSelectable={isRowSelectable}
       />
     </div>
   );

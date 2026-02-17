@@ -2,10 +2,8 @@ import React from "react";
 
 import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
-import WCC from "@/components/Admin/WCC";
 
-
-
+import WccContainer from "@/components/Admin/wcc";
 
 export const metadata: Metadata = {
   title: "Onaqt WFMS",
@@ -18,7 +16,7 @@ export const metadata: Metadata = {
 const Create: React.FC = () => {
   return (
     <DefaultLayout>
-    <WCC />
+      <WccContainer />
     </DefaultLayout>
   );
 };

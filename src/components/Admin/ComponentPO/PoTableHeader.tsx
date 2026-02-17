@@ -372,7 +372,7 @@ const handleDuplicateClick = (row: any) => {
 };
 
   const handleRowClick = (row: any) => {
-   router.push("/admin/WCC");
+   router.push("/admin/wcc");
   };
 
   // Highlight search matches

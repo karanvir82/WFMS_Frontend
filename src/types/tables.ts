@@ -8,6 +8,7 @@ export interface Column<T> {
   sortable?: boolean;
   cell?: (item: T,isExpanded?: boolean, onToggle?: () => void) => ReactNode;
   filterOption?: { label: string; value: string | number }[]; // <-- fix here
+  rowClassName?: (row: T) => string;
 }
 
 
