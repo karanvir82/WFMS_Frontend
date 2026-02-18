@@ -13,12 +13,11 @@ import { PageHeader } from "@/components/common/PageHeader";
 import Filter from "@/components/common/Filter";
 
 import SummarySection from "../../ui/Summary/SummarySection";
-import { SUMMARY_ITEMS } from "../constants/wcc.constant";
 import { WccHeaderProps } from "../types/wcc.types";
 
 
 
-const WccHeader: React.FC<WccHeaderProps> = ({ onFilterChange }) => {
+const WccHeader: React.FC<WccHeaderProps> = ({ onFilterChange, items }) => {
   const router = useRouter();
 
   const handleImport = () => {};
@@ -66,7 +65,7 @@ const WccHeader: React.FC<WccHeaderProps> = ({ onFilterChange }) => {
           />
         </div>
       </div>
-      <SummarySection heading="PAYMENT SUMMARY" items={SUMMARY_ITEMS} />
+      <SummarySection heading="PAYMENT SUMMARY" items={items || []} />
     </>
   );
 };

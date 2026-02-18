@@ -47,9 +47,9 @@ const work_types = record.assignee.flatMap((assignee) =>
         id:activity.id,
           work_assignment_id:activity.work_assignment_id,
       name: activity.name,
-      status: type.status?.label as ActivityStatus || "NA",
-      wd_status: type.work_done?.status?.label as WDStatus || "NA",
-      wd_amount: type.work_done?.amount || 0,
+      status: activity.status?.label as ActivityStatus || "NA",
+      wd_status: activity.work_done?.status?.label as WDStatus || "NA",
+      wd_amount: activity.work_done?.amount || 0,
     })),
   }))
 );
@@ -67,9 +67,9 @@ if (record.unassigned && record.unassigned.length > 0) {
                id:activity.id,
           work_assignment_id:activity.work_assignment_id,
           name: activity.name,
-          status: type.status?.label as ActivityStatus || "NA",
-          wd_status: type.work_done?.status?.label as WDStatus || "NA",
-          wd_amount: type.work_done?.amount || 0,
+          status: activity.status?.label as ActivityStatus || "NA",
+          wd_status: activity.work_done?.status?.label as WDStatus || "NA",
+          wd_amount: activity.work_done?.amount || 0,
         })),
       });
     });

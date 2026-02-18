@@ -3,13 +3,13 @@
 import React from "react";
 import Tabs from "@/components/Admin/ui/tab/Tab";
 import { DataTable } from "@/components/Admin/ui/table";
-import { Column } from "@/types/tables";
+
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 import { Button } from "../../ui/button";
 import { cn } from "@/utils/classMerge";
-import { WccRecord, WccTableProps } from "../types/wcc.types";
-import { getWccStatusColor } from "../constants/status.color";
+import {  WccTableItem, WccTableProps } from "../types/wcc.types";
 
+import { StatusBadge } from "@/components/common/StatusBadge";
 
 const WccTableSection: React.FC<WccTableProps> = ({
   tabs,
@@ -28,28 +28,31 @@ const WccTableSection: React.FC<WccTableProps> = ({
   allColumns,
   visibleColumns,
   setVisibleColumns,
-  selectedRows=[],
+  selectedRows = [],
   handleRowSelect,
   handleSelectAll,
   isRowSelectable,
   onRowClick,
+  onSubmit,
+  onCancel,
+  isSubmitting,
+  isLoading,
 }) => {
-  
   const isSelectionEnabled = activeTab === "Pending";
 
   // Custom cell renderers specific to WCC
   const enhancedColumns = React.useMemo(() => {
-    return columns.map(col => {
+    return columns.map((col) => {
       // If it's the status column, use the WCC status color
-      if (col.accessorKey === 'status') {
-        return {
-          ...col,
-          cell: (row: WccRecord) => {
-            const color = getWccStatusColor(row.status);
-            return <span className={`font-normal ${color}`}>{row.status}</span>;
-          }
-        };
-      }
+    if (col.accessorKey === "wcc_status") {
+  return {
+    ...col,
+    cell: (row: WccTableItem) => (
+      <StatusBadge status={row.wcc_status} />
+    ),
+  };
+}
+
       return col;
     });
   }, [columns]);
@@ -61,24 +64,27 @@ const WccTableSection: React.FC<WccTableProps> = ({
         <Tabs tabs={tabs} activeTab={activeTab} onChange={onTabChange} />
 
         {/* Right: Action Buttons (only when rows selected) */}
-      
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="xs"
-              disabled={selectedRows.length === 0}
-            >
-              Submit
-            </Button>
-            <Button
-              variant="outline"
-              size="xs"
-              disabled={selectedRows.length === 0}
-            >
-              Revert
-            </Button>
-          </div>
-   
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="xs"
+            onClick={onSubmit}
+            isLoading={isSubmitting}
+            disabled={selectedRows.length === 0}
+          >
+            Submit
+          </Button>
+
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={onCancel}
+            disabled={selectedRows.length === 0}
+          >
+            Cancel
+          </Button>
+        </div>
       </div>
 
       {/* Table */}
@@ -96,7 +102,7 @@ const WccTableSection: React.FC<WccTableProps> = ({
         rowClassName={(row) =>
           cn(
             "whitespace-nowrap",
-            row.status === "Invoiced" && "text-gray-16"
+            row.wcc_status === "Invoiced" && "text-gray-16",
           )
         }
         tableClassName="overflow-x-auto"
@@ -106,15 +112,16 @@ const WccTableSection: React.FC<WccTableProps> = ({
         onSelectAll={isSelectionEnabled ? handleSelectAll : undefined}
         isRowSelectable={isRowSelectable}
         onRowClick={onRowClick}
+        isLoading={isLoading}
       />
 
       {/* Customize Columns Modal */}
       <CustomizeColumnsModal
         isOpen={isCustomizeOpen}
         onClose={() => setIsCustomizeOpen(false)}
-        columns={allColumns.map(col => ({
+        columns={allColumns.map((col) => ({
           key: col.accessorKey as string,
-          label: col.header as string
+          label: col.header as string,
         }))}
         selectedColumns={visibleColumns}
         onSave={(cols) => {

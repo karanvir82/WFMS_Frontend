@@ -128,14 +128,15 @@ export interface Activity {
   id: number;
   work_assignment_id: number;
   name: string;
+   status?: Status;
+    work_done?: AmountStatus;
 }
 
 export interface WorkType {
   id: number;
   name: string;
   activities: Activity[];
-  status?: Status;
-  work_done?: AmountStatus;
+
 }
 
 export interface AssignedBy {
@@ -277,3 +278,5 @@ export interface WDSubmissionLockItem {
 }
 
 export type WDSubmissionLockPayload = WDSubmissionLockItem[];
+
+

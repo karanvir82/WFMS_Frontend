@@ -1,31 +1,137 @@
-import { Column } from "@/types/tables";
+ import { Column } from "@/types/tables";
 
+// WCC Status
+export interface WccStatus {
+  code: number;
+  label: string;
+}
+
+// Site
+export interface WccSite {
+  work_site_id: number;
+  site_uid: number;
+  site_id: string;
+  site_name: string;
+}
+
+// Invoice
+export interface WccInvoice {
+  invoice_no: string;
+}
+
+// Single Record
 export interface WccRecord {
+  wcc_id: number;
+  wcc_sign_completion_dt: string;
+  work_done: number;
+  wcc_submit_date: string;
+  wcc_recieve_date: string;
+  wcc_status: WccStatus;
+  wcc_no: string;
+  wcc_recieving_amt: number;
+  date: string;
+  site: WccSite;
+  remarks: string;
+  invoice: WccInvoice;
+}
+
+// Client
+export interface Client {
+  id: string;
+  name: string;
+}
+
+// Project
+export interface Project {
   id: number;
+  name: string;
+}
+
+// Circle
+export interface Circle {
+  id: number;
+  name: string;
+}
+
+// PO Details
+export interface WccPo {
+  po_id: number;
+  po_number: string;
+  po_date: string;
+  quantity: number;
+  remaining_qty: number;
+  used_qty: number;
+  location: string;
+  valid_from: string;
+  valid_to: string;
+  client_id: Client;
+  project: Project;
+  circle: Circle;
+}
+
+// Main Data Object
+export interface WccData {
+  page: number;
+  page_size: number;
+  total_count: number;
+  total_records: number;
+  total_pages: number;
+  columns: string[];
+  total_columns: number;
+  default_columns: string[];
+  po: WccPo;
+  records: WccRecord[];
+}
+
+// Final API Response
+export interface WccResponse {
+  code: number;
+  message: string;
+  success: boolean;
+  data: WccData;
+}
+
+export interface WccTableItem {
+  id: number;
+
   date: string;
   site_id: string;
+  site_name: string;
+
   sign_completion_date: string;
   work_done: number;
-  wcc_submit_date?: string;
-  wcc_receive_date?: string;
-  status: "Ready for Submission" | "Submit" | "Accepted" | "Reject" | "Reject with Amendment"|"Invoiced";
-  grn_no?: string;
-  rec_amount?: number;
-  remarks?: string;
-  invoice_no?: string;
-};
+
+  wcc_submit_date: string;
+  wcc_receive_date: string;
+
+  wcc_status: string;
+
+  wcc_no: string;
+  wcc_receiving_amt: number;
+
+  remarks: string;
+  invoice_no: string;
+}
+
 
 
 export interface WccHeaderProps {
   onFilterChange: (filters: any) => void;
+  items?: {
+    title: string;
+    count: number | string;
+    bg?: string;
+    icon?: React.ReactNode;
+  }[];
 }
 
         export interface WccTableProps {
+          isLoading:boolean;
   tabs: { id: string; label: string }[];
   activeTab: string | number;
   onTabChange: (tabId: string | number) => void;
-  data: WccRecord[];
-  columns: Column<WccRecord>[];
+  data: WccTableItem[];
+  columns: Column<WccTableItem>[];
   sortField: string | null;
   sortDirection: "asc" | "desc";
   onSort: (field: string) => void;
@@ -34,12 +140,30 @@ export interface WccHeaderProps {
   pagination: any;
   isCustomizeOpen: boolean;
   setIsCustomizeOpen: (isOpen: boolean) => void;
-  allColumns: Column<WccRecord>[];
+  allColumns: Column<WccTableItem>[];
   visibleColumns: string[];
   setVisibleColumns: (columns: string[]) => void;
   selectedRows?: (string | number)[];
   handleRowSelect?: (id: string | number) => void;
   handleSelectAll?: (checked: boolean) => void;
-  isRowSelectable?: (row: WccRecord) => boolean;
-  onRowClick?: (row: WccRecord) => void;
+  isRowSelectable?: (row: WccTableItem) => boolean;
+  onRowClick?: (row: WccTableItem) => void;
+   onSubmit?:()=>void;
+      onCancel?:()=>void;
+  isSubmitting?:boolean
+}
+
+export interface UpdateWccStatusItem {
+  wcc_id: number;
+  status: number;
+}
+
+export type UpdateWccStatusPayload = UpdateWccStatusItem[];
+
+
+export interface postResponse {
+  success: boolean;
+  message: string;
+  code: number;
+  data:any;
 }
