@@ -87,8 +87,16 @@ export interface WorkDoneTableProps {
   allColumns: Column<WorkDoneItem>[];
   visibleColumns: string[];
   setVisibleColumns: (cols: string[]) => void;
-  checkedRows: Set<string | number>;
-  handleCheckboxChange: (id: string | number) => void;
+ checkedRows: {
+    work_site_id: number;
+    work_assignment_id: number;
+  }[];
+
+  handleCheckboxChange: (
+    workSiteId: number,
+    workAssignmentId: number,
+    checked: boolean
+  ) => void;
   // New props for selection
   selectedRows?: (string | number)[];
   handleRowSelect?: (id: string | number) => void;
@@ -98,7 +106,10 @@ export interface WorkDoneTableProps {
 isSubmitting?: boolean;
 isLoading?:boolean;
 handleCancel?:()=>void;
-
+      onRowSubmit?:()=>void;
+        rowSubmitting?:boolean;
+         onRevert?:()=>void;
+        reverting?:boolean;
 }
 
 // ===== Common Types =====

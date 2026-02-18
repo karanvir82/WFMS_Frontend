@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from "react";
 
 import WorkDoneHeader from "./WorkdoneHeader";
-import { WorkDoneItem } from "../types/workdone.types";
+import { WDSubmissionLockAssignment, WDSubmissionLockPayload, WorkDoneItem } from "../types/workdone.types";
 import WorkDoneTableSection from "./WorkdoneTable";
 import {
   defaultVisibleColumns,
@@ -11,7 +11,7 @@ import {
   workdoneTabs,
   SUMMARY_ITEMS,
 } from "../constants/workdone.constant";
-import { useSubmitWorkDone, useWorkDone } from "../hooks/useWorkdone";
+import { useSubmitWorkDone, useWdSubmissionAction, useWorkDone } from "../hooks/useWorkdone";
 import { transformApiResponseToWorkDoneItems } from "../utils/helper";
 
 const WorkDoneContent: React.FC = () => {
@@ -30,9 +30,11 @@ const WorkDoneContent: React.FC = () => {
   // Column customization state
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
 
-  const [checkedRows, setCheckedRows] = useState<Set<string | number>>(
-    new Set(),
-  );
+const [checkedRows, setCheckedRows] = useState<
+  { work_site_id: number; work_assignment_id: number }[]
+>([]);
+
+
   const [selectedRows, setSelectedRows] = useState<(string | number)[]>([]);
 
   const {
@@ -91,15 +93,29 @@ const WorkDoneContent: React.FC = () => {
     });
   }, [summaryData]);
 
-  const handleCheckboxChange = (id: string | number) => {
-    const newSet = new Set(checkedRows);
-    if (newSet.has(id)) {
-      newSet.delete(id);
-    } else {
-      newSet.add(id);
+const handleCheckboxChange = (
+  workSiteId: number,
+  workAssignmentId: number,
+  checked: boolean
+) => {
+  setCheckedRows(prev => {
+    if (checked) {
+      return [
+        ...prev,
+        {
+          work_site_id: workSiteId,
+          work_assignment_id: workAssignmentId
+        }
+      ];
     }
-    setCheckedRows(newSet);
-  };
+
+    return prev.filter(
+      item => item.work_assignment_id !== workAssignmentId
+    );
+  });
+};
+
+
   const handleRowSelect = (id: string | number) => {
     const row = paginatedData.find((r) => r.id === id);
 
@@ -177,6 +193,10 @@ const WorkDoneContent: React.FC = () => {
   }, [tabFilteredData, columnFilters]);
 
   const { mutate: submitWorkDone, isPending } = useSubmitWorkDone();
+const { mutate: wdLock, isPending:isWdLockPending } = useWdSubmissionAction("lock");
+
+const { mutate: wdRevert,isPending:isWdRevertPending } = useWdSubmissionAction("revert");
+
 
   const handleSubmit = () => {
     const payload = selectedRows.map((id) => ({
@@ -189,7 +209,7 @@ const WorkDoneContent: React.FC = () => {
     setSelectedRows([]);
   }
 
-  // Sort filtered data
+  
   const sortedData = useMemo(() => {
     if (!sortField) return columnFilteredData;
 
@@ -207,7 +227,7 @@ const WorkDoneContent: React.FC = () => {
     });
   }, [sortField, sortDirection, columnFilteredData]);
 
-  // Paginate data
+
   const paginatedData = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage;
     const end = start + itemsPerPage;
@@ -224,10 +244,76 @@ const WorkDoneContent: React.FC = () => {
     setCurrentPage(1);
   };
 
+ 
   const handleTabChange = (tabId: string | number) => {
     setActiveTab(tabId);
     setCurrentPage(1);
   };
+const handleSubmitCheckbox = () => {
+
+  const grouped: Record<number, WDSubmissionLockAssignment[]> = {};
+
+  checkedRows.forEach(item => {
+
+    if (!grouped[item.work_site_id]) {
+
+      grouped[item.work_site_id] = [];
+
+    }
+
+    grouped[item.work_site_id].push({
+      id: item.work_assignment_id
+    });
+
+  });
+
+  const payload: WDSubmissionLockPayload =
+    Object.entries(grouped).map(
+      ([work_site_id, work_assignment_id]) => ({
+        work_site_id: Number(work_site_id),
+        work_assignment_id
+      })
+    );
+  wdLock(payload, {
+    onSuccess: () => {
+      setCheckedRows([]); 
+    }
+  });
+
+};
+const handleRevertCheckbox = () => {
+
+  const grouped: Record<number, WDSubmissionLockAssignment[]> = {};
+
+  checkedRows.forEach(item => {
+
+    if (!grouped[item.work_site_id]) {
+      grouped[item.work_site_id] = [];
+    }
+
+    grouped[item.work_site_id].push({
+      id: item.work_assignment_id
+    });
+
+  });
+
+  const payload: WDSubmissionLockPayload =
+    Object.entries(grouped).map(
+      ([work_site_id, work_assignment_id]) => ({
+        work_site_id: Number(work_site_id),
+        work_assignment_id
+      })
+    );
+
+  wdRevert(payload, {
+    onSuccess: () => {
+      setCheckedRows([]);
+    }
+  });
+
+};
+
+
 
   return (
     <div className="bg-white dark:bg-gray-900 font-inter pb-1.5 relative">
@@ -275,6 +361,10 @@ const WorkDoneContent: React.FC = () => {
         isSubmitting={isPending}
         isLoading={isWorkdataLoading}
         handleCancel={handleCancel}
+        onRowSubmit={handleSubmitCheckbox}
+        rowSubmitting={isWdLockPending}
+        onRevert={handleRevertCheckbox}
+        reverting={isWdRevertPending}
       />
     </div>
   );

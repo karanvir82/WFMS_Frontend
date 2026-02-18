@@ -63,11 +63,26 @@ export async function submitWorkDoneMV(
 }
 
 export async function lockWdSubmission(
-  payload: WDSubmissionLockPayload[]
+  payload: WDSubmissionLockPayload
 ): Promise<postResponse> {
 
   const response = await httpClient.post<postResponse>(
     "/wd/submission/lock",
+    payload,
+    {
+      baseURL: "http://31.97.62.78:4010",
+    }
+  );
+
+  return response.data;
+}
+
+export async function revertWdSubmission(
+  payload: WDSubmissionLockPayload
+): Promise<postResponse> {
+
+  const response = await httpClient.post<postResponse>(
+    "/wd/submission/revert",
     payload,
     {
       baseURL: "http://31.97.62.78:4010",
