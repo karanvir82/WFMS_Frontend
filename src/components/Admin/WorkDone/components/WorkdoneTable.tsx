@@ -10,6 +10,7 @@ import { Button } from "../../ui/button";
 import { cn } from "@/utils/classMerge";
 import { WorkDoneItem, WorkDoneTableProps } from "../types/workdone.types";
 import { getExpandedRows } from "../utils/helper";
+import TasksContent from "./TaskContent";
 
 const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   tabs,
@@ -43,6 +44,9 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   rowSubmitting,
   onRevert,
   reverting,
+  date_filter,
+  from_date,
+  to_date,
 }) => {
   const isSelectionEnabled = activeTab === "Work Done Submission";
   const renderExpandedRow = (record: WorkDoneItem) => {
@@ -52,26 +56,26 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
       <>
         {/* Header Row */}
         <tr className="bg-white animate-in fade-in slide-in-from-top-1 duration-200">
-          <td></td>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+          <td className="py-1"></td>
+          <th className="py-1 px-2 text-xs font-semibold text-gray-13 text-left align-top">
             Start Date
           </th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+          <th className="py-1 px-2 text-xs font-semibold text-gray-13 text-left align-top">
             Assignee
           </th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+          <th className="py-1 px-2 text-xs font-semibold text-gray-13 text-left align-top">
             Type
           </th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+          <th className="py-1 px-2 text-xs font-semibold text-gray-13 text-left align-top">
             Activity
           </th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+          <th className="py-1 px-2 text-xs font-semibold text-gray-13 text-left align-top">
             Status
           </th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+          <th className="py-1 px-2 text-xs font-semibold text-gray-13 text-left align-top">
             WD Status
           </th>
-          <th className="py-2 px-2 text-sm font-semibold text-gray-13 text-left align-top">
+          <th className="py-1 px-2 text-xs font-semibold text-gray-13 text-left align-top">
             Amount
           </th>
         </tr>
@@ -82,12 +86,12 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
             className="bg-gray-50/30 hover:bg-gray-50 border-none text-gray-13"
           >
             <td></td>
-            <td className="px-2 py-2 text-sm">{row.start_date}</td>
-            <td className="px-2 py-2 text-sm">{row.assignee}</td>
-            <td className="px-2 py-2 text-sm">{row.type}</td>
+            <td className="px-2 py-1 text-xs">{row.start_date}</td>
+            <td className="px-2 py-1 text-xs">{row.assignee}</td>
+            <td className="px-2 py-1 text-xs">{row.type}</td>
 
             {/* Activity + Buttons */}
-            <td className="px-2 py-2 text-sm">
+            <td className="px-2 py-1 text-xs">
               <div className="flex gap-2 items-center">
                 {activeTab !== "Completed" &&
                   activeTab !== "Work Done Submission" && (
@@ -108,7 +112,7 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
                         )
                       }
                       className={cn(
-                        "cursor-pointer",
+                        "w-2.5 h-2.5 cursor-pointer",
                         row.status !== "Pending" &&
                           row.status !== "OPEN" &&
                           "cursor-not-allowed opacity-50",
@@ -121,13 +125,13 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
               {/* Buttons only on first expanded row */}
             </td>
 
-            <td className="px-2 py-2 text-sm">
-              <StatusBadge status={row.status} />
+            <td className="px-2 py-1 text-xs">
+              <StatusBadge status={row.status} className="text-xs" />
             </td>
-            <td className="px-2 py-2 text-sm">
-              <StatusBadge status={row.wd_status} />
+            <td className="px-2 py-1 text-xs">
+              <StatusBadge status={row.wd_status} className="text-xs" />
             </td>
-            <td className="px-2 py-2 text-sm text-yellow-light-3">
+            <td className="px-2 py-1 text-xs text-yellow-light-3">
               ₹ {row.wd_amount}
             </td>
             {i === 0 &&
@@ -190,28 +194,35 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
         )}
       </div>
       {/* Table */}
-
-      <DataTable
-        data={data}
-        columns={columns}
-        keyField="id"
-        sortColumn={sortField as string}
-        sortDirection={sortDirection}
-        onSort={onSort}
-        renderExpandedRow={renderExpandedRow}
-        searchQuery={searchQuery}
-        onSearchChange={onSearchChange}
-        onCustomizeColumns={() => setIsCustomizeOpen(true)}
-        pagination={pagination}
-        rowClassName={(row) => cn("whitespace-nowrap")}
-        tableClassName="overflow-x-auto"
-        enableSelection={isSelectionEnabled}
-        selectedRows={isSelectionEnabled ? selectedRows : []}
-        onRowSelect={isSelectionEnabled ? handleRowSelect : undefined}
-        onSelectAll={isSelectionEnabled ? handleSelectAll : undefined}
-        isRowSelectable={isRowSelectable}
-        isLoading={isLoading}
-      />
+      {activeTab === "All Tasks" ? (
+        <TasksContent
+          date_filter={date_filter}
+          from_date={from_date}
+          to_date={to_date}
+        />
+      ) : (
+        <DataTable
+          data={data}
+          columns={columns}
+          keyField="id"
+          sortColumn={sortField as string}
+          sortDirection={sortDirection}
+          onSort={onSort}
+          renderExpandedRow={renderExpandedRow}
+          searchQuery={searchQuery}
+          onSearchChange={onSearchChange}
+          onCustomizeColumns={() => setIsCustomizeOpen(true)}
+          pagination={pagination}
+          rowClassName={(row) => cn("whitespace-nowrap")}
+          tableClassName="overflow-x-auto"
+          enableSelection={isSelectionEnabled}
+          selectedRows={isSelectionEnabled ? selectedRows : []}
+          onRowSelect={isSelectionEnabled ? handleRowSelect : undefined}
+          onSelectAll={isSelectionEnabled ? handleSelectAll : undefined}
+          isRowSelectable={isRowSelectable}
+          isLoading={isLoading}
+        />
+      )}
 
       {/* Customize */}
 

@@ -139,8 +139,6 @@ const handleCheckboxChange = (
   };
 
   const isRowSelectable = (row: WorkDoneItem) => {
-    // Define your logic for which rows can be selected
-    // For example, only rows with status "Pending" can be selected
     return row.status === "SUBMITTED";
   };
 
@@ -365,6 +363,9 @@ const handleRevertCheckbox = () => {
         rowSubmitting={isWdLockPending}
         onRevert={handleRevertCheckbox}
         reverting={isWdRevertPending}
+            date_filter= {filters?.date_filter}
+    from_date= {filters?.from_date}
+    to_date= {filters?.to_date}
       />
     </div>
   );

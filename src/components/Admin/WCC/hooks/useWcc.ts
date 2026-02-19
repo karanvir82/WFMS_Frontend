@@ -5,7 +5,6 @@ import { toast } from "sonner";
 
 export const useWcc = ({ page, limit }: { page: number; limit: number }) => {
   return useQuery({
-
     queryKey: ["wcc", page, limit],
 
     queryFn: async () => {
@@ -13,43 +12,37 @@ export const useWcc = ({ page, limit }: { page: number; limit: number }) => {
 
       return response.data; // ✅ return only data
     },
+    retry: false,
 
+    refetchOnWindowFocus: false,
+
+    refetchOnReconnect: true,
+
+  
+
+    placeholderData: (prev) => prev,
   });
 };
 
-
 export function useUpdateWccStatus() {
-
   const queryClient = useQueryClient();
 
   return useMutation({
-
-   mutationFn: (payload: UpdateWccStatusPayload) =>
-
-      updateWccStatus(payload),
+    mutationFn: (payload: UpdateWccStatusPayload) => updateWccStatus(payload),
 
     onSuccess: (data) => {
-
       toast.success(data.message || "Work Done submitted successfully");
 
       queryClient.invalidateQueries({
         queryKey: ["workdone"],
       });
-
     },
 
     onError: (error: any) => {
-
       toast.error(
-        error?.response?.data?.message ||
-        error?.message ||
-        "Submission failed"
+        error?.response?.data?.message || error?.message || "Submission failed",
       );
-
     },
-     retry: false,
-     
-
+    retry: false,
   });
-
 }

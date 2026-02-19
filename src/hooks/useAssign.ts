@@ -35,6 +35,7 @@ export function useTasks(
     enabled?: boolean;
     from_date?: string | null;
     to_date?: string | null;
+    date_filter?:string;
   },
   callbacks: {
     onError?: (error: Error) => void;
@@ -48,10 +49,12 @@ export function useTasks(
     enabled = true,
     from_date,
     to_date,
+    date_filter
+
   } = options || {};
 
   return useQuery({
-    queryKey: ["tasks", page, page_size, fetchAll, from_date, to_date],
+    queryKey: ["tasks", page, page_size, fetchAll, from_date, to_date,date_filter],
     queryFn: async () => {
       const response = await getAssign({
         page,
@@ -59,6 +62,7 @@ export function useTasks(
         fetchAll,
         from_date,
         to_date,
+        date_filter,
       });
 
       const data = response?.data;

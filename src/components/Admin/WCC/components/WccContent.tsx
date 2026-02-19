@@ -20,11 +20,14 @@ const WccContent: React.FC = () => {
   const [filters, setFilters] = useState<any>({});
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [visibleColumns, setVisibleColumns] = useState(defaultVisibleColumns);
+  const [currentPage, setCurrentPage] = useState(1);
+const [itemsPerPage, setItemsPerPage] = useState(20);
+
   const router = useRouter();
-  const { data, isLoading: isWccLoading } = useWcc({
-    page: 1,
-    limit: 20,
-  });
+const { data, isLoading: isWccLoading } = useWcc({
+  page: currentPage,
+  limit: itemsPerPage,
+});
 
   const summaryItems = useWccSummary(data);
   
@@ -38,10 +41,7 @@ const WccContent: React.FC = () => {
     sortField,
     sortDirection,
     handleSort,
-    currentPage,
-    setCurrentPage,
-    itemsPerPage,
-    setItemsPerPage,
+  
     selectedRows,
     handleRowSelect,
     handleSelectAll,

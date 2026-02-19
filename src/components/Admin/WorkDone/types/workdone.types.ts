@@ -1,11 +1,11 @@
 import { Column } from "@/types/tables";
 
-export type ActivityStatus = "Completed" | "Pending" |"OPEN"| "NA";
+export type ActivityStatus = "Completed" | "Pending" | "OPEN" | "NA";
 export type WDStatus = "Submitted" | "Completed" | "Pending" | "NA";
 
 export interface UIActivity {
-  id:number,
-    work_assignment_id: number;
+  id: number;
+  work_assignment_id: number;
   name: string;
   status: ActivityStatus;
   wd_status: WDStatus;
@@ -17,7 +17,12 @@ export interface UIWorkType {
   type: string;
   activities: UIActivity[];
 }
-export type WorkDoneStatus = "Completed" | "Pending"|"NA"|"OPEN"|"SUBMITTED";
+export type WorkDoneStatus =
+  | "Completed"
+  | "Pending"
+  | "NA"
+  | "OPEN"
+  | "SUBMITTED";
 
 export interface WorkDoneItem {
   id: number;
@@ -44,7 +49,7 @@ export interface WorkDoneItem {
 }
 export interface ExpandedRowItem {
   id: number;
-    work_assignment_id:number,
+  work_assignment_id: number;
   start_date?: string;
   assignee?: string;
   type?: string;
@@ -87,7 +92,7 @@ export interface WorkDoneTableProps {
   allColumns: Column<WorkDoneItem>[];
   visibleColumns: string[];
   setVisibleColumns: (cols: string[]) => void;
- checkedRows: {
+  checkedRows: {
     work_site_id: number;
     work_assignment_id: number;
   }[];
@@ -95,7 +100,7 @@ export interface WorkDoneTableProps {
   handleCheckboxChange: (
     workSiteId: number,
     workAssignmentId: number,
-    checked: boolean
+    checked: boolean,
   ) => void;
   // New props for selection
   selectedRows?: (string | number)[];
@@ -103,13 +108,16 @@ export interface WorkDoneTableProps {
   handleSelectAll?: (checked: boolean) => void;
   isRowSelectable?: (row: WorkDoneItem) => boolean;
   onSubmit?: () => void;
-isSubmitting?: boolean;
-isLoading?:boolean;
-handleCancel?:()=>void;
-      onRowSubmit?:()=>void;
-        rowSubmitting?:boolean;
-         onRevert?:()=>void;
-        reverting?:boolean;
+  isSubmitting?: boolean;
+  isLoading?: boolean;
+  handleCancel?: () => void;
+  onRowSubmit?: () => void;
+  rowSubmitting?: boolean;
+  onRevert?: () => void;
+  reverting?: boolean;
+          date_filter?:string;
+    from_date?:string;
+    to_date?:string;
 }
 
 // ===== Common Types =====
@@ -139,15 +147,14 @@ export interface Activity {
   id: number;
   work_assignment_id: number;
   name: string;
-   status?: Status;
-    work_done?: AmountStatus;
+  status?: Status;
+  work_done?: AmountStatus;
 }
 
 export interface WorkType {
   id: number;
   name: string;
   activities: Activity[];
-
 }
 
 export interface AssignedBy {
@@ -264,9 +271,6 @@ export interface WorkAssignmentResponse {
   data: WorkAssignmentData;
 }
 
-
-
-
 //// submission /mv
 export interface SubmitWorkDonePayload {
   work_assignment_id: number;
@@ -276,7 +280,7 @@ export interface postResponse {
   success: boolean;
   message: string;
   code: number;
-  data:any;
+  data: any;
 }
 
 export interface WDSubmissionLockAssignment {
@@ -290,4 +294,41 @@ export interface WDSubmissionLockItem {
 
 export type WDSubmissionLockPayload = WDSubmissionLockItem[];
 
-
+export interface TaskItem {
+  id: number;
+  startDate: string;
+  employee: string;
+  signIn: string;
+  signOut: string;
+  siteId: string;
+  visitNo: string;
+  poNumber: string;
+  project: string;
+  mainTypeStatus: string;
+  typeDisplay: string;
+  allSubTypes: any[];
+}
+ export interface TasksTableSectionProps {
+  data: any[];
+  columns: Column<any>[];
+  sortField: string | null;
+  sortDirection: "asc" | "desc";
+  onSort: (field: string) => void;
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
+  pagination: any;
+  isCustomizeOpen: boolean;
+  setIsCustomizeOpen: (value: boolean) => void;
+  allColumns: Column<any>[];
+  visibleColumns: string[];
+  setVisibleColumns: (cols: string[]) => void;
+  isLoading: boolean;
+          date_filter?:string;
+    from_date?:string;
+    to_date?:string;
+}
+export interface TasksContentProps {
+  date_filter?: string;
+  from_date?: string | null;
+  to_date?: string | null;
+}

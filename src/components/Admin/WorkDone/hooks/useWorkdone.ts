@@ -34,11 +34,14 @@ export const useWorkDone = ({
         ? getWorkDoneSubmissionall({ page, limit })
         : getWorkDoneAll({ page, limit }),
 
-    retry: false,
+     retry: false,
 
     refetchOnWindowFocus: false,
 
     refetchOnReconnect: true,
+ 
+
+ placeholderData: (prev) => prev,
   });
 };
 

@@ -246,3 +246,56 @@ export const defaultVisibleColumns = [
   "total_cost",
   "delta",
 ];
+
+export const tasksColumns = [
+
+{
+accessorKey: "startDate",
+header: "Start Date",
+sortable: true,
+},
+
+{
+accessorKey: "employee",
+header: "Employee",
+sortable: true,
+},
+
+{
+accessorKey: "project",
+header: "Project",
+sortable: true,
+},
+
+{
+accessorKey: "siteId",
+header: "Site ID",
+sortable: true,
+},
+
+{
+accessorKey: "typeDisplay",
+header: "Type",
+sortable: false,
+},
+
+{
+accessorKey: "mainTypeStatus",
+header: "Status",
+sortable: true,
+  cell: (row: any) => (
+      <StatusBadge status={row.mainTypeStatus} />
+    ),
+},
+
+];
+export const defaultVisibleTaskColumns = [
+
+"startDate",
+"employee",
+"project",
+"siteId",
+"typeDisplay",
+"mainTypeStatus",
+
+];

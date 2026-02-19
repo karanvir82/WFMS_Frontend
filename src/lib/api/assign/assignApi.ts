@@ -8,6 +8,7 @@ export async function getAssign(params?: {
   fetchAll?: boolean;
   from_date?: string | null;
   to_date?: string | null;
+  date_filter?:string;
 }): Promise<ApiResponse> {
   const searchParams = new URLSearchParams();
 
@@ -22,6 +23,9 @@ export async function getAssign(params?: {
   }
   if (params?.from_date) {
     searchParams.append("from_date", params.from_date);
+  }
+    if (params?.date_filter) {
+    searchParams.append("date_filter", params.date_filter);
   }
   
   if (params?.to_date) {
