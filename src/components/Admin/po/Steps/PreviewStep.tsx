@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
-import { PreviewStepProps } from "@/types/BulkUpload";
-import { PreviewRowLayout } from "@/components/BulkUpload/PreviewRowLayout";
+import { PreviewStepProps } from "@/components/shared/bulk-upload/types";
+import { PreviewRowLayout } from "@/shared/export/components/PreviewRowLayout";
 
 const PreviewStep: React.FC<PreviewStepProps> = ({ previewData, onImport }) => {
   const [openSection, setOpenSection] = useState<string | null>(null);

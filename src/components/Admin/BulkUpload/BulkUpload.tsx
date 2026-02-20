@@ -4,8 +4,8 @@ import React, { useState } from "react";
 import ConfigureStep from "./steps/ConfigureStep";
 import MapViewsStep from "./steps/MapViewStep";
 import PreviewStep from "./steps/PreviewStep";
-import { BulkUploadConfig } from "@/types/BulkUpload/BulkUpload";
-import { parseFileHeaders } from "@/types/BulkUpload/MockFile";
+import { BulkUploadConfig } from "@/components/shared/bulk-upload/types/config/BulkUpload";
+import { parseFileHeaders } from "@/components/shared/bulk-upload/utils/MockFile";
 import { Button } from "../ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 

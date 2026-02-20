@@ -2,16 +2,9 @@
 import React, { useEffect, useState } from "react";
 import useAuth from "@/hooks/useAuth";
 import UnauthorizedModal from "@/components/UnauthorizedModal";
-import ChartThree from "../Charts/ChartThree";
-import ChartTwo from "../Charts/ChartTwo";
-import ChatCard from "../Chat/ChatCard";
-import TableOne from "../Tables/TableOne";
-import MapOne from "../Maps/MapOne";
 import DataStatsOne from "@/components/DataStats/DataStatsOne";
 import ChartOne from "@/components/Charts/ChartOne";
-import Link from "next/link"; // Import Link component
 import ProjectStatusOverview from "../Charts/ChartTwo";
-import { toast } from "sonner";
 
 const ECommerce: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth({ redirectTo: undefined });
@@ -26,7 +19,7 @@ const ECommerce: React.FC = () => {
   }, [isAuthenticated, isLoading]);
 
   const handleLogin = () => {
-    window.location.href = "/admin/auth";
+    window.location.href = "/";
   };
 
   return (

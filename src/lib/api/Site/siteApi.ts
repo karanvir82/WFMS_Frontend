@@ -1,4 +1,4 @@
-import { BulkUploadResponse } from "@/types/BulkUpload";
+import { BulkUploadResponse } from "@/components/shared/bulk-upload/types";
 import httpClient from "../httpClient";
 import { SiteResponse } from "@/types/site";
 

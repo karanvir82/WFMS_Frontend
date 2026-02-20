@@ -1,22 +1,13 @@
 import React from "react";
-import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
-import DisbursementList from "@/components/Admin/Disbursement/DisbursementList";
-export const metadata: Metadata = {
-  title:
-    // "Next.js E-commerce Dashboard Page | NextAdmin - Next.js Dashboard Kit",
-    "Onaqt WFMS",
+import DisbursementPage from "@/features/reimbursement/disbursement";
 
-  icons: {
-    icon: "/images/favicon.ico", // main favicon
-  },
-};
-const Create: React.FC = () => {
+const Page: React.FC = () => {
   return (
     <DefaultLayout>
-        <DisbursementList />
+        <DisbursementPage />
     </DefaultLayout>
   );
 };
 
-export default Create;
+export default Page;

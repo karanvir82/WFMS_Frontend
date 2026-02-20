@@ -1,6 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"; // Import mutation tools
 import { getDisbursementList, disburseClaim, DisbursePayload } from "@/lib/api/disbursement/disbursementApi";
-import { DisbursementParams, DisbursementRecord } from "@/types/disbursement";
+import {
+  DisbursementParams,
+  DisbursementRecord,
+} from "@/features/reimbursement/disbursement/types/disbursement.types";
 import { toast } from "sonner";
 
 export function useDisbursementList(

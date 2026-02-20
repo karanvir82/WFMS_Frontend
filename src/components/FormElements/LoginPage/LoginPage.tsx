@@ -10,7 +10,7 @@ import { LoginFormValues, LoginPayload, LoginResponse } from "@/types/userauth";
 import { LoginSchema } from "@/schemas/authSchemas";
 import { loginUser } from "@/lib/api/auth/authApi";
 import { toast } from "sonner";
-import { BeatLoader, PulseLoader } from "react-spinners";
+import {  PulseLoader } from "react-spinners";
 
 export default function LoginPage() {
   const router = useRouter();

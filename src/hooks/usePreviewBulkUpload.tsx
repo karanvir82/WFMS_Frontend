@@ -1,5 +1,5 @@
 import httpClient from "@/lib/api/httpClient";
-import { ImportPayload, ImportResponse } from "@/types/BulkUpload";
+import { ImportPayload, ImportResponse } from "@/components/shared/bulk-upload/types";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 

@@ -1,5 +1,5 @@
 "use client";
-import { BulkUploadConfig } from "@/types/BulkUpload/BulkUpload";
+import { BulkUploadConfig } from "@/components/shared/bulk-upload/types/config/BulkUpload";
 import React, { useState, useRef, useEffect } from "react";
 
 interface MapViewsStepProps {

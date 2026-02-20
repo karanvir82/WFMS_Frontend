@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Image as ImageIcon } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
 import CreateClaimForm from "./ReburismentForm";
-import SlideInForm from "@/components/common/sideform";
+import SlideInForm from "@/shared/sideform/components/SlideInForm";
 import { DataTable } from "../ui/table";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 import Filter from "@/components/common/Filter";
@@ -24,51 +24,22 @@ import { useClaims } from "@/hooks/useReimbursementList";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { Button } from "../ui/button";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ExportIcon, ImportIcon } from "../svg/svg";
-import { MenuDropdown } from "../ui/ImportExportMenu/ImportExportMenu";
 import { useClaimApprove } from "@/hooks/useReburismentWorkDetail";
-
-interface SubExpense {
-  expense_id: number;
-  site_no: string;
-  type: string;
-  amount: number;
-  amount_per_site: number;
-  approved_amount: number | undefined;
-}
-
-interface ReimbursementRecord {
-  id: number;
-  date: string;
-  employee_name: string;
-  site_id: string;
-  from: string;
-  to: string;
-  amount: number;
-  approved_amount: number;
-  status: string;
-  sub_expenses?: SubExpense[];
-  original?: any; // To store full API object for modals
-}
-
-type SortField = keyof ReimbursementRecord;
+import type {ReimbursementRecord, SortField } from "@/types/reimbursement";
 
 const ReimbursementList: React.FC = () => {
   const router = useRouter();
   const { userInfo } = useAuthSession();
   const { hasPermission } = usePermissions();
-  // --- STATE ---
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  // Filtering & Sorting
   const [filters, setFilters] = useState<any>({});
   const [searchQuery, setSearchQuery] = useState("");
 
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
 
-  // UI States
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
   const [expenseType, setExpenseType] = useState<"LOCAL" | "OUTSTATION" | null>(
     null
@@ -567,7 +538,6 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
         }}
       />
 
-      {/* --- MODALS --- */}
       <SlideInForm
         open={isSideFormOpen}
         onClose={handleClose}
@@ -591,8 +561,6 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
           setExpenseType={setExpenseType}
           onCancel={handleClose}
           onSubmit={() => {
-            // Placeholder submit handler: close sideform after submit
-           
             handleClose();
           }}
         />

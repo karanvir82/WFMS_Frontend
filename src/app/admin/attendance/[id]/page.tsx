@@ -1,28 +1,13 @@
 import React from "react";
-import Link from "next/link";
-import Image from "next/image";
-import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
-import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
-import AdminAttendance from "@/components/Admin/AdminAttendance/AdminAttendance";
-import AttendanceDetails from "@/components/Admin/AttendanceDetails/AttendanceDetails";
 
-export const metadata: Metadata = {
-  title: "Onaqt WFMS",
-
-  icons: {
-    icon: "/images/favicon.ico", // main favicon
-  },
-};
-
-const Create: React.FC = () => {
+import AttendanceDetailPage from "@/features/attendance/details";
+const Page: React.FC = () => {
   return (
     <DefaultLayout>
-      {/* <Breadcrumb pageName="Create a new site" userRole="admin" /> */}
-
-      <AttendanceDetails />
+      <AttendanceDetailPage />
     </DefaultLayout>
   );
 };
 
-export default Create;
+export default Page;

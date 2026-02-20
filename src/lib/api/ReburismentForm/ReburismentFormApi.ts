@@ -2,7 +2,11 @@
 import { UploadResponse, CreateClaimData, CreateClaimResponse, SitesByDateResponse } from "@/types/ReburismentForm";
 import httpClient from "../httpClient";
 import { useMutation } from "@tanstack/react-query";
-import { ImportData, ImportPayload, ImportResponse } from "@/types/BulkUpload";
+import {
+  ImportData,
+  ImportPayload,
+  ImportResponse,
+} from "@/components/shared/bulk-upload/types";
 import { toast } from "sonner";
 
 

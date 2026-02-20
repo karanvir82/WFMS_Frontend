@@ -8,6 +8,19 @@
   body {
     @apply relative z-1 bg-background font-inter text-base font-normal text-dark-5 dark:bg-[#020D1A] dark:text-dark-6;
   }
+  
+
+  * {
+    font-family: 'Inter', sans-serif;
+  }
+  
+
+  input,
+  button,
+  select,
+  textarea {
+    @apply font-inter;
+  }
 }
 
 :root {
@@ -44,7 +57,7 @@
 .rs-picker-popup,
 .rs-calendar,
 .rs-picker-daterange-menu {
-  z-index: 10001 !important;
+  z-index: 12000 !important;
 }
  
 @layer components {

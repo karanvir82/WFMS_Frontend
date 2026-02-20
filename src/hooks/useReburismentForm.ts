@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { UploadResponse, SitesByDateResponse } from "@/types/ReburismentForm";
 import { createClaim, getSitesByDate, importBulkDisbursement, previewBulkDisbursement, uploadBulkDisbursementFile,  } from "@/lib/api/ReburismentForm/ReburismentFormApi";
 import { toast } from "sonner";
-import { ImportPayload, ImportResponse } from "@/types/BulkUpload";
+import { ImportPayload, ImportResponse } from "@/components/shared/bulk-upload/types";
 
 interface UseSitesByDateOptions {
   enabled?: boolean;

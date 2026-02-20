@@ -7,7 +7,6 @@ import "@/css/style.css";
 
 import React, { useEffect, useMemo, useState } from "react";
 import UnauthorizedModal from "@/components/UnauthorizedModal";
-import Loader from "@/components/common/Loader";
 import OfflinePopup from "@/components/Alerts/OfflinePopup";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SidebarProvider } from "@/components/Sidebar/SideBarContext";
@@ -30,8 +29,7 @@ export default function RootLayout({
 
   const handleLogin = () => {
     setUnauthorizedOpen(false);
-    const base = process.env.NEXT_PUBLIC_BASE_URL || "/";
-    window.location.href = base;
+    window.location.href = "/";
   };
 
   return (

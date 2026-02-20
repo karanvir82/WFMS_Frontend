@@ -1,5 +1,5 @@
 import { uploadSitesFile } from "@/lib/api/Site/siteApi";
-import { BulkUploadResponse } from "@/types/BulkUpload";
+import { BulkUploadResponse } from "@/components/shared/bulk-upload/types";
 import { useMutation } from "@tanstack/react-query";
 
 

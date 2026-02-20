@@ -9,6 +9,8 @@ import React, {
   useCallback,
 } from "react";
 
+import type { AttendanceRecord } from "@/features/attendance/records/types/attendance.types";
+
 type SortDirection = "asc" | "desc";
 
 export interface AttendancePageState {
@@ -23,6 +25,8 @@ export interface AttendancePageState {
   selectedStatuses: Record<number, number>;
   remarks: Record<number, string>;
   selectedRowId: number | null;
+  attendanceRecords: AttendanceRecord[];
+  refetchAttendance: (() => Promise<any>) | null;
 }
 
 interface AttendanceContextType extends AttendancePageState {
@@ -38,6 +42,8 @@ interface AttendanceContextType extends AttendancePageState {
   setRemarks: (remarks: Record<number, string>) => void;
   clearAttendanceState: () => void;
   setSelectedRowId: (id: number | null) => void;
+  setAttendanceRecords: (records: AttendanceRecord[]) => void;
+  setRefetchAttendance: (refetch: (() => Promise<any>) | null) => void;
 }
 
 const defaultAttendanceState: AttendancePageState = {
@@ -60,6 +66,8 @@ const defaultAttendanceState: AttendancePageState = {
   selectedStatuses: {},
   remarks: {},
   selectedRowId: null,
+  attendanceRecords: [],
+  refetchAttendance: null,
 };
 
 const AttendanceContext = createContext<AttendanceContextType | undefined>(
@@ -162,6 +170,18 @@ export const AttendanceProvider = ({ children }: { children: ReactNode }) => {
     [updateState]
   );
 
+  const setAttendanceRecords = useCallback(
+    (records: AttendanceRecord[]) =>
+      updateState((prev) => ({ ...prev, attendanceRecords: records })),
+    [updateState]
+  );
+
+  const setRefetchAttendance = useCallback(
+    (refetch: (() => Promise<any>) | null) =>
+      updateState((prev) => ({ ...prev, refetchAttendance: refetch })),
+    [updateState]
+  );
+
   const clearAttendanceState = useCallback(() => {
     setState({
       ...defaultAttendanceState,
@@ -185,6 +205,8 @@ export const AttendanceProvider = ({ children }: { children: ReactNode }) => {
         setSelectedStatuses,
         setRemarks,
         clearAttendanceState,
+        setAttendanceRecords,
+        setRefetchAttendance,
       }}
     >
       {children}

@@ -1669,7 +1669,7 @@ const ProjectList: React.FC = () => {
                           User
                         </div>
                         <div className="text-black flex font-normal text-medium gap-3">
-                          <div>{userInfo.email || "-"}</div>
+                          <div>{userInfo?.email || "-"}</div>
                           <div>|</div>
                           <div>{userInfo?.role || "-"}</div>
                         </div>

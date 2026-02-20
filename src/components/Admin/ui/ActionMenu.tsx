@@ -10,7 +10,7 @@ interface ActionMenuProps {
 export const ActionMenu: React.FC<ActionMenuProps> = ({
   onView,
   onEdit,
-  canEdit,
+  canEdit, 
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -34,7 +34,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
         }}
         className="p-1 rounded bg-gray-100 text-gray-500 transition-colors"
       >
-        <MoreHorizontal size={16} />
+   <MoreHorizontal className="w-3 h-3 rotate-90" />
       </button>
 
       {isOpen && (

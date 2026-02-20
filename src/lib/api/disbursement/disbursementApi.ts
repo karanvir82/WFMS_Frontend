@@ -1,5 +1,8 @@
 import httpClient from "../httpClient";
-import { DisbursementApiResponse, DisbursementParams } from "@/types/disbursement";
+import {
+  DisbursementApiResponse,
+  DisbursementParams,
+} from "@/features/reimbursement/disbursement/types/disbursement.types";
 
 export async function getDisbursementList(params?: DisbursementParams): Promise<DisbursementApiResponse> {
   const searchParams = new URLSearchParams();

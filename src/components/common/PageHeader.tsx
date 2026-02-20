@@ -14,7 +14,7 @@ interface PageHeaderProps {
   className?: string;
 }
 
-// Internal Icon Component
+
 function DropdownHeaderIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -40,7 +40,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  // If no dropdown items, just render the text
+
   if (!dropdownItems || dropdownItems.length === 0) {
     return (
       <div className={`flex items-center space-x-2 text-xl 2xl:text-2xl font-medium text-black dark:text-gray-100 ${className}`}>
@@ -51,7 +51,6 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
 
   return (
     <div className={`relative ${className}`}>
-        {/* Backdrop to close dropdown when clicking outside */}
         {isOpen && (
             <div 
                 className="fixed inset-0 z-40 bg-transparent" 

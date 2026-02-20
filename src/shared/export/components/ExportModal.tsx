@@ -1,0 +1,197 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { DatePicker } from "rsuite";
+import "rsuite/dist/rsuite.min.css";
+
+import type { ExportModalProps } from "@/shared/export/types/export.types";
+
+const ExportModal: React.FC<ExportModalProps> = ({
+  open,
+  onClose,
+  onConfirm,
+}) => {
+  const [fromDate, setFromDate] = useState<Date | null>(null);
+  const [toDate, setToDate] = useState<Date | null>(null);
+  const [fileType, setFileType] = useState<"csv" | "xls">("xls");
+  const [isExporting, setIsExporting] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  const toPickerRef = useRef<any>(null);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const { style } = document.body;
+    const previousOverflow = style.overflow;
+    style.overflow = "hidden";
+
+    return () => {
+      style.overflow = previousOverflow || "auto";
+    };
+  }, [open]);
+
+  if (!open || !isMounted) return null;
+
+  const today = new Date();
+  today.setHours(23, 59, 59, 999);
+
+  const handleFromChange = (date: Date | null) => {
+    setFromDate(date);
+
+    if (date) {
+      setTimeout(() => {
+        toPickerRef.current?.open();
+      }, 100);
+    }
+  };
+
+  const handleExport = async () => {
+    if (!fromDate || !toDate) return;
+
+    try {
+      setIsExporting(true);
+
+      await onConfirm({
+        from_date: fromDate.toISOString().split("T")[0],
+        to_date: toDate.toISOString().split("T")[0],
+        file_type: fileType,
+      });
+
+      setFromDate(null);
+      setToDate(null);
+      setFileType("xls");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-[11000] bg-black/60 backdrop-blur-[1px] flex items-center justify-center">
+      <div className="bg-white w-[520px] p rounded shadow-lg relative z-[11010]">
+        <h2 className="px-4 py-4 text-white font-medium  text-2xl md:text-3xl bg-gradient-to-r from-[#196ADF] to-[#0E3A79]">
+          Export data 
+        </h2>
+
+        <div className="py-4 px-5 space-y-9">
+          <div>
+            <label className="block text-xl font-normal mb-2 text-black">
+              Date Range
+            </label>
+
+            <div className="flex gap-3">
+              <div className="flex-1">
+                <label className="block text-base font-normal text-black mb-1">
+                  From
+                </label>
+                <DatePicker
+                  value={fromDate}
+                  onChange={handleFromChange}
+                  format="dd-MM-yyyy"
+                  placement="bottomStart"
+                  oneTap
+                  shouldDisableDate={(date) => {
+                    if (!date) return false;
+                    return date > today;
+                  }}
+                  container={() => document.body}
+                  style={{ width: "100%" }}
+                />
+              </div>
+
+              <div className="flex-1">
+                <label className="block text-base font-normal text-black mb-1">
+                  To
+                </label>
+                <DatePicker
+                  ref={toPickerRef}
+                  value={toDate}
+                  onChange={setToDate}
+                  format="dd-MM-yyyy"
+                  placement="bottomStart"
+                  oneTap
+                  shouldDisableDate={(date) => {
+                    if (!date) return false;
+                    return date > today;
+                  }}
+                  container={() => document.body}
+                  style={{ width: "100%" }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-11">
+            <label className="block text-xl font-normal mb-2 mt-4 text-black">
+              File Type
+            </label>
+
+            <div className="flex gap-6">
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  checked={fileType === "xls"}
+                  onChange={() => setFileType("xls")}
+                  disabled={isExporting}
+                />
+                XLS
+              </label>
+
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  checked={fileType === "csv"}
+                  onChange={() => setFileType("csv")}
+                  disabled={isExporting}
+                />
+                CSV
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 px-4 py-3 bg-gray-50">
+          <button
+            onClick={onClose}
+            disabled={isExporting}
+            className="px-4 py-1 border rounded disabled:opacity-50"
+          >
+            CANCEL
+          </button>
+          <button
+            disabled={!fromDate || !toDate || isExporting}
+            onClick={handleExport}
+            className="px-4 py-1 bg-[#1763D0] text-white rounded disabled:opacity-50 flex items-center gap-2"
+          >
+            {isExporting && (
+              <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                  fill="none"
+                />
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8v2a6 6 0 00-6 6H4z"
+                />
+              </svg>
+            )}
+            {isExporting ? "Exporting..." : "EXPORT"}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
+export default ExportModal;

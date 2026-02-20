@@ -1,9 +1,9 @@
 "use client";
 import React, { useState } from "react";
 
-import { PreviewRowLayout } from "@/components/BulkUpload/PreviewRowLayout";
+import { PreviewRowLayout } from "@/shared/export/components/PreviewRowLayout";
 import { ImportData } from "@/types/userBulkUpload";
-import { BulkUploadConfig } from "@/types/BulkUpload/BulkUpload";
+import { BulkUploadConfig } from "@/components/shared/bulk-upload/types/config/BulkUpload";
 export interface PreviewStepProps {
   config: BulkUploadConfig;
   previewData: ImportData;

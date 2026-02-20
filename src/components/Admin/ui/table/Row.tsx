@@ -13,7 +13,7 @@ interface RowProps<T> {
   rowClassName?: string | ((item: T) => string);
 }
 
-export function Row<T>({
+export function  Row<T>({
   item,
   columns,
   isExpanded,

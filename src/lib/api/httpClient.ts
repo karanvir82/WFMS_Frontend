@@ -1,6 +1,6 @@
 import axios from "axios";
-import { getToken } from "../utils/cookies"; 
-import { unauthorizedModal, undefined } from "@/utils/constants";
+import { clearUserInfo, getToken, removeToken } from "../utils/cookies";
+import { unauthorizedModal } from "@/utils/constants";
 
 const httpClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
@@ -23,7 +23,9 @@ httpClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      if (typeof window !== undefined) {
+      removeToken();
+      clearUserInfo();
+      if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent(unauthorizedModal));
       }
     }

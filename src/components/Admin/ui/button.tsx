@@ -49,7 +49,6 @@ export const Button = ({
     inactive: "bg-white text-[#5c5c5c] ",
   };
 
-  // 2. Define Sizes
   const sizes = {
     xxs: "text-xs px-1 py-1", // For very tiny actions
     xs: "text-xs px-2 py-1 h-6", // For tiny table actions

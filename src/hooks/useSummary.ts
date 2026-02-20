@@ -104,7 +104,6 @@ export function useEmployeeAttendanceCount(
     onSuccess?: (data: EmployeeAttendanceResponse) => void;
   } = {}
 ) {
-  // Set default values: year=2025, month=12
   const year = params?.year ?? 2025;
   const month = params?.month ?? 12;
 
@@ -121,7 +120,7 @@ export function useEmployeeAttendanceCount(
     queryFn: async () => {
       return await getEmployeeAttendanceCount(params);
     },
-    enabled: true, // Always enabled since we have defaults
+    enabled: true, 
     ...(callbacks.onError && {
       onError: (error: Error) => {
         toast.error(`Failed to fetch attendance summary: ${error.message}`);
@@ -136,8 +135,7 @@ export function useEmployeeAttendanceCount(
   });
 }
 
-/////////////////////////////////////
-// Add to useSummary.ts
+
 
 export function useEmployeeAttendanceDetails(
   params: {

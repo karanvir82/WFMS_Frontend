@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import httpClient from "@/lib/api/httpClient";
-import { ImportPayload, ImportResponse } from "@/types/BulkUpload";
+import { ImportPayload, ImportResponse } from "@/components/shared/bulk-upload/types";
 
 
 export const useBulkImport = () => {

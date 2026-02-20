@@ -1,5 +1,5 @@
 import React from "react";
-import { EditableCell } from "../../AttendanceDetails/WorkDetailComponent/ReburismentTable/EditableInputField";
+import { EditableCell } from "./ReburismentTable/EditableInputField";
 import { ReimbursementRow, TravelLogData } from "@/types/Reburisment";
 import { ApprovalHistoryItem, HistoryPopover } from "./HistoryPopOver";
 

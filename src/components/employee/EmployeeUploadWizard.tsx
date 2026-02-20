@@ -1,9 +1,9 @@
 "use client";
 import React from "react";
-import UploadWizard from "@/components/BulkUpload/UploadWizard";
-import ConfigureStep from "@/components/BulkUpload/ConfigureStep";
-import MapViewsStep from "@/components/BulkUpload/MapViewsStep";
-import PreviewStep from "@/components/BulkUpload/PreviewStep";
+import UploadWizard from "@/shared/export/components/UploadWizard";
+import ConfigureStep from "@/shared/export/components/ConfigureStep";
+import MapViewsStep from "@/shared/export/components/MapViewsStep";
+import PreviewStep from "@/shared/export/components/PreviewStep";
 import { createUploadStore } from "@/store/useUploadStore";
 import { useMutation } from "@tanstack/react-query";
 import * as XLSX from "xlsx";
