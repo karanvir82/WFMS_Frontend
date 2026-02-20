@@ -4,7 +4,7 @@ import React from "react";
 import { DataTable } from "@/components/Admin/ui/table";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 import { cn } from "@/utils/classMerge";
-import { Column } from "@/types/tables";
+
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { TasksTableSectionProps } from "../types/workdone.types";
 
@@ -37,20 +37,18 @@ const TasksTableSection: React.FC<TasksTableSectionProps> = ({
           {task.allSubTypes.map((sub: any) => (
             <tr
               key={sub.id}
-              className="bg-white border-none hover:bg-gray-50"
+              className="bg-white border-none hover:bg-gray-50 
+              "
             >
-              {/* empty spacing */}
-              <td colSpan={5} />
-
-              {/* SubType Name */}
-              <td className="py-1 px-2">
+  
+              <td colSpan={7} />
+              <td className="py-0.5 px-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-gray-700">{sub.name}</span>
                 </div>
               </td>
 
-              {/* Status */}
-              <td className="py-1 px-3">
+              <td className="py-0.5 px-2">
                 <StatusBadge status={sub.status}className="text-xs" />
               </td>
               <td></td>
@@ -63,10 +61,6 @@ const TasksTableSection: React.FC<TasksTableSectionProps> = ({
 
   return (
     <>
-
-
-      {/* Table */}
-
       <DataTable
         data={data}
         columns={columns}
@@ -84,8 +78,6 @@ const TasksTableSection: React.FC<TasksTableSectionProps> = ({
         isLoading={isLoading}
       />
 
-      {/* Customize Modal */}
-
       <CustomizeColumnsModal
         isOpen={isCustomizeOpen}
         onClose={() => setIsCustomizeOpen(false)}
@@ -97,7 +89,6 @@ const TasksTableSection: React.FC<TasksTableSectionProps> = ({
         selectedColumns={visibleColumns}
         onSave={(cols) => {
           setVisibleColumns(cols as string[]);
-
           setIsCustomizeOpen(false);
         }}
         title="Customize Tasks Columns"

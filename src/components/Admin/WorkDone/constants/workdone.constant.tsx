@@ -261,17 +261,31 @@ header: "Employee",
 sortable: true,
 },
 
-{
-accessorKey: "project",
-header: "Project",
-sortable: true,
-},
+
 
 {
 accessorKey: "siteId",
 header: "Site ID",
 sortable: true,
 },
+{
+accessorKey: "poNumber",
+header: "PO Number",
+sortable: true,
+},
+
+{
+accessorKey: "visitNo",
+header: "Visit No",
+sortable: true,
+},
+
+{
+accessorKey: "project",
+header: "Project",
+sortable: true,
+},
+
 
 {
 accessorKey: "typeDisplay",
@@ -297,5 +311,7 @@ export const defaultVisibleTaskColumns = [
 "siteId",
 "typeDisplay",
 "mainTypeStatus",
+"visitNo",
+"poNumber"
 
 ];

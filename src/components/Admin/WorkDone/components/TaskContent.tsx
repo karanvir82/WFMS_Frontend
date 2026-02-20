@@ -91,7 +91,7 @@ const TasksContent: React.FC<TasksContentProps> = ({  date_filter,
   }, [visibleColumns]);
 
   return (
-    <div className="bg-white dark:bg-gray-900 pb-1.5">
+   
       <TasksTableSection
         data={paginatedData}
         columns={columns}
@@ -116,7 +116,7 @@ const TasksContent: React.FC<TasksContentProps> = ({  date_filter,
         allColumns={tasksColumns}
         isLoading={isLoading}
       />
-    </div>
+
   );
 };
 
