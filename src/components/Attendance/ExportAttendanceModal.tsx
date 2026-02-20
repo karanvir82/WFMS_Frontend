@@ -13,6 +13,13 @@ interface ExportAttendanceModalProps {
         file_type: "csv" | "xls";
     }) => Promise<void> | void;
 }
+const formatLocalDate = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+};
 
 export default function ExportAttendanceModal({
     open,
@@ -46,11 +53,11 @@ export default function ExportAttendanceModal({
         try {
             setIsExporting(true);
 
-            await onExport({
-                from_date: fromDate.toISOString().split("T")[0],
-                to_date: toDate.toISOString().split("T")[0],
-                file_type: fileType,
-            });
+         await onExport({
+    from_date: formatLocalDate(fromDate),
+    to_date: formatLocalDate(toDate),
+    file_type: fileType,
+});
 
             // ✅ RESET AFTER SUCCESSFUL EXPORT
             setFromDate(null);
