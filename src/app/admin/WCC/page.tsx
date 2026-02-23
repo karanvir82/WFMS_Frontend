@@ -3,7 +3,7 @@ import React from "react";
 import { Metadata } from "next";
 import DefaultLayout from "@/components/Layouts/DefaultLaout";
 
-import WccContainer from "@/components/Admin/wcc";
+import WccContainer from "@/components/Admin/wcc_folder";
 
 export const metadata: Metadata = {
   title: "Onaqt WFMS",
