@@ -167,3 +167,12 @@ export interface postResponse {
   code: number;
   data:any;
 }
+
+export type UseWccTableParams = {
+  rawData?: any;
+  initialPage?: number;
+  initialPageSize?: number;
+  initialSortField?: keyof WccTableItem;
+  initialSortDirection?: "asc" | "desc";
+  activeTab: string | number;
+};

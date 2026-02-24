@@ -54,9 +54,7 @@ export async function submitWorkDoneMV(
   const response = await httpClient.post<postResponse>(
     "/wd/submission/mv",
     payload,
-    {
-      baseURL: "http://31.97.62.78:4010",
-    }
+   
   );
 
   return response.data;
@@ -69,9 +67,7 @@ export async function lockWdSubmission(
   const response = await httpClient.post<postResponse>(
     "/wd/submission/lock",
     payload,
-    {
-      baseURL: "http://31.97.62.78:4010",
-    }
+  
   );
 
   return response.data;
@@ -84,9 +80,7 @@ export async function revertWdSubmission(
   const response = await httpClient.post<postResponse>(
     "/wd/submission/revert",
     payload,
-    {
-      baseURL: "http://31.97.62.78:4010",
-    }
+  
   );
 
   return response.data;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useSubmitWorkDone, useWdSubmissionAction, useWorkDone } from "../hooks/useWorkdone";
 import { WDSubmissionLockAssignment, WDSubmissionLockPayload, WorkDoneItem } from "../types/workdone.types";
 import { transformApiResponseToWorkDoneItems } from "../utils/helper";
@@ -250,9 +250,7 @@ const handleSubmitCheckbox = () => {
   checkedRows.forEach(item => {
 
     if (!grouped[item.work_site_id]) {
-
       grouped[item.work_site_id] = [];
-
     }
 
     grouped[item.work_site_id].push({
@@ -261,16 +259,16 @@ const handleSubmitCheckbox = () => {
 
   });
 
-  const payload: WDSubmissionLockPayload =
-    Object.entries(grouped).map(
-      ([work_site_id, work_assignment_id]) => ({
-        work_site_id: Number(work_site_id),
-        work_assignment_id
-      })
-    );
+  const firstSiteId = Number(Object.keys(grouped)[0]);
+
+  const payload: WDSubmissionLockPayload = {
+    work_site_id: firstSiteId,
+    work_assignment_id: grouped[firstSiteId]
+  };
+
   wdLock(payload, {
     onSuccess: () => {
-      setCheckedRows([]); 
+      setCheckedRows([]);
     }
   });
 
@@ -291,22 +289,25 @@ const handleRevertCheckbox = () => {
 
   });
 
-  const payload: WDSubmissionLockPayload =
-    Object.entries(grouped).map(
-      ([work_site_id, work_assignment_id]) => ({
-        work_site_id: Number(work_site_id),
-        work_assignment_id
-      })
-    );
+  const firstSiteId = Number(Object.keys(grouped)[0]);
 
-  wdRevert(payload, {
+  const payload: WDSubmissionLockPayload = {
+    work_site_id: firstSiteId,
+    work_assignment_id: grouped[firstSiteId]
+  };
+
+  wdLock(payload, {
     onSuccess: () => {
       setCheckedRows([]);
     }
+  
   });
 
 };
-
+ useEffect(() => {
+    setSelectedRows([]);
+    setCheckedRows([])
+  }, [activeTab]);
 
 
   return (

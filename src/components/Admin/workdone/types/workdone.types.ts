@@ -292,7 +292,7 @@ export interface WDSubmissionLockItem {
   work_assignment_id: WDSubmissionLockAssignment[];
 }
 
-export type WDSubmissionLockPayload = WDSubmissionLockItem[];
+export type WDSubmissionLockPayload = WDSubmissionLockItem;
 
 export interface TaskItem {
   id: number;

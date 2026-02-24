@@ -109,11 +109,3 @@ export const wccTabs = [
   { id: "Completed", label: "Completed" },
 ];
 
-export type UseWccTableParams = {
-  rawData?: any;
-  initialPage?: number;
-  initialPageSize?: number;
-  initialSortField?: keyof WccTableItem;
-  initialSortDirection?: "asc" | "desc";
-  activeTab: string | number;
-};
