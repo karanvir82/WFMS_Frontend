@@ -4,7 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   SubmitWorkDonePayload,
   WDSubmissionLockPayload,
- 
+  WDSubmissionRevertPayLoad,
+  WorkDoneFilters,
 } from "../types/workdone.types";
 
 import { useMutation } from "@tanstack/react-query";
@@ -17,34 +18,25 @@ import {
   submitWorkDoneMV,
 } from "../api/workdoneApi";
 
-export const useWorkDone = ({
-  page,
-  limit,
-  isSubmission,
-}: {
-  page: number;
-  limit: number;
-  isSubmission?: boolean;
-}) => {
+export const useWorkDone = (
+  filters: WorkDoneFilters,
+  isSubmission?: boolean,
+) => {
   return useQuery({
-    queryKey: ["workdone", page, limit, isSubmission],
+    queryKey: ["workdone", filters, isSubmission],
 
     queryFn: () =>
       isSubmission
-        ? getWorkDoneSubmissionall({ page, limit })
-        : getWorkDoneAll({ page, limit }),
+        ? getWorkDoneSubmissionall(filters)
+        : getWorkDoneAll(filters),
 
-     retry: false,
+    retry: false,
 
     refetchOnWindowFocus: false,
 
     refetchOnReconnect: true,
- 
-
- placeholderData: (prev) => prev,
   });
 };
-
 
 export function useSubmitWorkDone() {
   const queryClient = useQueryClient();
@@ -53,10 +45,16 @@ export function useSubmitWorkDone() {
     mutationFn: (payload: SubmitWorkDonePayload[]) => submitWorkDoneMV(payload),
 
     onSuccess: (data) => {
-      toast.success(data.message || "Work Done submitted successfully");
+      if (data?.code && data.code !== 200) {
+        toast.error(data?.message || "Submission failed");
 
+        return;
+      }
+
+      toast.success(data?.message || "Work Done submitted successfully");
       queryClient.invalidateQueries({
         queryKey: ["workdone"],
+        exact: false,
       });
     },
 
@@ -69,22 +67,19 @@ export function useSubmitWorkDone() {
   });
 }
 
-export function useWdSubmissionAction(action: "lock" | "revert") {
+export function useWdSubmissionAction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: WDSubmissionLockPayload) =>
-      action === "lock"
-        ? lockWdSubmission(payload)
-        : revertWdSubmission(payload),
+    mutationFn: (payload: WDSubmissionLockPayload) => lockWdSubmission(payload),
 
     onSuccess: (data) => {
-      toast.success(
-        data?.message ||
-          (action === "lock"
-            ? "Work Done submitted successfully"
-            : "Work Done reverted successfully"),
-      );
+      if (data?.code && data.code !== 200) {
+        toast.error(data?.message || "Submission failed");
+        return;
+      }
+
+      toast.success(data?.message || "Work Done submitted successfully");
 
       queryClient.invalidateQueries({
         queryKey: ["workdone"],
@@ -93,9 +88,37 @@ export function useWdSubmissionAction(action: "lock" | "revert") {
 
     onError: (error: any) => {
       toast.error(
-        error?.response?.data?.message ||
-          error?.message ||
-          (action === "lock" ? "Submission failed" : "Revert failed"),
+        error?.response?.data?.message || error?.message || "Submission failed",
+      );
+    },
+
+    retry: false,
+  });
+}
+
+export function useWdSubmissionRevert() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: WDSubmissionRevertPayLoad) =>
+      revertWdSubmission(payload),
+
+    onSuccess: (data) => {
+      if (data?.code && data.code !== 200) {
+        toast.error(data?.message || "Revert failed");
+        return;
+      }
+
+      toast.success(data?.message || "Work Done Reverted successfully");
+
+      queryClient.invalidateQueries({
+        queryKey: ["workdone"],
+      });
+    },
+
+    onError: (error: any) => {
+      toast.error(
+        error?.response?.data?.message || error?.message || "Revert failed",
       );
     },
 

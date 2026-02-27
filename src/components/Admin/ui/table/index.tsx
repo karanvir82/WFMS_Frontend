@@ -32,6 +32,10 @@ interface DataTableProps<T> {
   onRowSelect?: (id: string | number) => void;
   onSelectAll?: (checked: boolean) => void;
   isRowSelectable?: (row: T) => boolean;
+    columnFilters?: Record<string, string | number | null>; // Changed from array to single value
+    setColumnFilters?: React.Dispatch<
+      React.SetStateAction<Record<string, string | number | null>> // Changed from array to single value
+    >;
 }
 
 // Helper to determine width class based on index to mimic organic look
@@ -83,18 +87,13 @@ export function DataTable<T extends Record<string, any>>({
   onRowSelect,
   onSelectAll,
   isRowSelectable,
+  columnFilters,
+  setColumnFilters
 }: DataTableProps<T>) {
   const [expandedIds, setExpandedIds] = useState<Set<string | number>>(
     new Set(),
   );
   const tableContainerRef = React.useRef<HTMLDivElement>(null);
-
-  const [columnFilters, setColumnFilters] = useState<
-    Record<string, (string | number)[]>
-  >({});
-
-  // Removed isSearchOpen if unused, or kept if it was used elsewhere in hidden code.
-  // Assuming strict adherence to snippet provided, keeping state just in case.
 
   const toggleRow = (id: string | number) => {
     const newSet = new Set(expandedIds);

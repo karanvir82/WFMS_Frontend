@@ -12,6 +12,7 @@ const SummarySection: React.FC<SummarySectionProps> = ({
     <div
   className={cn(
     "flex justify-between items-start",
+    className
    
   )}
 >

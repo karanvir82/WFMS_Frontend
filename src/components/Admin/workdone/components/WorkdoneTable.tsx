@@ -47,8 +47,13 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   date_filter,
   from_date,
   to_date,
+  columnFilters,
+  setColumnFilters,
+  isPM,
+  isDH,
+  handleCancelExpanded,
 }) => {
-  const isSelectionEnabled = activeTab === "Work Done Submission";
+  const isSelectionEnabled = activeTab === "Work Done Submission" && isDH;
   const renderExpandedRow = (record: WorkDoneItem) => {
     const rows = getExpandedRows(record);
     if (!rows.length) return null;
@@ -93,13 +98,12 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
             {/* Activity + Buttons */}
             <td className="px-2 py-1 text-xs">
               <div className="flex gap-2 items-center">
-                {activeTab !== "Completed" &&
-                  activeTab !== "Work Done Submission" && (
+                {(isPM || isDH) &&
+                  activeTab !== "Unassigned" &&
+                  activeTab !== "Pending" && (
                     <input
                       type="checkbox"
-                      disabled={
-                        row.status !== "Pending" && row.status !== "OPEN"
-                      }
+                      disabled={row.status !== "COMPLETED"}
                       checked={checkedRows.some(
                         (item) =>
                           item.work_assignment_id === row.work_assignment_id,
@@ -113,9 +117,8 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
                       }
                       className={cn(
                         "w-2.5 h-2.5 cursor-pointer",
-                        row.status !== "Pending" &&
-                          row.status !== "OPEN" &&
-                          "cursor-not-allowed opacity-50",
+                        row.status !== "COMPLETED" &&
+                          "cursor-not-allowed opacity-80",
                       )}
                     />
                   )}
@@ -135,29 +138,58 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
               ₹ {row.wd_amount}
             </td>
             {i === 0 &&
-              activeTab !== "Completed" &&
-              activeTab !== "Work Done Submission" && (
-                <div className="mt-2 flex items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    size="xs"
-                    disabled={checkedRows.length === 0}
-                    isLoading={rowSubmitting}
-                    onClick={onRowSubmit}
-                  >
-                    {isSubmitting ? "Submitting..." : "Submit"}
-                  </Button>
-
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    disabled={checkedRows.length === 0}
-                    className="bg-[#F9F9F9]"
-                    isLoading={reverting}
-                    onClick={onRevert}
-                  >
-                    {reverting ? "Reverting" : "Revert"}
-                  </Button>
+              (isPM || isDH) &&
+              activeTab !== "Unassigned" &&
+              activeTab !== "Pending" && (
+                <div className=" flex items-center gap-2">
+                  {activeTab !== "Work Done Submission" && (
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      disabled={
+                        !checkedRows.some(
+                          (item) => item.work_site_id === record.id,
+                        )
+                      }
+                      isLoading={isSubmitting}
+                      onClick={onSubmit}
+                    >
+                      {isSubmitting ? "Submitting..." : "Submit"}
+                    </Button>
+                  )}
+                  {activeTab !== "Work Done Submission" && (
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      onClick={handleCancelExpanded}
+                      disabled={
+                        !checkedRows.some(
+                          (item) => item.work_site_id === record.id,
+                        )
+                      }
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                  {activeTab === "Work Done Submission" && isDH &&(
+                    <div className="-mt-1">
+                      <Button
+                        variant="outline"
+                        size="xs"
+                       
+                        disabled={
+                          !checkedRows.some(
+                            (item) => item.work_site_id === record.id,
+                          )
+                        }
+                        className="bg-[#F9F9F9] "
+                        isLoading={reverting}
+                        onClick={onRevert}
+                      >
+                        {reverting ? "Reverting" : "Revert"}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             <td colSpan={11}></td>
@@ -169,16 +201,18 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
 
   return (
     <>
-      <div className="relative mt-2 flex justify-between items-center">
+      <div className="relative mt-2 flex items-center gap-2">
         {/* Left: Tabs */}
-        <Tabs tabs={tabs} activeTab={activeTab} onChange={onTabChange} />
-        {activeTab === "Work Done Submission" && (
-          <div className="flex items-center gap-2">
+        <div className="flex-1 min-w-0">
+          <Tabs tabs={tabs} activeTab={activeTab} onChange={onTabChange} />
+        </div>
+        {activeTab === "Work Done Submission" && isDH&& (
+          <div className="flex items-center gap-2 flex-shrink-0">
             <Button
               variant="secondary"
               size="xs"
-              disabled={selectedRows.length === 0 || isSubmitting}
-              onClick={onSubmit}
+              disabled={selectedRows.length === 0 || rowSubmitting}
+              onClick={onRowSubmit}
             >
               Submit
             </Button>
@@ -221,6 +255,9 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
           onSelectAll={isSelectionEnabled ? handleSelectAll : undefined}
           isRowSelectable={isRowSelectable}
           isLoading={isLoading}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+            key={activeTab}
         />
       )}
 

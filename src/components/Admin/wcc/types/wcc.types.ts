@@ -128,8 +128,8 @@ export interface WccHeaderProps {
         export interface WccTableProps {
           isLoading:boolean;
   tabs: { id: string; label: string }[];
-  activeTab: string | number;
-  onTabChange: (tabId: string | number) => void;
+  activeTab: string ;
+  onTabChange: (tabId: string ) => void;
   data: WccTableItem[];
   columns: Column<WccTableItem>[];
   sortField: string | null;

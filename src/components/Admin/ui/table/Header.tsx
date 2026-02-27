@@ -19,9 +19,9 @@ interface HeaderProps<T> {
   keyField?: keyof T;
   onSelectAll?: (checked: boolean) => void;
   isRowSelectable?: (row: T) => boolean;
-  columnFilters?: Record<string, (string | number)[]>;
+  columnFilters?: Record<string, string | number | null>; // Changed from array to single value
   setColumnFilters?: React.Dispatch<
-    React.SetStateAction<Record<string, (string | number)[]>>
+    React.SetStateAction<Record<string, string | number | null>> // Changed from array to single value
   >;
   tableContainerRef?: React.RefObject<HTMLElement>;
 }
@@ -43,16 +43,16 @@ export function Header<T>({
   setColumnFilters,
   tableContainerRef,
 }: HeaderProps<T>) {
-  
   // Calculate if all selectable rows are selected
   const allSelectableSelected = React.useMemo(() => {
-    if (!enableSelection || !data || !keyField || !isRowSelectable) return false;
-    
-    const selectableRows = data.filter(row => isRowSelectable(row));
+    if (!enableSelection || !data || !keyField || !isRowSelectable)
+      return false;
+
+    const selectableRows = data.filter((row) => isRowSelectable(row));
     if (selectableRows.length === 0) return false;
-    
-    return selectableRows.every(row => 
-      selectedRows?.includes(row[keyField] as string | number)
+
+    return selectableRows.every((row) =>
+      selectedRows?.includes(row[keyField] as string | number),
     );
   }, [data, enableSelection, keyField, selectedRows, isRowSelectable]);
 
@@ -105,8 +105,6 @@ export function Header<T>({
                 )
                 .map((val: any) => ({ label: String(val), value: val }));
 
-          const selectedValues = columnFilters[key] ?? [];
-
           return (
             <th key={key} className="relative  ">
               <div className="flex items-center mr-3">
@@ -119,21 +117,20 @@ export function Header<T>({
                   onSort={(k) => col.sortable && onSort?.(k)}
                   sortable={col.sortable !== false}
                 />
-
                 {col.filterable && (
                   <ColumnFilter
                     columnKey={key}
                     options={options}
-                    selectedValues={selectedValues}
-                    onChange={(values) =>
+                    selectedValue={columnFilters[key] ?? null} // This is correct, should be single value or null
+                    onChange={(value) =>
                       setColumnFilters?.((prev) => ({
                         ...prev,
-                        [key]: values,
+                        [key]: value,
                       }))
                     }
-                    containerRef={tableContainerRef} 
+                    containerRef={tableContainerRef}
                   />
-                )}
+                )}{" "}
               </div>
             </th>
           );

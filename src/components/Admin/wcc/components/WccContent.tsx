@@ -15,7 +15,7 @@ import useWccSummary from "../hooks/useWccSummary";
 import useWccTable from "../hooks/useWccTable";
 
 const WccContent: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<string | number>("Pending");
+  const [activeTab, setActiveTab] = useState<string >("Pending");
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState<any>({});
   const [showColumnModal, setShowColumnModal] = useState(false);

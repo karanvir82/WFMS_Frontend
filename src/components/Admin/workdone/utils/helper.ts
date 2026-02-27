@@ -67,8 +67,8 @@ if (record.unassigned && record.unassigned.length > 0) {
                id:activity.id,
           work_assignment_id:activity.work_assignment_id,
           name: activity.name,
-          status: activity.status?.label as ActivityStatus || "NA",
-          wd_status: activity.work_done?.status?.label as WDStatus || "NA",
+          status: activity.status?.label as ActivityStatus || "-",
+          wd_status: activity.work_done?.status?.label as WDStatus || "-",
           wd_amount: activity.work_done?.amount || 0,
         })),
       });

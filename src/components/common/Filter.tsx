@@ -6,7 +6,12 @@ import "rsuite/dist/rsuite.min.css";
 
 import { FilterProps } from "@/types/filter";
 import { CalendarClock, ChevronDown, Clock, X, Search } from "lucide-react";
-
+const formatLocalDate = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
 export default function Filter({
   onFilterChange,
   showKeyword = true,
@@ -17,7 +22,9 @@ export default function Filter({
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [tempRange, setTempRange] = useState<[Date, Date] | null>(null);
-  const [datePickerPosition, setDatePickerPosition] = useState<"left" | "right">("left");
+  const [datePickerPosition, setDatePickerPosition] = useState<
+    "left" | "right"
+  >("left");
 
   const pickerRef = useRef<any>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -112,9 +119,9 @@ export default function Filter({
 
       // Clear other date filters when setting custom range
       onFilterChange?.({
-        date_filter: undefined, // Clear date_filter
-        from_date: range[0].toISOString().split("T")[0],
-        to_date: range[1].toISOString().split("T")[0],
+        date_filter: undefined,
+        from_date: formatLocalDate(range[0]),
+        to_date: formatLocalDate(range[1]),
       });
     }
   };
@@ -149,7 +156,7 @@ export default function Filter({
         </button>
 
         {isDateDropdownOpen && (
-          <div 
+          <div
             className={`absolute mt-1 w-40 bg-white border rounded-md shadow-lg z-50 ${
               datePickerPosition === "right" ? "right-0" : "left-0"
             }`}
@@ -173,12 +180,16 @@ export default function Filter({
         )}
 
         {/* DateRangePicker with smart positioning */}
-        <div className={`absolute ${datePickerPosition === "right" ? "right-0" : "left-0"} top-full mt-1 z-50`}>
+        <div
+          className={`absolute ${datePickerPosition === "right" ? "right-0" : "left-0"} top-full mt-1 z-50`}
+        >
           <DateRangePicker
             ref={pickerRef}
             value={tempRange}
             onChange={handleRangeChange}
-            placement={datePickerPosition === "right" ? "bottomEnd" : "bottomStart"}
+            placement={
+              datePickerPosition === "right" ? "bottomEnd" : "bottomStart"
+            }
             format="yyyy-MM-dd"
             shouldDisableDate={(date) => {
               if (!date) return false;

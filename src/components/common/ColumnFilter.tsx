@@ -13,35 +13,31 @@ import { FilterIcon } from "../Admin/svg/svg";
 
 interface ColumnFilterProps {
   columnKey: string;
-
-  options: { label: string; value: string | number }[]; // 👈 from API
-
-  selectedValues: (string | number)[];
-  onChange: (values: (string | number)[]) => void;
-    containerRef?: React.RefObject<HTMLElement>;
+  options: { label: string; value: string | number }[];
+  selectedValue: string | number | null;
+  onChange: (value: string | number | null) => void;
+  containerRef?: React.RefObject<HTMLElement>;
 }
-
 
 export function ColumnFilter({
   columnKey,
   options,
-  selectedValues,
+  selectedValue,
   onChange,
 }: ColumnFilterProps) {
   const [open, setOpen] = useState(false);
-const [position, setPosition] = useState<{
-  top: number;
-  left: number;
-} | null>(null);
+  const [position, setPosition] = useState<{
+    top: number;
+    left: number;
+  } | null>(null);
 
   const buttonRef = useRef<HTMLDivElement>(null);
 
-const handleChange = (values: (string | number)[]) => {
-  onChange(values);
-};
-
-
- 
+  const handleChange = (value: string | number | null) => {
+    onChange(value);
+    // Close the dropdown after selection
+    setOpen(false);
+  };
 
   const updatePosition = useCallback(() => {
     if (open && buttonRef.current) {
@@ -63,7 +59,7 @@ const handleChange = (values: (string | number)[]) => {
       const dropdownWidth = 150;
       const screenWidth = window.innerWidth;
 
-      let left = rect.left-80;
+      let left = rect.left - 80;
       if (rect.left + dropdownWidth > screenWidth) {
         left = screenWidth - dropdownWidth - 10;
       }
@@ -82,10 +78,9 @@ const handleChange = (values: (string | number)[]) => {
   useEffect(() => {
     if (!open) return;
 
- const handleScroll = () => {
-  setOpen(false);
-};
-
+    const handleScroll = () => {
+      updatePosition();
+    };
 
     const handleResize = () => {
       updatePosition();
@@ -125,33 +120,32 @@ const handleChange = (values: (string | number)[]) => {
       <div ref={buttonRef}>
         <FilterIcon
           className="cursor-pointer text-gray-500 hover:text-blue-600 -ml-2"
-       onClick={(e) => {
-  e.stopPropagation();
+          onClick={(e) => {
+            e.stopPropagation();
 
-  if (!open && buttonRef.current) {
-    const rect = buttonRef.current.getBoundingClientRect();
+            if (!open && buttonRef.current) {
+              const rect = buttonRef.current.getBoundingClientRect();
 
-    const dropdownWidth = 150;
-    const screenWidth = window.innerWidth;
+              const dropdownWidth = 150;
+              const screenWidth = window.innerWidth;
 
-    let left = rect.left;
-    if (rect.left + dropdownWidth > screenWidth) {
-      left = screenWidth - dropdownWidth - 10;
-    }
+              let left = rect.left;
+              if (rect.left + dropdownWidth > screenWidth) {
+                left = screenWidth - dropdownWidth - 10;
+              }
 
-    setPosition({
-      top: rect.bottom + 6,
-      left: Math.max(10, left),
-    });
-  }
+              setPosition({
+                top: rect.bottom + 6,
+                left: Math.max(10, left),
+              });
+            }
 
-  setOpen((prev) => !prev);
-}}
-
+            setOpen((prev) => !prev);
+          }}
         />
       </div>
 
-      {open &&position&&
+      {open && position &&
         createPortal(
           <div
             className="filter-dropdown"
@@ -164,8 +158,9 @@ const handleChange = (values: (string | number)[]) => {
           >
             <SearchCheckboxDropdown
               options={options}
-              selectedValues={selectedValues}
+              selectedValue={selectedValue}
               onChange={handleChange}
+              onClose={() => setOpen(false)} 
             />
           </div>,
           document.body,

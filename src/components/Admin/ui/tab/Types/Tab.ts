@@ -6,7 +6,7 @@ export interface TabItem {
 
 export interface TabsProps {
   tabs: TabItem[];
-  activeTab: string | number;
-  onChange: (id: string | number) => void;
+  activeTab: string ;
+  onChange: (id: string ) => void;
   className?: string;
 }

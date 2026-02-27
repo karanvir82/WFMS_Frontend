@@ -1,19 +1,45 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
-import { useSubmitWorkDone, useWdSubmissionAction, useWorkDone } from "../hooks/useWorkdone";
-import { WDSubmissionLockAssignment, WDSubmissionLockPayload, WorkDoneItem } from "../types/workdone.types";
+import {
+  useSubmitWorkDone,
+  useWdSubmissionAction,
+  useWdSubmissionRevert,
+  useWorkDone,
+} from "../hooks/useWorkdone";
+import {
+  WDSubmissionLockAssignment,
+  WDSubmissionLockPayload,
+  WorkDoneItem,
+} from "../types/workdone.types";
 import { transformApiResponseToWorkDoneItems } from "../utils/helper";
-import { defaultVisibleColumns, SUMMARY_ITEMS, workdoneColumns, workdoneTabs } from "../constants/workdone.constant";
+import {
+  defaultVisibleColumns,
+  SUMMARY_ITEMS,
+  tempFilterOptions,
+  workdoneColumns,
+  workdoneTabs,
+} from "../constants/workdone.constant";
 import WorkDoneTableSection from "./WorkdoneTable";
 import WorkDoneHeader from "./WorkdoneHeader";
+import { useCircle } from "@/hooks/useCircle";
+import { useSite } from "@/hooks/useSite";
+import { useProject } from "@/hooks/useProject";
+
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { ops, pm } from "@/utils/constants";
+import { useReportedTo } from "@/hooks/useUser";
 
 // import WorkDoneHeader from "./WorkdoneHeader";
 
 const WorkDoneContent: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<string | number>("All Sites");
+  const [activeTab, setActiveTab] = useState<string>("All Sites");
   const [searchQuery, setSearchQuery] = useState("");
 
+  // Column filtering state
+  const [columnFilters, setColumnFilters] = useState<
+    Record<string, string | number | null>
+  >({});
   const [filters, setFilters] = useState<any>({});
 
   const [sortField, setSortField] = useState<string | null>(null);
@@ -26,22 +52,106 @@ const WorkDoneContent: React.FC = () => {
   // Column customization state
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
 
-const [checkedRows, setCheckedRows] = useState<
-  { work_site_id: number; work_assignment_id: number }[]
->([]);
+  const [checkedRows, setCheckedRows] = useState<
+    { work_site_id: number; work_assignment_id: number }[]
+  >([]);
+    const { token, userInfo, status: sessionStatus } = useAuthSession();
+      const userRole = userInfo.role || "";
+   const isPM = userRole === pm || userRole === "PM";
+     const isDH = userRole === ops || userRole === "OOPS" || userRole === "DH";
 
-
+  const viewType =
+    activeTab === "Work Done Submission" ||
+    activeTab === "All Tasks" ||
+    activeTab === "All Sites"
+      ? undefined
+      : activeTab?.toLowerCase();
   const [selectedRows, setSelectedRows] = useState<(string | number)[]>([]);
+  const { data: circlesData, isLoading: isLoadingCircless } = useCircle({
+    is_all: true,
+  });
 
+  const circles = circlesData?.data?.circles;
+
+  const { data: sitesData, isLoading: isLoadingSites } = useSite({
+    is_all: true,
+  });
+
+  const sites = sitesData?.data?.sites;
+
+  const { data: projectData, isLoading: isLoadingProjects } = useProject({
+    is_all: true,
+  });
+
+  const projects = projectData?.data?.projects;
+
+  const circleFilterOptions = useMemo(() => {
+    return (
+      circles?.map((circle: any) => ({
+        label: circle.code,
+        value: String(circle.code),
+      })) || []
+    );
+  }, [circles]);
+
+  const siteFilterOptions = useMemo(() => {
+    return (
+      sites?.map((site: any) => ({
+        label: site.site_id,
+        value: String(site.id),
+      })) || []
+    );
+  }, [sites]);
+
+  const projectFilterOptions = useMemo(() => {
+    return (
+      projects?.map((project: any) => ({
+        label: project.name,
+        value: String(project.id),
+      })) || []
+    );
+  }, [projects]);
+ const {
+    data: reportedData,
+    isLoading: reportedToLoading,
+
+  } = useReportedTo(sessionStatus === "authenticated"
+   
+  );
+
+  // 🟦 Memoized reported-to options
+  const reportedToOptions = useMemo(() => {
+    if (!reportedData?.data) return [];
+    return reportedData.data.map((employee: any) => ({
+      value: employee.id.toString(),
+      label: `${employee.name}`,
+    }));
+  }, [reportedData]);
   const {
     data: workData,
     isLoading: isWorkdataLoading,
     error,
-  } = useWorkDone({
-    page: currentPage,
-    limit: itemsPerPage,
-    isSubmission: activeTab === "Work Done Submission",
-  });
+  } = useWorkDone(
+    {
+      page: currentPage,
+      page_size: itemsPerPage,
+      date: filters?.date_filter,
+      from_date: filters?.from_date,
+      to_date: filters?.to_date,
+      // circle: columnFilters.circle ?? undefined,
+      site_id: columnFilters.site_id
+        ? String(columnFilters.site_id)
+        : undefined,
+
+      project_id: columnFilters.project
+        ? String(columnFilters.project)
+        : undefined,
+      view_type: viewType ?? null,
+      assigned_by:(columnFilters.pm_name)? String(columnFilters.pm_name):undefined
+    },
+    
+    activeTab === "Work Done Submission",
+  );
 
   const apiData: WorkDoneItem[] = useMemo(() => {
     if (!workData?.data?.records) return [];
@@ -89,33 +199,32 @@ const [checkedRows, setCheckedRows] = useState<
     });
   }, [summaryData]);
 
-const handleCheckboxChange = (
-  workSiteId: number,
-  workAssignmentId: number,
-  checked: boolean
-) => {
-  setCheckedRows(prev => {
-    if (checked) {
-      return [
-        ...prev,
-        {
-          work_site_id: workSiteId,
-          work_assignment_id: workAssignmentId
-        }
-      ];
-    }
+  const handleCheckboxChange = (
+    workSiteId: number,
+    workAssignmentId: number,
+    checked: boolean,
+  ) => {
+    setCheckedRows((prev) => {
+      if (checked) {
+        return [
+          ...prev,
+          {
+            work_site_id: workSiteId,
+            work_assignment_id: workAssignmentId,
+          },
+        ];
+      }
 
-    return prev.filter(
-      item => item.work_assignment_id !== workAssignmentId
-    );
-  });
-};
-
+      return prev.filter(
+        (item) => item.work_assignment_id !== workAssignmentId,
+      );
+    });
+  };
 
   const handleRowSelect = (id: string | number) => {
     const row = paginatedData.find((r) => r.id === id);
 
-    if (!row || row.status !== "SUBMITTED") return;
+    if (!row || row.status !== "IN_DRAFT") return;
 
     setSelectedRows((prev) =>
       prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id],
@@ -125,7 +234,7 @@ const handleCheckboxChange = (
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
       const selectableIds = paginatedData
-        .filter((row) => row.status === "SUBMITTED")
+        .filter((row) => row.status === "IN_DRAFT")
         .map((row) => row.id);
 
       setSelectedRows(selectableIds);
@@ -135,15 +244,43 @@ const handleCheckboxChange = (
   };
 
   const isRowSelectable = (row: WorkDoneItem) => {
-    return row.status === "SUBMITTED";
+    return row.status === "IN_DRAFT";
   };
-
-  // Column filtering state
-  const [columnFilters, setColumnFilters] = useState<Record<string, any[]>>({});
 
   const tabs = workdoneTabs;
 
-  const allColumns = workdoneColumns;
+  const allColumns = useMemo(() => {
+    return workdoneColumns.map((col) => {
+      if (col.accessorKey === "circle") {
+        return {
+          ...col,
+          filterOption: circleFilterOptions,
+        };
+      }
+
+      if (col.accessorKey === "site_id") {
+        return {
+          ...col,
+          filterOption: siteFilterOptions,
+        };
+      }
+
+      if (col.accessorKey === "project") {
+        return {
+          ...col,
+          filterOption: projectFilterOptions,
+        };
+      }
+      if(col.accessorKey==="pm_name"){
+        return{
+          ...col,
+          filterOption:reportedToOptions,
+        }
+      }
+
+      return col;
+    });
+  }, [circleFilterOptions, siteFilterOptions, projectFilterOptions]);
 
   const [visibleColumns, setVisibleColumns] = useState(defaultVisibleColumns);
 
@@ -152,62 +289,36 @@ const handleCheckboxChange = (
     return allColumns.filter((col) =>
       visibleColumns.includes(col.accessorKey as string),
     );
-  }, [visibleColumns]);
-
-  // Filter data based on active tab
-  const tabFilteredData = useMemo(() => {
-    let data = [...apiData];
-
-    // Apply tab filtering
-    if (activeTab === "Completed") {
-      data = data.filter((item) => item.status === "Completed");
-    } else if (activeTab === "Pending") {
-      data = data.filter((item) => item.status === "Pending");
-    }
-    // Add other tab filters as needed
-
-    return data;
-  }, [activeTab, apiData]);
-
-  // Filter data based on column filters
-  const columnFilteredData = useMemo(() => {
-    let data = [...tabFilteredData];
-
-    // Apply column filters
-    Object.entries(columnFilters).forEach(([field, filterValues]) => {
-      if (filterValues.length > 0) {
-        data = data.filter((item) => {
-          const value = item[field as keyof WorkDoneItem];
-          return filterValues.includes(value);
-        });
-      }
-    });
-
-    return data;
-  }, [tabFilteredData, columnFilters]);
+  }, [visibleColumns, allColumns]);
 
   const { mutate: submitWorkDone, isPending } = useSubmitWorkDone();
-const { mutate: wdLock, isPending:isWdLockPending } = useWdSubmissionAction("lock");
+  const { mutate: wdLock, isPending: isWdLockPending } =
+    useWdSubmissionAction();
 
-const { mutate: wdRevert,isPending:isWdRevertPending } = useWdSubmissionAction("revert");
+  const { mutate: wdRevert, isPending: isWdRevertPending } =
+    useWdSubmissionRevert();
 
+ const handleSubmit = () => {
+  if (checkedRows.length === 0) return;
 
-  const handleSubmit = () => {
-    const payload = selectedRows.map((id) => ({
-      work_assignment_id: Number(id),
-    }));
+  const payload = checkedRows.map((item) => ({
+    work_assignment_id: item.work_assignment_id,
+  }));
 
-    submitWorkDone(payload);
-  };
-  const handleCancel =()=>{
+  submitWorkDone(payload, {
+    onSuccess: () => {
+      setCheckedRows([]);
+    },
+  });
+};
+  const handleCancel = () => {
     setSelectedRows([]);
-  }
+  };
 
-  
   const sortedData = useMemo(() => {
-    if (!sortField) return columnFilteredData;
+    if (!sortField) return apiData;
 
-    return [...columnFilteredData].sort((a, b) => {
+    return [...apiData].sort((a, b) => {
       const valueA = a[sortField as keyof WorkDoneItem] ?? "";
       const valueB = b[sortField as keyof WorkDoneItem] ?? "";
 
@@ -219,8 +330,7 @@ const { mutate: wdRevert,isPending:isWdRevertPending } = useWdSubmissionAction("
         ? String(valueA).localeCompare(String(valueB))
         : String(valueB).localeCompare(String(valueA));
     });
-  }, [sortField, sortDirection, columnFilteredData]);
-
+  }, [sortField, sortDirection, apiData]);
 
   const paginatedData = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage;
@@ -238,77 +348,92 @@ const { mutate: wdRevert,isPending:isWdRevertPending } = useWdSubmissionAction("
     setCurrentPage(1);
   };
 
- 
-  const handleTabChange = (tabId: string | number) => {
+  const handleTabChange = (tabId: string) => {
     setActiveTab(tabId);
     setCurrentPage(1);
   };
-const handleSubmitCheckbox = () => {
 
-  const grouped: Record<number, WDSubmissionLockAssignment[]> = {};
 
-  checkedRows.forEach(item => {
+const handleSubmitRow = () => {
+  if (!selectedRows.length) return;
 
-    if (!grouped[item.work_site_id]) {
-      grouped[item.work_site_id] = [];
-    }
+  const payload: WDSubmissionLockPayload = selectedRows.map((siteId) => {
+    const site = apiData.find(
+      (item) => item.id === siteId
+    );
 
-    grouped[item.work_site_id].push({
-      id: item.work_assignment_id
+    if (!site) return null;
+
+    const assignments: WDSubmissionLockAssignment[] = [];
+
+    site.work_types?.forEach((type) => {
+      type.activities?.forEach((activity) => {
+        if (activity.work_assignment_id) {
+          assignments.push({
+            id: activity.work_assignment_id,
+          });
+        }
+      });
     });
 
-  });
+    return {
+      work_site_id: Number(siteId),
+      work_assignment_id: assignments,
+    };
+  }).filter(Boolean) as WDSubmissionLockPayload;
 
-  const firstSiteId = Number(Object.keys(grouped)[0]);
-
-  const payload: WDSubmissionLockPayload = {
-    work_site_id: firstSiteId,
-    work_assignment_id: grouped[firstSiteId]
-  };
+  if (!payload.length) return;
 
   wdLock(payload, {
     onSuccess: () => {
-      setCheckedRows([]);
-    }
+      setSelectedRows([]);
+    },
   });
-
 };
+const  handleCancelExpanded=()=>{
+ setCheckedRows([]);
+
+}
 const handleRevertCheckbox = () => {
+  if (checkedRows.length === 0) return;
 
   const grouped: Record<number, WDSubmissionLockAssignment[]> = {};
 
-  checkedRows.forEach(item => {
-
-    if (!grouped[item.work_site_id]) {
-      grouped[item.work_site_id] = [];
+  checkedRows.forEach(({ work_site_id, work_assignment_id }) => {
+    if (!grouped[work_site_id]) {
+      grouped[work_site_id] = [];
     }
 
-    grouped[item.work_site_id].push({
-      id: item.work_assignment_id
+    grouped[work_site_id].push({
+      id: work_assignment_id,
     });
-
   });
 
-  const firstSiteId = Number(Object.keys(grouped)[0]);
+  const siteIds = Object.keys(grouped);
 
-  const payload: WDSubmissionLockPayload = {
-    work_site_id: firstSiteId,
-    work_assignment_id: grouped[firstSiteId]
+  if (siteIds.length !== 1) {
+    // Revert should happen per site (based on your API type)
+    console.warn("Revert supports only one site at a time");
+    return;
+  }
+
+  const siteId = Number(siteIds[0]);
+
+  const payload = {
+    work_site_id: siteId,
+    work_assignment_id: grouped[siteId],
   };
 
-  wdLock(payload, {
+  wdRevert(payload, {
     onSuccess: () => {
       setCheckedRows([]);
-    }
-  
+    },
   });
-
 };
- useEffect(() => {
+  useEffect(() => {
     setSelectedRows([]);
-    setCheckedRows([])
+    setCheckedRows([]);
   }, [activeTab]);
-
 
   return (
     <div className="bg-white dark:bg-gray-900 font-inter pb-1.5 relative">
@@ -333,11 +458,9 @@ const handleRevertCheckbox = () => {
         onSearchChange={setSearchQuery}
         pagination={{
           currentPage,
-          totalCount: workData?.data.total_records || 0,
-          totalPages: workData?.data.total_pages || 0,
-
+          totalCount: workData?.data?.total_records ?? 0,
+          totalPages: workData?.data?.total_pages ?? 0,
           pageSize: itemsPerPage,
-
           onPageChange: setCurrentPage,
           onPageSizeChange: setItemsPerPage,
         }}
@@ -356,13 +479,18 @@ const handleRevertCheckbox = () => {
         isSubmitting={isPending}
         isLoading={isWorkdataLoading}
         handleCancel={handleCancel}
-        onRowSubmit={handleSubmitCheckbox}
+        onRowSubmit={handleSubmitRow}
         rowSubmitting={isWdLockPending}
         onRevert={handleRevertCheckbox}
         reverting={isWdRevertPending}
-            date_filter= {filters?.date_filter}
-    from_date= {filters?.from_date}
-    to_date= {filters?.to_date}
+        date_filter={filters?.date_filter}
+        from_date={filters?.from_date}
+        to_date={filters?.to_date}
+        columnFilters={columnFilters}
+        setColumnFilters={setColumnFilters}
+        handleCancelExpanded={handleCancelExpanded}
+        isPM ={isPM}
+        isDH={isDH}
       />
     </div>
   );

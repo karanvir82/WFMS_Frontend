@@ -1,6 +1,6 @@
 import { Column } from "@/types/tables";
 
-export type ActivityStatus = "Completed" | "Pending" | "OPEN" | "NA";
+export type ActivityStatus = "COMPLETED" | "Pending" | "OPEN" | "NA";
 export type WDStatus = "Submitted" | "Completed" | "Pending" | "NA";
 
 export interface UIActivity {
@@ -22,7 +22,8 @@ export type WorkDoneStatus =
   | "Pending"
   | "NA"
   | "OPEN"
-  | "SUBMITTED";
+  | "SUBMITTED"
+  |"IN_DRAFT";
 
 export interface WorkDoneItem {
   id: number;
@@ -77,8 +78,8 @@ export interface WorkDoneHeaderProps {
 /////////////////
 export interface WorkDoneTableProps {
   tabs: any[];
-  activeTab: string | number;
-  onTabChange: (tab: string | number) => void;
+  activeTab: string ;
+  onTabChange: (tab: string ) => void;
   data: WorkDoneItem[];
   columns: Column<WorkDoneItem>[];
   sortField: string | null;
@@ -92,6 +93,10 @@ export interface WorkDoneTableProps {
   allColumns: Column<WorkDoneItem>[];
   visibleColumns: string[];
   setVisibleColumns: (cols: string[]) => void;
+    columnFilters?: Record<string, string | number | null>; // Changed from array to single value
+    setColumnFilters?: React.Dispatch<
+      React.SetStateAction<Record<string, string | number | null>> // Changed from array to single value
+    >;
   checkedRows: {
     work_site_id: number;
     work_assignment_id: number;
@@ -118,6 +123,9 @@ export interface WorkDoneTableProps {
           date_filter?:string;
     from_date?:string;
     to_date?:string;
+    isPM?:boolean;
+    isDH?:boolean
+    handleCancelExpanded?:()=>void;
 }
 
 // ===== Common Types =====
@@ -291,8 +299,9 @@ export interface WDSubmissionLockItem {
   work_site_id: number;
   work_assignment_id: WDSubmissionLockAssignment[];
 }
-
-export type WDSubmissionLockPayload = WDSubmissionLockItem;
+ 
+export type WDSubmissionLockPayload = WDSubmissionLockItem[];
+export type WDSubmissionRevertPayLoad=WDSubmissionLockItem;
 
 export interface TaskItem {
   id: number;
@@ -331,4 +340,38 @@ export interface TasksContentProps {
   date_filter?: string;
   from_date?: string | null;
   to_date?: string | null;
+}
+
+export interface WorkDoneFilters {
+  page?: number;
+  page_size?: number;
+
+  from_date?: string | null;
+  to_date?: string | null;
+  date?: string | null;
+
+  employee_id?: string | null;
+  assigned_by?: string | null;
+  project_id?: string | null;
+  site_id?: string | null;
+
+  type_id?: string | null;
+  activity_id?: string | null;
+
+  status?: string | null;
+
+  columns?: string | null;
+
+  is_all?: boolean;
+
+  view_type?: string | null;
+
+  work_done_filter?: string | null;
+  salary_filter?: string | null;
+  total_cost_filter?: string | null;
+  transport_filter?: string | null;
+  material_filter?: string | null;
+  misc_filter?: string | null;
+  claims_filter?: string | null;
+  net_value_filter?: string | null;
 }
