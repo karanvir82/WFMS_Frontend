@@ -37,6 +37,8 @@ const WccTableSection: React.FC<WccTableProps> = ({
   onCancel,
   isSubmitting,
   isLoading,
+    columnFilters,
+    setColumnFilters,
 }) => {
   const isSelectionEnabled = activeTab === "Pending";
 
@@ -113,6 +115,9 @@ const WccTableSection: React.FC<WccTableProps> = ({
         isRowSelectable={isRowSelectable}
         onRowClick={onRowClick}
         isLoading={isLoading}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+          
       />
 
       {/* Customize Columns Modal */}

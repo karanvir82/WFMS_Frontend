@@ -16,12 +16,12 @@ export interface WccSite {
 
 // Invoice
 export interface WccInvoice {
-  invoice_no: string;
+  invoice_no: string | null;
 }
-
 // Single Record
 export interface WccRecord {
   wcc_id: number;
+  wcc_bundle_id: number;
   wcc_sign_completion_dt: string;
   work_done: number;
   wcc_submit_date: string;
@@ -59,8 +59,8 @@ export interface WccPo {
   po_number: string;
   po_date: string;
   quantity: number;
-  remaining_qty: number;
-  used_qty: number;
+remaining_qty: number | null;
+used_qty: number | null;
   location: string;
   valid_from: string;
   valid_to: string;
@@ -144,6 +144,10 @@ export interface WccHeaderProps {
   visibleColumns: string[];
   setVisibleColumns: (columns: string[]) => void;
   selectedRows?: (string | number)[];
+    columnFilters?: Record<string, (string | number)[]>; // Changed from array to single value
+    setColumnFilters?: React.Dispatch<
+      React.SetStateAction<Record<string,(string | number)[]>> // Changed from array to single value
+    >;
   handleRowSelect?: (id: string | number) => void;
   handleSelectAll?: (checked: boolean) => void;
   isRowSelectable?: (row: WccTableItem) => boolean;
@@ -176,3 +180,18 @@ export type UseWccTableParams = {
   initialSortDirection?: "asc" | "desc";
   activeTab: string | number;
 };
+
+export interface WccFilter {
+  page?: number;
+  limit?: number;
+  from_date?: string;
+  to_date?: string;
+  date?: string;
+  site_id?: string;
+  wcc_status?: string;
+  columns?: string;
+  is_all?: boolean;
+  view_type?: string;
+  work_done_filter?: string;
+  wcc_recieveing_amt_filter?: string;
+}

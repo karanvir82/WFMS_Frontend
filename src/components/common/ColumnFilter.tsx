@@ -14,8 +14,8 @@ import { FilterIcon } from "../Admin/svg/svg";
 interface ColumnFilterProps {
   columnKey: string;
   options: { label: string; value: string | number }[];
-  selectedValue: string | number | null;
-  onChange: (value: string | number | null) => void;
+selectedValue: (string | number)[];
+onChange: (value: (string | number)[]) => void;
   containerRef?: React.RefObject<HTMLElement>;
 }
 
@@ -33,11 +33,9 @@ export function ColumnFilter({
 
   const buttonRef = useRef<HTMLDivElement>(null);
 
-  const handleChange = (value: string | number | null) => {
-    onChange(value);
-    // Close the dropdown after selection
-    setOpen(false);
-  };
+ const handleChange = (value: (string | number)[]) => {
+  onChange(value);
+};
 
   const updatePosition = useCallback(() => {
     if (open && buttonRef.current) {

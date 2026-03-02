@@ -37,9 +37,9 @@ const WorkDoneContent: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
 
   // Column filtering state
-  const [columnFilters, setColumnFilters] = useState<
-    Record<string, string | number | null>
-  >({});
+const [columnFilters, setColumnFilters] = useState<
+  Record<string, (string | number)[]>
+>({});
   const [filters, setFilters] = useState<any>({});
 
   const [sortField, setSortField] = useState<string | null>(null);
@@ -139,15 +139,20 @@ const WorkDoneContent: React.FC = () => {
       from_date: filters?.from_date,
       to_date: filters?.to_date,
       // circle: columnFilters.circle ?? undefined,
-      site_id: columnFilters.site_id
-        ? String(columnFilters.site_id)
-        : undefined,
+ site_id:
+  columnFilters.site_id?.length
+    ? columnFilters.site_id.join(",")
+    : undefined,
 
-      project_id: columnFilters.project
-        ? String(columnFilters.project)
-        : undefined,
+project_id:
+  columnFilters.project?.length
+    ?  columnFilters.project.join(",")
+    : undefined,
       view_type: viewType ?? null,
-      assigned_by:(columnFilters.pm_name)? String(columnFilters.pm_name):undefined
+     assigned_by:
+  columnFilters.pm_name?.length
+    ?columnFilters.pm_name.join(",")
+    : undefined,
     },
     
     activeTab === "Work Done Submission",
@@ -280,7 +285,7 @@ const WorkDoneContent: React.FC = () => {
 
       return col;
     });
-  }, [circleFilterOptions, siteFilterOptions, projectFilterOptions]);
+  }, [circleFilterOptions, siteFilterOptions, projectFilterOptions,reportedToOptions]);
 
   const [visibleColumns, setVisibleColumns] = useState(defaultVisibleColumns);
 
@@ -366,15 +371,18 @@ const handleSubmitRow = () => {
 
     const assignments: WDSubmissionLockAssignment[] = [];
 
-    site.work_types?.forEach((type) => {
-      type.activities?.forEach((activity) => {
-        if (activity.work_assignment_id) {
-          assignments.push({
-            id: activity.work_assignment_id,
-          });
-        }
+  site.work_types?.forEach((type) => {
+  type.activities?.forEach((activity) => {
+    if (
+      activity.work_assignment_id &&
+      activity.wd_status === "IN_DRAFT"
+    ) {
+      assignments.push({
+        id: activity.work_assignment_id,
       });
-    });
+    }
+  });
+});
 
     return {
       work_site_id: Number(siteId),

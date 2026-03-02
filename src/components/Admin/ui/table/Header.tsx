@@ -19,9 +19,9 @@ interface HeaderProps<T> {
   keyField?: keyof T;
   onSelectAll?: (checked: boolean) => void;
   isRowSelectable?: (row: T) => boolean;
-  columnFilters?: Record<string, string | number | null>; // Changed from array to single value
+  columnFilters?: Record<string,(string | number)[]>; // Changed from array to single value
   setColumnFilters?: React.Dispatch<
-    React.SetStateAction<Record<string, string | number | null>> // Changed from array to single value
+    React.SetStateAction<Record<string, (string | number)[]>> // Changed from array to single value
   >;
   tableContainerRef?: React.RefObject<HTMLElement>;
 }
@@ -121,13 +121,13 @@ export function Header<T>({
                   <ColumnFilter
                     columnKey={key}
                     options={options}
-                    selectedValue={columnFilters[key] ?? null} // This is correct, should be single value or null
-                    onChange={(value) =>
-                      setColumnFilters?.((prev) => ({
-                        ...prev,
-                        [key]: value,
-                      }))
-                    }
+                    selectedValue={columnFilters[key] ?? []} // This is correct, should be single value or null
+                 onChange={(value) =>
+  setColumnFilters?.((prev) => ({
+    ...prev,
+    [key]: value,
+  }))
+}
                     containerRef={tableContainerRef}
                   />
                 )}{" "}

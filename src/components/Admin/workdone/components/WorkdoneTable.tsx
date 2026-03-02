@@ -86,6 +86,7 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
         </tr>
 
         {rows.map((row, i) => (
+          
           <tr
             key={row.id ?? i}
             className="bg-gray-50/30 hover:bg-gray-50 border-none text-gray-13"
@@ -103,7 +104,11 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
                   activeTab !== "Pending" && (
                     <input
                       type="checkbox"
-                      disabled={row.status !== "COMPLETED"}
+                      disabled={
+    activeTab === "Work Done Submission"
+      ? (row.wd_status !== "IN_DRAFT" || row.status !== "COMPLETED")
+      : row.status !== "COMPLETED"
+  }
                       checked={checkedRows.some(
                         (item) =>
                           item.work_assignment_id === row.work_assignment_id,
@@ -141,7 +146,7 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
               (isPM || isDH) &&
               activeTab !== "Unassigned" &&
               activeTab !== "Pending" && (
-                <div className=" flex items-center gap-2">
+                <div className=" flex items-center gap-2 -mt-2">
                   {activeTab !== "Work Done Submission" && (
                     <Button
                       variant="secondary"
@@ -157,22 +162,9 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
                       {isSubmitting ? "Submitting..." : "Submit"}
                     </Button>
                   )}
-                  {activeTab !== "Work Done Submission" && (
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      onClick={handleCancelExpanded}
-                      disabled={
-                        !checkedRows.some(
-                          (item) => item.work_site_id === record.id,
-                        )
-                      }
-                    >
-                      Cancel
-                    </Button>
-                  )}
+                 
                   {activeTab === "Work Done Submission" && isDH &&(
-                    <div className="-mt-1">
+                    <div className="">
                       <Button
                         variant="outline"
                         size="xs"
@@ -190,6 +182,20 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
                       </Button>
                     </div>
                   )}
+                  
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      onClick={handleCancelExpanded}
+                      disabled={
+                        !checkedRows.some(
+                          (item) => item.work_site_id === record.id,
+                        )
+                      }
+                    >
+                      Cancel
+                    </Button>
+                  
                 </div>
               )}
             <td colSpan={11}></td>

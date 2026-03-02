@@ -259,6 +259,8 @@ sortable: true,
 accessorKey: "employee",
 header: "Employee",
 sortable: true,
+    filterable: true,
+    filterOption: [],
 },
 
 
@@ -267,11 +269,15 @@ sortable: true,
 accessorKey: "siteId",
 header: "Site ID",
 sortable: true,
+    filterable: true,
+    filterOption: [],
 },
 {
 accessorKey: "poNumber",
 header: "PO Number",
 sortable: true,
+    filterable: true,
+    filterOption: [],
 },
 
 {
@@ -284,13 +290,17 @@ sortable: true,
 accessorKey: "project",
 header: "Project",
 sortable: true,
+    filterable: true,
+    filterOption: [],
 },
 
 
 {
 accessorKey: "typeDisplay",
 header: "Type",
-sortable: false,
+sortable: true,
+    filterable: true,
+    filterOption: [],
 },
 
 {

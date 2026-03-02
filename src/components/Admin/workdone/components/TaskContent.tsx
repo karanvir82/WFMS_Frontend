@@ -8,12 +8,18 @@ import {
   defaultVisibleTaskColumns,
   tasksColumns,
 } from "../constants/workdone.constant";
+import { useSite } from "@/hooks/useSite";
+import { useProject } from "@/hooks/useProject";
+import { usePurchaseOrders } from "@/hooks/usePO";
+import { useUser } from "@/hooks/useUser";
+import { useType } from "@/hooks/useType";
 
-const TasksContent: React.FC<TasksContentProps> = ({  date_filter, 
-  from_date, 
-  to_date }) => {
+const TasksContent: React.FC<TasksContentProps> = ({
+  date_filter,
+  from_date,
+  to_date,
+}) => {
   // TAB STATE
-
 
   // SEARCH
   const [searchQuery, setSearchQuery] = useState("");
@@ -30,18 +36,110 @@ const TasksContent: React.FC<TasksContentProps> = ({  date_filter,
   const [visibleColumns, setVisibleColumns] = useState(
     defaultVisibleTaskColumns,
   );
+  const [columnFilters, setColumnFilters] = useState<
+    Record<string, (string | number)[]>
+  >({});
 
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
+  const { data: sitesData, isLoading: isLoadingSites } = useSite({
+    is_all: true,
+  });
 
+  const sites = sitesData?.data?.sites;
+
+  const siteFilterOptions = useMemo(() => {
+    return (
+      sites?.map((site: any) => ({
+        label: site.site_id,
+        value: String(site.id),
+      })) || []
+    );
+  }, [sites]);
+
+  const { data: projectData, isLoading: isLoadingProjects } = useProject({
+    is_all: true,
+  });
+
+  const projects = projectData?.data?.projects;
+
+  const projectFilterOptions = useMemo(() => {
+    return (
+      projects?.map((project: any) => ({
+        label: project.name,
+        value: String(project.id),
+      })) || []
+    );
+  }, [projects]);
+
+  const { data: poData, isLoading: poLoading } = usePurchaseOrders({
+    is_all: true,
+    enabled: true,
+  });
+
+  const po = poData?.data?.purchase_orders;
+
+    const poFilterOptions = useMemo(() => {
+    return (
+      po?.map((po: any) => ({
+        label: po.po_number,
+        value: String(po.id),
+      })) || []
+    );
+  }, [po]);
+
+    const { data: userData, isLoading: isUserLoading } = useUser({
+      is_all: true,
+      isActive: 1,
+    });
+
+     const user = userData?.data?.employees;
+
+         const userFilterOptions = useMemo(() => {
+    return (
+      user?.map((user: any) => ({
+        label: user?.name,
+        value: String(user?.id),
+      })) || []
+    );
+  }, [user]);
+
+  const { data: typedata } = useType(true);
+  const types=typedata?.data?.types
+
+           const typesFilterOptions = useMemo(() => {
+    return (
+      types?.map((types: any) => ({
+        label: types?.name,
+        value: String(types?.id),
+      })) || []
+    );
+  }, [types]);
+  
   // API CALL
   const { data, isLoading } = useTasks({
     page: currentPage,
     page_size: itemsPerPage,
-    from_date:from_date,
-    to_date:to_date,
-    date_filter:date_filter,
+    from_date: from_date,
+    to_date: to_date,
+    date_filter: date_filter,
+project_id: columnFilters.project?.length
+  ? columnFilters.project.join(",")
+  : undefined,
+
+employee_id: columnFilters.employee?.length
+  ? columnFilters.employee.join(",")
+  : undefined,
+
+type_id: columnFilters.typeDisplay?.length
+  ? columnFilters.typeDisplay.join(",")
+  : undefined,
+
+site_id: columnFilters.siteId?.length
+  ? columnFilters.siteId.join(",")
+  : undefined,
 
   });
+
 
   // RAW DATA
   const apiData: TaskItem[] = data?.records || [];
@@ -82,41 +180,79 @@ const TasksContent: React.FC<TasksContentProps> = ({  date_filter,
       setSortDirection("asc");
     }
   };
+  const allColumns = useMemo(() => {
+    return tasksColumns.map((col) => {
+      if (col.accessorKey === "siteId") {
+        return {
+          ...col,
+          filterOption: siteFilterOptions,
+        };
+      }
+
+      if (col.accessorKey === "project") {
+        return {
+          ...col,
+          filterOption: projectFilterOptions,
+        };
+      }
+        if (col.accessorKey === "poNumber") {
+        return {
+          ...col,
+          filterOption: poFilterOptions,
+        };
+      }
+        if (col.accessorKey === "employee") {
+        return {
+          ...col,
+          filterOption: userFilterOptions,
+        };
+        
+        
+      }
+        if (col.accessorKey === "typeDisplay") {
+        return {
+          ...col,
+          filterOption: typesFilterOptions,
+        };
+        
+        
+      }
+      return col;
+    });
+  }, [siteFilterOptions, projectFilterOptions,poFilterOptions,userFilterOptions,typesFilterOptions]);
 
   // FILTER VISIBLE COLUMNS
   const columns = useMemo(() => {
-    return tasksColumns.filter((col) =>
-      visibleColumns.includes(col.accessorKey),
-    );
-  }, [visibleColumns]);
+    return allColumns.filter((col) => visibleColumns.includes(col.accessorKey));
+  }, [visibleColumns, allColumns]);
 
   return (
-   
-      <TasksTableSection
-        data={paginatedData}
-        columns={columns}
-        sortField={sortField}
-        sortDirection={sortDirection}
-        onSort={handleSort}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        pagination={{
-          currentPage,
-          totalCount: data?.totalCount || 0,
-          totalPages: data?.totalPages || 0,
-          pageSize: itemsPerPage,
+    <TasksTableSection
+      data={paginatedData}
+      columns={columns}
+      sortField={sortField}
+      sortDirection={sortDirection}
+      onSort={handleSort}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      pagination={{
+        currentPage,
+        totalCount: data?.totalCount || 0,
+        totalPages: data?.totalPages || 0,
+        pageSize: itemsPerPage,
 
-          onPageChange: setCurrentPage,
-          onPageSizeChange: setItemsPerPage,
-        }}
-        isCustomizeOpen={isCustomizeOpen}
-        setIsCustomizeOpen={setIsCustomizeOpen}
-        visibleColumns={visibleColumns}
-        setVisibleColumns={setVisibleColumns}
-        allColumns={tasksColumns}
-        isLoading={isLoading}
-      />
-
+        onPageChange: setCurrentPage,
+        onPageSizeChange: setItemsPerPage,
+      }}
+      isCustomizeOpen={isCustomizeOpen}
+      setIsCustomizeOpen={setIsCustomizeOpen}
+      visibleColumns={visibleColumns}
+      setVisibleColumns={setVisibleColumns}
+      allColumns={allColumns}
+      isLoading={isLoading}
+      columnFilters={columnFilters}
+      setColumnFilters={setColumnFilters}
+    />
   );
 };
 

@@ -32,9 +32,9 @@ interface DataTableProps<T> {
   onRowSelect?: (id: string | number) => void;
   onSelectAll?: (checked: boolean) => void;
   isRowSelectable?: (row: T) => boolean;
-    columnFilters?: Record<string, string | number | null>; // Changed from array to single value
+    columnFilters?: Record<string, (string | number)[]>; // Changed from array to single value
     setColumnFilters?: React.Dispatch<
-      React.SetStateAction<Record<string, string | number | null>> // Changed from array to single value
+      React.SetStateAction<Record<string, (string | number)[]>> // Changed from array to single value
     >;
 }
 

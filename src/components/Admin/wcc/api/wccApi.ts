@@ -1,20 +1,26 @@
 import httpClient from "@/lib/api/httpClient";
-import { postResponse, UpdateWccStatusPayload, WccResponse } from "../types/wcc.types";
+import { postResponse, UpdateWccStatusPayload, WccFilter, WccResponse } from "../types/wcc.types";
 
 export async function getWccAll(
-  params?: {
-    page?: number;
-    limit?: number;
-  }
+  po_id: number,
+  params?: WccFilter
 ): Promise<WccResponse> {
-
   const response = await httpClient.get<WccResponse>(
-    "/wcc/all",
+    `/wcc/${po_id}/all`,
     {
-      baseURL: "http://31.97.62.78:4010", // ✅ override ONLY here
       params: {
         page: params?.page,
         page_size: params?.limit,
+        from_date: params?.from_date,
+        to_date: params?.to_date,
+        date: params?.date,
+        site_id: params?.site_id,
+        wcc_status: params?.wcc_status,
+        columns: params?.columns,
+        is_all: params?.is_all,
+        view_type: params?.view_type,
+        work_done_filter: params?.work_done_filter,
+        wcc_recieveing_amt_filter: params?.wcc_recieveing_amt_filter,
       },
     }
   );

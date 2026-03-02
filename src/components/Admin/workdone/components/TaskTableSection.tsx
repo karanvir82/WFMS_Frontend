@@ -24,6 +24,8 @@ const TasksTableSection: React.FC<TasksTableSectionProps> = ({
   visibleColumns,
   setVisibleColumns,
   isLoading,
+     columnFilters,
+    setColumnFilters
   
 }) => {
   // EXPANDED ROW VIEW
@@ -76,6 +78,8 @@ const TasksTableSection: React.FC<TasksTableSectionProps> = ({
         rowClassName={(row) => cn("whitespace-nowrap")}
         tableClassName="overflow-x-auto"
         isLoading={isLoading}
+           columnFilters={columnFilters}
+        setColumnFilters={setColumnFilters}
       />
 
       <CustomizeColumnsModal

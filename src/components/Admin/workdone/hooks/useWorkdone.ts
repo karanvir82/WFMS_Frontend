@@ -81,8 +81,9 @@ export function useWdSubmissionAction() {
 
       toast.success(data?.message || "Work Done submitted successfully");
 
-      queryClient.invalidateQueries({
+          queryClient.invalidateQueries({
         queryKey: ["workdone"],
+        exact: false,
       });
     },
 
@@ -111,8 +112,9 @@ export function useWdSubmissionRevert() {
 
       toast.success(data?.message || "Work Done Reverted successfully");
 
-      queryClient.invalidateQueries({
+         queryClient.invalidateQueries({
         queryKey: ["workdone"],
+        exact: false,
       });
     },
 

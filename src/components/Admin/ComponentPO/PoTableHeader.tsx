@@ -371,9 +371,13 @@ const handleDuplicateClick = (row: any) => {
   router.push("/admin/po/PoForm");
 };
 
-  const handleRowClick = (row: any) => {
-   router.push("/admin/wcc");
-  };
+ const handleRowClick = (row: any) => {
+  const poId = row.originalData?.id;
+
+  if (!poId) return;
+
+  router.push(`/admin/wcc?po_id=${poId}`);
+};
 
   // Highlight search matches
   const highlightMatch = (text: string) => {

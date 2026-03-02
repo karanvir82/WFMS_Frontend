@@ -20,6 +20,6 @@ export const transformWccData = (records: WccRecord[]): WccTableItem[] => {
     wcc_receiving_amt: item.wcc_recieving_amt,
 
     remarks: item.remarks,
-    invoice_no: item.invoice.invoice_no,
+   invoice_no: item.invoice.invoice_no ?? "",
   }));
 };

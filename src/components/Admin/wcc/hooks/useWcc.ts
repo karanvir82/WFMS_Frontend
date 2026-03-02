@@ -1,28 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getWccAll, updateWccStatus } from "../api/wccApi";
-import { UpdateWccStatusPayload } from "../types/wcc.types";
+import { UpdateWccStatusPayload, WccFilter } from "../types/wcc.types";
 import { toast } from "sonner";
 
-export const useWcc = ({ page, limit }: { page: number; limit: number }) => {
+export const useWcc = (
+  po_id: number,
+  filters?: WccFilter
+) => {
   return useQuery({
-    queryKey: ["wcc", page, limit],
+    queryKey: ["wcc", po_id, filters],
 
-    queryFn: async () => {
-      const response = await getWccAll({ page, limit });
+    queryFn: async() =>{const response=await getWccAll(po_id, filters);
+      return response.data
+    } ,
 
-      return response.data; // ✅ return only data
-    },
+    enabled: !!po_id, // Only run query if po_id exists
+
     retry: false,
 
     refetchOnWindowFocus: false,
 
     refetchOnReconnect: true,
-
-  
-
-    placeholderData: (prev) => prev,
   });
 };
+
 
 export function useUpdateWccStatus() {
   const queryClient = useQueryClient();

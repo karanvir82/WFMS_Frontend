@@ -1,7 +1,7 @@
 import { Column } from "@/types/tables";
 
 export type ActivityStatus = "COMPLETED" | "Pending" | "OPEN" | "NA";
-export type WDStatus = "Submitted" | "Completed" | "Pending" | "NA";
+export type WDStatus = "Submitted" | "Completed" | "Pending" | "NA"|"IN_DRAFT";
 
 export interface UIActivity {
   id: number;
@@ -93,9 +93,9 @@ export interface WorkDoneTableProps {
   allColumns: Column<WorkDoneItem>[];
   visibleColumns: string[];
   setVisibleColumns: (cols: string[]) => void;
-    columnFilters?: Record<string, string | number | null>; // Changed from array to single value
+    columnFilters?: Record<string, (string | number)[]>; // Changed from array to single value
     setColumnFilters?: React.Dispatch<
-      React.SetStateAction<Record<string, string | number | null>> // Changed from array to single value
+      React.SetStateAction<Record<string,(string | number)[]>> // Changed from array to single value
     >;
   checkedRows: {
     work_site_id: number;
@@ -335,6 +335,10 @@ export interface TaskItem {
           date_filter?:string;
     from_date?:string;
     to_date?:string;
+       columnFilters?: Record<string, (string | number)[]>; // Changed from array to single value
+    setColumnFilters?: React.Dispatch<
+      React.SetStateAction<Record<string,(string | number)[]>> // Changed from array to single value
+    >;
 }
 export interface TasksContentProps {
   date_filter?: string;

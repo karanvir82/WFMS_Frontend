@@ -9,8 +9,8 @@ export interface SearchCheckboxOption {
 
 interface SearchCheckboxDropdownProps {
   options: SearchCheckboxOption[];
-  selectedValue: string | number | null;
-  onChange: (value: string | number | null) => void;
+    selectedValue: (string | number)[];
+  onChange: (value: (string | number)[]) => void;
   onClose?: () => void; // Add this prop
   placeholder?: string;
   height?: string;
@@ -34,15 +34,25 @@ const SearchCheckboxDropdown: React.FC<SearchCheckboxDropdownProps> = ({
     );
   }, [options, search]);
 
-  const handleCheckboxClick = (e: React.MouseEvent, value: string | number) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onChange(selectedValue === value ? null : value);
-    // Close the dropdown after selection
-    if (onClose) {
-      onClose();
-    }
-  };
+const handleCheckboxClick = (
+  e: React.MouseEvent,
+  value: string | number
+) => {
+  e.preventDefault();
+  e.stopPropagation();
+
+  let updated: (string | number)[];
+
+  if (selectedValue.includes(value)) {
+    // remove
+    updated = selectedValue.filter((v) => v !== value);
+  } else {
+    // add
+    updated = [...selectedValue, value];
+  }
+
+  onChange(updated);
+};
 
   return (
     <>
@@ -104,7 +114,7 @@ const SearchCheckboxDropdown: React.FC<SearchCheckboxDropdownProps> = ({
             >
               <input
                 type="checkbox"
-                checked={selectedValue === option.value}
+              checked={selectedValue.includes(option.value)}
                 onChange={() => {}} // Empty onChange to avoid React warning
                 onClick={(e) => e.stopPropagation()}
                 className="w-3 h-3 accent-blue-600 border-[#2d2d2d] pointer-events-none"
