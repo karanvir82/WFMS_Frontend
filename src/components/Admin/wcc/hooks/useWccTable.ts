@@ -84,7 +84,7 @@ export const useWccTable = ({
       setSortDirection("asc");
     }
   };
-
+// console.log(activeTab)
   return {
     paginatedData: sortedData,
     sortField,
@@ -94,8 +94,9 @@ export const useWccTable = ({
     handleRowSelect,
     handleSelectAll,
     isRowSelectable: (row: WccTableItem) =>
-      row.wcc_status === "READY_FOR_SUBMISSION" ||
-      row.wcc_status === "COMPLETED",
+      // row.wcc_status === "READY_FOR_SUBMISSION" ||
+      // row.wcc_status === "COMPLETED",
+      true
   };
 };
 

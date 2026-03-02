@@ -88,8 +88,27 @@ export const tempFilterOptions = [
     value: "option3",
   },
 ];
+export const WORK_STATUS_OPTIONS = [
+  { value: "OPEN", label: "OPEN" },
+  { value: "ACCEPTED", label: "ACCEPTED" },
+  { value: "WIP", label: "WIP" },
+  { value:"ACCESS ISSUE" , label: "ACCESS ISSUE" },
+  { value: "COMPLETED", label: "COMPLETED" },
+  { value: "REVISIT", label: "REVISIT" },
+  { value: "REJECTED", label: "REJECTED" },
+  { value: "REASSIGNED", label: "REASSIGNED" },
+  { value: "CANCELLED", label: "CANCELLED" },
+];
 
-
+export const FILTER_OPERATORS = [
+  { value: "eq", label: "Equals" },
+  { value: "neq", label: "Not Equals" },
+  { value: "gt", label: "Greater Than" },
+  { value: "gte", label: "Greater Than Or Equal" },
+  { value: "lt", label: "Less Than" },
+  { value: "lte", label: "Less Than Or Equal" },
+  { value: "between", label: "Between" },
+];
 export const workdoneColumns: Column<WorkDoneItem>[] = [
   {
     accessorKey: "start_date",
@@ -138,7 +157,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     header: "Visit No.",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: FILTER_OPERATORS,
   },
   {
     accessorKey: "po_number",
@@ -152,10 +171,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     header: "Status",
     sortable: true,
     filterable: true,
-    filterOption: [
-      { label: "Completed", value: "Completed" },
-      { label: "Pending", value: "Pending" },
-    ],
+    filterOption: WORK_STATUS_OPTIONS,
     cell: (row) => {
       return <StatusBadge status={row.status || "Pending"} />;
     },
@@ -165,63 +181,63 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     header: "W.D",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: FILTER_OPERATORS,
   },
   {
     accessorKey: "vendor",
     header: "Vendor",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: FILTER_OPERATORS,
   },
   {
     accessorKey: "claim",
     header: "Claim",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: FILTER_OPERATORS,
   },
   {
     accessorKey: "salary",
     header: "Salary",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: FILTER_OPERATORS,
   },
   {
     accessorKey: "transport",
     header: "Transport",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: FILTER_OPERATORS,
   },
   {
     accessorKey: "material",
     header: "Material",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: FILTER_OPERATORS,
   },
   {
     accessorKey: "misc",
     header: "Misc",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: FILTER_OPERATORS,
   },
   {
     accessorKey: "total_cost",
     header: "Total Cost",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: FILTER_OPERATORS,
   },
   {
     accessorKey: "delta",
     header: "Delta",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: FILTER_OPERATORS,
   },
 ];
 
@@ -246,6 +262,8 @@ export const defaultVisibleColumns = [
   "total_cost",
   "delta",
 ];
+
+
 
 export const tasksColumns = [
 

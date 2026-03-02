@@ -36,9 +36,7 @@ export async function updateWccStatus(
   const response = await httpClient.post<postResponse>(
     "/wcc/submit",
     payload,
-    {
-      baseURL: "http://31.97.62.78:4010",
-    }
+    
   );
 
   return response.data;

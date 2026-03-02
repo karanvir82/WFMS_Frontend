@@ -352,16 +352,16 @@ export interface WorkDoneFilters {
 
   from_date?: string | null;
   to_date?: string | null;
-  date?: string | null;
+  date_filter?: string | null;
 
   employee_id?: string | null;
   assigned_by?: string | null;
   project_id?: string | null;
   site_id?: string | null;
-
+    circle_id?:string|null;
   type_id?: string | null;
   activity_id?: string | null;
-
+po_id?:string|null;
   status?: string | null;
 
   columns?: string | null;

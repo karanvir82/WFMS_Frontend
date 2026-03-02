@@ -15,6 +15,7 @@ import { useUpdateWccStatus, useWcc } from "../hooks/useWcc";
 import useWccSummary from "../hooks/useWccSummary";
 import useWccTable from "../hooks/useWccTable";
 import { useSite } from "@/hooks/useSite";
+import { UpdateWccStatusPayload } from "../types/wcc.types";
 
 const WccContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>("Pending");
@@ -45,7 +46,8 @@ const WccContent: React.FC = () => {
       })) || []
     );
   }, [sites]);
-
+const viewStatus =
+  activeTab === "Completed" ? "completed" : "all";
   const { data, isLoading: isWccLoading } = useWcc(Number(poId), {
     page: currentPage,
     limit: itemsPerPage,
@@ -56,6 +58,7 @@ const WccContent: React.FC = () => {
   columnFilters.site_id?.length
     ? String(columnFilters.site_id[0])
     : undefined,
+     view_type: viewStatus
   });
   const summaryItems = useWccSummary(data);
 
@@ -78,18 +81,30 @@ const WccContent: React.FC = () => {
 
   const { mutate: updateStatus, isPending } = useUpdateWccStatus();
 
-  const handleSubmit = () => {
-    const payload = selectedRows.map((id) => ({
-      wcc_id: id,
-      status: 1,
-    }));
+ const handleSubmit = () => {
+  // Get the selected rows data
+  const selectedRowsData = paginatedData.filter((row) => 
+    selectedRows.includes(row.id)
+  );
 
-    updateStatus(payload as any, {
-      onSuccess: () => {
-        handleSelectAll(false);
-      },
-    });
-  };
+  const payload: UpdateWccStatusPayload = selectedRowsData.map((row) => ({
+    work_site_id: Number(row.work_site_id), // or whatever field contains the site ID
+    po_id: Number(poId), // from the URL param
+    status: 2, // or appropriate status value
+    wcc_bundle_id: row.wcc_bundle_id, // if available in your data
+    wcc_sign_completion_dt: row.sign_completion_date,
+    wcc_recieve_date: row.wcc_receive_date,
+    wcc_no: row.wcc_no,
+    wcc_recieving_amt: row.wcc_receiving_amt,
+    remarks: row.remarks,
+  }));
+
+  updateStatus(payload, {
+    onSuccess: () => {
+      handleSelectAll(false);
+    },
+  });
+};
   const handleCancel = () => {
     handleSelectAll(false);
   };

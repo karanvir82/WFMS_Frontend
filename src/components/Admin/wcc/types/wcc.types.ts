@@ -93,11 +93,11 @@ export interface WccResponse {
 
 export interface WccTableItem {
   id: number;
-
+wcc_bundle_id:number;
   date: string;
   site_id: string;
   site_name: string;
-
+work_site_id:number;
   sign_completion_date: string;
   work_done: number;
 
@@ -105,6 +105,7 @@ export interface WccTableItem {
   wcc_receive_date: string;
 
   wcc_status: string;
+  wcc_status_code:number;
 
   wcc_no: string;
   wcc_receiving_amt: number;
@@ -158,8 +159,17 @@ export interface WccHeaderProps {
 }
 
 export interface UpdateWccStatusItem {
-  wcc_id: number;
+                 // newly created WCC record id
+  work_site_id: number;
+  po_id: number;
   status: number;
+  wcc_bundle_id: number;
+  wcc_sign_completion_dt: string;
+  wcc_recieve_date: string;
+  wcc_no: string;
+  wcc_recieving_amt: number;
+  remarks: string;
+
 }
 
 export type UpdateWccStatusPayload = UpdateWccStatusItem[];

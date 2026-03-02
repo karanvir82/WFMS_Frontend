@@ -40,7 +40,7 @@ const WccTableSection: React.FC<WccTableProps> = ({
     columnFilters,
     setColumnFilters,
 }) => {
-  const isSelectionEnabled = activeTab === "Pending";
+  const isSelectionEnabled = activeTab==="Pending";
 
   // Custom cell renderers specific to WCC
   const enhancedColumns = React.useMemo(() => {

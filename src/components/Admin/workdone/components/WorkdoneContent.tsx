@@ -29,6 +29,7 @@ import { useProject } from "@/hooks/useProject";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { ops, pm } from "@/utils/constants";
 import { useReportedTo } from "@/hooks/useUser";
+import { usePurchaseOrders } from "@/hooks/usePO";
 
 // import WorkDoneHeader from "./WorkdoneHeader";
 
@@ -88,8 +89,8 @@ const [columnFilters, setColumnFilters] = useState<
   const circleFilterOptions = useMemo(() => {
     return (
       circles?.map((circle: any) => ({
-        label: circle.code,
-        value: String(circle.code),
+        label: String(circle.code),
+        value: String(circle.id),
       })) || []
     );
   }, [circles]);
@@ -119,6 +120,8 @@ const [columnFilters, setColumnFilters] = useState<
    
   );
 
+
+
   // 🟦 Memoized reported-to options
   const reportedToOptions = useMemo(() => {
     if (!reportedData?.data) return [];
@@ -135,7 +138,7 @@ const [columnFilters, setColumnFilters] = useState<
     {
       page: currentPage,
       page_size: itemsPerPage,
-      date: filters?.date_filter,
+      date_filter: filters?.date_filter,
       from_date: filters?.from_date,
       to_date: filters?.to_date,
       // circle: columnFilters.circle ?? undefined,
@@ -153,11 +156,34 @@ project_id:
   columnFilters.pm_name?.length
     ?columnFilters.pm_name.join(",")
     : undefined,
+        circle_id: columnFilters.circle?.length
+    ?  columnFilters.circle.join(",")
+    : undefined,
+    status: columnFilters.status?.length
+    ?  columnFilters.status.join(",")
+    : undefined,
+      po_id: columnFilters.po_number?.length
+    ?  columnFilters.po_number.join(",")
+    : undefined,
     },
-    
+
     activeTab === "Work Done Submission",
   );
+  const { data: poData, isLoading: poLoading } = usePurchaseOrders({
+    is_all: true,
+    enabled: true,
+  });
 
+  const po = poData?.data?.purchase_orders;
+
+    const poFilterOptions = useMemo(() => {
+    return (
+      po?.map((po: any) => ({
+        label: po.po_number,
+        value: String(po.id),
+      })) || []
+    );
+  }, [po]);
   const apiData: WorkDoneItem[] = useMemo(() => {
     if (!workData?.data?.records) return [];
     return transformApiResponseToWorkDoneItems(workData.data.records);
@@ -276,6 +302,12 @@ project_id:
           filterOption: projectFilterOptions,
         };
       }
+         if (col.accessorKey === "po_number") {
+        return {
+          ...col,
+          filterOption: poFilterOptions,
+        };
+      }
       if(col.accessorKey==="pm_name"){
         return{
           ...col,
@@ -285,7 +317,7 @@ project_id:
 
       return col;
     });
-  }, [circleFilterOptions, siteFilterOptions, projectFilterOptions,reportedToOptions]);
+  }, [circleFilterOptions, siteFilterOptions, projectFilterOptions,reportedToOptions,poFilterOptions]);
 
   const [visibleColumns, setVisibleColumns] = useState(defaultVisibleColumns);
 
