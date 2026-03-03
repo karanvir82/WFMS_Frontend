@@ -106,8 +106,8 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
                       type="checkbox"
                       disabled={
     activeTab === "Work Done Submission"
-      ? (row.wd_status !== "IN_DRAFT" || row.status !== "COMPLETED")
-      : row.status !== "COMPLETED"
+      ? (row.wd_status !== "IN PROGRESS" || row.status !== "COMPLETED")
+      : row.status !== "COMPLETED" || row.wd_status=== "IN PROGRESS"
   }
                       checked={checkedRows.some(
                         (item) =>

@@ -10,6 +10,7 @@ import {
 import {
   WDSubmissionLockAssignment,
   WDSubmissionLockPayload,
+  WorkDoneFilters,
   WorkDoneItem,
 } from "../types/workdone.types";
 import { transformApiResponseToWorkDoneItems } from "../utils/helper";
@@ -30,17 +31,72 @@ import { useAuthSession } from "@/hooks/useAuthSession";
 import { ops, pm } from "@/utils/constants";
 import { useReportedTo } from "@/hooks/useUser";
 import { usePurchaseOrders } from "@/hooks/usePO";
+import { ColumnFilterValue, NumberFilterValue } from "@/types/filters";
 
 // import WorkDoneHeader from "./WorkdoneHeader";
+
+const NUMBER_FILTER_PARAM_MAP = {
+  wd: "work_done_filter",
+  claim: "claims_filter",
+  salary: "salary_filter",
+  transport: "transport_filter",
+  material: "material_filter",
+  misc: "misc_filter",
+  total_cost: "total_cost_filter",
+  delta: "net_value_filter",
+    visit_no: "visit_no",
+} as const;
+
+type NumberFilterParamKey =
+  (typeof NUMBER_FILTER_PARAM_MAP)[keyof typeof NUMBER_FILTER_PARAM_MAP];
+
+const serializeNumberFilterValue = (
+  value?: NumberFilterValue,
+): string | undefined => {
+  if (!value || !value.operator) return undefined;
+
+  if (value.operator === "between") {
+    if (
+      value.value === undefined ||
+      value.value === null ||
+      value.valueTo === undefined ||
+      value.valueTo === null
+    ) {
+      return undefined;
+    }
+
+    return JSON.stringify({
+      operator: value.operator,
+      value: value.value,
+      value_max: value.valueTo,
+    });
+  }
+
+  if (value.value === undefined || value.value === null) {
+    return undefined;
+  }
+
+  return JSON.stringify({
+    operator: value.operator,
+    value: value.value,
+  });
+};
+
+const getMultiSelectFilterValue = (value?: ColumnFilterValue) => {
+  if (Array.isArray(value) && value.length) {
+    return value.join(",");
+  }
+  return undefined;
+};
 
 const WorkDoneContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>("All Sites");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Column filtering state
-const [columnFilters, setColumnFilters] = useState<
-  Record<string, (string | number)[]>
->({});
+  const [columnFilters, setColumnFilters] = useState<
+    Record<string, ColumnFilterValue>
+  >({});
   const [filters, setFilters] = useState<any>({});
 
   const [sortField, setSortField] = useState<string | null>(null);
@@ -130,6 +186,29 @@ const [columnFilters, setColumnFilters] = useState<
       label: `${employee.name}`,
     }));
   }, [reportedData]);
+
+  const numberFilterParams = useMemo(() => {
+    const params: Partial<Record<NumberFilterParamKey, string>> = {};
+
+    (Object.keys(NUMBER_FILTER_PARAM_MAP) as Array<
+      keyof typeof NUMBER_FILTER_PARAM_MAP
+    >).forEach((columnKey) => {
+      const filterKey = NUMBER_FILTER_PARAM_MAP[columnKey];
+      const rawValue = columnFilters[columnKey];
+
+      if (rawValue && !Array.isArray(rawValue)) {
+        const serialized = serializeNumberFilterValue(
+          rawValue as NumberFilterValue,
+        );
+
+        if (serialized) {
+          params[filterKey] = serialized;
+        }
+      }
+    });
+
+    return params;
+  }, [columnFilters]);
   const {
     data: workData,
     isLoading: isWorkdataLoading,
@@ -142,29 +221,15 @@ const [columnFilters, setColumnFilters] = useState<
       from_date: filters?.from_date,
       to_date: filters?.to_date,
       // circle: columnFilters.circle ?? undefined,
- site_id:
-  columnFilters.site_id?.length
-    ? columnFilters.site_id.join(",")
-    : undefined,
+    site_id: getMultiSelectFilterValue(columnFilters.site_id),
 
-project_id:
-  columnFilters.project?.length
-    ?  columnFilters.project.join(",")
-    : undefined,
+    project_id: getMultiSelectFilterValue(columnFilters.project),
       view_type: viewType ?? null,
-     assigned_by:
-  columnFilters.pm_name?.length
-    ?columnFilters.pm_name.join(",")
-    : undefined,
-        circle_id: columnFilters.circle?.length
-    ?  columnFilters.circle.join(",")
-    : undefined,
-    status: columnFilters.status?.length
-    ?  columnFilters.status.join(",")
-    : undefined,
-      po_id: columnFilters.po_number?.length
-    ?  columnFilters.po_number.join(",")
-    : undefined,
+    assigned_by: getMultiSelectFilterValue(columnFilters.pm_name),
+    circle_id: getMultiSelectFilterValue(columnFilters.circle),
+    status: getMultiSelectFilterValue(columnFilters.status),
+    po_id: getMultiSelectFilterValue(columnFilters.po_number),
+    ...numberFilterParams,
     },
 
     activeTab === "Work Done Submission",
@@ -255,7 +320,7 @@ project_id:
   const handleRowSelect = (id: string | number) => {
     const row = paginatedData.find((r) => r.id === id);
 
-    if (!row || row.status !== "IN_DRAFT") return;
+    if (!row || row.status !== "IN PROGRESS") return;
 
     setSelectedRows((prev) =>
       prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id],
@@ -265,7 +330,7 @@ project_id:
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
       const selectableIds = paginatedData
-        .filter((row) => row.status === "IN_DRAFT")
+        .filter((row) => row.status === "IN PROGRESS")
         .map((row) => row.id);
 
       setSelectedRows(selectableIds);
@@ -275,7 +340,7 @@ project_id:
   };
 
   const isRowSelectable = (row: WorkDoneItem) => {
-    return row.status === "IN_DRAFT";
+    return row.status === "IN PROGRESS";
   };
 
   const tabs = workdoneTabs;
@@ -407,7 +472,7 @@ const handleSubmitRow = () => {
   type.activities?.forEach((activity) => {
     if (
       activity.work_assignment_id &&
-      activity.wd_status === "IN_DRAFT"
+      activity.wd_status === "IN PROGRESS"
     ) {
       assignments.push({
         id: activity.work_assignment_id,

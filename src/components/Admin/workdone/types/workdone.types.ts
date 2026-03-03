@@ -1,7 +1,8 @@
 import { Column } from "@/types/tables";
+import { ColumnFilterValue } from "@/types/filters";
 
-export type ActivityStatus = "COMPLETED" | "Pending" | "OPEN" | "NA";
-export type WDStatus = "Submitted" | "Completed" | "Pending" | "NA"|"IN_DRAFT";
+export type ActivityStatus = string;
+export type WDStatus =string;
 
 export interface UIActivity {
   id: number;
@@ -18,12 +19,8 @@ export interface UIWorkType {
   activities: UIActivity[];
 }
 export type WorkDoneStatus =
-  | "Completed"
-  | "Pending"
-  | "NA"
-  | "OPEN"
-  | "SUBMITTED"
-  |"IN_DRAFT";
+
+  string;
 
 export interface WorkDoneItem {
   id: number;
@@ -93,10 +90,10 @@ export interface WorkDoneTableProps {
   allColumns: Column<WorkDoneItem>[];
   visibleColumns: string[];
   setVisibleColumns: (cols: string[]) => void;
-    columnFilters?: Record<string, (string | number)[]>; // Changed from array to single value
-    setColumnFilters?: React.Dispatch<
-      React.SetStateAction<Record<string,(string | number)[]>> // Changed from array to single value
-    >;
+  columnFilters?: Record<string, ColumnFilterValue>;
+  setColumnFilters?: React.Dispatch<
+    React.SetStateAction<Record<string, ColumnFilterValue>>
+  >;
   checkedRows: {
     work_site_id: number;
     work_assignment_id: number;
@@ -335,10 +332,10 @@ export interface TaskItem {
           date_filter?:string;
     from_date?:string;
     to_date?:string;
-       columnFilters?: Record<string, (string | number)[]>; // Changed from array to single value
-    setColumnFilters?: React.Dispatch<
-      React.SetStateAction<Record<string,(string | number)[]>> // Changed from array to single value
-    >;
+  columnFilters?: Record<string, ColumnFilterValue>;
+  setColumnFilters?: React.Dispatch<
+    React.SetStateAction<Record<string, ColumnFilterValue>>
+  >;
 }
 export interface TasksContentProps {
   date_filter?: string;

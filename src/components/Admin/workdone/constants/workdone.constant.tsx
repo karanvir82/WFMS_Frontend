@@ -1,5 +1,5 @@
 import { ArrowDownLeft } from "lucide-react";
-import { WorkDoneItem } from "../types/workdone.types";
+import { TaskItem, WorkDoneItem } from "../types/workdone.types";
 
 
 export const SUMMARY_ITEMS = [
@@ -116,6 +116,8 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: tempFilterOptions,
+     filterType: "multi-select",
+    
   },
   {
     accessorKey: "end_date",
@@ -123,6 +125,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: tempFilterOptions,
+     filterType: "multi-select",
   },
   {
     accessorKey: "site_id",
@@ -130,6 +133,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: tempFilterOptions,
+     filterType: "multi-select",
   },
   {
     accessorKey: "circle",
@@ -137,6 +141,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: tempFilterOptions,
+     filterType: "multi-select",
   },
   {
     accessorKey: "pm_name",
@@ -144,6 +149,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: tempFilterOptions,
+     filterType: "multi-select", 
   },
   {
     accessorKey: "project",
@@ -151,6 +157,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: tempFilterOptions,
+     filterType:"multi-select",
   },
   {
     accessorKey: "visit_no",
@@ -158,6 +165,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: FILTER_OPERATORS,
+     filterType: "number", 
   },
   {
     accessorKey: "po_number",
@@ -165,6 +173,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: tempFilterOptions,
+     filterType: "multi-select", 
   },
   {
     accessorKey: "status",
@@ -175,6 +184,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     cell: (row) => {
       return <StatusBadge status={row.status || "Pending"} />;
     },
+     filterType:"multi-select",
   },
   {
     accessorKey: "wd",
@@ -182,6 +192,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: FILTER_OPERATORS,
+     filterType: "number", 
   },
   {
     accessorKey: "vendor",
@@ -189,6 +200,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: FILTER_OPERATORS,
+         filterType: "number", 
   },
   {
     accessorKey: "claim",
@@ -196,6 +208,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: FILTER_OPERATORS,
+     filterType: "number", 
   },
   {
     accessorKey: "salary",
@@ -203,6 +216,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: FILTER_OPERATORS,
+     filterType: "number", 
   },
   {
     accessorKey: "transport",
@@ -210,6 +224,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: FILTER_OPERATORS,
+     filterType: "number", 
   },
   {
     accessorKey: "material",
@@ -217,6 +232,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: FILTER_OPERATORS,
+     filterType: "number", 
   },
   {
     accessorKey: "misc",
@@ -224,6 +240,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: FILTER_OPERATORS,
+     filterType: "number", 
   },
   {
     accessorKey: "total_cost",
@@ -231,6 +248,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: FILTER_OPERATORS,
+     filterType: "number", 
   },
   {
     accessorKey: "delta",
@@ -238,6 +256,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: FILTER_OPERATORS,
+     filterType: "number", 
   },
 ];
 
@@ -265,7 +284,7 @@ export const defaultVisibleColumns = [
 
 
 
-export const tasksColumns = [
+export const tasksColumns: Column<TaskItem>[] = [
 
 {
 accessorKey: "startDate",
@@ -279,6 +298,7 @@ header: "Employee",
 sortable: true,
     filterable: true,
     filterOption: [],
+  filterType: "multi-select",
 },
 
 
@@ -289,6 +309,7 @@ header: "Site ID",
 sortable: true,
     filterable: true,
     filterOption: [],
+  filterType: "multi-select",
 },
 {
 accessorKey: "poNumber",
@@ -296,6 +317,7 @@ header: "PO Number",
 sortable: true,
     filterable: true,
     filterOption: [],
+  filterType: "multi-select",
 },
 
 {
@@ -310,6 +332,7 @@ header: "Project",
 sortable: true,
     filterable: true,
     filterOption: [],
+  filterType: "multi-select",
 },
 
 
@@ -319,6 +342,7 @@ header: "Type",
 sortable: true,
     filterable: true,
     filterOption: [],
+  filterType: "multi-select",
 },
 
 {

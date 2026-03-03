@@ -20,11 +20,6 @@ export const useWccTable = ({
     initialSortDirection,
   );
 
-  // const filteredByTab = useMemo(() => {
-  //   if (activeTab === "Completed")
-  //     return tableData.filter((item) => item.wcc_status === "COMPLETED");
-  //   return tableData;
-  // }, [tableData, activeTab]);
 
   const sortedData = useMemo(() => {
     const data = [...tableData];
@@ -52,8 +47,7 @@ export const useWccTable = ({
     return sortedData
       .filter(
         (row) =>
-          row.wcc_status === "READY_FOR_SUBMISSION" ||
-          row.wcc_status === "COMPLETED",
+          row.wcc_status !== "SUBMITTED" 
       )
 
       .map((row) => row.id);
@@ -94,9 +88,8 @@ export const useWccTable = ({
     handleRowSelect,
     handleSelectAll,
     isRowSelectable: (row: WccTableItem) =>
-      // row.wcc_status === "READY_FOR_SUBMISSION" ||
-      // row.wcc_status === "COMPLETED",
-      true
+       row.wcc_status !== "SUBMITTED" 
+     
   };
 };
 

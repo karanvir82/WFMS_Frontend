@@ -16,6 +16,54 @@ import useWccSummary from "../hooks/useWccSummary";
 import useWccTable from "../hooks/useWccTable";
 import { useSite } from "@/hooks/useSite";
 import { UpdateWccStatusPayload } from "../types/wcc.types";
+import { ColumnFilterValue, NumberFilterValue } from "@/types/filters";
+
+const WCC_NUMBER_FILTER_PARAM_MAP = {
+  work_done: "work_done_filter",
+  wcc_receiving_amt: "wcc_recieveing_amt_filter",
+} as const;
+
+type WccNumberFilterParamKey =
+  (typeof WCC_NUMBER_FILTER_PARAM_MAP)[keyof typeof WCC_NUMBER_FILTER_PARAM_MAP];
+
+const serializeNumberFilterValue = (
+  value?: NumberFilterValue,
+): string | undefined => {
+  if (!value || !value.operator) return undefined;
+
+  if (value.operator === "between") {
+    if (
+      value.value === undefined ||
+      value.value === null ||
+      value.valueTo === undefined ||
+      value.valueTo === null
+    ) {
+      return undefined;
+    }
+
+    return JSON.stringify({
+      operator: value.operator,
+      value: value.value,
+      value_max: value.valueTo,
+    });
+  }
+
+  if (value.value === undefined || value.value === null) {
+    return undefined;
+  }
+
+  return JSON.stringify({
+    operator: value.operator,
+    value: value.value,
+  });
+};
+
+const getMultiSelectFilterValue = (value?: ColumnFilterValue) => {
+  if (Array.isArray(value) && value.length) {
+    return value.join(",");
+  }
+  return undefined;
+};
 
 const WccContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>("Pending");
@@ -29,7 +77,7 @@ const WccContent: React.FC = () => {
   const poId = searchParams.get("po_id");
   const router = useRouter();
   const [columnFilters, setColumnFilters] = useState<
-    Record<string, (string | number)[]>
+    Record<string, ColumnFilterValue>
   >({});
 
   const { data: sitesData, isLoading: isLoadingSites } = useSite({
@@ -46,19 +94,40 @@ const WccContent: React.FC = () => {
       })) || []
     );
   }, [sites]);
-const viewStatus =
-  activeTab === "Completed" ? "completed" : "all";
+  const viewStatus =
+    activeTab === "Completed" ? "completed" : "all";
+
+  const numberFilterParams = useMemo(() => {
+    const params: Partial<Record<WccNumberFilterParamKey, string>> = {};
+
+    (Object.keys(WCC_NUMBER_FILTER_PARAM_MAP) as Array<
+      keyof typeof WCC_NUMBER_FILTER_PARAM_MAP
+    >).forEach((columnKey) => {
+      const filterKey = WCC_NUMBER_FILTER_PARAM_MAP[columnKey];
+      const rawValue = columnFilters[columnKey];
+
+      if (rawValue && !Array.isArray(rawValue)) {
+        const serialized = serializeNumberFilterValue(
+          rawValue as NumberFilterValue,
+        );
+
+        if (serialized) {
+          params[filterKey] = serialized;
+        }
+      }
+    });
+
+    return params;
+  }, [columnFilters]);
   const { data, isLoading: isWccLoading } = useWcc(Number(poId), {
     page: currentPage,
     limit: itemsPerPage,
     date: filters?.date_filter,
     from_date: filters?.from_date,
     to_date: filters?.to_date,
-     site_id:
-  columnFilters.site_id?.length
-    ? String(columnFilters.site_id[0])
-    : undefined,
-     view_type: viewStatus
+    site_id: getMultiSelectFilterValue(columnFilters.site_id),
+    view_type: viewStatus,
+    ...numberFilterParams,
   });
   const summaryItems = useWccSummary(data);
 
@@ -134,6 +203,8 @@ const viewStatus =
   return (
     <div className="bg-white font-inter dark:bg-gray-900 pb-1.5  relative">
       <WccHeader
+      poID={Number(poId)}
+        filters={filters} 
         onFilterChange={(newFilters) => {
           setFilters(newFilters);
           setSearchQuery(newFilters.keyword || "");

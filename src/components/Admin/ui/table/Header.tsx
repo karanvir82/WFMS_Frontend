@@ -5,6 +5,8 @@ import {
   SortDirection,
 } from "@/components/common/SortableHeader";
 import { ColumnFilter } from "@/components/common/ColumnFilter";
+import NumberColumnFilter from "@/components/common/FormField/NumberColumnFilter";
+import { ColumnFilterValue, NumberFilterValue } from "@/types/filters";
 
 interface HeaderProps<T> {
   columns: Column<T>[];
@@ -19,9 +21,9 @@ interface HeaderProps<T> {
   keyField?: keyof T;
   onSelectAll?: (checked: boolean) => void;
   isRowSelectable?: (row: T) => boolean;
-  columnFilters?: Record<string,(string | number)[]>; // Changed from array to single value
+  columnFilters?: Record<string, ColumnFilterValue>;
   setColumnFilters?: React.Dispatch<
-    React.SetStateAction<Record<string, (string | number)[]>> // Changed from array to single value
+    React.SetStateAction<Record<string, ColumnFilterValue>>
   >;
   tableContainerRef?: React.RefObject<HTMLElement>;
 }
@@ -117,20 +119,41 @@ export function Header<T>({
                   onSort={(k) => col.sortable && onSort?.(k)}
                   sortable={col.sortable !== false}
                 />
-                {col.filterable && (
+                {col.filterable && col.filterType === "multi-select" && (
                   <ColumnFilter
                     columnKey={key}
                     options={options}
-                    selectedValue={columnFilters[key] ?? []} // This is correct, should be single value or null
-                 onChange={(value) =>
-  setColumnFilters?.((prev) => ({
-    ...prev,
-    [key]: value,
-  }))
-}
+                    selectedValue={
+                      Array.isArray(columnFilters[key])
+                        ? (columnFilters[key] as (string | number)[])
+                        : []
+                    }
+                    onChange={(value) =>
+                      setColumnFilters?.((prev) => ({
+                        ...prev,
+                        [key]: value,
+                      }))
+                    }
                     containerRef={tableContainerRef}
                   />
-                )}{" "}
+                )}{" " }
+
+                {col.filterable && col.filterType === "number" && (
+                  <NumberColumnFilter
+                    columnKey={key}
+                    selectedValue={
+                      !Array.isArray(columnFilters[key])
+                        ? (columnFilters[key] as NumberFilterValue)
+                        : undefined
+                    }
+                    onChange={(value) =>
+                      setColumnFilters?.((prev) => ({
+                        ...prev,
+                        [key]: value,
+                      }))
+                    }
+                  />
+                )}
               </div>
             </th>
           );

@@ -26,6 +26,13 @@ export const getExpandedRows = (record: WorkDoneItem): ExpandedRowItem[] => {
 
   return rows;
 };
+
+const formatWdStatus = (status?: string): WDStatus | string => {
+  if (status === "NOT_ADDED") return "NO ENTRY YET";
+  if (status === "IN_DRAFT") return "IN PROGRESS";
+
+  return status || "-";
+};
 import { 
   WorkAssignmentRecord, 
   WorkDoneItem,
@@ -48,7 +55,7 @@ const work_types = record.assignee.flatMap((assignee) =>
           work_assignment_id:activity.work_assignment_id,
       name: activity.name,
       status: activity.status?.label as ActivityStatus || "NA",
-      wd_status: activity.work_done?.status?.label as WDStatus || "NA",
+      wd_status: formatWdStatus(activity.work_done?.status?.label),
       wd_amount: activity.work_done?.amount || 0,
     })),
   }))
@@ -68,7 +75,7 @@ if (record.unassigned && record.unassigned.length > 0) {
           work_assignment_id:activity.work_assignment_id,
           name: activity.name,
           status: activity.status?.label as ActivityStatus || "-",
-          wd_status: activity.work_done?.status?.label as WDStatus || "-",
+         wd_status: formatWdStatus(activity.work_done?.status?.label),
           wd_amount: activity.work_done?.amount || 0,
         })),
       });
@@ -87,7 +94,7 @@ if (record.unassigned && record.unassigned.length > 0) {
     project: record.project.name,
     visit_no: record.visit_no,
     po_number: record.po.po_number,
-    status: record.status?.label as 'Completed' | 'Pending' || '',
+    status:formatWdStatus( record.status?.label) as 'Completed' | 'Pending' || '',
     wd: record.work_done,
     vendor: record.vendor?.name,
     claim: record.claims ? 

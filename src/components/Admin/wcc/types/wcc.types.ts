@@ -1,4 +1,6 @@
  import { Column } from "@/types/tables";
+import { ColumnFilterValue } from "@/types/filters";
+import { ImportData } from "@/types/BulkUpload";
 
 // WCC Status
 export interface WccStatus {
@@ -117,6 +119,8 @@ work_site_id:number;
 
 
 export interface WccHeaderProps {
+  poID?:number;
+    filters: any; 
   onFilterChange: (filters: any) => void;
   items?: {
     title: string;
@@ -145,10 +149,10 @@ export interface WccHeaderProps {
   visibleColumns: string[];
   setVisibleColumns: (columns: string[]) => void;
   selectedRows?: (string | number)[];
-    columnFilters?: Record<string, (string | number)[]>; // Changed from array to single value
-    setColumnFilters?: React.Dispatch<
-      React.SetStateAction<Record<string,(string | number)[]>> // Changed from array to single value
-    >;
+  columnFilters?: Record<string, ColumnFilterValue>;
+  setColumnFilters?: React.Dispatch<
+    React.SetStateAction<Record<string, ColumnFilterValue>>
+  >;
   handleRowSelect?: (id: string | number) => void;
   handleSelectAll?: (checked: boolean) => void;
   isRowSelectable?: (row: WccTableItem) => boolean;
@@ -205,3 +209,59 @@ export interface WccFilter {
   work_done_filter?: string;
   wcc_recieveing_amt_filter?: string;
 }
+export type ExportRow = {
+  wcc_bundle_id: string;
+  po_number: string;
+  site_id: string;
+  type: string;
+  activity: string;
+  wcc_status: string;
+  wcc_sign_completion_date: string;
+  wcc_recive_date: string;
+  wcc_no: string;
+  wcc_recieving_amt: string;
+  remarks: string;
+};
+
+export interface UploadResponse {
+  data: {
+    file_id: string;
+    required_columns: string[];
+    optional_columns: string[];
+    mapped_columns: Record<string, string>;
+    file_columns: string[];
+  };
+  message: string;
+  success: boolean;
+  code: number;
+}
+
+
+export interface PreviewResponse {
+  data: {
+    file_id: string;
+    ready_to_insert: number;
+    total_rows: number;
+    skipped_rows: number;
+    unmapped_columns: string[];
+    logs: any[];
+    error_rows: number;
+    duplicate_rows: number;
+    mapped_columns: Record<string, string>;
+  };
+  message: string;
+  success: boolean;
+  code: number;
+}
+export interface PreviewStepProps {
+  previewData: ImportData;
+  onImport: (payload: any) => void;
+}
+export interface PreviewRowProps {
+  label: string;
+  sectionKey: string;
+  openSection: string | null;
+  toggleSection: (key: string) => void;
+  details: any;
+  previewData: ImportData;
+} 

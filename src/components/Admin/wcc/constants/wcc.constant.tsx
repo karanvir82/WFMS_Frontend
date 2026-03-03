@@ -1,4 +1,4 @@
-import { WccTableItem } from "../types/wcc.types";
+import { ExportRow, WccTableItem } from "../types/wcc.types";
 import { Column } from "@/types/tables"
 
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -29,6 +29,7 @@ export const wccColumns: Column<WccTableItem>[] = [
     sortable: true,
     filterable: true,
     filterOption: tempFilterOptions,
+    filterType: "multi-select",
   },
 
   {
@@ -41,6 +42,8 @@ export const wccColumns: Column<WccTableItem>[] = [
     accessorKey: "work_done",
     header: "Work Done",
     sortable: true,
+    filterable: true,
+    filterType: "number",
   },
 
   {
@@ -77,6 +80,8 @@ export const wccColumns: Column<WccTableItem>[] = [
   {
     accessorKey: "wcc_receiving_amt",
     header: "WCC Rec Amt.",
+    filterable: true,
+    filterType: "number",
   },
 
   {
@@ -89,7 +94,19 @@ export const wccColumns: Column<WccTableItem>[] = [
     header: "Invoice No.",
   },
 ];
-
+export const exportFields: (keyof ExportRow)[] = [
+  "wcc_bundle_id",
+  "po_number",
+  "site_id",
+  "type",
+  "activity",
+  "wcc_status",
+  "wcc_sign_completion_date",
+  "wcc_recive_date",
+  "wcc_no",
+  "wcc_recieving_amt",
+  "remarks",
+];
 export const defaultVisibleColumns = [
   "date",
   "site_id",

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { PaginationConfig, Column } from "@/types/tables";
+import { ColumnFilterValue } from "@/types/filters";
 import Pagination from "@/components/TableComponent/pagination";
 import { Header } from "@/components/Admin/ui/table/Header";
 import { Row } from "@/components/Admin/ui/table/Row";
@@ -32,10 +33,10 @@ interface DataTableProps<T> {
   onRowSelect?: (id: string | number) => void;
   onSelectAll?: (checked: boolean) => void;
   isRowSelectable?: (row: T) => boolean;
-    columnFilters?: Record<string, (string | number)[]>; // Changed from array to single value
-    setColumnFilters?: React.Dispatch<
-      React.SetStateAction<Record<string, (string | number)[]>> // Changed from array to single value
-    >;
+  columnFilters?: Record<string, ColumnFilterValue>;
+  setColumnFilters?: React.Dispatch<
+    React.SetStateAction<Record<string, ColumnFilterValue>>
+  >;
 }
 
 // Helper to determine width class based on index to mimic organic look

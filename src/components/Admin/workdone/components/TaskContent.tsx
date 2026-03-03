@@ -13,6 +13,14 @@ import { useProject } from "@/hooks/useProject";
 import { usePurchaseOrders } from "@/hooks/usePO";
 import { useUser } from "@/hooks/useUser";
 import { useType } from "@/hooks/useType";
+import { ColumnFilterValue } from "@/types/filters";
+
+const getMultiSelectFilterValue = (value?: ColumnFilterValue) => {
+  if (Array.isArray(value) && value.length) {
+    return value.join(",");
+  }
+  return undefined;
+};
 
 const TasksContent: React.FC<TasksContentProps> = ({
   date_filter,
@@ -37,7 +45,7 @@ const TasksContent: React.FC<TasksContentProps> = ({
     defaultVisibleTaskColumns,
   );
   const [columnFilters, setColumnFilters] = useState<
-    Record<string, (string | number)[]>
+    Record<string, ColumnFilterValue>
   >({});
 
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
@@ -98,7 +106,7 @@ const TasksContent: React.FC<TasksContentProps> = ({
     return (
       user?.map((user: any) => ({
         label: user?.name,
-        value: String(user?.id),
+        value: String(user?.employee_id),
       })) || []
     );
   }, [user]);
@@ -122,22 +130,10 @@ const TasksContent: React.FC<TasksContentProps> = ({
     from_date: from_date,
     to_date: to_date,
     date_filter: date_filter,
-project_id: columnFilters.project?.length
-  ? columnFilters.project.join(",")
-  : undefined,
-
-employee_id: columnFilters.employee?.length
-  ? columnFilters.employee.join(",")
-  : undefined,
-
-type_id: columnFilters.typeDisplay?.length
-  ? columnFilters.typeDisplay.join(",")
-  : undefined,
-
-site_id: columnFilters.siteId?.length
-  ? columnFilters.siteId.join(",")
-  : undefined,
-
+    project_id: getMultiSelectFilterValue(columnFilters.project),
+    employee_id: getMultiSelectFilterValue(columnFilters.employee),
+    type_id: getMultiSelectFilterValue(columnFilters.typeDisplay),
+    site_id: getMultiSelectFilterValue(columnFilters.siteId),
   });
 
 
@@ -223,7 +219,9 @@ site_id: columnFilters.siteId?.length
 
   // FILTER VISIBLE COLUMNS
   const columns = useMemo(() => {
-    return allColumns.filter((col) => visibleColumns.includes(col.accessorKey));
+    return allColumns.filter((col) =>
+      visibleColumns.includes(col.accessorKey as string),
+    );
   }, [visibleColumns, allColumns]);
 
   return (

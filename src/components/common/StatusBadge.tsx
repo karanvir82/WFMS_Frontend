@@ -7,7 +7,7 @@ export const WCC_STATUS_COLORS: Record<string, string> = {
   COMPLETED: "text-green-light-9",
   APPROVED: "text-green-light-9",
   SUBMITTED: "text-green-light-9",
-
+  "IN PROGRESS": "text-yellow-light-5",
   WIP: "text-yellow-light-5",
   PENDING: "text-yellow-light-3",
 
@@ -16,6 +16,7 @@ export const WCC_STATUS_COLORS: Record<string, string> = {
 
   REJECT: "text-red-light-1",
   REJECTED: "text-red-light-1",
+  REVERTED:"text-red-light-1",
   "REJECT WITH AMENDMENT": "text-red-light-1",
   NA: "text-red-light-1",
 

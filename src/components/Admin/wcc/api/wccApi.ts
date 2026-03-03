@@ -1,5 +1,6 @@
 import httpClient from "@/lib/api/httpClient";
-import { postResponse, UpdateWccStatusPayload, WccFilter, WccResponse } from "../types/wcc.types";
+import { postResponse, PreviewResponse, UpdateWccStatusPayload, UploadResponse, WccFilter, WccResponse } from "../types/wcc.types";
+import { ImportPayload, ImportResponse } from "@/types/BulkUpload";
 
 export async function getWccAll(
   po_id: number,
@@ -41,3 +42,42 @@ export async function updateWccStatus(
 
   return response.data;
 }
+
+export const uploadBulkWccFile = async (
+  file: File
+): Promise<UploadResponse> => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await httpClient.post<UploadResponse>(
+    "/wcc/bulk/upload",
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+
+  return response.data;
+};
+
+export const previewBulkWcc = async (
+  payload: ImportPayload
+): Promise<PreviewResponse> => {
+  const response = await httpClient.post<PreviewResponse>(
+    "/wcc/bulk/preview",
+    payload
+  );
+  return response.data;
+};
+
+export const importBulkWcc = async (
+  payload: ImportPayload
+): Promise<ImportResponse> => {
+  const response = await httpClient.post<ImportResponse>(
+    "/wcc/bulk/import",
+    payload
+  );
+  return response.data;
+};
