@@ -36,6 +36,7 @@ export const SUMMARY_ITEMS = [
 import { Column } from "@/types/tables";
 
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { ColumnFilterValue, NumberFilterValue } from "@/types/filters";
 
 export const workdoneTabs = [
   {
@@ -115,17 +116,14 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     header: "Start Date",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
-     filterType: "multi-select",
-    
+    filterType: "date",
   },
   {
     accessorKey: "end_date",
     header: "End Date",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
-     filterType: "multi-select",
+    filterType: "date",
   },
   {
     accessorKey: "site_id",
@@ -366,4 +364,82 @@ export const defaultVisibleTaskColumns = [
 "visitNo",
 "poNumber"
 
+];
+
+export const NUMBER_FILTER_PARAM_MAP = {
+  wd: "work_done_filter",
+  claim: "claims_filter",
+  salary: "salary_filter",
+  transport: "transport_filter",
+  material: "material_filter",
+  misc: "misc_filter",
+  total_cost: "total_cost_filter",
+  delta: "net_value_filter",
+    visit_no: "visit_no",
+} as const;
+
+export const serializeNumberFilterValue = (
+  value?: NumberFilterValue,
+): string | undefined => {
+  if (!value || !value.operator) return undefined;
+
+  if (value.operator === "between") {
+    if (
+      value.value === undefined ||
+      value.value === null ||
+      value.valueTo === undefined ||
+      value.valueTo === null
+    ) {
+      return undefined;
+    }
+
+    return JSON.stringify({
+      operator: value.operator,
+      value: value.value,
+      value_max: value.valueTo,
+    });
+  }
+
+  if (value.value === undefined || value.value === null) {
+    return undefined;
+  }
+
+  return JSON.stringify({
+    operator: value.operator,
+    value: value.value,
+  });
+};
+
+ export const getMultiSelectFilterValue = (value?: ColumnFilterValue) => {
+  if (Array.isArray(value) && value.length) {
+    return value.join(",");
+  }
+  return undefined;
+};
+
+export const workDoneExportFields = [
+  "start_date",
+  "end_date",
+  "site_id",
+  "circle",
+  "pm",
+  "project",
+  "visit_number",
+  "po_number",
+  "status",
+  "work_done",
+  "vendor",
+  "claims",
+  "salary",
+  "transport",
+  "material",
+  "misc",
+  "total_cost",
+  "delta",
+  "assignee",
+  "type",
+  "activity",
+  "wd_status",
+  "activity_status",
+  "amount",
 ];

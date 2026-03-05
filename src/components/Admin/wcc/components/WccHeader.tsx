@@ -6,7 +6,7 @@ import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
-import { wccHref, wccLabel } from "@/utils/breadCrumbsConstant";
+import { poTabelHref, poTabelLabel, wccHref, wccLabel } from "@/utils/breadCrumbsConstant";
 import { MenuDropdown } from "@/components/Admin/ui/ImportExportMenu/ImportExportMenu";
 import { ExportIcon } from "@/components/Admin/svg/svg";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -75,7 +75,7 @@ const WccHeader: React.FC<WccHeaderProps> = ({
           wcc_bundle_id: String(record.wcc_bundle_id ?? "N/A"),
           po_number: poNumber,
           site_id: record.site?.site_id ?? "N/A",
-          wcc_status: record.wcc_status?.label ?? "N/A",
+          wcc_status: record.wcc_status?.code ?? "N/A",
           wcc_sign_completion_date: record.wcc_sign_completion_dt ?? "N/A",
           wcc_recive_date: record.wcc_recieve_date ?? "N/A",
           wcc_no: record.wcc_no ?? "N/A",
@@ -148,7 +148,7 @@ const WccHeader: React.FC<WccHeaderProps> = ({
 
       // Force Excel text format
       if (field === "wcc_bundle_id") {
-        return `"="${value}""`;
+        return `${value}`;
       }
 
       return `"${value}"`;
@@ -201,7 +201,11 @@ const WccHeader: React.FC<WccHeaderProps> = ({
   };
 
     const handleImport = () => {
-    router.push("/admin/wcc/upload");
+        if (!poID) {
+    toast.error("PO ID not found");
+    return;
+  }
+     router.push(`/admin/wcc/upload?po_id=${poID}`);
  
   };
 
@@ -221,7 +225,7 @@ const WccHeader: React.FC<WccHeaderProps> = ({
 
         {/* Right */}
         <div className="flex items-center space-x-1">
-          <Breadcrumbs items={[{ label: wccLabel, href: wccHref }]} />
+          <Breadcrumbs items={[  { label: poTabelLabel, href: poTabelHref },{ label: wccLabel, href: wccHref }]} />
 
           {/* Filter */}
           <div className="relative mt-2">

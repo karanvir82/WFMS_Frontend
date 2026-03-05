@@ -56,7 +56,18 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   const isSelectionEnabled = activeTab === "Work Done Submission" && isDH;
   const renderExpandedRow = (record: WorkDoneItem) => {
     const rows = getExpandedRows(record);
-    if (!rows.length) return null;
+ if (!rows.length) {
+  return (
+    <tr className="">
+   
+      <td colSpan={13} className="text-center py-3 text-xs text-gray-600">
+        No Record Found
+      </td>
+      <td colSpan={11}></td>
+      
+    </tr>
+  );
+}
     return (
       <>
         {/* Header Row */}

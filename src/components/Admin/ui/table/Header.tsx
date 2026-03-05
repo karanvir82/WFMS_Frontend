@@ -6,7 +6,8 @@ import {
 } from "@/components/common/SortableHeader";
 import { ColumnFilter } from "@/components/common/ColumnFilter";
 import NumberColumnFilter from "@/components/common/FormField/NumberColumnFilter";
-import { ColumnFilterValue, NumberFilterValue } from "@/types/filters";
+import DateColumnFilter from "@/components/common/FormField/DateColumnFilter";
+import { ColumnFilterValue, NumberFilterValue, DateFilterValue } from "@/types/filters";
 
 interface HeaderProps<T> {
   columns: Column<T>[];
@@ -144,6 +145,23 @@ export function Header<T>({
                     selectedValue={
                       !Array.isArray(columnFilters[key])
                         ? (columnFilters[key] as NumberFilterValue)
+                        : undefined
+                    }
+                    onChange={(value) =>
+                      setColumnFilters?.((prev) => ({
+                        ...prev,
+                        [key]: value,
+                      }))
+                    }
+                  />
+                )}
+
+                {col.filterable && col.filterType === "date" && (
+                  <DateColumnFilter
+                    columnKey={key}
+                    selectedValue={
+                      !Array.isArray(columnFilters[key]) && columnFilters[key]
+                        ? (columnFilters[key] as DateFilterValue)
                         : undefined
                     }
                     onChange={(value) =>

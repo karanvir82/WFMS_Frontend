@@ -5,6 +5,7 @@ import ConfigureStep from "@/components/BulkUpload/ConfigureStep";
 import MapViewsStep from "@/components/BulkUpload/MapViewsStep";
 import PreviewStep from "@/components/BulkUpload/PreviewStep";
 import { createUploadStore } from "@/store/useUploadStore";
+import { useSearchParams } from "next/navigation";
 
 import { useBulkWccUpload, useImportWcc, usePreviewWccUpload } from "../hooks/useWcc";
 
@@ -23,6 +24,7 @@ const wccLabelMap: Record<string, string> = {
   wcc_recieving_amt: "WCC Receiving Amount",
   remarks: "Remarks",
 };
+
   const WccMapViewsStep = React.forwardRef<any, any>((props, ref) => (
     <MapViewsStep
       {...props}
@@ -48,6 +50,17 @@ const WccBulkUpload: React.FC = () => {
     resetAll,
   } = useWccUploadStore();
 
+const searchParams = useSearchParams();
+const [poID, setPoID] = React.useState<string | null>(null);
+
+React.useEffect(() => {
+  const id = searchParams.get("po_id"); // ✅ fixed
+  if (id) {
+    setPoID(id);
+  }
+}, [searchParams]);
+
+console.log("PO ID from URL:", poID);
   const mappedColumnsRef = React.useRef<Record<string, string>>({});
 
   const uploadMutation = useBulkWccUpload();
@@ -151,7 +164,7 @@ const WccBulkUpload: React.FC = () => {
       ]}
       currentStep={step}
       onStepChange={setStep}
-      redirectPath="/admin/wcc/upload"
+      redirectPath={`/admin/wcc?po_id=${poID}`}
       ConfigureStepComponent={WccConfigureStep}
       MapViewsStepComponent={WccMapViewsStep}
       PreviewStepComponent={WccPreviewStep}

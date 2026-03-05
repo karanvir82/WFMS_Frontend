@@ -200,7 +200,7 @@ export interface WccFilter {
   limit?: number;
   from_date?: string;
   to_date?: string;
-  date?: string;
+  date_filter?: string;
   site_id?: string;
   wcc_status?: string;
   columns?: string;

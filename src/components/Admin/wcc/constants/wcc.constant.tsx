@@ -20,6 +20,16 @@ export const tempFilterOptions = [
   },
 ];
 
+export const FILTER_OPERATORS = [
+  { value: "eq", label: "Equals" },
+  { value: "neq", label: "Not Equals" },
+  { value: "gt", label: "Greater Than" },
+  { value: "gte", label: "Greater Than Or Equal" },
+  { value: "lt", label: "Less Than" },
+  { value: "lte", label: "Less Than Or Equal" },
+  { value: "between", label: "Between" },
+];
+
 export const wccColumns: Column<WccTableItem>[] = [
   { accessorKey: "date", header: "Date", sortable: true },
 
@@ -44,6 +54,8 @@ export const wccColumns: Column<WccTableItem>[] = [
     sortable: true,
     filterable: true,
     filterType: "number",
+    filterOption: FILTER_OPERATORS,
+       
   },
 
   {
@@ -82,6 +94,8 @@ export const wccColumns: Column<WccTableItem>[] = [
     header: "WCC Rec Amt.",
     filterable: true,
     filterType: "number",
+    filterOption: FILTER_OPERATORS,
+        
   },
 
   {
@@ -92,6 +106,9 @@ export const wccColumns: Column<WccTableItem>[] = [
   {
     accessorKey: "invoice_no",
     header: "Invoice No.",
+      filterable: true,
+    filterOption: FILTER_OPERATORS,
+         filterType: "number", 
   },
 ];
 export const exportFields: (keyof ExportRow)[] = [

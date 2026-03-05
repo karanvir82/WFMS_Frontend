@@ -122,7 +122,7 @@ const WccContent: React.FC = () => {
   const { data, isLoading: isWccLoading } = useWcc(Number(poId), {
     page: currentPage,
     limit: itemsPerPage,
-    date: filters?.date_filter,
+    date_filter: filters?.date_filter,
     from_date: filters?.from_date,
     to_date: filters?.to_date,
     site_id: getMultiSelectFilterValue(columnFilters.site_id),

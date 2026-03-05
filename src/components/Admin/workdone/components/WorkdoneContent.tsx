@@ -8,6 +8,7 @@ import {
   useWorkDone,
 } from "../hooks/useWorkdone";
 import {
+  NumberFilterParamKey,
   WDSubmissionLockAssignment,
   WDSubmissionLockPayload,
   WorkDoneFilters,
@@ -16,6 +17,9 @@ import {
 import { transformApiResponseToWorkDoneItems } from "../utils/helper";
 import {
   defaultVisibleColumns,
+  getMultiSelectFilterValue,
+  NUMBER_FILTER_PARAM_MAP,
+  serializeNumberFilterValue,
   SUMMARY_ITEMS,
   tempFilterOptions,
   workdoneColumns,
@@ -32,62 +36,6 @@ import { ops, pm } from "@/utils/constants";
 import { useReportedTo } from "@/hooks/useUser";
 import { usePurchaseOrders } from "@/hooks/usePO";
 import { ColumnFilterValue, NumberFilterValue } from "@/types/filters";
-
-// import WorkDoneHeader from "./WorkdoneHeader";
-
-const NUMBER_FILTER_PARAM_MAP = {
-  wd: "work_done_filter",
-  claim: "claims_filter",
-  salary: "salary_filter",
-  transport: "transport_filter",
-  material: "material_filter",
-  misc: "misc_filter",
-  total_cost: "total_cost_filter",
-  delta: "net_value_filter",
-    visit_no: "visit_no",
-} as const;
-
-type NumberFilterParamKey =
-  (typeof NUMBER_FILTER_PARAM_MAP)[keyof typeof NUMBER_FILTER_PARAM_MAP];
-
-const serializeNumberFilterValue = (
-  value?: NumberFilterValue,
-): string | undefined => {
-  if (!value || !value.operator) return undefined;
-
-  if (value.operator === "between") {
-    if (
-      value.value === undefined ||
-      value.value === null ||
-      value.valueTo === undefined ||
-      value.valueTo === null
-    ) {
-      return undefined;
-    }
-
-    return JSON.stringify({
-      operator: value.operator,
-      value: value.value,
-      value_max: value.valueTo,
-    });
-  }
-
-  if (value.value === undefined || value.value === null) {
-    return undefined;
-  }
-
-  return JSON.stringify({
-    operator: value.operator,
-    value: value.value,
-  });
-};
-
-const getMultiSelectFilterValue = (value?: ColumnFilterValue) => {
-  if (Array.isArray(value) && value.length) {
-    return value.join(",");
-  }
-  return undefined;
-};
 
 const WorkDoneContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>("All Sites");
@@ -209,6 +157,29 @@ const WorkDoneContent: React.FC = () => {
 
     return params;
   }, [columnFilters]);
+
+  // Extract date filter values from column filters
+  const dateFilterParams = useMemo(() => {
+const params: Record<string, string | undefined> = {
+  start_date_filter: undefined,
+  end_date_filter: undefined,
+};
+
+    // Handle start_date column filter
+    const startDateFilter = columnFilters.start_date;
+    if (startDateFilter && !Array.isArray(startDateFilter) && 'date' in startDateFilter) {
+      params.start_date_filter = startDateFilter.date;
+    }
+
+    // Handle end_date column filter
+    const endDateFilter = columnFilters.end_date;
+    if (endDateFilter && !Array.isArray(endDateFilter) && 'date' in endDateFilter) {
+      params.end_date_filter = endDateFilter.date;
+    }
+
+    return params;
+  }, [columnFilters]);
+
   const {
     data: workData,
     isLoading: isWorkdataLoading,
@@ -230,7 +201,8 @@ const WorkDoneContent: React.FC = () => {
     status: getMultiSelectFilterValue(columnFilters.status),
     po_id: getMultiSelectFilterValue(columnFilters.po_number),
     ...numberFilterParams,
-    },
+   ...(dateFilterParams.start_date_filter && { start_date_filter: dateFilterParams.start_date_filter }),
+...(dateFilterParams.end_date_filter && { end_date_filter: dateFilterParams.end_date_filter }), },
 
     activeTab === "Work Done Submission",
   );
@@ -543,6 +515,7 @@ const handleRevertCheckbox = () => {
   return (
     <div className="bg-white dark:bg-gray-900 font-inter pb-1.5 relative">
       <WorkDoneHeader
+   filters={filters} 
         onFilterChange={(newFilters) => {
           setFilters(newFilters);
           setSearchQuery(newFilters.keyword || "");

@@ -1,5 +1,6 @@
 import { Column } from "@/types/tables";
 import { ColumnFilterValue } from "@/types/filters";
+import { NUMBER_FILTER_PARAM_MAP } from "../constants/workdone.constant";
 
 export type ActivityStatus = string;
 export type WDStatus =string;
@@ -60,6 +61,7 @@ export interface ExpandedRowItem {
 
 export interface WorkDoneHeaderProps {
   onFilterChange: (filters: any) => void;
+  filters: any; 
   summaryData?: {
     total_wd_this_month: number;
     wd_today: number;
@@ -366,7 +368,8 @@ po_id?:string|null;
   is_all?: boolean;
 
   view_type?: string | null;
-
+  start_date_filter?:string|null;
+  end_date_filter?:string|null;
   work_done_filter?: string | null;
   salary_filter?: string | null;
   total_cost_filter?: string | null;
@@ -376,3 +379,5 @@ po_id?:string|null;
   claims_filter?: string | null;
   net_value_filter?: string | null;
 }
+ export type NumberFilterParamKey =
+  (typeof NUMBER_FILTER_PARAM_MAP)[keyof typeof NUMBER_FILTER_PARAM_MAP];

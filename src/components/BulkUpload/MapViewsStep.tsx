@@ -152,7 +152,7 @@ useEffect(() => {
                   {field} {isRequired && <span className="text-red-500">*</span>}
                 </div>
 
-                <div className="relative w-full sm:w-[220px]">
+                <div className="relative w-full sm:w-[260px]">
                   <button
                     type="button"
                     onClick={() => toggleDropdown(field)}

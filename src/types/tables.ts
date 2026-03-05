@@ -9,7 +9,7 @@ export interface Column<T> {
   cell?: (item: T,isExpanded?: boolean, onToggle?: () => void) => ReactNode;
   filterOption?: { label: string; value: string | number }[]; // <-- fix here
   rowClassName?: (row: T) => string;
-  filterType?: "multi-select" | "number" | "text";
+  filterType?: "multi-select" | "number" | "text" | "date";
 }
 
 
