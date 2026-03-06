@@ -53,7 +53,7 @@ export const Button = ({
   const sizes = {
     xxs: "text-xs px-1 py-1", // For very tiny actions
     xs: "text-xs px-2 py-1 h-6", // For tiny table actions
-    sm: "text-sm px-3 py-1 h-8", // For Filters
+    sm: "text-sm px-3 py-1 ", // For Filters
     md: "text-sm px-4 py-1 ", // Default
     lg: "text-base px-6 py-3 h-11",
   };
