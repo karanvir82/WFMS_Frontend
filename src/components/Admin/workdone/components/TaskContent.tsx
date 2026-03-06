@@ -203,12 +203,7 @@ const TasksContent: React.FC<TasksContentProps> = ({
   }, [apiData, sortField, sortDirection]);
 
   // PAGINATION
-  const paginatedData = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    const end = start + itemsPerPage;
-
-    return sortedData.slice(start, end);
-  }, [sortedData, currentPage, itemsPerPage]);
+  const paginatedData =sortedData
 
   // SORT HANDLER
   const handleSort = (field: string) => {
