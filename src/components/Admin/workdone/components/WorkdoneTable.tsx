@@ -99,9 +99,14 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
         {rows.map((row, i) => (
           
           <tr
-            key={row.id ?? i}
-            className="bg-gray-50/30 hover:bg-gray-50 border-none text-gray-13"
-          >
+  key={row.id ?? i}
+  className={cn(
+    "bg-gray-50/30 hover:bg-gray-50 border-none",
+    row.wd_status === "IN PROGRESS" && activeTab!== "Work Done Submission" 
+      ? "text-[#CFCFCF]"
+      : "text-gray-13"
+  )}
+>
             <td></td>
             <td className="px-2 py-1 text-xs">{row.start_date}</td>
             <td className="px-2 py-1 text-xs">{row.assignee}</td>
@@ -145,12 +150,24 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
             </td>
 
             <td className="px-2 py-1 text-xs">
-              <StatusBadge status={row.status} className="text-xs" />
+            <StatusBadge
+  status={row.status}
+  className={cn(
+    "text-xs",
+    row.wd_status === "IN PROGRESS" && activeTab!== "Work Done Submission" && "text-[#CFCFCF] border-[#CFCFCF]"
+  )}
+/>
             </td>
             <td className="px-2 py-1 text-xs">
-              <StatusBadge status={row.wd_status} className="text-xs" />
+            <StatusBadge
+  status={row.wd_status}
+  className={cn(
+    "text-xs",
+    row.wd_status === "IN PROGRESS" && activeTab!== "Work Done Submission" && "text-[#CFCFCF] border-[#CFCFCF]"
+  )}
+/>
             </td>
-            <td className="px-2 py-1 text-xs text-yellow-light-3">
+            <td className={`px-2 py-1 text-xs ${row.wd_status === "IN PROGRESS" && activeTab!== "Work Done Submission" ? "text-[#CFCFCF]" : "text-yellow-light-3"}`}>
               ₹ {row.wd_amount}
             </td>
             {i === 0 &&
