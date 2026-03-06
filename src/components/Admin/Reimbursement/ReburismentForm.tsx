@@ -94,6 +94,23 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
     );
   }, [siteByProjectResponse]);
 
+  // Store PO numbers for each site (MULTIPLE mode)
+  const sitePOMap: Record<string | number, { id: number; number: string }[]> = useMemo(() => {
+    const map: Record<string | number, { id: number; number: string }[]> = {};
+    siteByProjectResponse?.data?.sites?.forEach((site: Site) => {
+      map[site.id] = (site.po || []).map(po => ({ id: po.id, number: po.po_number }));
+    });
+    return map;
+  }, [siteByProjectResponse]);
+
+  // Store selected PO for each site
+  const [selectedSitePO, setSelectedSitePO] = useState<Record<string | number, { id: number; number: string } | null>>({});
+
+  // Handler for selecting PO for a site
+  const handleSelectSitePO = (siteId: string | number, po: { id: number; number: string }) => {
+    setSelectedSitePO(prev => ({ ...prev, [siteId]: po }));
+  };
+
   const { data: siteByDateResponse, isLoading: siteByDateLoading } =
     useSitesByDate(selectedDates);
 
@@ -532,21 +549,21 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
           setSiteMode={setSiteMode}
           siteSummary={siteSummary}
           selectedSite={selectedSite}
-          setSelectedProjectId={setSelectedProjectId ||null}
+          setSelectedProjectId={setSelectedProjectId || null}
           setSelectedSite={setSelectedSite}
           selectedSites={selectedSites}
           setSelectedSites={setSelectedSites}
           selectedPurpose={selectedPurpose}
           setSelectedPurpose={setSelectedPurpose}
           selectedProjectId={selectedProjectId || ""}
-          siteOptions={
-            siteMode === "SINGLE" ? siteOptionsByDate : siteOptionsByProject
-          }
-          isLoadingSite={
-            siteMode === "SINGLE" ? siteByDateLoading : siteByProjkectLoading
-          }
+          siteOptions={siteMode === "SINGLE" ? siteOptionsByDate : siteOptionsByProject}
+          isLoadingSite={siteMode === "SINGLE" ? siteByDateLoading : siteByProjkectLoading}
           siteLabelMap={siteLabelMap}
           selectedDates={selectedDates}
+          sitePOMap={sitePOMap}
+          selectedSitePO={selectedSitePO}
+          onSelectSitePO={handleSelectSitePO}
+          showDivider={true}
         />
       </div>
 

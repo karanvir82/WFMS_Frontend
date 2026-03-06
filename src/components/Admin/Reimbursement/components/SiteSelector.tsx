@@ -9,6 +9,11 @@ import { purposeOptions } from "@/types/travelMode";
 import { DateSummaryInput } from "@/components/common/dataSummaryInputField";
 import { FormField } from "@/components/common/FormField/FormField";
 
+interface POOption {
+  id: number;
+  number: string;
+}
+
 interface Props {
   expenseType: "LOCAL" | "OUTSTATION" | null;
   siteMode: SiteMode;
@@ -26,10 +31,17 @@ interface Props {
   selectedProjectId?: string | number;
   siteOptions: Option[];
   isLoadingSite: boolean;
-  setSelectedProjectId: (id:  number|null) => void;
+  setSelectedProjectId: (id: number | null) => void;
   siteLabelMap: Record<string | number, string>;
 
-  selectedDates?: string; // 👈 for SINGLE disable logic
+  selectedDates?: string; //  for SINGLE disable logic
+
+  // PO array per site: { [siteId]: POOption[] }
+  sitePOMap?: Record<string | number, POOption[]>;
+  // Optional: selected PO per site
+  selectedSitePO?: Record<string | number, POOption | null>;
+  onSelectSitePO?: (siteId: string | number, po: POOption) => void;
+  showDivider?: boolean;
 }
 
 const SiteSelector: React.FC<Props> = ({
@@ -49,55 +61,60 @@ const SiteSelector: React.FC<Props> = ({
   isLoadingSite,
   siteLabelMap,
   selectedDates,
+  sitePOMap = {},
+  selectedSitePO = {},
+  onSelectSitePO,
+  showDivider = false,
 }) => {
   return (
     <>
       {/* Mode toggle */}
 
-  
       {!expenseType ? (
-      <div className="flex items-center gap-2">
-        <span
-          role="button"
-          tabIndex={0}
-          onClick={() => {
-            if (expenseType) return;
-            setSiteMode("SINGLE");
-            setSelectedSites([]);
-            setSelectedPurpose("");
-            setSelectedProjectId(null);
-            
-          }}
-          className={`text-sm ${
-            siteMode === "SINGLE" ? "text-black" : "text-gray-400"
-          } `}
-        >
-          Site
-        </span>
-
-        {!expenseType && <span>|</span>}
-
-        {!expenseType && (
+        <div className="flex items-center gap-2">
           <span
             role="button"
             tabIndex={0}
             onClick={() => {
               if (expenseType) return;
-              setSiteMode("MULTIPLE");
-              setSelectedSite("");
+              setSiteMode("SINGLE");
+              setSelectedSites([]);
+              setSelectedPurpose("");
+              setSelectedProjectId(null);
             }}
             className={`text-sm ${
-              siteMode === "MULTIPLE" ? "text-black" : "text-gray-400"
-            } ${expenseType ? "cursor-not-allowed" : "cursor-pointer"}`}
+              siteMode === "SINGLE" ? "text-black" : "text-gray-400"
+            } `}
           >
-            Multiple Site
+            Site
           </span>
-        )}
-        <span className="text-red-500 ">*</span>
-      </div>):(
-        <FormField label="Site " required>{""}</FormField>
+
+          {!expenseType && <span>|</span>}
+
+          {!expenseType && (
+            <span
+              role="button"
+              tabIndex={0}
+              onClick={() => {
+                if (expenseType) return;
+                setSiteMode("MULTIPLE");
+                setSelectedSite("");
+              }}
+              className={`text-sm ${
+                siteMode === "MULTIPLE" ? "text-black" : "text-gray-400"
+              } ${expenseType ? "cursor-not-allowed" : "cursor-pointer"}`}
+            >
+              Multiple Site
+            </span>
+          )}
+          <span className="text-red-500 ">*</span>
+        </div>
+      ) : (
+        <FormField label="Site " required>
+          {""}
+        </FormField>
       )}
-    
+
       {!expenseType ? (
         <>
           {siteMode === "SINGLE" && (
@@ -147,34 +164,42 @@ const SiteSelector: React.FC<Props> = ({
           {siteMode === "MULTIPLE" &&
             selectedSites.length > 0 &&
             selectedPurpose && (
-              <div className="flex gap-2 -mt-2">
-                {selectedSites.map((site) => (
-                  <Chip
-                    key={site}
-                    label={siteLabelMap[site]}
-                    onRemove={() =>
-                      setSelectedSites((prev) => prev.filter((s) => s !== site))
-                    }
-                  />
-                ))}
+              <div className="flex flex-wrap gap-2 -mt-2">
+                {selectedSites.map((site) => {
+                  // console.log(sitePOMap[site]); // Should show array of PO objects
+                  return (
+                    <Chip
+                      key={site}
+                      label={siteLabelMap[site]}
+                      onRemove={() =>
+                        setSelectedSites((prev) =>
+                          prev.filter((s) => s !== site),
+                        )
+                      }
+                      poOptions={sitePOMap[site] || []}
+                      selectedPO={selectedSitePO[site] || null}
+                      onSelectPO={(po) => onSelectSitePO?.(site, po)}
+                      showDivider={showDivider}
+                      dropdownTitle="PURCHASE ORDERS"
+                    />
+                  );
+                })}
               </div>
             )}
         </>
       ) : (
         <>
-         
-            <div className="">
-                      {siteMode === "SINGLE" ? (
-                        <TextInput
-                          value={siteLabelMap[selectedSite] || selectedSite || ""}
-                          disabled
-                          className="-mt-1"
-                        />
-                      ) : (
-                        <DateSummaryInput  dates={siteSummary || []}  className="-mt-1" />
-                      )}
-                    </div>
-          
+          <div className="">
+            {siteMode === "SINGLE" ? (
+              <TextInput
+                value={siteLabelMap[selectedSite] || selectedSite || ""}
+                disabled
+                className="-mt-1"
+              />
+            ) : (
+              <DateSummaryInput dates={siteSummary || []} className="-mt-1" />
+            )}
+          </div>
         </>
       )}
     </>
