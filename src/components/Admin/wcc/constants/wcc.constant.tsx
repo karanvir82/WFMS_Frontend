@@ -2,6 +2,7 @@ import { ExportRow, WccTableItem } from "../types/wcc.types";
 import { Column } from "@/types/tables"
 
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { ColumnFilterValue, NumberFilterValue } from "@/types/filters";
 
 export const tempFilterOptions = [
   {
@@ -19,6 +20,14 @@ export const tempFilterOptions = [
     value: "option3",
   },
 ];
+const wccStatusOptions = [
+  { label: "NOT_READY", value: 0 },
+  { label: "READY_FOR_SUBMISSION", value: 1 },
+  { label: "SUBMITTED", value: 2 },
+  { label: "ACCEPTED", value: 3 },
+  { label: "REJECTED", value: 4 },
+  { label: "REJECTED_WITH_AMENDMENT", value: 5 },
+];
 
 export const FILTER_OPERATORS = [
   { value: "eq", label: "Equals" },
@@ -31,7 +40,10 @@ export const FILTER_OPERATORS = [
 ];
 
 export const wccColumns: Column<WccTableItem>[] = [
-  { accessorKey: "date", header: "Date", sortable: true },
+  { accessorKey: "date", header: "Date", sortable: true ,
+    filterable:true,
+    filterType: "date",
+  },
 
   {
     accessorKey: "site_id",
@@ -46,6 +58,8 @@ export const wccColumns: Column<WccTableItem>[] = [
     accessorKey: "sign_completion_date",
     header: "Sign Completion Date",
     sortable: true,
+    filterable:true,
+    filterType: "date",
   },
 
   {
@@ -62,19 +76,25 @@ export const wccColumns: Column<WccTableItem>[] = [
     accessorKey: "wcc_submit_date",
     header: "WCC Submit Date",
     sortable: true,
+        filterable:true,
+    filterType: "date",
   },
 
   {
     accessorKey: "wcc_receive_date",
     header: "WCC Receive Date",
     sortable: true,
+        filterable:true,
+    filterType: "date",
   },
 
   {
   accessorKey: "wcc_status",
   header: "WCC Status",
   sortable: true,
-
+ filterable: true,
+    filterOption: wccStatusOptions,
+    filterType: "multi-select",
   rowClassName: (row) =>
     row.wcc_status === "Invoiced" ? "text-text-gray-16" : "",
 
@@ -107,8 +127,8 @@ export const wccColumns: Column<WccTableItem>[] = [
     accessorKey: "invoice_no",
     header: "Invoice No.",
       filterable: true,
-    filterOption: FILTER_OPERATORS,
-         filterType: "number", 
+    // filterOption: FILTER_OPERATORS,
+    //      filterType: "number", 
   },
 ];
 export const exportFields: (keyof ExportRow)[] = [
@@ -143,3 +163,47 @@ export const wccTabs = [
   { id: "Completed", label: "Completed" },
 ];
 
+export const WCC_NUMBER_FILTER_PARAM_MAP = {
+  work_done: "work_done_filter",
+  wcc_receiving_amt: "wcc_recieving_amt_filter",
+} as const;
+
+
+export const serializeNumberFilterValue = (
+  value?: NumberFilterValue,
+): string | undefined => {
+  if (!value || !value.operator) return undefined;
+
+  if (value.operator === "between") {
+    if (
+      value.value === undefined ||
+      value.value === null ||
+      value.valueTo === undefined ||
+      value.valueTo === null
+    ) {
+      return undefined;
+    }
+
+    return JSON.stringify({
+      operator: value.operator,
+      value: value.value,
+      value_max: value.valueTo,
+    });
+  }
+
+  if (value.value === undefined || value.value === null) {
+    return undefined;
+  }
+
+  return JSON.stringify({
+    operator: value.operator,
+    value: value.value,
+  });
+};
+
+export const getMultiSelectFilterValue = (value?: ColumnFilterValue) => {
+  if (Array.isArray(value) && value.length) {
+    return value.join(",");
+  }
+  return undefined;
+};

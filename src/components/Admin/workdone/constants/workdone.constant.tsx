@@ -5,7 +5,6 @@ import { TaskItem, WorkDoneItem } from "../types/workdone.types";
 export const SUMMARY_ITEMS = [
   {
     title: "Total Work Done this Month",
-    count: "₹ 2,634,567",
     icon: (
       <ArrowDownLeft
         size={25}
@@ -17,19 +16,15 @@ export const SUMMARY_ITEMS = [
   },
   {
     title: "Work-Done Today",
-    count: "₹ 63,456",
   },
   {
     title: "Active Resources",
-    count: 63,
   },
   {
     title: "Active Sites Today(15/Jan/26)",
-    count: 27,
   },
   {
     title: "Total Cost",
-    count: "₹ 41***67",
   },
 ];
 
@@ -42,7 +37,7 @@ export const workdoneTabs = [
   {
     id: "All Sites",
     label: "All Sites",
-    count: 27,
+  
   },
 
   {
@@ -68,37 +63,21 @@ export const workdoneTabs = [
   {
     id: "All Tasks",
     label: "All Tasks",
-    count: 28,
+   
   },
 ];
 
 
-export const tempFilterOptions = [
-  {
-    label: "Option 1",
-    value: "option1",
-  },
-
-  {
-    label: "Option 2",
-    value: "option2",
-  },
-
-  {
-    label: "Option 3",
-    value: "option3",
-  },
-];
 export const WORK_STATUS_OPTIONS = [
-  { value: "OPEN", label: "OPEN" },
-  { value: "ACCEPTED", label: "ACCEPTED" },
-  { value: "WIP", label: "WIP" },
-  { value:"ACCESS ISSUE" , label: "ACCESS ISSUE" },
-  { value: "COMPLETED", label: "COMPLETED" },
-  { value: "REVISIT", label: "REVISIT" },
-  { value: "REJECTED", label: "REJECTED" },
-  { value: "REASSIGNED", label: "REASSIGNED" },
-  { value: "CANCELLED", label: "CANCELLED" },
+  { value: 1, label: "OPEN" },
+  { value: 2, label: "ACCEPTED" },
+  { value: 3, label: "WIP" },
+  { value: 4, label: "ACCESS ISSUE" },
+  { value: 5, label: "COMPLETED" },
+  { value: 6, label: "REVISIT" },
+  { value: 7, label: "REJECTED" },
+  { value: 8, label: "REASSIGNED" },
+  { value: 9, label: "CANCELLED" },
 ];
 
 export const FILTER_OPERATORS = [
@@ -130,7 +109,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     header: "Site ID",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: [],
      filterType: "multi-select",
   },
   {
@@ -138,7 +117,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     header: "Circle",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: [],
      filterType: "multi-select",
   },
   {
@@ -146,7 +125,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     header: "PM Name",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: [],
      filterType: "multi-select", 
   },
   {
@@ -154,7 +133,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     header: "Project",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: [],
      filterType:"multi-select",
   },
   {
@@ -170,7 +149,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     header: "PO Number",
     sortable: true,
     filterable: true,
-    filterOption: tempFilterOptions,
+    filterOption: [],
      filterType: "multi-select", 
   },
   {
@@ -288,6 +267,8 @@ export const tasksColumns: Column<TaskItem>[] = [
 accessorKey: "startDate",
 header: "Start Date",
 sortable: true,
+    // filterable: true,
+    // filterType: "date",
 },
 
 {
@@ -322,6 +303,9 @@ sortable: true,
 accessorKey: "visitNo",
 header: "Visit No",
 sortable: true,
+    filterable: true,
+    filterOption: FILTER_OPERATORS,
+     filterType: "number", 
 },
 
 {
@@ -347,10 +331,14 @@ sortable: true,
 accessorKey: "mainTypeStatus",
 header: "Status",
 sortable: true,
+  filterable: true,
+    filterOption: WORK_STATUS_OPTIONS,
+  filterType: "multi-select",
   cell: (row: any) => (
       <StatusBadge status={row.mainTypeStatus} />
     ),
 },
+ 
 
 ];
 export const defaultVisibleTaskColumns = [
@@ -376,6 +364,10 @@ export const NUMBER_FILTER_PARAM_MAP = {
   total_cost: "total_cost_filter",
   delta: "net_value_filter",
     visit_no: "visit_no",
+} as const;
+
+export const NUMBER_FILTER_PARAM_MAP_Task = {
+  visitNo: "visit_no",
 } as const;
 
 export const serializeNumberFilterValue = (

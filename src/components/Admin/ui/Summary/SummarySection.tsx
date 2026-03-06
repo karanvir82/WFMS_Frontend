@@ -1,5 +1,6 @@
 import { cn } from "@/utils/classMerge";
 import SummaryCard from "./SummaryCard";
+import { SummarySectionProps } from "./Types/SummaryProps";
 
 const SummarySection: React.FC<SummarySectionProps> = ({
   heading,

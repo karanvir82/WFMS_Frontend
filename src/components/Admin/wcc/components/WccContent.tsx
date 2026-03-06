@@ -5,9 +5,14 @@ import React, { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   defaultVisibleColumns,
+  getMultiSelectFilterValue,
+  serializeNumberFilterValue,
+  WCC_NUMBER_FILTER_PARAM_MAP,
   wccColumns,
   wccTabs,
 } from "../constants/wcc.constant";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { ops, pm } from "@/utils/constants";
 import { useSearchParams } from "next/navigation";
 import WccHeader from "./WccHeader";
 import WccTableSection from "./WccTable";
@@ -15,55 +20,10 @@ import { useUpdateWccStatus, useWcc } from "../hooks/useWcc";
 import useWccSummary from "../hooks/useWccSummary";
 import useWccTable from "../hooks/useWccTable";
 import { useSite } from "@/hooks/useSite";
-import { UpdateWccStatusPayload } from "../types/wcc.types";
+import { UpdateWccStatusPayload, WccNumberFilterParamKey } from "../types/wcc.types";
 import { ColumnFilterValue, NumberFilterValue } from "@/types/filters";
 
-const WCC_NUMBER_FILTER_PARAM_MAP = {
-  work_done: "work_done_filter",
-  wcc_receiving_amt: "wcc_recieveing_amt_filter",
-} as const;
 
-type WccNumberFilterParamKey =
-  (typeof WCC_NUMBER_FILTER_PARAM_MAP)[keyof typeof WCC_NUMBER_FILTER_PARAM_MAP];
-
-const serializeNumberFilterValue = (
-  value?: NumberFilterValue,
-): string | undefined => {
-  if (!value || !value.operator) return undefined;
-
-  if (value.operator === "between") {
-    if (
-      value.value === undefined ||
-      value.value === null ||
-      value.valueTo === undefined ||
-      value.valueTo === null
-    ) {
-      return undefined;
-    }
-
-    return JSON.stringify({
-      operator: value.operator,
-      value: value.value,
-      value_max: value.valueTo,
-    });
-  }
-
-  if (value.value === undefined || value.value === null) {
-    return undefined;
-  }
-
-  return JSON.stringify({
-    operator: value.operator,
-    value: value.value,
-  });
-};
-
-const getMultiSelectFilterValue = (value?: ColumnFilterValue) => {
-  if (Array.isArray(value) && value.length) {
-    return value.join(",");
-  }
-  return undefined;
-};
 
 const WccContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>("Pending");
@@ -76,6 +36,11 @@ const WccContent: React.FC = () => {
   const searchParams = useSearchParams();
   const poId = searchParams.get("po_id");
   const router = useRouter();
+      const { token, userInfo, status: sessionStatus } = useAuthSession();
+        const userRole = userInfo.role || "";
+     const isPM = userRole === pm || userRole === "PM";
+       const isDH = userRole === ops || userRole === "OOPS" || userRole === "DH";
+       const isFinance = userRole === "Finance"|| userRole === "finance";
   const [columnFilters, setColumnFilters] = useState<
     Record<string, ColumnFilterValue>
   >({});
@@ -95,7 +60,7 @@ const WccContent: React.FC = () => {
     );
   }, [sites]);
   const viewStatus =
-    activeTab === "Completed" ? "completed" : "all";
+    activeTab === "Completed" ? "completed" : "pending";
 
   const numberFilterParams = useMemo(() => {
     const params: Partial<Record<WccNumberFilterParamKey, string>> = {};
@@ -119,6 +84,44 @@ const WccContent: React.FC = () => {
 
     return params;
   }, [columnFilters]);
+
+
+const dateFilterParams = useMemo(() => {
+    const params: Record<string, string | undefined> = {
+ 
+      sign_completion_date: undefined,
+      wcc_submit_date: undefined,
+      wcc_receive_date: undefined,
+       date: undefined,
+    };
+
+    // Handle date column filter
+  
+const dateColumnFilter = columnFilters.date;
+    if (dateColumnFilter && !Array.isArray(dateColumnFilter) && 'date' in dateColumnFilter) {
+      params.date = dateColumnFilter.date;
+    }
+    // Handle sign_completion_date column filter
+    const signCompletionDateFilter = columnFilters.sign_completion_date;
+    if (signCompletionDateFilter && !Array.isArray(signCompletionDateFilter) && 'date' in signCompletionDateFilter) {
+      params.sign_completion_date = signCompletionDateFilter.date;
+    }
+
+    // Handle wcc_submit_date column filter
+    const wccSubmitDateFilter = columnFilters.wcc_submit_date;
+    if (wccSubmitDateFilter && !Array.isArray(wccSubmitDateFilter) && 'date' in wccSubmitDateFilter) {
+      params.wcc_submit_date = wccSubmitDateFilter.date;
+    }
+
+    // Handle wcc_recieve_date column filter
+    const wccRecieveDateFilter = columnFilters.wcc_receive_date;
+    if (wccRecieveDateFilter && !Array.isArray(wccRecieveDateFilter) && 'date' in wccRecieveDateFilter) {
+      params.wcc_receive_date = wccRecieveDateFilter.date;
+    }
+
+    return params;
+  }, [columnFilters]);
+
   const { data, isLoading: isWccLoading } = useWcc(Number(poId), {
     page: currentPage,
     limit: itemsPerPage,
@@ -126,8 +129,13 @@ const WccContent: React.FC = () => {
     from_date: filters?.from_date,
     to_date: filters?.to_date,
     site_id: getMultiSelectFilterValue(columnFilters.site_id),
+    wcc_status: getMultiSelectFilterValue(columnFilters.wcc_status),
     view_type: viewStatus,
     ...numberFilterParams,
+    ...(dateFilterParams.sign_completion_date && { sign_completion_date: dateFilterParams.sign_completion_date }),
+    ...(dateFilterParams.wcc_submit_date && { wcc_submit_date: dateFilterParams.wcc_submit_date }),
+    ...(dateFilterParams.wcc_receive_date && { wcc_recieve_date: dateFilterParams.wcc_receive_date }),
+    ...(dateFilterParams.date && { date: dateFilterParams.date }),
   });
   const summaryItems = useWccSummary(data);
 
@@ -246,6 +254,9 @@ const WccContent: React.FC = () => {
         onCancel={handleCancel}
            columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}
+ 
+        isDH={isDH}
+        isFinance={isFinance}
       />
     </div>
   );

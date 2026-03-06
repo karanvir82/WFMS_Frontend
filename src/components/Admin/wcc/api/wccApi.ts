@@ -14,14 +14,20 @@ export async function getWccAll(
         page_size: params?.limit,
         from_date: params?.from_date,
         to_date: params?.to_date,
-        date: params?.date,
+        date_filter: params?.date_filter,
         site_id: params?.site_id,
         wcc_status: params?.wcc_status,
         columns: params?.columns,
         is_all: params?.is_all,
         view_type: params?.view_type,
         work_done_filter: params?.work_done_filter,
-        wcc_recieveing_amt_filter: params?.wcc_recieveing_amt_filter,
+        wcc_recieving_amt_filter: params?.wcc_recieving_amt_filter,
+                                          
+         sign_completion_date: params?.sign_completion_date,
+        wcc_submit_date: params?.wcc_submit_date,
+        wcc_recieve_date: params?.wcc_recieve_date,
+        date: params?.date,
+        is_export: params?.is_export,
       },
     }
   );

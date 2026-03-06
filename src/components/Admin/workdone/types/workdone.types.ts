@@ -1,6 +1,6 @@
 import { Column } from "@/types/tables";
 import { ColumnFilterValue } from "@/types/filters";
-import { NUMBER_FILTER_PARAM_MAP } from "../constants/workdone.constant";
+import { NUMBER_FILTER_PARAM_MAP, NUMBER_FILTER_PARAM_MAP_Task } from "../constants/workdone.constant";
 
 export type ActivityStatus = string;
 export type WDStatus =string;
@@ -258,11 +258,20 @@ export interface WorkAssignmentData {
   total_records: number;
   total_pages: number;
   currency: string;
-  total_wd_this_month: number;
-  wd_today: number;
+  total_wd_this_month: {
+     "completed_sites_work_done": number,
+            "submitted_sites_work_done": number
+  };
+  wd_today:{
+            "completed_sites_work_done": number,
+            "submitted_sites_work_done": number
+        },
   active_resources: number;
   active_site_today: number;
-  total_cost: number;
+  total_cost: {
+            "completed_sites_total_cost": 0.0,
+            "submitted_sites_total_cost": 0.0
+        },
   columns: string[];
   total_columns: number;
   default_columns: string[];
@@ -348,7 +357,7 @@ export interface TasksContentProps {
 export interface WorkDoneFilters {
   page?: number;
   page_size?: number;
-
+is_export?: boolean;
   from_date?: string | null;
   to_date?: string | null;
   date_filter?: string | null;
@@ -368,8 +377,8 @@ po_id?:string|null;
   is_all?: boolean;
 
   view_type?: string | null;
-  start_date_filter?:string|null;
-  end_date_filter?:string|null;
+  start_date?:string|null;
+  end_date?:string|null;
   work_done_filter?: string | null;
   salary_filter?: string | null;
   total_cost_filter?: string | null;
@@ -381,3 +390,7 @@ po_id?:string|null;
 }
  export type NumberFilterParamKey =
   (typeof NUMBER_FILTER_PARAM_MAP)[keyof typeof NUMBER_FILTER_PARAM_MAP];
+
+  
+ export type NumberFilterParamKeyTask =
+  (typeof NUMBER_FILTER_PARAM_MAP_Task)[keyof typeof NUMBER_FILTER_PARAM_MAP_Task];

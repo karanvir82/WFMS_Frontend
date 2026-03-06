@@ -21,7 +21,7 @@ import {
   NUMBER_FILTER_PARAM_MAP,
   serializeNumberFilterValue,
   SUMMARY_ITEMS,
-  tempFilterOptions,
+ 
   workdoneColumns,
   workdoneTabs,
 } from "../constants/workdone.constant";
@@ -161,20 +161,20 @@ const WorkDoneContent: React.FC = () => {
   // Extract date filter values from column filters
   const dateFilterParams = useMemo(() => {
 const params: Record<string, string | undefined> = {
-  start_date_filter: undefined,
-  end_date_filter: undefined,
+  start_date: undefined,
+  end_date: undefined,
 };
 
     // Handle start_date column filter
     const startDateFilter = columnFilters.start_date;
     if (startDateFilter && !Array.isArray(startDateFilter) && 'date' in startDateFilter) {
-      params.start_date_filter = startDateFilter.date;
+      params.start_date = startDateFilter.date;
     }
 
     // Handle end_date column filter
     const endDateFilter = columnFilters.end_date;
     if (endDateFilter && !Array.isArray(endDateFilter) && 'date' in endDateFilter) {
-      params.end_date_filter = endDateFilter.date;
+      params.end_date = endDateFilter.date;
     }
 
     return params;
@@ -201,8 +201,8 @@ const params: Record<string, string | undefined> = {
     status: getMultiSelectFilterValue(columnFilters.status),
     po_id: getMultiSelectFilterValue(columnFilters.po_number),
     ...numberFilterParams,
-   ...(dateFilterParams.start_date_filter && { start_date_filter: dateFilterParams.start_date_filter }),
-...(dateFilterParams.end_date_filter && { end_date_filter: dateFilterParams.end_date_filter }), },
+   ...(dateFilterParams.start_date && { start_date: dateFilterParams.start_date }),
+...(dateFilterParams.end_date && { end_date: dateFilterParams.end_date}), },
 
     activeTab === "Work Done Submission",
   );
@@ -238,34 +238,68 @@ const params: Record<string, string | undefined> = {
   }, [workData]);
 
   // Prepare summary items array for SummarySection (use API values when available)
-  const summaryItems = useMemo(() => {
-    if (!summaryData) return undefined;
+// Prepare summary items array for SummarySection with breakdown data
+const summaryItems = useMemo(() => {
+  if (!summaryData) return undefined;
 
-    return SUMMARY_ITEMS.map((item, idx) => {
-      const copy = { ...item } as any;
-      if (idx === 0) {
-        copy.count =
-          typeof summaryData.total_wd_this_month === "number"
-            ? `₹ ${summaryData.total_wd_this_month.toLocaleString()}`
-            : summaryData.total_wd_this_month;
-      } else if (idx === 1) {
-        copy.count =
-          typeof summaryData.wd_today === "number"
-            ? `₹ ${summaryData.wd_today.toLocaleString()}`
-            : summaryData.wd_today;
-      } else if (idx === 2) {
-        copy.count = summaryData.active_resources;
-      } else if (idx === 3) {
-        copy.count = summaryData.active_site_today;
-      } else if (idx === 4) {
-        copy.count =
-          typeof summaryData.total_cost === "number"
-            ? `₹ ${summaryData.total_cost.toLocaleString()}`
-            : summaryData.total_cost;
+  return SUMMARY_ITEMS.map((item, idx) => {
+    const copy = { ...item } as any;
+    
+    if (idx === 0) { // Total Work Done this Month
+      const data = summaryData.total_wd_this_month;
+      if (typeof data === 'object' && data !== null) {
+          const completed = Number((data as any).completed_sites_work_done ?? 0);
+          const submitted = Number((data as any).submitted_sites_work_done ?? 0);
+          const total = completed + submitted;
+          copy.count = `₹ ${Number(total).toLocaleString()}`;
+          copy.breakdown = {
+            completed: `₹ ${completed.toLocaleString()}`,
+            submitted: `₹ ${submitted.toLocaleString()}`,
+          };
+        } else if (typeof data === 'number') {
+          copy.count = `₹ ${Number(data).toLocaleString()}`;
+        }
+    } 
+    else if (idx === 1) { // Work-Done Today
+      const data = summaryData.wd_today;
+      if (typeof data === 'object' && data !== null) {
+        const completed = Number((data as any).completed_sites_work_done ?? 0);
+        const submitted = Number((data as any).submitted_sites_work_done ?? 0);
+        const total = completed + submitted;
+        copy.count = `₹ ${Number(total).toLocaleString()}`;
+        copy.breakdown = {
+          completed: `₹ ${completed.toLocaleString()}`,
+          submitted: `₹ ${submitted.toLocaleString()}`,
+        };
+      } else if (typeof data === 'number') {
+        copy.count = `₹ ${Number(data).toLocaleString()}`;
       }
-      return copy;
-    });
-  }, [summaryData]);
+    } 
+    else if (idx === 2) { // Active Resources
+      copy.count = summaryData.active_resources ?? 0;
+    } 
+    else if (idx === 3) { // Active Sites Today
+      copy.count = summaryData.active_site_today ?? 0;
+    } 
+    else if (idx === 4) { // Total Cost
+      const data = summaryData.total_cost;
+      if (typeof data === 'object' && data !== null) {
+        const completed = Number((data as any).completed_sites_total_cost ?? 0);
+        const submitted = Number((data as any).submitted_sites_total_cost ?? 0);
+        const total = completed + submitted;
+        copy.count = `₹ ${Number(total).toLocaleString()}`;
+        copy.breakdown = {
+          completed: `₹ ${completed.toLocaleString()}`,
+          submitted: `₹ ${submitted.toLocaleString()}`,
+        };
+      } else if (typeof data === 'number') {
+        copy.count = `₹ ${Number(data).toLocaleString()}`;
+      }
+    }
+    
+    return copy;
+  });
+}, [summaryData]);
 
   const handleCheckboxChange = (
     workSiteId: number,

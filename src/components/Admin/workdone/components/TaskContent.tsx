@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { TaskItem, TasksContentProps } from "../types/workdone.types";
+import { NumberFilterParamKeyTask, TaskItem, TasksContentProps } from "../types/workdone.types";
 import { useTasks } from "@/hooks/useAssign";
 import TasksTableSection from "./TaskTableSection";
 import {
   defaultVisibleTaskColumns,
+  NUMBER_FILTER_PARAM_MAP_Task,
+  serializeNumberFilterValue,
   tasksColumns,
 } from "../constants/workdone.constant";
 import { useSite } from "@/hooks/useSite";
@@ -13,7 +15,7 @@ import { useProject } from "@/hooks/useProject";
 import { usePurchaseOrders } from "@/hooks/usePO";
 import { useUser } from "@/hooks/useUser";
 import { useType } from "@/hooks/useType";
-import { ColumnFilterValue } from "@/types/filters";
+import { ColumnFilterValue, NumberFilterValue } from "@/types/filters";
 
 const getMultiSelectFilterValue = (value?: ColumnFilterValue) => {
   if (Array.isArray(value) && value.length) {
@@ -122,7 +124,43 @@ const TasksContent: React.FC<TasksContentProps> = ({
       })) || []
     );
   }, [types]);
-  
+    const numberFilterParams = useMemo(() => {
+    const params: Partial<Record<NumberFilterParamKeyTask, string>> = {};
+
+    (Object.keys(NUMBER_FILTER_PARAM_MAP_Task) as Array<
+      keyof typeof NUMBER_FILTER_PARAM_MAP_Task
+    >).forEach((columnKey) => {
+      const filterKey = NUMBER_FILTER_PARAM_MAP_Task[columnKey];
+      const rawValue = columnFilters[columnKey];
+
+      if (rawValue && !Array.isArray(rawValue)) {
+        const serialized = serializeNumberFilterValue(
+          rawValue as NumberFilterValue,
+        );
+
+        if (serialized) {
+          params[filterKey] = serialized;
+        }
+      }
+    });
+
+    return params;
+  }, [columnFilters]);
+
+  const dateFilterParams = useMemo(() => {
+    const params: Record<string, string | undefined> = {
+      start_date: undefined, // This is the API parameter name
+    };
+    
+    // Use "startDate" which matches the accessorKey in your tasksColumns
+    const startDateFilter = columnFilters.startDate;
+    if (startDateFilter && !Array.isArray(startDateFilter) && 'date' in startDateFilter) {
+      params.start_date = startDateFilter.date;
+      console.log("Start date filter applied:", startDateFilter.date); // For debugging
+    }
+
+    return params;
+  }, [columnFilters]);
   // API CALL
   const { data, isLoading } = useTasks({
     page: currentPage,
@@ -134,6 +172,11 @@ const TasksContent: React.FC<TasksContentProps> = ({
     employee_id: getMultiSelectFilterValue(columnFilters.employee),
     type_id: getMultiSelectFilterValue(columnFilters.typeDisplay),
     site_id: getMultiSelectFilterValue(columnFilters.siteId),
+    po_id: getMultiSelectFilterValue(columnFilters.poNumber),
+    status
+      : getMultiSelectFilterValue(columnFilters.mainTypeStatus),
+        ...numberFilterParams,
+        ...(dateFilterParams.start_date && { start_date: dateFilterParams.start_date }),
   });
 
 

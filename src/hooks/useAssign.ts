@@ -39,7 +39,10 @@ export function useTasks(
     employee_id?:string|null;
     project_id?:string|null;
     site_id?:string|null;
-    type_id?:string|null;
+    type_id?:string|null; po_id?:string|null;
+    start_date?:string|null;
+    visit_no?:string|null;
+    status?:string|null;
   },
   callbacks: {
     onError?: (error: Error) => void;
@@ -53,12 +56,12 @@ export function useTasks(
     enabled = true,
     from_date,
     to_date,
-    date_filter,employee_id, project_id,type_id,site_id
+    date_filter,employee_id, project_id,type_id,site_id,po_id,start_date,visit_no,status
 
   } = options || {};
 
   return useQuery({
-    queryKey: ["tasks", page, page_size, fetchAll, from_date, to_date,date_filter,employee_id, project_id,type_id,site_id],
+    queryKey: ["tasks", page, page_size, fetchAll, from_date, to_date,date_filter,employee_id, project_id,type_id,site_id,po_id,start_date,visit_no,status],
     queryFn: async () => {
       const response = await getAssign({
         page,
@@ -67,7 +70,7 @@ export function useTasks(
         from_date,
         to_date,
         date_filter,
-        employee_id, project_id,type_id,site_id
+        employee_id, project_id,type_id,site_id,po_id,start_date,visit_no,status
       });
 
       const data = response?.data;

@@ -50,6 +50,7 @@ const handleConfirmExport = async ({
     const response = await getWorkDoneSubmissionall({
       from_date,
       to_date,
+      is_export: true,
     });
 
     const records = response?.data?.records ?? [];

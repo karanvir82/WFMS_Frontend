@@ -1,6 +1,7 @@
- import { Column } from "@/types/tables";
+import { Column } from "@/types/tables";
 import { ColumnFilterValue } from "@/types/filters";
 import { ImportData } from "@/types/BulkUpload";
+import { WCC_NUMBER_FILTER_PARAM_MAP } from "../constants/wcc.constant";
 
 // WCC Status
 export interface WccStatus {
@@ -61,8 +62,8 @@ export interface WccPo {
   po_number: string;
   po_date: string;
   quantity: number;
-remaining_qty: number | null;
-used_qty: number | null;
+  remaining_qty: number | null;
+  used_qty: number | null;
   location: string;
   valid_from: string;
   valid_to: string;
@@ -95,11 +96,11 @@ export interface WccResponse {
 
 export interface WccTableItem {
   id: number;
-wcc_bundle_id:number;
+  wcc_bundle_id: number;
   date: string;
   site_id: string;
   site_name: string;
-work_site_id:number;
+  work_site_id: number;
   sign_completion_date: string;
   work_done: number;
 
@@ -107,7 +108,7 @@ work_site_id:number;
   wcc_receive_date: string;
 
   wcc_status: string;
-  wcc_status_code:number;
+  wcc_status_code: number;
 
   wcc_no: string;
   wcc_receiving_amt: number;
@@ -116,11 +117,9 @@ work_site_id:number;
   invoice_no: string;
 }
 
-
-
 export interface WccHeaderProps {
-  poID?:number;
-    filters: any; 
+  poID?: number;
+  filters: any;
   onFilterChange: (filters: any) => void;
   items?: {
     title: string;
@@ -130,11 +129,11 @@ export interface WccHeaderProps {
   }[];
 }
 
-        export interface WccTableProps {
-          isLoading:boolean;
+export interface WccTableProps {
+  isLoading: boolean;
   tabs: { id: string; label: string }[];
-  activeTab: string ;
-  onTabChange: (tabId: string ) => void;
+  activeTab: string;
+  onTabChange: (tabId: string) => void;
   data: WccTableItem[];
   columns: Column<WccTableItem>[];
   sortField: string | null;
@@ -157,13 +156,15 @@ export interface WccHeaderProps {
   handleSelectAll?: (checked: boolean) => void;
   isRowSelectable?: (row: WccTableItem) => boolean;
   onRowClick?: (row: WccTableItem) => void;
-   onSubmit?:()=>void;
-      onCancel?:()=>void;
-  isSubmitting?:boolean
+  onSubmit?: () => void;
+  onCancel?: () => void;
+  isSubmitting?: boolean;
+  isDH?: boolean;
+  isFinance?: boolean;
 }
 
 export interface UpdateWccStatusItem {
-                 // newly created WCC record id
+  // newly created WCC record id
   work_site_id: number;
   po_id: number;
   status: number;
@@ -173,17 +174,15 @@ export interface UpdateWccStatusItem {
   wcc_no: string;
   wcc_recieving_amt: number;
   remarks: string;
-
 }
 
 export type UpdateWccStatusPayload = UpdateWccStatusItem[];
-
 
 export interface postResponse {
   success: boolean;
   message: string;
   code: number;
-  data:any;
+  data: any;
 }
 
 export type UseWccTableParams = {
@@ -199,6 +198,7 @@ export interface WccFilter {
   page?: number;
   limit?: number;
   from_date?: string;
+  date?: string;
   to_date?: string;
   date_filter?: string;
   site_id?: string;
@@ -207,7 +207,13 @@ export interface WccFilter {
   is_all?: boolean;
   view_type?: string;
   work_done_filter?: string;
-  wcc_recieveing_amt_filter?: string;
+  wcc_recieving_amt_filter?: string;
+  sign_completion_date?: string | null;
+  wcc_submit_date?: string | null;
+  wcc_recieve_date?: string | null;
+  is_export?: boolean;
+  
+
 }
 export type ExportRow = {
   wcc_bundle_id: string;
@@ -236,7 +242,6 @@ export interface UploadResponse {
   code: number;
 }
 
-
 export interface PreviewResponse {
   data: {
     file_id: string;
@@ -264,4 +269,6 @@ export interface PreviewRowProps {
   toggleSection: (key: string) => void;
   details: any;
   previewData: ImportData;
-} 
+}
+export type WccNumberFilterParamKey =
+  (typeof WCC_NUMBER_FILTER_PARAM_MAP)[keyof typeof WCC_NUMBER_FILTER_PARAM_MAP];

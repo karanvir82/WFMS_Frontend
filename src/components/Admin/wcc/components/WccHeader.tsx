@@ -51,7 +51,7 @@ const WccHeader: React.FC<WccHeaderProps> = ({
         ...(filters || {}),
         from_date,
         to_date,
-        view_type: "all",
+          is_export:true,
       });
 
       const payload = response?.data;

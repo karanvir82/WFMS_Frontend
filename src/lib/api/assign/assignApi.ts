@@ -13,6 +13,10 @@ export async function getAssign(params?: {
     project_id?:string|null;
     site_id?:string|null;
     type_id?:string|null;
+    po_id?:string|null;
+    start_date?:string|null;
+    visit_no?:string|null;
+    status?:string|null;
 }): Promise<ApiResponse> {
   const searchParams = new URLSearchParams();
 
@@ -43,8 +47,19 @@ export async function getAssign(params?: {
       if (params?.project_id) {
     searchParams.append("project_id", params.project_id);
   }
+      if (params?.po_id) {
+    searchParams.append("po_id", params.po_id);
+  }
+      if (params?.start_date) {
+    searchParams.append("start_date", params.start_date);
+  }
+      if (params?.visit_no) {
+    searchParams.append("visit_no", params.visit_no);
+  }
+      if (params?.status) {
+    searchParams.append("status", params.status);
+  }
 
-  
   if (params?.to_date) {
     searchParams.append("to_date", params.to_date);
   }

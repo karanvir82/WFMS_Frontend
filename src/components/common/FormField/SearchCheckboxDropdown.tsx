@@ -77,7 +77,7 @@ const handleCheckboxClick = (
       `}</style>
       
       <div
-        className={`w-36 bg-white rounded-[7px] shadow-md pr-2 pb-3 pt-1 ${className}`}
+        className={`w-40 bg-white rounded-[7px] shadow-md pr-2 pb-3 pt-1 ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search */}

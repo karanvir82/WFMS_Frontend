@@ -39,8 +39,11 @@ const WccTableSection: React.FC<WccTableProps> = ({
   isLoading,
     columnFilters,
     setColumnFilters,
+
+    isDH,
+    isFinance,
 }) => {
-  const isSelectionEnabled = activeTab==="Pending";
+  const isSelectionEnabled = activeTab==="Pending" && (isDH || isFinance) ; // Only enable selection for Pending tab and specific roles
 
   // Custom cell renderers specific to WCC
   const enhancedColumns = React.useMemo(() => {
@@ -66,7 +69,7 @@ const WccTableSection: React.FC<WccTableProps> = ({
         <Tabs tabs={tabs} activeTab={activeTab} onChange={onTabChange} />
 
         {/* Right: Action Buttons (only when rows selected) */}
-
+{(isDH || isFinance) && (
         <div className="flex items-center gap-2">
           <Button
             variant="secondary"
@@ -86,7 +89,7 @@ const WccTableSection: React.FC<WccTableProps> = ({
           >
             Cancel
           </Button>
-        </div>
+        </div>)}
       </div>
 
       {/* Table */}
