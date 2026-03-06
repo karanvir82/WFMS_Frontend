@@ -453,14 +453,37 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
       });
     });
 
+    // Build site_id array for payload
+    let siteIdPayload;
+    if (siteMode === "SINGLE") {
+      // Get work_site_id from siteByDateResponse
+      const siteObj = siteByDateResponse?.data?.sites?.find(
+        (s) => String(s.site_id) === String(selectedSite)
+      );
+      siteIdPayload = [
+        {
+          id: Number(selectedSite),
+          work_site_id: siteObj?.work_site_id || undefined,
+        },
+      ];
+    } else {
+      // MULTIPLE: add purchase_order_ids from selectedSitePO
+      siteIdPayload = selectedSites.map((siteId) => {
+        const selectedPO = selectedSitePO[siteId];
+        return {
+          id: Number(siteId),
+          purchase_order_ids: selectedPO
+            ? [selectedPO.id]
+            : sitePOMap[siteId]?.map((po) => po.id) || [],
+        };
+      });
+    }
+
     const payload = {
       date: selectedDates,
       type: siteMode === "SINGLE" ? "single_site" : "multiple_site",
-      purpose: selectedPurpose || "",
-      site_id:
-        siteMode === "SINGLE"
-          ? [{ id: Number(selectedSite) }]
-          : selectedSites.map((id) => ({ id: Number(id) })),
+      ...(siteMode === "MULTIPLE" && { purpose: selectedPurpose || "" }),
+      site_id: siteIdPayload,
       project_id:
         siteMode === "MULTIPLE"
           ? selectedProjectId
@@ -480,7 +503,7 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
       },
       remarks,
     };
-
+console.log("Final Claim Payload:", payload);
     formData.append("data", JSON.stringify(payload));
 
     createClaim(formData);
