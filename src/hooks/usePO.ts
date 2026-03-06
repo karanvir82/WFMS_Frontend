@@ -11,18 +11,20 @@ export function usePurchaseOrders(
   options?: {
     page?: number;
     limit?: number;
+   
     enabled?: boolean;
+     is_all?:boolean
   },
   callbacks: {
     onError?: (error: Error) => void;
     onSuccess?: (data: PurchaseOrderResponse) => void;
   } = {}
 ) {
-  const { page = 1, limit = 10, enabled = true } = options || {};
+  const { page = 1, limit = 10, enabled = true,is_all=false } = options || {};
 
   return useQuery<PurchaseOrderResponse, Error>({
-    queryKey: ["purchaseOrders", page, limit],
-    queryFn: () => getPurchaseOrders({ page, limit }),
+    queryKey: ["purchaseOrders", page, limit,is_all],
+    queryFn: () => getPurchaseOrders({ page, limit ,is_all}),
     enabled,
     meta: callbacks,
     retry: false,

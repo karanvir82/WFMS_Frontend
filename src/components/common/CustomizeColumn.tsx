@@ -92,7 +92,7 @@ export function CustomizeColumnsModal<T extends string>({
             <h3 className="font-normal text-black mb-3 text-[20px]">
               Available Columns
             </h3>
-            <div className="space-y-1 max-h-64 overflow-y-auto p-2">
+            <div className="space-y-1 max-h-90 overflow-y-auto p-2">
               {columns.map((col) => (
                 <label
                   key={col.key}
@@ -121,7 +121,7 @@ export function CustomizeColumnsModal<T extends string>({
             <div className="text-[10px] text-black font-light mb-1.5 ">
               Drag to Reorder
             </div>
-            <div className="space-y-1 max-h-64 overflow-y-auto">
+            <div className="space-y-1 max-h-90 overflow-y-auto">
               {tempColumns.map((colKey, index) => {
                 const col = columns.find((c) => c.key === colKey);
                 return (
