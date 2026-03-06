@@ -47,7 +47,7 @@ export const useWccTable = ({
     return sortedData
       .filter(
         (row) =>
-          row.wcc_status !== "SUBMITTED" 
+          row.wcc_status !== "ACCEPTED" 
       )
 
       .map((row) => row.id);
@@ -88,7 +88,7 @@ export const useWccTable = ({
     handleRowSelect,
     handleSelectAll,
     isRowSelectable: (row: WccTableItem) =>
-       row.wcc_status !== "SUBMITTED" 
+       row.wcc_status !== "ACCEPTED" 
      
   };
 };

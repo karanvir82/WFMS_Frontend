@@ -167,7 +167,7 @@ const dateColumnFilter = columnFilters.date;
   const payload: UpdateWccStatusPayload = selectedRowsData.map((row) => ({
     work_site_id: Number(row.work_site_id), // or whatever field contains the site ID
     po_id: Number(poId), // from the URL param
-    status: 2, // or appropriate status value
+    status: 3, // or appropriate status value
     wcc_bundle_id: row.wcc_bundle_id, // if available in your data
     wcc_sign_completion_dt: row.sign_completion_date,
     wcc_recieve_date: row.wcc_receive_date,
