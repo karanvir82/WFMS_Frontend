@@ -49,10 +49,15 @@ const TasksContent: React.FC<TasksContentProps> = ({
   const [columnFilters, setColumnFilters] = useState<
     Record<string, ColumnFilterValue>
   >({});
-
+  const [siteFilterSearch, setSiteFilterSearch] = useState("");
+  const [projectFilterSearch, setProjectFilterSearch] = useState("");
+  const [poFilterSearch, setPoFilterSearch] = useState("");
+  const [typeFilterSearch, setTypeFilterSearch] = useState("");
+  const [employeeFilterSearch, setEmployeeFilterSearch] = useState("");
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
   const { data: sitesData, isLoading: isLoadingSites } = useSite({
     is_all: true,
+    search: siteFilterSearch || undefined,
   });
 
   const sites = sitesData?.data?.sites;
@@ -68,6 +73,7 @@ const TasksContent: React.FC<TasksContentProps> = ({
 
   const { data: projectData, isLoading: isLoadingProjects } = useProject({
     is_all: true,
+    search: projectFilterSearch || undefined,
   });
 
   const projects = projectData?.data?.projects;
@@ -84,6 +90,7 @@ const TasksContent: React.FC<TasksContentProps> = ({
   const { data: poData, isLoading: poLoading } = usePurchaseOrders({
     is_all: true,
     enabled: true,
+    search: poFilterSearch || undefined,
   });
 
   const po = poData?.data?.purchase_orders;
@@ -100,6 +107,7 @@ const TasksContent: React.FC<TasksContentProps> = ({
     const { data: userData, isLoading: isUserLoading } = useUser({
       is_all: true,
       isActive: 1,
+      search: employeeFilterSearch || undefined,
     });
 
      const user = userData?.data?.employees;
@@ -113,7 +121,7 @@ const TasksContent: React.FC<TasksContentProps> = ({
     );
   }, [user]);
 
-  const { data: typedata } = useType(true);
+  const { data: typedata } = useType(true, typeFilterSearch || undefined);
   const types=typedata?.data?.types
 
            const typesFilterOptions = useMemo(() => {
@@ -220,6 +228,7 @@ const TasksContent: React.FC<TasksContentProps> = ({
         return {
           ...col,
           filterOption: siteFilterOptions,
+          filterSearch: setSiteFilterSearch,
         };
       }
 
@@ -227,18 +236,21 @@ const TasksContent: React.FC<TasksContentProps> = ({
         return {
           ...col,
           filterOption: projectFilterOptions,
+          filterSearch: setProjectFilterSearch,
         };
       }
         if (col.accessorKey === "poNumber") {
         return {
           ...col,
           filterOption: poFilterOptions,
+          filterSearch: setPoFilterSearch,
         };
       }
         if (col.accessorKey === "employee") {
         return {
           ...col,
           filterOption: userFilterOptions,
+          filterSearch: setEmployeeFilterSearch,
         };
         
         
@@ -247,6 +259,7 @@ const TasksContent: React.FC<TasksContentProps> = ({
         return {
           ...col,
           filterOption: typesFilterOptions,
+          filterSearch: setTypeFilterSearch,
         };
         
         

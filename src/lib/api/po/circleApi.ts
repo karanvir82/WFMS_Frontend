@@ -7,6 +7,7 @@ export async function getCircle(params?: {
   page?: number;
   limit?: number;
   is_all?: boolean;
+  search?: string;
 }): Promise<CircleResponse> {
   const searchParams = new URLSearchParams();
 
@@ -22,7 +23,9 @@ export async function getCircle(params?: {
   if (params?.limit !== undefined) {
     searchParams.append("page_size", params.limit.toString());
   }
-
+  if (params?.search) {
+    searchParams.append("search", params.search);
+  }
   const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
   const response = await httpClient.get<CircleResponse>(`/circle/all${query}`);
   return response.data;

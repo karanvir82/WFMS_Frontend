@@ -18,19 +18,20 @@ export function useSite(
     limit?: number;
     is_all?: boolean; // Changed from fetchAll to is_all
     enabled?: boolean;
+    search?: string;
   },
   callbacks: {
     onError?: (error: Error) => void;
     onSuccess?: (data: SiteResponse) => void;
   } = {}
 ) {
-  const { page, limit, is_all = false, enabled = true } = options || {};
+  const { page, limit, is_all = false, enabled = true ,search} = options || {};
 
   return useQuery<SiteResponse, Error>({
-    queryKey: ["sites", page, limit, is_all],
+    queryKey: ["sites", page, limit, is_all, search],
     queryFn: async () => {
       try {
-        return await getSite({ page, limit, is_all });
+        return await getSite({ page, limit, is_all, search });
       } catch (error: any) {
         console.error("Error fetching sites:", error.message || error);
         throw error;
