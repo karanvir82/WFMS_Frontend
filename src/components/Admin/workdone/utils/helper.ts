@@ -28,7 +28,7 @@ export const getExpandedRows = (record: WorkDoneItem): ExpandedRowItem[] => {
 };
 
 const formatWdStatus = (status?: string): WDStatus | string => {
-  if (status === "NOT_ADDED") return "NO ENTRY YET";
+  if (status === "NOT_ADDED") return "-";
   if (status === "IN_DRAFT") return "IN PROGRESS";
 
   return status || "-";

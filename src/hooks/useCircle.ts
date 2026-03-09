@@ -17,17 +17,18 @@ export function useCircle(
     limit?: number;
     is_all?: boolean;
     enabled?: boolean;
+      search?: string;
   },
   callbacks: {
     onError?: (error: Error) => void;
     onSuccess?: (data: CircleResponse) => void;
   } = {}
 ) {
-  const { page, limit, is_all = false, enabled = true } = options || {};
+  const { page, limit, is_all = false, enabled = true ,search} = options || {};
 
   return useQuery<CircleResponse, Error>({
-    queryKey: ["circles", page, limit, is_all],
-    queryFn: () => getCircle({ page, limit, is_all }),
+    queryKey: ["circles", page, limit, is_all, search],
+    queryFn: () => getCircle({ page, limit, is_all, search }),
     enabled,
     meta: callbacks,
     retry: false,

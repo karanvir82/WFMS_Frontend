@@ -45,6 +45,12 @@ const WorkDoneContent: React.FC = () => {
   const [columnFilters, setColumnFilters] = useState<
     Record<string, ColumnFilterValue>
   >({});
+  const [siteFilterSearch, setSiteFilterSearch] = useState("");
+  const [circleFilterSearch, setCircleFilterSearch] = useState("");
+  const [projectFilterSearch, setProjectFilterSearch] = useState("");
+  const[reportedToFilterSearch,setReportedToFilterSearch]=useState("");
+
+  const [poFilterSearch, setPoFilterSearch] = useState("");
   const [filters, setFilters] = useState<any>({});
 
   const [sortField, setSortField] = useState<string | null>(null);
@@ -74,18 +80,21 @@ const WorkDoneContent: React.FC = () => {
   const [selectedRows, setSelectedRows] = useState<(string | number)[]>([]);
   const { data: circlesData, isLoading: isLoadingCircless } = useCircle({
     is_all: true,
+    search: circleFilterSearch || undefined,
   });
 
   const circles = circlesData?.data?.circles;
 
   const { data: sitesData, isLoading: isLoadingSites } = useSite({
     is_all: true,
+    search: siteFilterSearch || undefined,
   });
 
   const sites = sitesData?.data?.sites;
 
   const { data: projectData, isLoading: isLoadingProjects } = useProject({
     is_all: true,
+    search: projectFilterSearch || undefined,
   });
 
   const projects = projectData?.data?.projects;
@@ -119,8 +128,9 @@ const WorkDoneContent: React.FC = () => {
  const {
     data: reportedData,
     isLoading: reportedToLoading,
+    
 
-  } = useReportedTo(sessionStatus === "authenticated"
+  } = useReportedTo(sessionStatus === "authenticated", reportedToFilterSearch || undefined
    
   );
 
@@ -209,6 +219,7 @@ const params: Record<string, string | undefined> = {
   const { data: poData, isLoading: poLoading } = usePurchaseOrders({
     is_all: true,
     enabled: true,
+    search: poFilterSearch || undefined,
   });
 
   const po = poData?.data?.purchase_orders;
@@ -357,6 +368,7 @@ const summaryItems = useMemo(() => {
         return {
           ...col,
           filterOption: circleFilterOptions,
+          filterSearch: setCircleFilterSearch,
         };
       }
 
@@ -364,6 +376,7 @@ const summaryItems = useMemo(() => {
         return {
           ...col,
           filterOption: siteFilterOptions,
+          filterSearch: setSiteFilterSearch,
         };
       }
 
@@ -371,18 +384,21 @@ const summaryItems = useMemo(() => {
         return {
           ...col,
           filterOption: projectFilterOptions,
+          filterSearch: setProjectFilterSearch,
         };
       }
          if (col.accessorKey === "po_number") {
         return {
           ...col,
           filterOption: poFilterOptions,
+          filterSearch: setPoFilterSearch,
         };
       }
       if(col.accessorKey==="pm_name"){
         return{
           ...col,
           filterOption:reportedToOptions,
+          filterSearch:setReportedToFilterSearch,
         }
       }
 
@@ -440,11 +456,7 @@ const summaryItems = useMemo(() => {
     });
   }, [sortField, sortDirection, apiData]);
 
-  const paginatedData = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    const end = start + itemsPerPage;
-    return sortedData.slice(start, end);
-  }, [sortedData, currentPage, itemsPerPage]);
+  const paginatedData = sortedData;
 
   const handleSort = (field: string) => {
     if (sortField === field) {

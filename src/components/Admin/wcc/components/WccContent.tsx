@@ -33,6 +33,7 @@ const WccContent: React.FC = () => {
   const [visibleColumns, setVisibleColumns] = useState(defaultVisibleColumns);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
+  
   const searchParams = useSearchParams();
   const poId = searchParams.get("po_id");
   const router = useRouter();
@@ -45,8 +46,11 @@ const WccContent: React.FC = () => {
     Record<string, ColumnFilterValue>
   >({});
 
+  const [siteFilterSearch, setSiteFilterSearch] = useState("");
+
   const { data: sitesData, isLoading: isLoadingSites } = useSite({
     is_all: true,
+    search: siteFilterSearch || undefined,
   });
 
   const sites = sitesData?.data?.sites;
@@ -192,6 +196,7 @@ const dateColumnFilter = columnFilters.date;
         return {
           ...col,
           filterOption: siteFilterOptions,
+          filterSearch: setSiteFilterSearch,
         };
       }
 

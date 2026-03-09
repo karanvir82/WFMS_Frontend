@@ -7,6 +7,7 @@ export async function getProject(params?: {
   page?: number;
   limit?: number;
   is_all?: boolean; // Changed from fetchAll to is_all
+  search?: string;
 }): Promise<ProjectResponse> {
   const searchParams = new URLSearchParams();
 
@@ -24,6 +25,9 @@ export async function getProject(params?: {
 
   if (params?.limit !== undefined) {
     searchParams.append("page_size", params.limit.toString());
+  }
+  if (params?.search) {
+    searchParams.append("search", params.search);
   }
 
   const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
