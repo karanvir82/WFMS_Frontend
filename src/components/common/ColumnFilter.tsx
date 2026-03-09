@@ -17,6 +17,7 @@ interface ColumnFilterProps {
 selectedValue: (string | number)[];
 onChange: (value: (string | number)[]) => void;
   containerRef?: React.RefObject<HTMLElement>;
+  onSearchOptions?: (query: string) => void;
 }
 
 export function ColumnFilter({
@@ -24,6 +25,7 @@ export function ColumnFilter({
   options,
   selectedValue,
   onChange,
+  onSearchOptions,
 }: ColumnFilterProps) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{
@@ -159,6 +161,7 @@ export function ColumnFilter({
               selectedValue={selectedValue}
               onChange={handleChange}
               onClose={() => setOpen(false)} 
+              onSearch={onSearchOptions}
             />
           </div>,
           document.body,

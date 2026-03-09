@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Search } from "lucide-react";
 
 export interface SearchCheckboxOption {
@@ -15,6 +15,7 @@ interface SearchCheckboxDropdownProps {
   placeholder?: string;
   height?: string;
   className?: string;
+  onSearch?: (query: string) => void;
 }
 
 const SearchCheckboxDropdown: React.FC<SearchCheckboxDropdownProps> = ({
@@ -25,14 +26,29 @@ const SearchCheckboxDropdown: React.FC<SearchCheckboxDropdownProps> = ({
   placeholder = "Search",
   height = "h-72",
   className = "",
+  onSearch,
 }) => {
   const [search, setSearch] = useState("");
 
+  useEffect(() => {
+    if (!onSearch) return;
+    const handler = setTimeout(() => {
+      onSearch(search);
+    }, 300);
+
+    return () => clearTimeout(handler);
+  }, [search, onSearch]);
+
   const filteredOptions = useMemo(() => {
+    if (onSearch) {
+      // When backend search is enabled, rely on parent-provided options
+      return options;
+    }
+
     return options.filter((opt) =>
       opt.label.toLowerCase().includes(search.toLowerCase())
     );
-  }, [options, search]);
+  }, [options, search, onSearch]);
 
 const handleCheckboxClick = (
   e: React.MouseEvent,

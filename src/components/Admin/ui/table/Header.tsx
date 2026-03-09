@@ -136,6 +136,7 @@ export function Header<T>({
                       }))
                     }
                     containerRef={tableContainerRef}
+                    onSearchOptions={col.filterSearch}
                   />
                 )}{" " }
 

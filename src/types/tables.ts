@@ -10,6 +10,7 @@ export interface Column<T> {
   filterOption?: { label: string; value: string | number }[]; // <-- fix here
   rowClassName?: (row: T) => string;
   filterType?: "multi-select" | "number" | "text" | "date";
+  filterSearch?: (query: string) => void;
 }
 
 
