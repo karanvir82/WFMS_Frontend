@@ -25,6 +25,7 @@ const WorkDoneHeader: React.FC<WorkDoneHeaderProps> = ({
   onFilterChange,
   summaryItems,
     filters,
+    canView,
 }) => {
   const router = useRouter();
 

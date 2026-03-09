@@ -11,6 +11,7 @@ import { cn } from "@/utils/classMerge";
 import { WorkDoneItem, WorkDoneTableProps } from "../types/workdone.types";
 import { getExpandedRows } from "../utils/helper";
 import TasksContent from "./TaskContent";
+import { formatDisplayDate } from "../utils/helper";
 
 const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   tabs,
@@ -38,12 +39,14 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   isRowSelectable,
   onSubmit,
   isSubmitting,
+  submittingSiteId,
   isLoading,
   handleCancel,
   onRowSubmit,
   rowSubmitting,
   onRevert,
   reverting,
+  revertingSiteId,
   date_filter,
   from_date,
   to_date,
@@ -96,9 +99,21 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
           </th>
         </tr>
 
-        {rows.map((row, i) => (
-          
-          <tr
+        {rows.map((row, i) => {
+          const isSubmittingCurrentRow = Boolean(
+            isSubmitting && submittingSiteId === record.id,
+          );
+          const isAnotherRowSubmitting =
+            isSubmitting && submittingSiteId !== null && submittingSiteId !== record.id;
+
+          const isRevertingCurrentRow = Boolean(
+            reverting && revertingSiteId === record.id,
+          );
+          const isAnotherRowReverting =
+            reverting && revertingSiteId !== null && revertingSiteId !== record.id;
+
+          return (
+            <tr
   key={row.id ?? i}
   className={cn(
     "bg-gray-50/30 hover:bg-gray-50 border-none",
@@ -108,7 +123,7 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   )}
 >
             <td></td>
-            <td className="px-2 py-1 text-xs">{row.start_date}</td>
+            <td className="px-2 py-1 text-xs">{formatDisplayDate(row?.start_date)}</td>
             <td className="px-2 py-1 text-xs">{row.assignee}</td>
             <td className="px-2 py-1 text-xs">{row.type}</td>
 
@@ -182,12 +197,12 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
                       disabled={
                         !checkedRows.some(
                           (item) => item.work_site_id === record.id,
-                        )
+                        ) || isAnotherRowSubmitting
                       }
-                      isLoading={isSubmitting}
-                      onClick={onSubmit}
+                      isLoading={isSubmittingCurrentRow}
+                      onClick={() => onSubmit?.(record.id)}
                     >
-                      {isSubmitting ? "Submitting..." : "Submit"}
+                      {isSubmittingCurrentRow ? "Submitting..." : "Submit"}
                     </Button>
                   )}
                  
@@ -200,13 +215,13 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
                         disabled={
                           !checkedRows.some(
                             (item) => item.work_site_id === record.id,
-                          )
+                          ) || isAnotherRowReverting
                         }
                         className="bg-[#F9F9F9] "
-                        isLoading={reverting}
-                        onClick={onRevert}
+                        isLoading={isRevertingCurrentRow}
+                        onClick={() => onRevert?.(record.id)}
                       >
-                        {reverting ? "Reverting" : "Revert"}
+                        {isRevertingCurrentRow ? "Reverting" : "Revert"}
                       </Button>
                     </div>
                   )}
@@ -228,7 +243,8 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
               )}
             <td colSpan={11}></td>
           </tr>
-        ))}
+          );
+        })}
       </>
     );
   };
