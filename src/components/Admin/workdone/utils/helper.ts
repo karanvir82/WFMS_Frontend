@@ -44,6 +44,16 @@ import {
 export const transformApiRecordToWorkDoneItem = (
   record: WorkAssignmentRecord
 ): WorkDoneItem => {
+  const formatCurrency = (value?: number | null) => {
+    if (value === null || value === undefined) return undefined;
+    return `${Number(value).toLocaleString()}`;
+  };
+
+  const resolveClaimAmount = (claimValue: any) => {
+    if (claimValue === null || claimValue === undefined) return undefined;
+    if (typeof claimValue === "number") return claimValue;
+    return claimValue?.claimed_amount ?? claimValue?.disbursed_amount;
+  };
   // Transform assignees to work_types format
 const work_types = record.assignee.flatMap((assignee) =>
   assignee.type.map((type, index) => ({
@@ -97,19 +107,13 @@ if (record.unassigned && record.unassigned.length > 0) {
     status:formatWdStatus( record.status?.label) as 'Completed' | 'Pending' || '',
     wd: record.work_done,
     vendor: record.vendor?.name,
-    claim: record.claims ? 
-      `₹ ${record.claims.claimed_amount?.toLocaleString()}` : undefined,
-    salary: record.total_salary_cost ? 
-      `₹ ${record.total_salary_cost?.toLocaleString()}` : undefined,
-    transport: record.transport ? 
-      `₹ ${record.transport.claimed_amount?.toLocaleString()}` : undefined,
-    material: record.material ? 
-      `₹ ${record.material.claimed_amount?.toLocaleString()}` : undefined,
-    misc: record.misc ? `₹ ${record.misc?.toLocaleString()}` : undefined,
-    total_cost: record.total_cost ? 
-      `₹ ${record.total_cost?.toLocaleString()}` : undefined,
-    delta: record.net_value ? 
-      `₹ ${record.net_value?.toLocaleString()}` : undefined,
+    claim: formatCurrency(resolveClaimAmount(record.claims)),
+    salary: formatCurrency(record.total_salary_cost),
+    transport: formatCurrency(record.transport?.claimed_amount),
+    material: formatCurrency(record.material?.claimed_amount),
+    misc: formatCurrency(record.misc),
+    total_cost: formatCurrency(record.total_cost),
+    delta: formatCurrency(record.net_value),
     work_types
   };
 };
@@ -121,7 +125,7 @@ export const transformApiResponseToWorkDoneItems = (
 };
 
 export const formatDisplayDate = (date?: string | Date | null) => {
-  if (!date) return "Please select";
+  if (!date) return "";
 
   const d = new Date(date);
 

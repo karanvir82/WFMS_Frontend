@@ -21,7 +21,7 @@ export const SUMMARY_ITEMS = [
     title: "Active Resources",
   },
   {
-    title: "Active Sites Today(15/Jan/26)",
+    title: "Active Sites Today",
   },
   {
     title: "Total Cost",
