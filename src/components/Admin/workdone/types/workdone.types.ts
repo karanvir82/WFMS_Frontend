@@ -55,6 +55,7 @@ export interface ExpandedRowItem {
   activity_name: string;
   status: ActivityStatus;
   wd_status: WDStatus;
+  wd_code?: string;
   wd_amount: number;
   isFirstRow: boolean;
 }
