@@ -21,7 +21,7 @@ export const SUMMARY_ITEMS = [
     title: "Active Resources",
   },
   {
-    title: "Active Sites Today(15/Jan/26)",
+    title: "Active Sites Today",
   },
   {
     title: "Total Cost",
@@ -89,11 +89,15 @@ export const FILTER_OPERATORS = [
   { value: "lte", label: "Less Than Or Equal" },
   { value: "between", label: "Between" },
 ];
+import { formatDisplayDate } from "../utils/helper";
 export const workdoneColumns: Column<WorkDoneItem>[] = [
   {
     accessorKey: "start_date",
     header: "Start Date",
     sortable: true,
+    cell: (row) => {return formatDisplayDate(row.start_date)},
+  
+  
     filterable: true,
     filterType: "date",
   },
@@ -101,6 +105,7 @@ export const workdoneColumns: Column<WorkDoneItem>[] = [
     accessorKey: "end_date",
     header: "End Date",
     sortable: true,
+     cell: (row) => {return formatDisplayDate(row.end_date)},
     filterable: true,
     filterType: "date",
   },
