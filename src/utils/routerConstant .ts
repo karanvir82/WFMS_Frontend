@@ -17,3 +17,5 @@ export const PO = "Purchase Order";
 export const Attendance = "Attendance";
 export const TypeActivity = "Type Activity";
 export const AssignTask = "Assign Work";
+export const wcc = "WCC";
+export const workdone = "Work Done";

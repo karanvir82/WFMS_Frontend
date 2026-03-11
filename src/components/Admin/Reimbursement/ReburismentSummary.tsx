@@ -422,7 +422,7 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
               data={employeeList}
               columns={employeeColumns}
               keyField="id"
-           
+           tableHeaderClassName="whitespace-nowrap"
               isLoading={isUserLoading}
               onRowClick={(item) => setSelectedEmployeeId(item.id)}
               rowClassName={(item) =>

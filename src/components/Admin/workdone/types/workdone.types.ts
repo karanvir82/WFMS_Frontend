@@ -73,6 +73,7 @@ export interface WorkDoneHeaderProps {
   };
   // Optional prepared items array for the summary section (overrides summaryData)
   summaryItems?: any[];
+  canView?: boolean;
 }
 /////////////////
 export interface WorkDoneTableProps {
@@ -111,14 +112,16 @@ export interface WorkDoneTableProps {
   handleRowSelect?: (id: string | number) => void;
   handleSelectAll?: (checked: boolean) => void;
   isRowSelectable?: (row: WorkDoneItem) => boolean;
-  onSubmit?: () => void;
+  onSubmit?: (siteId?: number) => void;
   isSubmitting?: boolean;
+  submittingSiteId?: number | null;
   isLoading?: boolean;
   handleCancel?: () => void;
   onRowSubmit?: () => void;
   rowSubmitting?: boolean;
-  onRevert?: () => void;
+  onRevert?: (siteId?: number) => void;
   reverting?: boolean;
+  revertingSiteId?: number | null;
           date_filter?:string;
     from_date?:string;
     to_date?:string;
