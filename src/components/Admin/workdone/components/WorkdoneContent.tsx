@@ -22,12 +22,7 @@ import {
 import { usePermissions } from "@/hooks/usePermissions";
 import WorkDoneTableSection from "./WorkdoneTable";
 import WorkDoneHeader from "./WorkdoneHeader";
-import {
-  approve,
-  workdone,
-  edit,
-  view,
-} from "@/utils/routerConstant ";
+import { approve, workdone, edit, view } from "@/utils/routerConstant ";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { ops, pm } from "@/utils/constants";
 import { useWorkDoneSummaryItems } from "../hooks/useWorkDoneSummaryItems";
@@ -134,10 +129,11 @@ const WorkDoneContent: React.FC = () => {
 
   const handleRowSelect = (id: string | number) => {
     const row = paginatedData.find((r) => r.id === id);
-    if (!row|| row.status !== "READY FOR WCC SUBMISSION") return;
-    // Only selectable if any activity wd_status is READY FOR WCC SUBMISSION
+    if (!row || row.status !== "READY FOR WCC SUBMISSION") return;
     const hasReadyActivity = row.work_types?.some((workType) =>
-      workType.activities?.some((activity) => activity.wd_status === "READY FOR WCC SUBMISSION")
+      workType.activities?.some(
+        (activity) => activity.wd_status === "READY FOR WCC SUBMISSION",
+      ),
     );
     if (!hasReadyActivity) return;
     setSelectedRows((prev) =>
@@ -148,11 +144,14 @@ const WorkDoneContent: React.FC = () => {
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
       const selectableIds = paginatedData
-        .filter((row) =>
-          row.status === "READY FOR WCC SUBMISSION" &&
-          row.work_types?.some((workType) =>
-            workType.activities?.some((activity) => activity.wd_status === "READY FOR WCC SUBMISSION")
-          )
+        .filter(
+          (row) =>
+            row.status === "READY FOR WCC SUBMISSION" &&
+            row.work_types?.some((workType) =>
+              workType.activities?.some(
+                (activity) => activity.wd_status === "READY FOR WCC SUBMISSION",
+              ),
+            ),
         )
         .map((row) => row.id);
       setSelectedRows(selectableIds);
@@ -162,10 +161,14 @@ const WorkDoneContent: React.FC = () => {
   };
 
   const isRowSelectable = (row: WorkDoneItem) => {
-    return row.status === "READY FOR WCC SUBMISSION" &&
+    return (
+      row.status === "READY FOR WCC SUBMISSION" &&
       row.work_types?.some((workType) =>
-        workType.activities?.some((activity) => activity.wd_status === "READY FOR WCC SUBMISSION")
-      );
+        workType.activities?.some(
+          (activity) => activity.wd_status === "READY FOR WCC SUBMISSION",
+        ),
+      )
+    );
   };
 
   const tabs = workdoneTabs;
@@ -213,7 +216,11 @@ const WorkDoneContent: React.FC = () => {
       return col;
     });
   }, [
-    filterOptions.circle,filterOptions.site,filterOptions.project,filterOptions.reportedTo,filterOptions.po,
+    filterOptions.circle,
+    filterOptions.site,
+    filterOptions.project,
+    filterOptions.reportedTo,
+    filterOptions.po,
   ]);
 
   const [visibleColumns, setVisibleColumns] = useState(defaultVisibleColumns);
@@ -414,7 +421,7 @@ const WorkDoneContent: React.FC = () => {
         onSearchChange={setSearchQuery}
         pagination={{
           currentPage,
-          totalCount: workData?.data?.total_records ?? 0,
+          totalCount: workData?.data?.total_count ?? 0,
           totalPages: workData?.data?.total_pages ?? 0,
           pageSize: itemsPerPage,
           onPageChange: setCurrentPage,
