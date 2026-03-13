@@ -153,29 +153,41 @@ const EditRole: React.FC = () => {
         }
       );
 
-      const roleQuery = searchParams ? searchParams.get("role") : null;
-      if (roleQuery) {
-        const role = JSON.parse(roleQuery);
-        setIsEditing(true);
-        setRoleId(role.id);
-        setRoleName(role.role_name);
-        setDescription(role.description || "");
+      // Use sessionStorage role data if roleId param exists
+      const roleIdParam = searchParams ? searchParams.get("roleId") : null;
+      if (roleIdParam) {
+        const roleDataStr = sessionStorage.getItem("editRoleData");
+        if (roleDataStr) {
+          try {
+            const role = JSON.parse(roleDataStr);
+            setIsEditing(true);
+            setRoleId(role.id);
+            setRoleName(role.role_name);
+            setDescription(role.description || "");
 
-        initializedSections = initializedSections.map((section) => {
-          const roleFeature = role.features.find(
-            (f: any) => f.feature_name === section.title
-          );
-          if (roleFeature) {
-            const permissions = { ...section.permissions };
-            roleFeature.access_levels.forEach((access: any) => {
-              if (permissions.hasOwnProperty(access.access)) {
-                permissions[access.access] = true;
+            initializedSections = initializedSections.map((section) => {
+              const roleFeature = role.features?.find(
+                (f: any) => f.feature_name === section.title
+              );
+              if (roleFeature) {
+                const permissions = { ...section.permissions };
+                roleFeature.access_levels.forEach((access: any) => {
+                  if (permissions.hasOwnProperty(access.access)) {
+                    permissions[access.access] = true;
+                  }
+                });
+                return { ...section, permissions };
               }
+              return section;
             });
-            return { ...section, permissions };
+          } catch (e) {
+            // fallback: treat as create
+            setIsEditing(false);
+            setRoleId(null);
+            setRoleName("");
+            setDescription("");
           }
-          return section;
-        });
+        }
       }
 
       setRoleSections(initializedSections);
