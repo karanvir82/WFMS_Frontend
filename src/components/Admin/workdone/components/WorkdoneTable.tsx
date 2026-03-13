@@ -56,7 +56,10 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   isDH,
   handleCancelExpanded,
 }) => {
-  const isSelectionEnabled = activeTab === "Work Done Submission" && isDH;
+  const isSelectionEnabled =
+    activeTab === "Work Done Submission" &&
+    isDH 
+    
   const renderExpandedRow = (record: WorkDoneItem) => {
     const rows = getExpandedRows(record);
  if (!rows.length) {
@@ -117,7 +120,7 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
   key={row.id ?? i}
   className={cn(
     "bg-gray-50/30 hover:bg-gray-50 border-none",
-    row.wd_status === "IN PROGRESS" && activeTab!== "Work Done Submission" 
+    row.wd_status === "READY FOR WCC SUBMISSION" && activeTab!== "Work Done Submission" 
       ? "text-[#CFCFCF]"
       : "text-gray-13"
   )}
@@ -137,8 +140,8 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
                       type="checkbox"
                       disabled={
     activeTab === "Work Done Submission"
-      ? (row.wd_status !== "IN PROGRESS" || row.status !== "COMPLETED")
-      : row.status !== "COMPLETED" || row.wd_status=== "IN PROGRESS"
+      ? (row.wd_status !== "READY FOR WCC SUBMISSION" || row.status !== "COMPLETED")
+      : row.status !== "COMPLETED" || row.wd_status=== "READY FOR WCC SUBMISSION" || row.wd_status === "SUBMITTED FOR WCC"
   }
                       checked={checkedRows.some(
                         (item) =>
@@ -168,8 +171,8 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
             <StatusBadge
   status={row.status}
   className={cn(
-    "text-xs",
-    row.wd_status === "IN PROGRESS" && activeTab!== "Work Done Submission" && "text-[#CFCFCF] border-[#CFCFCF]"
+    "text-[10px]",
+    row.wd_status === "READY FOR WCC SUBMISSION" && activeTab!== "Work Done Submission" && "text-[#CFCFCF] border-[#CFCFCF]"
   )}
 />
             </td>
@@ -177,12 +180,12 @@ const WorkDoneTableSection: React.FC<WorkDoneTableProps> = ({
             <StatusBadge
   status={row.wd_status}
   className={cn(
-    "text-xs",
-    row.wd_status === "IN PROGRESS" && activeTab!== "Work Done Submission" && "text-[#CFCFCF] border-[#CFCFCF]"
+    "text-[10px]",
+    row.wd_status === "READY FOR WCC SUBMISSION" && activeTab!== "Work Done Submission" && "text-[#CFCFCF] border-[#CFCFCF]"
   )}
 />
             </td>
-            <td className={`px-2 py-1 text-xs ${row.wd_status === "IN PROGRESS" && activeTab!== "Work Done Submission" ? "text-[#CFCFCF]" : "text-yellow-light-3"}`}>
+            <td className={`px-2 py-1 text-xs ${row.wd_status === "READY FOR WCC SUBMISSION" && activeTab!== "Work Done Submission" ? "text-[#CFCFCF]" : "text-yellow-light-3"}`}>
               ₹ {row.wd_amount}
             </td>
             {i === 0 &&

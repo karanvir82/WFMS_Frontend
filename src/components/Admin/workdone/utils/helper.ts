@@ -18,6 +18,7 @@ export const getExpandedRows = (record: WorkDoneItem): ExpandedRowItem[] => {
         activity_name: activity.name,
         status: activity.status,
         wd_status: activity.wd_status,
+        // wd_code: activity.wd_code,
         wd_amount: activity.wd_amount,
         isFirstRow: actIndex === 0,
       });
@@ -28,10 +29,18 @@ export const getExpandedRows = (record: WorkDoneItem): ExpandedRowItem[] => {
 };
 
 const formatWdStatus = (status?: string): WDStatus | string => {
-  if (status === "NOT_ADDED") return "-";
-  if (status === "IN_DRAFT") return "IN PROGRESS";
-
+  if (status && typeof status === "string") {
+    const trimmed = status.trim();
+    if (trimmed === "NOT_ADDED") return "NOT SUBMITTED FOR WCC"; // gray
+    if (trimmed === "IN_DRAFT") return "READY FOR WCC SUBMISSION"; // orange/yellow
+    if (trimmed === "SUBMITTED") return "SUBMITTED FOR WCC"; // blue
+    if (trimmed === "REVERTED") return "RETURNED FOR CORRECTION"; // red
+    return trimmed;
+  }
   return status || "-";
+
+
+  
 };
 import { 
   WorkAssignmentRecord, 
