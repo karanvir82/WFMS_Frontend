@@ -16,13 +16,18 @@ export async function getUsers(params?: {
   limit?: number;
   isActive?: number;
   is_all?: boolean;
+  search?:string;
 }): Promise<UserResponse> {
-  const { page, limit, isActive, is_all } = params || {};
+  const { page, limit, isActive, is_all, search } = params || {};
 
   const queryParams = new URLSearchParams();
 
   if (page !== undefined) {
     queryParams.append("page", page.toString());
+  }
+
+  if (search !== undefined) {
+    queryParams.append("search", search);
   }
 
   if (limit !== undefined) {
@@ -110,10 +115,14 @@ export async function getTeam(): Promise<TeamResponse> {
   return response.data;
 }
 
-export async function getReportedTo(): Promise<ReportedToResponse> {
-  const response = await httpClient.get<ReportedToResponse>(
-    "employee/management/emp"
-  );
+export async function getReportedTo(search?: string): Promise<ReportedToResponse> {
+  const queryParams = new URLSearchParams();
+  if (search) {
+    queryParams.append("search", search);
+  }
+  const queryString = queryParams.toString();
+  const url = `employee/management/emp${queryString ? `?${queryString}` : ""}`;
+  const response = await httpClient.get<ReportedToResponse>(url);
   return response.data;
 }
 

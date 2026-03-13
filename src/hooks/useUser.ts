@@ -26,6 +26,7 @@ export function useUser(options?: {
   isActive?: number;
   is_all?: boolean;
   enabled?: boolean;
+  search?: string;
 }) {
   const {
     page,
@@ -33,16 +34,18 @@ export function useUser(options?: {
     isActive,
     is_all,
     enabled = true,
+    search,
   } = options || {};
 
   return useQuery<UserResponse, Error>({
-    queryKey: ["users", page, pageSize, isActive, is_all],
+    queryKey: ["users", page, pageSize, isActive, is_all,search],
     queryFn: () =>
       getUsers({
         page,
         limit: pageSize,
         isActive,
         is_all,
+        search,
       }),
     enabled,
     retry: false,
@@ -234,16 +237,17 @@ export function useTeam(
 
 export function useReportedTo(
   enabled: boolean = true,
+  search?: string,
   callbacks: {
     onError?: (error: Error) => void;
     onSuccess?: (data: ReportedToResponse) => void;
   } = {}
 ) {
   return useQuery<ReportedToResponse, Error>({
-    queryKey: ["reported-to"],
+    queryKey: ["reported-to", search],
     queryFn: async () => {
       try {
-        return await getReportedTo();
+        return await getReportedTo(search);
       } catch (error: any) {
         console.error("Error fetching team:", error.message || error);
         throw error;

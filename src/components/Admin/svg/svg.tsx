@@ -1,4 +1,4 @@
-import React from "react";
+
 export function SortSvg() {
   return (
     <svg
@@ -312,3 +312,28 @@ export function GridIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+import React from "react";
+
+interface FilterIconProps extends React.SVGProps<SVGSVGElement> {}
+
+export const FilterIcon: React.FC<FilterIconProps> = (props) => {
+  return (
+    <svg
+      width="18"
+      height="20"
+      viewBox="0 0 18 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      {...props} // forward className, onClick, etc.
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M2.12842 5.83333C2.12842 5.3731 2.44608 5 2.83792 5H14.19C14.5819 5 14.8995 5.3731 14.8995 5.83333C14.8995 6.29357 14.5819 6.66667 14.19 6.66667H2.83792C2.44608 6.66667 2.12842 6.29357 2.12842 5.83333ZM4.25693 10C4.25693 9.53975 4.57459 9.16667 4.96644 9.16667H12.0615C12.4533 9.16667 12.771 9.53975 12.771 10C12.771 10.4602 12.4533 10.8333 12.0615 10.8333H4.96644C4.57459 10.8333 4.25693 10.4602 4.25693 10ZM6.38545 14.1667C6.38545 13.7064 6.70311 13.3333 7.09495 13.3333H9.93297C10.3248 13.3333 10.6425 13.7064 10.6425 14.1667C10.6425 14.6269 10.3248 15 9.93297 15H7.09495C6.70311 15 6.38545 14.6269 6.38545 14.1667Z"
+        fill="#2D2D2D"
+      />
+    </svg>
+  );
+};
+

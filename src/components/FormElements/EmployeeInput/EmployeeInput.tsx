@@ -651,7 +651,7 @@ const EmployeeInput: React.FC = () => {
     data: reportedData,
     isLoading: reportedToLoading,
     error: reportingError,
-  } = useReportedTo(sessionStatus === "authenticated", {
+  } = useReportedTo(sessionStatus === "authenticated", undefined, {
     onError: (err) => toast.error(err.message),
   });
 
