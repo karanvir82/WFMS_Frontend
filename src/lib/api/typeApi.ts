@@ -5,10 +5,13 @@ import {
 } from "@/types/type";
 import httpClient from "./httpClient";
 
-export async function getType(params?: { is_all?: boolean }): Promise<CreateTypeResponse> {
+export async function getType(params?: { is_all?: boolean , search?: string }): Promise<CreateTypeResponse> {
   let url = "/type/all";
   if (params?.is_all) {
     url += "?is_all=true";
+  }
+  if (params?.search) {
+    url += params?.is_all ? `&search=${params.search}` : `?search=${params.search}`;
   }
   const response = await httpClient.get<CreateTypeResponse>(url);
   return response.data;

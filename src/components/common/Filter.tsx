@@ -5,9 +5,13 @@ import { DateRangePicker } from "rsuite";
 import "rsuite/dist/rsuite.min.css";
 
 import { FilterProps } from "@/types/filter";
-// 1. Import Search icon here
 import { CalendarClock, ChevronDown, Clock, X, Search } from "lucide-react";
-
+const formatLocalDate = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
 export default function Filter({
   onFilterChange,
   showKeyword = true,
@@ -16,14 +20,15 @@ export default function Filter({
   /* -------------------- STATE -------------------- */
   const [isDateDropdownOpen, setIsDateDropdownOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string>("");
-
   const [searchQuery, setSearchQuery] = useState<string>("");
-
-  // rsuite date range value
   const [tempRange, setTempRange] = useState<[Date, Date] | null>(null);
+  const [datePickerPosition, setDatePickerPosition] = useState<
+    "left" | "right"
+  >("left");
 
   const pickerRef = useRef<any>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   /* -------------------- DATE MAP -------------------- */
   const dateFilterMap: Record<string, string> = {
@@ -42,6 +47,24 @@ export default function Filter({
     "Previous Year",
     "Custom Date",
   ];
+
+  /* -------------------- SMART POSITIONING -------------------- */
+  useEffect(() => {
+    if (isDateDropdownOpen && buttonRef.current) {
+      const buttonRect = buttonRef.current.getBoundingClientRect();
+      const viewportWidth = window.innerWidth;
+      const dropdownWidth = 160; // w-40 = 160px
+      const spaceOnRight = viewportWidth - buttonRect.right;
+      const spaceOnLeft = buttonRect.left;
+
+      // If there's not enough space on the right, position to the left
+      if (spaceOnRight < dropdownWidth && spaceOnLeft > dropdownWidth) {
+        setDatePickerPosition("right");
+      } else {
+        setDatePickerPosition("left");
+      }
+    }
+  }, [isDateDropdownOpen]);
 
   /* -------------------- DERIVED STATE -------------------- */
   const isAnyFilterApplied =
@@ -96,18 +119,11 @@ export default function Filter({
 
       // Clear other date filters when setting custom range
       onFilterChange?.({
-        date_filter: undefined, // Clear date_filter
-        from_date: range[0].toISOString().split("T")[0],
-        to_date: range[1].toISOString().split("T")[0],
+        date_filter: undefined,
+        from_date: formatLocalDate(range[0]),
+        to_date: formatLocalDate(range[1]),
       });
     }
-  };
-
-  const handleClearFilters = () => {
-    setTempRange(null);
-    setSelectedDate("");
-    setSearchQuery("");
-    onFilterChange?.({});
   };
 
   /* -------------------- OUTSIDE CLICK -------------------- */
@@ -123,6 +139,7 @@ export default function Filter({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
   const today = new Date();
   today.setHours(23, 59, 59, 999);
 
@@ -130,15 +147,20 @@ export default function Filter({
     <div className="flex items-center gap-4 mb-2">
       <div className="relative" ref={dropdownRef}>
         <button
+          ref={buttonRef}
           onClick={() => setIsDateDropdownOpen((p) => !p)}
-          className="flex items-center gap-2 text-sm text-[#5C5C5C] bg-[#FAFAFA] px-3 py-1 rounded-md border border-[#e5e5e5]"
+          className="flex items-center gap-2 font-normal text-sm text-[#5C5C5C] bg-[#FAFAFA] px-3 py-0.5 rounded-md border border-[#e5e5e5]"
         >
           <CalendarClock size={16} /> {selectedDate || "Select Date"}{" "}
           <ChevronDown size={16} />
         </button>
 
         {isDateDropdownOpen && (
-          <div className="absolute left-0 mt-1 w-48 bg-white border rounded-md shadow-lg z-50">
+          <div
+            className={`absolute mt-1 w-40 bg-white border rounded-md shadow-lg z-50 ${
+              datePickerPosition === "right" ? "right-0" : "left-0"
+            }`}
+          >
             {dateOptions.map((option) => (
               <button
                 key={option}
@@ -157,13 +179,17 @@ export default function Filter({
           </div>
         )}
 
-        {/* DateRangePicker (anchored below Select Date) */}
-        <div className="absolute left-0 top-full mt-1">
+        {/* DateRangePicker with smart positioning */}
+        <div
+          className={`absolute ${datePickerPosition === "right" ? "right-0" : "left-0"} top-full mt-1 z-50`}
+        >
           <DateRangePicker
             ref={pickerRef}
             value={tempRange}
             onChange={handleRangeChange}
-            placement="bottomStart"
+            placement={
+              datePickerPosition === "right" ? "bottomEnd" : "bottomStart"
+            }
             format="yyyy-MM-dd"
             shouldDisableDate={(date) => {
               if (!date) return false;
@@ -176,23 +202,12 @@ export default function Filter({
         </div>
       </div>
 
-      {/* CLEAR BUTTON (only when filters applied) */}
-      {/* {isAnyFilterApplied && (
-        <button
-          onClick={handleClearFilters}
-          className=" px-2 py-1 border rounded text-red-600 gap-0.2 flex text-sm border-red-600 bg-white"
-        >
-          <X size={19} /> Clear
-        </button>
-      )} */}
-
-      {/* SEARCH INPUT (Modified) */}
+      {/* SEARCH INPUT */}
       {showKeyword && (
         <div className="relative text-[#5C5C5C]">
-          {/* Icon positioned absolute left */}
           <Search
             size={16}
-            className="absolute left-2 top-1/2 -translate-y-1/2 "
+            className="absolute left-2 top-1/2 -translate-y-1/2"
           />
           <input
             type="text"

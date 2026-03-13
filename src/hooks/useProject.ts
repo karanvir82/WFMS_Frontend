@@ -17,19 +17,20 @@ export function useProject(
     limit?: number;
     is_all?: boolean; // Changed from fetchAll to is_all
     enabled?: boolean;
+    search?: string;
   },
   callbacks: {
     onError?: (error: Error) => void;
     onSuccess?: (data: ProjectResponse) => void;
   } = {}
 ) {
-  const { page, limit, is_all = false, enabled = true } = options || {};
+  const { page, limit, is_all = false, enabled = true,search } = options || {};
 
   return useQuery<ProjectResponse, Error>({
-    queryKey: ["projects", page, limit, is_all], // Changed to is_all
+    queryKey: ["projects", page, limit, is_all, search], // Changed to include search
     queryFn: async () => {
       try {
-        return await getProject({ page, limit, is_all }); // Changed to is_all
+        return await getProject({ page, limit, is_all, search }); // Changed to include search
       } catch (error: any) {
         console.error("Error fetching projects:", error.message || error);
         throw error;

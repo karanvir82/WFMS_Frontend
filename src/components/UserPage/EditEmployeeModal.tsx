@@ -232,7 +232,7 @@ const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
     data: reportedData,
     isLoading: reportedToLoading,
     error: reportingError,
-  } = useReportedTo(sessionStatus === "authenticated", {
+  } = useReportedTo(sessionStatus === "authenticated", undefined,{
     onError: (err) => setError(err.message),
   });
 

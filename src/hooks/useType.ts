@@ -12,12 +12,12 @@ import {
 } from "@/types/type";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export function useType(enabled: boolean = true) {
+export function useType(enabled: boolean = true, search?: string) {
   return useQuery<CreateTypeResponse, Error>({
-    queryKey: ["types"],
+    queryKey: ["types", search],
     queryFn: async () => {
       try {
-        return await getType();
+        return await getType({ search });
       } catch (error: any) {
         console.error("Error fetching types:", error.message || error);
         throw error;

@@ -8,6 +8,15 @@ export async function getAssign(params?: {
   fetchAll?: boolean;
   from_date?: string | null;
   to_date?: string | null;
+  date_filter?:string;
+      employee_id?:string|null;
+    project_id?:string|null;
+    site_id?:string|null;
+    type_id?:string|null;
+    po_id?:string|null;
+    start_date?:string|null;
+    visit_no?:string|null;
+    status?:string|null;
 }): Promise<ApiResponse> {
   const searchParams = new URLSearchParams();
 
@@ -23,7 +32,34 @@ export async function getAssign(params?: {
   if (params?.from_date) {
     searchParams.append("from_date", params.from_date);
   }
-  
+    if (params?.date_filter) {
+    searchParams.append("date_filter", params.date_filter);
+  }
+    if (params?.employee_id) {
+    searchParams.append("employee_id", params.employee_id);
+  }
+      if (params?.site_id) {
+    searchParams.append("site_id", params.site_id);
+  }
+      if (params?.type_id) {
+    searchParams.append("type_id", params.type_id);
+  }
+      if (params?.project_id) {
+    searchParams.append("project_id", params.project_id);
+  }
+      if (params?.po_id) {
+    searchParams.append("po_id", params.po_id);
+  }
+      if (params?.start_date) {
+    searchParams.append("start_date", params.start_date);
+  }
+      if (params?.visit_no) {
+    searchParams.append("visit_no", params.visit_no);
+  }
+      if (params?.status) {
+    searchParams.append("status", params.status);
+  }
+
   if (params?.to_date) {
     searchParams.append("to_date", params.to_date);
   }

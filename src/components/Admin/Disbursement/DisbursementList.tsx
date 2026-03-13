@@ -1,5 +1,5 @@
 "use client";
-
+import * as XLSX from "xlsx";
 import React, { useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
@@ -215,34 +215,37 @@ const blob = new Blob([csv], {
         a.download = `disbursement_${from_date}_to_${to_date}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-      } else {
-        // XLS (simple HTML table approach)
-        let table = "<table><tr>";
-        exportFields.forEach((f) => (table += `<th>${f.label}</th>`));
-        table += "</tr>";
+     } else {
 
-        records.forEach((r: any) => {
-          table += "<tr>";
-          exportFields.forEach((f) => {
-            let value = f.get(r);
-            if (value === undefined || value === null || value === "")
-              value = "N/A";
-            table += `<td>${value}</td>`;
-          });
-          table += "</tr>";
-        });
-        table += "</table>";
+  const exportData = records.map((r: any) => ({
+    "Claim Unique Id": r.claim_unique_id ?? "N/A",
+    "Employee Email": r.employee?.employee_email || "N/A",
+    "Circle": r.circle?.code || "N/A",
+    "Total Amount": r.total_amount || 0,
+    "Pending Amount":
+      (r.total_amount || 0) - (r.amount_disbursed || 0),
+    "Pay": 0,
+    "Remarks":
+      r.remarks ?? r.original?.remarks ?? "N/A",
+  }));
 
-        const blob = new Blob([table], {
-          type: "application/vnd.ms-excel",
-        });
 
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `disbursement_${from_date}_to_${to_date}.xls`;
-        a.click();
-      }
+  const worksheet = XLSX.utils.json_to_sheet(exportData);
 
+  const workbook = XLSX.utils.book_new();
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    worksheet,
+    "Disbursement"
+  );
+
+  XLSX.writeFile(
+    workbook,
+    `disbursement_${from_date}_to_${to_date}.xlsx`
+  );
+
+}
       toast.success("Exported successfully");
       setIsExportModalOpen(false);
     } catch (error) {

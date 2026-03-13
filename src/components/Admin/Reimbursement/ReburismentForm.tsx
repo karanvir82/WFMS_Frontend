@@ -94,6 +94,23 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
     );
   }, [siteByProjectResponse]);
 
+  // Store PO numbers for each site (MULTIPLE mode)
+  const sitePOMap: Record<string | number, { id: number; number: string }[]> = useMemo(() => {
+    const map: Record<string | number, { id: number; number: string }[]> = {};
+    siteByProjectResponse?.data?.sites?.forEach((site: Site) => {
+      map[site.id] = (site.po || []).map(po => ({ id: po.id, number: po.po_number }));
+    });
+    return map;
+  }, [siteByProjectResponse]);
+
+  // Store selected PO for each site
+  const [selectedSitePO, setSelectedSitePO] = useState<Record<string | number, { id: number; number: string } | null>>({});
+
+  // Handler for selecting PO for a site
+  const handleSelectSitePO = (siteId: string | number, po: { id: number; number: string }) => {
+    setSelectedSitePO(prev => ({ ...prev, [siteId]: po }));
+  };
+
   const { data: siteByDateResponse, isLoading: siteByDateLoading } =
     useSitesByDate(selectedDates);
 
@@ -436,14 +453,37 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
       });
     });
 
+    // Build site_id array for payload
+    let siteIdPayload;
+    if (siteMode === "SINGLE") {
+      // Get work_site_id from siteByDateResponse
+      const siteObj = siteByDateResponse?.data?.sites?.find(
+        (s) => String(s.site_id) === String(selectedSite)
+      );
+      siteIdPayload = [
+        {
+          id: Number(selectedSite),
+          work_site_id: siteObj?.work_site_id || undefined,
+        },
+      ];
+    } else {
+      // MULTIPLE: add purchase_order_ids from selectedSitePO
+      siteIdPayload = selectedSites.map((siteId) => {
+        const selectedPO = selectedSitePO[siteId];
+        return {
+          id: Number(siteId),
+          purchase_order_ids: selectedPO
+            ? [selectedPO.id]
+            : sitePOMap[siteId]?.map((po) => po.id) || [],
+        };
+      });
+    }
+
     const payload = {
       date: selectedDates,
       type: siteMode === "SINGLE" ? "single_site" : "multiple_site",
-      purpose: selectedPurpose || "",
-      site_id:
-        siteMode === "SINGLE"
-          ? [{ id: Number(selectedSite) }]
-          : selectedSites.map((id) => ({ id: Number(id) })),
+      ...(siteMode === "MULTIPLE" && { purpose: selectedPurpose || "" }),
+      site_id: siteIdPayload,
       project_id:
         siteMode === "MULTIPLE"
           ? selectedProjectId
@@ -463,7 +503,7 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
       },
       remarks,
     };
-
+console.log("Final Claim Payload:", payload);
     formData.append("data", JSON.stringify(payload));
 
     createClaim(formData);
@@ -532,21 +572,21 @@ const CreateClaimForm: React.FC<CreateClaimFormProps> = ({
           setSiteMode={setSiteMode}
           siteSummary={siteSummary}
           selectedSite={selectedSite}
-          setSelectedProjectId={setSelectedProjectId ||null}
+          setSelectedProjectId={setSelectedProjectId || null}
           setSelectedSite={setSelectedSite}
           selectedSites={selectedSites}
           setSelectedSites={setSelectedSites}
           selectedPurpose={selectedPurpose}
           setSelectedPurpose={setSelectedPurpose}
           selectedProjectId={selectedProjectId || ""}
-          siteOptions={
-            siteMode === "SINGLE" ? siteOptionsByDate : siteOptionsByProject
-          }
-          isLoadingSite={
-            siteMode === "SINGLE" ? siteByDateLoading : siteByProjkectLoading
-          }
+          siteOptions={siteMode === "SINGLE" ? siteOptionsByDate : siteOptionsByProject}
+          isLoadingSite={siteMode === "SINGLE" ? siteByDateLoading : siteByProjkectLoading}
           siteLabelMap={siteLabelMap}
           selectedDates={selectedDates}
+          sitePOMap={sitePOMap}
+          selectedSitePO={selectedSitePO}
+          onSelectSitePO={handleSelectSitePO}
+          showDivider={true}
         />
       </div>
 

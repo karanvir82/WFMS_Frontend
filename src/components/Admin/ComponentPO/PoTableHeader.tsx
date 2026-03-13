@@ -7,6 +7,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { PO, edit, full_access, view, create } from "@/utils/routerConstant ";
 import ColumnCustomizer from "@/components/Customize col and search/CustomizeColumn";
 import SearchHeader from "@/components/Customize col and search/SearchHeader";
+import { ActionMenu } from "../ui/ActionMenu";
 
 interface TableRow {
   date: string;
@@ -370,11 +371,13 @@ const handleDuplicateClick = (row: any) => {
   router.push("/admin/po/PoForm");
 };
 
-  const handleRowClick = (row: any) => {
-    if (canEdit || hasFullAccess) {
-      handleViewClick(row);
-    }
-  };
+ const handleRowClick = (row: any) => {
+  const poId = row.originalData?.id;
+
+  if (!poId) return;
+
+  router.push(`/admin/wcc?po_id=${poId}`);
+};
 
   // Highlight search matches
   const highlightMatch = (text: string) => {
@@ -507,37 +510,20 @@ const handleDuplicateClick = (row: any) => {
                     </td>
                   ))}
 
-                  <td className="pl-2 flex items-center gap-2">
-                    {(canEdit || hasFullAccess) && (
-                      <button
-                        className="text-[#5c5c5c] dark:text-slate-400 text-sm 2xl:text-base font-normal hover:underline transition-colors duration-200"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleEditClick(row);
-                        }}
-                      >
-                        Edit
-                      </button>
-                    )}
-                    {(canCreate || hasFullAccess) && (
-                      <span className="text-gray-300">|</span>
-                    )}
-                    {(canCreate || hasFullAccess) && (
-                      <button
-                        className="text-[#5c5c5c] dark:text-slate-400 text-sm 2xl:text-base font-normal hover:underline transition-colors duration-200"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDuplicateClick(row);
-                        }}
-                      >
-                        <img
-                          src="/images/icon/duplicate.svg"
-                          alt="duplicate-icon"
-                          className="w-5 h-5 cursor-pointer"
-                        />
-                      </button>
-                    )}
-                  </td>
+                 <td className="pl-2">
+  <ActionMenu
+    onView={(e) => {
+      e.stopPropagation();
+      handleViewClick(row);
+    }}
+    onEdit={() => handleEditClick(row)}
+    onDuplicate={() => handleDuplicateClick(row)}
+    canEdit={canEdit || hasFullAccess}
+    canDuplicate={canCreate || hasFullAccess}
+    canDelete={false}
+  />
+</td>
+
                 </tr>
               ))
             )}

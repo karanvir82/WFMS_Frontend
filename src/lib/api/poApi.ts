@@ -3,6 +3,8 @@ import httpClient from "./httpClient";
 export async function getPurchaseOrders(params?: {
   page?: number;
   limit?: number;
+  is_all?:boolean
+  search?:string;
 }): Promise<PurchaseOrderResponse> {
   const searchParams = new URLSearchParams();
 
@@ -12,6 +14,12 @@ export async function getPurchaseOrders(params?: {
 
   if (params?.limit !== undefined) {
     searchParams.append("page_size", params.limit.toString());
+  }
+  if (params?.is_all !== undefined) {
+    searchParams.append("is_all", params.is_all.toString());
+  }
+  if (params?.search) {
+    searchParams.append("search", params.search);
   }
 
   const query = searchParams.toString() ? `?${searchParams.toString()}` : "";

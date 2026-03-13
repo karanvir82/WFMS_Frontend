@@ -2,6 +2,10 @@ export interface Site {
   id: number;
   site_id: string;
   name: string;
+  po: {
+    id: number;
+    po_number: string;
+  }[];
   address: string;
   latitude?: number | null;
   longitude?: number | null;
