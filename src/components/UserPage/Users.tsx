@@ -2,6 +2,7 @@
 import Link from "next/link";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import * as XLSX from "xlsx";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import EditEmployeeModal from "./EditEmployeeModal";
 import Loader from "@/components/Loader/loader";
@@ -28,6 +29,8 @@ import {
 import Pagination from "../TableComponent/pagination";
 import Breadcrumbs from "../Breadcrumbs/Breadcrumb";
 import { userHref, userLabel } from "@/utils/breadCrumbsConstant";
+import { getUsers } from "@/lib/api/user/userApi";
+import ExportAttendanceModal from "@/components/Attendance/ExportAttendanceModal";
 
 type Branch = {
   name: string;
@@ -96,7 +99,7 @@ const Users = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(
-    null
+    null,
   );
   // const [Loading, setLoading] = useState(true);
   // const [isTableLoading, setIsTableLoading] = useState(false);
@@ -113,7 +116,7 @@ const Users = () => {
     roles: "",
   });
   const [openRoleDropdownId, setOpenRoleDropdownId] = useState<number | null>(
-    null
+    null,
   );
   const [availableRoles, setAvailableRoles] = useState<
     { id: number; name: string }[]
@@ -121,7 +124,7 @@ const Users = () => {
 
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirmAction, setConfirmAction] = useState<() => void>(
-    () => () => {}
+    () => () => {},
   );
   const [confirmMessage, setConfirmMessage] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -130,6 +133,7 @@ const Users = () => {
   const [bulkUploadRoleId, setBulkUploadRoleId] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUserModalAnimating, setIsUserModalAnimating] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   const [showPageSizeDropdown, setShowPageSizeDropdown] = useState(false);
 
@@ -138,7 +142,7 @@ const Users = () => {
   const rolesFilterRef = useRef<HTMLDivElement>(null);
   const roleDropdownRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
   const actionDropdownRefs = useRef<{ [key: number]: HTMLDivElement | null }>(
-    {}
+    {},
   );
   const userModalRef = useRef<HTMLDivElement>(null);
   const pageSizeDropdownRef = useRef<HTMLDivElement>(null);
@@ -191,8 +195,6 @@ const Users = () => {
       )}
     </tr>
   );
-
-
 
   // Handle sort click
   const handleSort = (field: SortField) => {
@@ -377,7 +379,7 @@ const Users = () => {
       const totalPages = payload.total_pages || Math.ceil(total / pageSize);
 
       const activeEmployees = employeesArray.filter(
-        (emp: any) => emp.is_active === 1
+        (emp: any) => emp.is_active === 1,
       );
 
       const mappedUsers: User[] = activeEmployees.map((emp: any) => ({
@@ -498,9 +500,270 @@ const Users = () => {
     console.log("Import clicked");
     setIsMenuOpen(false);
   };
+  const flattenObject = (
+    value: any,
+    prefix = "",
+    result: Record<string, string | number | boolean | null> = {},
+  ) => {
+    if (value === null || value === undefined) {
+      if (prefix) result[prefix] = "";
+      return result;
+    }
+
+    if (Array.isArray(value)) {
+      result[prefix] = JSON.stringify(value);
+      return result;
+    }
+
+    if (value instanceof Date) {
+      result[prefix] = value.toISOString();
+      return result;
+    }
+
+    if (typeof value === "object") {
+      Object.keys(value).forEach((key) => {
+        const nextPrefix = prefix ? `${prefix}.${key}` : key;
+        flattenObject(value[key], nextPrefix, result);
+      });
+      return result;
+    }
+
+    if (prefix) result[prefix] = value;
+    return result;
+  };
+
   const handleExport = () => {
-    console.log("Export clicked");
+    if (!canView && !hasFullAccess) {
+      toast.error("You don't have permission to export users");
+      return;
+    }
+    setIsExportModalOpen(true);
     setIsMenuOpen(false);
+  };
+
+  const isWithinDateRange = (
+    value: string | undefined,
+    fromDate: string,
+    toDate: string,
+  ) => {
+    if (!value) return false;
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return false;
+
+    const start = new Date(`${fromDate}T00:00:00`);
+    const end = new Date(`${toDate}T23:59:59.999`);
+    return parsed >= start && parsed <= end;
+  };
+
+  const handleConfirmExport = async ({
+    from_date,
+    to_date,
+    file_type,
+  }: {
+    from_date: string;
+    to_date: string;
+    file_type: "csv" | "xls";
+  }) => {
+    const buildAddressFields = (addresses: any[] = []) => {
+      const fields: Record<string, string | number | boolean | null> = {};
+
+      addresses.forEach((addr, index) => {
+        const type = String(addr?.type || "unknown").toLowerCase();
+        (Object.entries(addr || {}) as [string, unknown][]).forEach(
+          ([key, value]) => {
+            if (
+              key === "type" ||
+              key.toLowerCase() === "id" ||
+              key.toLowerCase().includes("created_at") ||
+              key.toLowerCase().includes("updated_at")
+            )
+              return;
+
+            const normalizedKey = key.replace(/_/g, "");
+            const fieldKey = `${type}-${normalizedKey}`;
+            let safeValue: string | number | boolean | null = "";
+
+            if (value === null || value === undefined) {
+              safeValue = "";
+            } else if (value instanceof Date) {
+              safeValue = value.toISOString();
+            } else if (
+              typeof value === "string" ||
+              typeof value === "number" ||
+              typeof value === "boolean"
+            ) {
+              safeValue = value;
+            } else if (typeof value === "object") {
+              safeValue = JSON.stringify(value);
+            } else {
+              safeValue = String(value);
+            }
+
+            fields[fieldKey] = safeValue;
+          },
+        );
+      });
+
+      return fields;
+    };
+
+    try {
+      const response = await getUsers({
+        isActive: 1,
+        is_export: true,
+        from_date,
+        to_date,
+        is_all: true,
+      });
+
+      const employees = response?.data?.employees ?? [];
+      if (!employees.length) {
+        toast.error("No data found");
+        return;
+      }
+
+      const filteredEmployees = employees.filter((emp: any) => {
+        const createdAt = emp?.core?.created_at ?? emp?.created_at;
+        return isWithinDateRange(createdAt, from_date, to_date);
+      });
+
+      if (!filteredEmployees.length) {
+        toast.error("No data found in selected date range");
+        return;
+      }
+
+      const flattenedRows = filteredEmployees.map((emp: any) => {
+        const addresses = emp?.all_details?.addresses ?? emp?.addresses ?? [];
+        const addressFields = buildAddressFields(addresses);
+        const reportingManagerName =
+          emp?.all_details?.reporting_manager?.name ||
+          emp?.job_details?.reporting_manager?.name ||
+          emp?.job_details?.reporting_manager ||
+          "";
+        const exportEmp = {
+          ...emp,
+          reporting_manager_name: reportingManagerName,
+          all_details: emp?.all_details
+            ? { ...emp.all_details, addresses: undefined }
+            : emp?.all_details,
+          ...addressFields,
+        };
+
+        return flattenObject(exportEmp);
+      });
+
+      // Map for custom export labels
+      const exportLabelMap: Record<string, string> = {
+        employee_code: "Employee Code",
+        first_name: "First Name",
+        middle_name: "Middle Name",
+        last_name: "Last Name",
+        name: "Full Name",
+        short_name: "Short Name",
+        date_of_birth: "Date of Birth",
+        gender: "Gender",
+        email: "Email",
+        phone: "Phone",
+        is_active: "Is Active",
+
+        role: "Role",
+        designation: "Designation",
+        circle: "Circle",
+        branch: "Branch",
+        department: "Department",
+        division: "Division",
+        date_of_joining: "Date Of Joining",
+        date_of_leaving: "Date Of Leaving",
+        // Map job_details.* to fields.*
+
+        reporting_manager_name: "Reporting Manager",
+        // all_details.personal_details.*
+        "all_details.reporting_manager.name": "Reporting Manager",
+        // "all_details.reporting_manager.code": "Manager Code",
+        // "all_details.reporting_manager.email": "Manager Email",
+
+        "all_details.personal_details.fathers_name": "Father Name",
+        "all_details.personal_details.mothers_name": "Mother Name",
+        "all_details.personal_details.marital_status": "Marital Status",
+        "all_details.personal_details.spouse_name": "Spouse Name",
+        "all_details.personal_details.alternate_phone": "Alternate Phone",
+        "all_details.personal_details.pan_no": "PAN",
+        "all_details.personal_details.adhar_no": "Aadhaar",
+
+        // all_details.official_location.*
+
+        "all_details.official_location.latitude": "Official Latitude",
+        "all_details.official_location.longitude": "Official Longitude",
+      };
+
+      // Get all headers from flattened rows, excluding 'employee_id' and job_details.*
+      const headers = Array.from(
+        new Set(flattenedRows.flatMap((row) => Object.keys(row))),
+      ).filter(
+        (header) =>
+          header !== "employee_id" &&
+          !header.startsWith("job_details.") &&
+          header !== "all_details.official_location.is_active" &&
+          header !== "all_details.personal_details.id" &&
+          header !== "all_details.addresses" &&
+          !header.includes("created_at") &&
+          !header.includes("updated_at") &&
+          !header.includes("id") &&
+          header !== "all_details.personal_details" &&
+          header !== "all_details.reporting_manager.code" &&
+          header !== "all_details.reporting_manager.email",
+      );
+
+      // Map headers to export labels if present
+      const exportHeaders = headers.map(
+        (header) => exportLabelMap[header] || header,
+      );
+
+      // Map normalized rows to use export headers
+      const normalizedRows = flattenedRows.map((row) => {
+        const normalized: Record<string, string | number | boolean | null> = {};
+        headers.forEach((header, idx) => {
+          const exportHeader = exportHeaders[idx];
+          normalized[exportHeader] = row[header] ?? "";
+        });
+        return normalized;
+      });
+
+      if (file_type === "csv") {
+        const csvRows = normalizedRows.map((row) =>
+          exportHeaders
+            .map(
+              (header) => `"${String(row[header] ?? "").replace(/"/g, '""')}"`,
+            )
+            .join(","),
+        );
+        const csv = "\uFEFF" + [exportHeaders.join(","), ...csvRows].join("\n");
+        const blob = new Blob([csv], {
+          type: "text/csv;charset=utf-8;",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `users_export_${from_date}_to_${to_date}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      if (file_type === "xls") {
+        const worksheet = XLSX.utils.json_to_sheet(normalizedRows, {
+          header: exportHeaders,
+        });
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Users");
+        XLSX.writeFile(workbook, `users_export_${from_date}_to_${to_date}.xls`);
+      }
+
+      toast.success(`Exported ${normalizedRows.length} users`);
+      setIsExportModalOpen(false);
+    } catch (error) {
+      console.error("Export failed:", error);
+      toast.error("Export failed");
+    }
   };
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
@@ -530,7 +793,7 @@ const Users = () => {
           console.error("Error uploading file:", error);
           toast.error(error?.message || "Failed to upload employees");
         },
-      }
+      },
     );
   };
 
@@ -660,17 +923,17 @@ const Users = () => {
           console.error("Error updating role:", error);
           toast.error(error?.message || "Failed to update role.");
         },
-      }
+      },
     );
   };
 
   const confirmUpdateRole = (
     employeeId: number,
     roleId: number,
-    roleName: string
+    roleName: string,
   ) => {
     setConfirmMessage(
-      `Are you sure you want to assign the role "${roleName}" to this employee?`
+      `Are you sure you want to assign the role "${roleName}" to this employee?`,
     );
     setConfirmAction(() => () => handleUpdateRole(employeeId, roleId));
     setShowConfirmModal(true);
@@ -758,7 +1021,7 @@ const Users = () => {
 
   const confirmDeleteUser = (employeeId: number) => {
     setConfirmMessage(
-      "Are you sure you want to delete this employee? This action cannot be undone."
+      "Are you sure you want to delete this employee? This action cannot be undone.",
     );
     setConfirmAction(() => () => {
       handleDeleteUser(employeeId);
@@ -947,6 +1210,11 @@ const Users = () => {
 
   return (
     <div className="container bg-white dark:bg-gray-900 pb-1.5 ">
+      <ExportAttendanceModal
+        open={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onExport={handleConfirmExport}
+      />
       <div className="w-full ">
         {/* Confirmation Modal */}
         {showConfirmModal && (
@@ -1216,7 +1484,7 @@ const Users = () => {
                         {[
                           "All",
                           ...Array.from(
-                            new Set(users.map((user) => user.circle))
+                            new Set(users.map((user) => user.circle)),
                           ),
                         ].map((val) => (
                           <div
@@ -1263,7 +1531,7 @@ const Users = () => {
                         {[
                           "All",
                           ...Array.from(
-                            new Set(users.map((user) => user.designation))
+                            new Set(users.map((user) => user.designation)),
                           ),
                         ].map((val) => (
                           <div
@@ -1312,7 +1580,7 @@ const Users = () => {
                         {[
                           "All",
                           ...Array.from(
-                            new Set(users.map((user) => user.roles))
+                            new Set(users.map((user) => user.roles)),
                           ),
                         ].map((val) => (
                           <div
@@ -1449,7 +1717,7 @@ const Users = () => {
                                   confirmUpdateRole(
                                     user.id,
                                     role.id,
-                                    role.name
+                                    role.name,
                                   );
                                 }}
                               >
@@ -1556,7 +1824,7 @@ const Users = () => {
                           className="w-8 h-8 rounded-full flex items-center justify-center text-white text-lg font-medium"
                           style={{
                             backgroundColor: pastelColorFromName(
-                              selectedUser?.core?.first_name
+                              selectedUser?.core?.first_name,
                             ),
                           }}
                         >
@@ -1609,7 +1877,7 @@ const Users = () => {
                               <button
                                 onClick={() =>
                                   confirmDeleteUser(
-                                    selectedUser?.core?.employee_id
+                                    selectedUser?.core?.employee_id,
                                   )
                                 }
                                 className="flex items-center gap-1 text-[#F44336] border border-[#F44336] text-xs py-1 px-2 rounded hover:bg-[#f1f1f1]"

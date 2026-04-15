@@ -123,8 +123,7 @@ const ReimbursementList: React.FC = () => {
   }) => {
     try {
       const response = await getClaims({
-        page: 1,
-        page_size: 10000,
+      
         date_filter: filters?.date_filter,
         from_date,
         to_date,

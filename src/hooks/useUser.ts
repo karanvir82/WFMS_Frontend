@@ -27,6 +27,9 @@ export function useUser(options?: {
   is_all?: boolean;
   enabled?: boolean;
   search?: string;
+  is_export?: boolean;
+  from_date?: string;
+  to_date?: string;
 }) {
   const {
     page,
@@ -35,24 +38,50 @@ export function useUser(options?: {
     is_all,
     enabled = true,
     search,
+    is_export,
+    from_date,
+    to_date,
   } = options || {};
 
   return useQuery<UserResponse, Error>({
-    queryKey: ["users", page, pageSize, isActive, is_all,search],
-    queryFn: () =>
-      getUsers({
+    queryKey: [
+      "users",
+      page,
+      pageSize,
+      isActive,
+      is_all,
+      search,
+      is_export,
+      from_date,
+      to_date,
+    ],
+    queryFn: async () => {
+      const res = await getUsers({
         page,
         limit: pageSize,
         isActive,
         is_all,
         search,
-      }),
+        is_export,
+        from_date,
+        to_date,
+      });
+      if (res && res.success === false) {
+        // Dynamically import toast to avoid circular dependency if needed
+        try {
+          const { toast } = await import("sonner");
+          toast.error(res.message || "Failed to fetch users");
+        } catch (e) {
+          // fallback: do nothing
+        }
+      }
+      return res;
+    },
     enabled,
     retry: false,
     refetchOnWindowFocus: false,
   });
 }
-
 
 // Bulk upload users hook
 // ...existing code...
@@ -78,7 +107,6 @@ export function useBulkUpload({
       onError?.(error);
     },
     retry: false,
-
   });
 }
 
@@ -108,8 +136,6 @@ export function useDeleteUser({
       onError?.(error);
     },
     retry: false,
-    
-    
   });
 }
 
@@ -143,16 +169,15 @@ export function useUpdateUserRole({
     onError: (error) => {
       console.error("Error updating role:", error);
       toast.error(
-        (error as Error)?.message || "Failed to update role. Please try again."
+        (error as Error)?.message || "Failed to update role. Please try again.",
       );
     },
     retry: false,
-
   });
 }
 export function useEmployeesByCircle(
   circleCode?: string,
-  enabled: boolean = true
+  enabled: boolean = true,
 ) {
   return useQuery({
     queryKey: ["employees-by-circle", circleCode],
@@ -188,14 +213,14 @@ export function useEmployeesByCircle(
     },
     enabled: enabled && !!circleCode,
     retry: false,
-        refetchOnWindowFocus: false,
+    refetchOnWindowFocus: false,
   });
 }
 
 export function useWorkRecords(
   employeeId: number,
   today: string,
-  enabled: boolean = true
+  enabled: boolean = true,
 ) {
   return useQuery({
     queryKey: ["work-records", employeeId, today],
@@ -207,7 +232,7 @@ export function useWorkRecords(
     },
     enabled: enabled && !!employeeId && !!today,
     retry: false,
-        refetchOnWindowFocus: false,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -216,7 +241,7 @@ export function useTeam(
   callbacks: {
     onError?: (error: Error) => void;
     onSuccess?: (data: TeamResponse) => void;
-  } = {}
+  } = {},
 ) {
   return useQuery<TeamResponse, Error>({
     queryKey: ["team"],
@@ -231,7 +256,7 @@ export function useTeam(
     enabled,
     meta: callbacks,
     retry: false,
-        refetchOnWindowFocus: false,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -241,7 +266,7 @@ export function useReportedTo(
   callbacks: {
     onError?: (error: Error) => void;
     onSuccess?: (data: ReportedToResponse) => void;
-  } = {}
+  } = {},
 ) {
   return useQuery<ReportedToResponse, Error>({
     queryKey: ["reported-to", search],
@@ -256,7 +281,7 @@ export function useReportedTo(
     enabled,
     meta: callbacks,
     retry: false,
-        refetchOnWindowFocus: false,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -271,7 +296,6 @@ export function useEmployeeManual(callbacks?: {
     onSuccess: callbacks?.onSuccess,
     onError: callbacks?.onError,
     retry: false,
-    
   });
 }
 
@@ -314,7 +338,18 @@ export function useUpdateEmployeeManual(callbacks?: {
 export function useEmployeeDetails(enabled: boolean) {
   return useQuery<EmployeeResponse, Error>({
     queryKey: ["employeeDetails"],
-    queryFn: fetchEmployeeDetails,
+    queryFn: async () => {
+      const res = await fetchEmployeeDetails();
+      if (res && res.success === false) {
+        try {
+          const { toast } = await import("sonner");
+          toast.error(res.message || "Failed to fetch employee details");
+        } catch (e) {
+          // fallback: do nothing
+        }
+      }
+      return res;
+    },
     enabled,
     retry: false,
   });
@@ -326,6 +361,6 @@ export function useEmployeeById(employeeId: number, enabled: boolean = true) {
     queryFn: () => getEmployeeById(employeeId),
     enabled: enabled && !!employeeId,
     retry: false,
-        refetchOnWindowFocus: false,
+    refetchOnWindowFocus: false,
   });
 }

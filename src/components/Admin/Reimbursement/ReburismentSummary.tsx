@@ -120,8 +120,8 @@ const ReimbursementSummary: React.FC = () => {
 
     try {
       const response = await getClaimsSummaryByEmployee(selectedEmployeeId, {
-        page: 1,
-        page_size: 10000,
+      // page: 1,
+      // page_size: 10000,
         date_filter: filters?.date_filter,
         from_date,
         to_date,

@@ -17,6 +17,9 @@ export async function getUsers(params?: {
   isActive?: number;
   is_all?: boolean;
   search?:string;
+  is_export?: boolean;
+  from_date?: string;
+  to_date?: string;
 }): Promise<UserResponse> {
   const { page, limit, isActive, is_all, search } = params || {};
 
@@ -42,6 +45,16 @@ export async function getUsers(params?: {
   if (is_all !== undefined) {
     queryParams.append("is_all", is_all ? "1" : "0");
   }
+  if (params?.is_export) {
+    queryParams.append("is_export", "true");
+  }
+    if (params?.from_date) {
+    queryParams.append("from_date", params.from_date);
+  }
+  if (params?.to_date) {
+    queryParams.append("to_date", params.to_date);
+  }
+
 
   const queryString = queryParams.toString();
   const url = `/employee/all${queryString ? `?${queryString}` : ""}`;
