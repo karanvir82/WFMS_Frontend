@@ -2,7 +2,9 @@ import httpClient from "../httpClient";
 import { ClaimApiResponse, ClaimParams } from "@/types/Reburisment";
 import { CreateClaimData, CreateClaimResponse } from "@/types/ReburismentForm";
 
-export async function getClaims(params?: ClaimParams): Promise<ClaimApiResponse> {
+export async function getClaims(
+  params?: ClaimParams,
+): Promise<ClaimApiResponse> {
   const searchParams = new URLSearchParams();
 
   // --- Pagination ---
@@ -14,7 +16,7 @@ export async function getClaims(params?: ClaimParams): Promise<ClaimApiResponse>
   }
 
   // --- Filters ---
-  
+
   // Date Filters
   if (params?.date) {
     searchParams.append("date", params.date);
@@ -29,27 +31,35 @@ export async function getClaims(params?: ClaimParams): Promise<ClaimApiResponse>
     searchParams.append("to_date", params.to_date);
   }
 
+  if (params?.is_export) {
+    searchParams.append("is_export", "true");
+  }
+
   // IDs (Handle number | string | null safely)
   if (params?.employee_id !== undefined && params?.employee_id !== null) {
     searchParams.append("employee_id", params.employee_id.toString());
   }
-  
+
   if (params?.site_id !== undefined && params?.site_id !== null) {
     searchParams.append("site_id", params.site_id.toString());
   }
 
   // Other String Filters
-  if (params?.claim_purpose) searchParams.append("claim_purpose", params.claim_purpose);
-  if (params?.claim_category) searchParams.append("claim_category", params.claim_category);
-  if (params?.expense_type) searchParams.append("expense_type", params.expense_type);
-  if (params?.from_city_name) searchParams.append("from_city_name", params.from_city_name);
-  if (params?.to_city_name) searchParams.append("to_city_name", params.to_city_name);
+  if (params?.claim_purpose)
+    searchParams.append("claim_purpose", params.claim_purpose);
+  if (params?.claim_category)
+    searchParams.append("claim_category", params.claim_category);
+  if (params?.expense_type)
+    searchParams.append("expense_type", params.expense_type);
+  if (params?.from_city_name)
+    searchParams.append("from_city_name", params.from_city_name);
+  if (params?.to_city_name)
+    searchParams.append("to_city_name", params.to_city_name);
 
   const query = searchParams.toString();
-  const response = await httpClient.get<ClaimApiResponse>(`/claim/all?${query}`);
-  
+  const response = await httpClient.get<ClaimApiResponse>(
+    `/claim/all?${query}`,
+  );
+
   return response.data;
 }
-
-
-

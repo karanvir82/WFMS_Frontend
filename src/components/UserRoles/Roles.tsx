@@ -378,9 +378,8 @@ const RolesTable = () => {
       return;
     }
     setRolesRefreshFlag();
-    router.push(
-      `/admin/createroles?role=${encodeURIComponent(JSON.stringify(role))}`
-    );
+    sessionStorage.setItem("editRoleData", JSON.stringify(role));
+    router.push(`/admin/createroles?roleId=${role.id}`);
   };
 
   const handleCreateRole = () => {
