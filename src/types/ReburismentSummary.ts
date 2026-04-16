@@ -10,14 +10,12 @@ export interface Site {
   amount_site: number;
 }
 
-
 export interface Expense {
   expense_id: number | string;
   expense_type: string;
   claimed_amount: number;
   amount_per_site: number;
 }
-
 
 export interface Claim {
   claim_id: number | string;
@@ -30,7 +28,6 @@ export interface Claim {
   total_amount: number;
   status: string;
 }
-
 
 export interface ClaimsSummaryData {
   page: number;
@@ -51,9 +48,9 @@ export interface ClaimsSummaryResponse {
 export interface ClaimSummaryParams {
   page?: number;
   page_size?: number;
-  date?: string;          
-  date_filter?: string;   
-  from_date?: string;     
-  to_date?: string;       
-  
+  date?: string;
+  date_filter?: string;
+  from_date?: string;
+  to_date?: string;
+  is_export?: boolean;
 }

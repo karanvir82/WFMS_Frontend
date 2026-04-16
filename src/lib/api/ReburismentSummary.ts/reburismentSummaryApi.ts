@@ -1,11 +1,14 @@
-import { ClaimsSummaryResponse, ClaimSummaryParams } from "@/types/ReburismentSummary";
+import {
+  ClaimsSummaryResponse,
+  ClaimSummaryParams,
+} from "@/types/ReburismentSummary";
 import httpClient from "../httpClient";
 
 // API to get claims summary by employee ID
 export async function getClaimsSummaryByEmployee(
   employeeId: number | string,
 
-  params?: ClaimSummaryParams
+  params?: ClaimSummaryParams,
 ): Promise<ClaimsSummaryResponse> {
   const searchParams = new URLSearchParams();
   if (params?.page !== undefined) {
@@ -15,7 +18,7 @@ export async function getClaimsSummaryByEmployee(
     searchParams.append("page_size", params.page_size.toString());
   }
 
-   if (params?.date) {
+  if (params?.date) {
     searchParams.append("date", params.date);
   }
   if (params?.date_filter) {
@@ -27,9 +30,12 @@ export async function getClaimsSummaryByEmployee(
   if (params?.to_date) {
     searchParams.append("to_date", params.to_date);
   }
-   const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
+  if (params?.is_export) {
+    searchParams.append("is_export", "true");
+  }
+  const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
   const response = await httpClient.get<ClaimsSummaryResponse>(
-    `/claim/summary/${employeeId}${query}`
+    `/claim/summary/${employeeId}${query}`,
   );
   return response.data;
 }

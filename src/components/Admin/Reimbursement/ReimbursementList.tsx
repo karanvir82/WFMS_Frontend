@@ -2,8 +2,10 @@
 
 import React, { useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Image as ImageIcon } from "lucide-react";
+import { Image as ImageIcon, MoreHorizontal } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import * as XLSX from "xlsx";
+import { toast } from "sonner";
 import CreateClaimForm from "./ReburismentForm";
 import SlideInForm from "@/components/common/sideform";
 import { DataTable } from "../ui/table";
@@ -24,9 +26,12 @@ import { useClaims } from "@/hooks/useReimbursementList";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { Button } from "../ui/button";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ExportIcon, ImportIcon } from "../svg/svg";
+import { ExportIcon } from "../svg/svg";
 import { MenuDropdown } from "../ui/ImportExportMenu/ImportExportMenu";
 import { useClaimApprove } from "@/hooks/useReburismentWorkDetail";
+import ExportAttendanceModal from "@/components/Attendance/ExportAttendanceModal";
+import { getClaims } from "@/lib/api/reimbursement/reimbursementListApi";
+import { formatDate } from "@/utils/helper";
 
 interface SubExpense {
   expense_id: number;
@@ -53,6 +58,30 @@ interface ReimbursementRecord {
 
 type SortField = keyof ReimbursementRecord;
 
+const reimbursementListExportFields = [
+  "date",
+  "employee_name",
+  "employee_code",
+  "from",
+  "to",
+  "total_amount",
+  "status",
+  "remarks",
+  "claim_purpose",
+  "claim_category",
+  "claim_type",
+
+  "site",
+    "amount_site",
+  "expense_type",
+  "expense_amount",
+  "amount_per_site",
+
+
+
+    "final_approved_amount",
+];
+
 const ReimbursementList: React.FC = () => {
   const router = useRouter();
   const { userInfo } = useAuthSession();
@@ -71,10 +100,11 @@ const ReimbursementList: React.FC = () => {
   // UI States
   const [isSideFormOpen, setIsSideFormOpen] = useState(false);
   const [expenseType, setExpenseType] = useState<"LOCAL" | "OUTSTATION" | null>(
-    null
+    null,
   );
   const [formKey, setFormKey] = useState(0);
   const [showColumnModal, setShowColumnModal] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   // Modal States
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -90,6 +120,109 @@ const ReimbursementList: React.FC = () => {
 
   const { mutate: approveClaim, isPending: isApproving } = useClaimApprove();
   const approvalInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const handleExport = () => setIsExportModalOpen(true);
+
+  const handleConfirmExport = async ({
+    from_date,
+    to_date,
+    file_type,
+  }: {
+    from_date: string;
+    to_date: string;
+    file_type: "csv" | "xls";
+  }) => {
+    try {
+      const response = await getClaims({
+        date_filter: filters?.date_filter,
+        from_date,
+        to_date,
+        is_export: true,
+      });
+
+      const records = response?.data?.records ?? [];
+      if (!records.length) {
+        toast.error("No data found");
+        return;
+      }
+
+      const flattenedRows: any[] = [];
+
+      records.forEach((record: any) => {
+        const sites = record.sites ?? [];
+        const expenses = record.expenses ?? [];
+        // If no sites or no expenses, still export at least one row
+        const sitesToUse = sites.length > 0 ? sites : [null];
+        const expensesToUse = expenses.length > 0 ? expenses : [null];
+
+        for (const site of sitesToUse) {
+          for (const expense of expensesToUse) {
+            const row: any = {
+              date: formatDate(record.date),
+              employee_name: record.employee?.employee_name ?? "N/A",
+              employee_code: record.employee?.employee_code ?? "N/A",
+              from: record.travelling_from ?? "N/A",
+              to: record.travelling_to ?? "N/A",
+              total_amount: record.total_amount ?? 0,
+              status: record.status ?? "N/A",
+              remarks: record.remarks ?? "",
+              site: site?.site_name ?? "N/A",
+              expense_type: expense?.expense_type ?? "N/A",
+              expense_amount: expense?.claimed_amount ?? 0,
+              amount_per_site: expense?.amount_per_site ?? 0,
+              final_approved_amount: expense?.final_approved_amount ?? "",
+              claim_purpose: record.claim_purpose ?? "",
+              claim_category: record.claim_category ?? "",
+              claim_type: record.claim_type ?? "",
+          
+              amount_site: site?.amount_site ?? "",
+            };
+            flattenedRows.push(row);
+          }
+        }
+      });
+
+      if (file_type === "csv") {
+        const headers = reimbursementListExportFields.join(",");
+        const rows = flattenedRows.map((row) =>
+          reimbursementListExportFields
+            .map((field) => `"${String(row[field] ?? "").replace(/"/g, '""')}"`)
+            .join(","),
+        );
+
+        const csv = "\uFEFF" + [headers, ...rows].join("\n");
+        const blob = new Blob([csv], {
+          type: "text/csv;charset=utf-8;",
+        });
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `reimbursement_list_${from_date}_to_${to_date}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      if (file_type === "xls") {
+        const worksheet = XLSX.utils.json_to_sheet(flattenedRows, {
+          header: reimbursementListExportFields,
+        });
+
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Reimbursement");
+        XLSX.writeFile(
+          workbook,
+          `reimbursement_list_${from_date}_to_${to_date}.xls`,
+        );
+      }
+
+      toast.success(`Exported ${flattenedRows.length} rows`);
+      setIsExportModalOpen(false);
+    } catch (error) {
+      console.error(error);
+      toast.error("Export failed");
+    }
+  };
 
   // Column Customization
   const [selectedColumns, setSelectedColumns] = useState<string[]>([
@@ -148,7 +281,7 @@ const ReimbursementList: React.FC = () => {
   const filteredRecords = useMemo(() => {
     let data = sortedRecords;
     const isStatusSearch = ["Approved", "Submitted", "Rejected"].some((s) =>
-      s.toLowerCase().includes(searchQuery.toLowerCase())
+      s.toLowerCase().includes(searchQuery.toLowerCase()),
     );
 
     if (searchQuery && !isStatusSearch) {
@@ -156,7 +289,7 @@ const ReimbursementList: React.FC = () => {
       data = data.filter(
         (item: any) =>
           item.employee_name.toLowerCase().includes(lowerQuery) ||
-          item.site_id.toLowerCase().includes(lowerQuery)
+          item.site_id.toLowerCase().includes(lowerQuery),
       );
     }
     return data;
@@ -172,44 +305,43 @@ const ReimbursementList: React.FC = () => {
     }
   };
 
-const handleExpandedSubmit = (record: ReimbursementRecord) => {
-  if (!record.sub_expenses) return;
+  const handleExpandedSubmit = (record: ReimbursementRecord) => {
+    if (!record.sub_expenses) return;
 
-  const expensesPayload = record.sub_expenses.map((sub) => {
-    const inputRef =
-      approvalInputRefs.current[`${record.id}_${sub.expense_id}`];
+    const expensesPayload = record.sub_expenses.map((sub) => {
+      const inputRef =
+        approvalInputRefs.current[`${record.id}_${sub.expense_id}`];
 
-    const finalAmount = inputRef
-      ? parseFloat(inputRef.value)
-      : sub.approved_amount;
+      const finalAmount = inputRef
+        ? parseFloat(inputRef.value)
+        : sub.approved_amount;
 
-    return {
-      expense_id: sub.expense_id,
-      amount: isNaN(finalAmount ?? NaN) ? 0 : finalAmount ?? 0,
-      remarks: "Approved via Quick Action",
-    };
-  });
+      return {
+        expense_id: sub.expense_id,
+        amount: isNaN(finalAmount ?? NaN) ? 0 : finalAmount ?? 0,
+        remarks: "Approved via Quick Action",
+      };
+    });
 
-  approveClaim({
-    claims: [
-      {
-        claim_id: record.id,
-        expenses: expensesPayload,
-      },
-    ],
-  });
-};
-
+    approveClaim({
+      claims: [
+        {
+          claim_id: record.id,
+          expenses: expensesPayload,
+        },
+      ],
+    });
+  };
 
   const renderExpandedRow = (record: ReimbursementRecord) => {
     if (!record.sub_expenses || record.sub_expenses.length === 0) return null;
     const isEditableStatus = EDITABLE_STATUSES.includes(record.status);
 
     // Get the full list of sites from the first sub-expense string
-    const siteList = record.sub_expenses[0]?.site_no 
-      ? record.sub_expenses[0].site_no.split(',') 
+    const siteList = record.sub_expenses[0]?.site_no
+      ? record.sub_expenses[0].site_no.split(",")
       : [];
-    
+
     // We want to loop enough times to show ALL sites or ALL expenses, whichever is larger.
     const expenses = record.sub_expenses;
     const loopCount = Math.max(siteList.length, expenses.length);
@@ -257,11 +389,11 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
               <td className="py-1 px-2 text-sm text-gray-700 align-top">
                 {sub && (
                   <div className="flex items-center  gap-2">
-                                    <div className="w-15">{sub.type}</div>
-                                    <div>
-                                    <ImageIcon size={14} className="text-blue-light-7" />
-                                    </div>
-                                  </div>
+                    <div className="w-15">{sub.type}</div>
+                    <div>
+                      <ImageIcon size={14} className="text-blue-light-7" />
+                    </div>
+                  </div>
                 )}
               </td>
               <td className="py-1 px-2 text-sm text-gray-700 font-medium align-top">
@@ -277,7 +409,9 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
                       type="number"
                       defaultValue={sub.approved_amount}
                       ref={(el) => {
-                        approvalInputRefs.current[`${record.id}_${sub.expense_id}`] = el;
+                        approvalInputRefs.current[
+                          `${record.id}_${sub.expense_id}`
+                        ] = el;
                       }}
                       className="w-20 border-b border-gray-300 text-blue-600 font-medium text-sm focus:outline-none focus:border-blue-600 bg-transparent pb-0.5"
                     />
@@ -297,8 +431,9 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
                       disabled={
                         isApproving ||
                         (record.sub_expenses?.some(
-                          (sub) => sub.approved_amount
-                        ) ?? false)
+                          (sub) => sub.approved_amount,
+                        ) ??
+                          false)
                       }
                       className="disabled:opacity-50 text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"
                     >
@@ -322,7 +457,7 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
 
   const handleView = (
     record: ReimbursementRecord,
-    event: React.MouseEvent<Element, MouseEvent>
+    event: React.MouseEvent<Element, MouseEvent>,
   ) => {
     const rect = event.currentTarget.getBoundingClientRect();
     setModalPosition({
@@ -360,13 +495,15 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
           const cleanSiteName = row.site_id
             ? row.site_id.split("(")[0].split(",")[0].trim()
             : "";
-          
+
           const subExpenseSites = row.sub_expenses?.[0]?.site_no || "";
           const originalSites = row.original?.sites;
-          
-          const hasMultipleSites = 
-            (originalSites && Array.isArray(originalSites) && originalSites.length > 1) ||
-            (subExpenseSites.includes(",")) ||
+
+          const hasMultipleSites =
+            (originalSites &&
+              Array.isArray(originalSites) &&
+              originalSites.length > 1) ||
+            subExpenseSites.includes(",") ||
             (row.site_id && row.site_id.includes(","));
 
           return (
@@ -375,7 +512,6 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
               {hasMultipleSites && (
                 <span
                   style={{
-                    
                     cursor: "pointer",
                     fontWeight: "normal",
                     fontSize: "14px",
@@ -410,7 +546,7 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
         cell: (r) => <StatusBadge status={r.status} />,
       },
     ],
-    [searchQuery]
+    [searchQuery],
   );
 
   const columnConfigs = useMemo(() => {
@@ -426,7 +562,7 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
       .sort(
         (a, b) =>
           selectedColumns.indexOf(a.accessorKey as string) -
-          selectedColumns.indexOf(b.accessorKey as string)
+          selectedColumns.indexOf(b.accessorKey as string),
       );
 
     const actionColumn: Column<ReimbursementRecord> = {
@@ -435,10 +571,10 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
       sortable: false,
       cell: (record) => {
         const status = record.status?.toLowerCase() || "";
-        
+
         // You mentioned "Accepted by Finance" works for submit, so let's include both terms
-        const isEditableStatus = 
-          status.includes("approved by ops") || 
+        const isEditableStatus =
+          status.includes("approved by ops") ||
           status.includes("approved by finance") ||
           status.includes("accepted by finance"); // Added this based on your comment
 
@@ -482,6 +618,11 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
 
   return (
     <div className="font-inter bg-white dark:bg-gray-900 pb-1.5 ">
+      <ExportAttendanceModal
+        open={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onExport={handleConfirmExport}
+      />
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
           <PageHeader
@@ -512,21 +653,16 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
               +
             </span>
           </button>
-          {/* <MenuDropdown
+          <MenuDropdown
             trigger={<MoreHorizontal className="w-4 h-4 rotate-90" />}
             items={[
-              {
-                label: "Import",
-                icon: <ImportIcon className="w-3.5 h-3.5 text-blue-600" />,
-                onClick: handleImport,
-              },
               {
                 label: "Export",
                 icon: <ExportIcon className="w-3.5 h-3.5 text-blue-600" />,
                 onClick: handleExport,
               },
             ]}
-          /> */}
+          />
         </div>
       </div>
 
@@ -579,7 +715,6 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
               : "Create Claim"
         }
         onSubmit={() => {
-         
           handleClose();
         }}
         onTitleClick={() => setExpenseType(null)}
@@ -592,7 +727,7 @@ const handleExpandedSubmit = (record: ReimbursementRecord) => {
           onCancel={handleClose}
           onSubmit={() => {
             // Placeholder submit handler: close sideform after submit
-           
+
             handleClose();
           }}
         />

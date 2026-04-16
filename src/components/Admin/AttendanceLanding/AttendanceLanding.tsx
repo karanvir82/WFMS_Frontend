@@ -69,6 +69,7 @@ import ExportAttendanceModal from "@/components/Attendance/ExportAttendanceModal
 import Filter from "@/components/common/Filter";
 import { Loader2, MoreHorizontal } from "lucide-react";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
+import { ACTIVITY_STATUS_MAP } from "@/constants/activityStatusMap";
 
 interface AttendanceRecord {
   id: number;
@@ -136,6 +137,18 @@ type SortField =
 type SortDirection = "asc" | "desc";
 
 const AttendanceStatus: React.FC = () => {
+  // Status code to readable name mapping (from API)
+  const statusCodeNameMap: { [key: number]: string } = {
+    0: "Submitted",
+    1: "Present",
+    2: "Absent",
+    3: "Leave",
+    4: "Idle",
+    5: "Holiday",
+    6: "Week Off",
+    7: "Absent_NA",
+    8: "Incomplete",
+  };
   const { token, userInfo, status: sessionStatus } = useAuthSession();
   const { hasPermission } = usePermissions();
   const [isProcessingAttendance, setIsProcessingAttendance] = useState(false);
@@ -205,7 +218,7 @@ const AttendanceStatus: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [hasCompletedDay, setHasCompletedDay] = useState(false);
   const [approvalStatuses, setApprovalStatuses] = useState<ApprovalStatus[]>(
-    []
+    [],
   );
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -284,7 +297,7 @@ const AttendanceStatus: React.FC = () => {
       }));
       setCurrentPage(1);
     },
-    [setCurrentPage]
+    [setCurrentPage],
   );
 
   // Handle Apply button click
@@ -356,7 +369,7 @@ const AttendanceStatus: React.FC = () => {
   // Update the shouldShowDropdown function
   const shouldShowDropdown = (
     statusCode: number,
-    record: AttendanceRecord
+    record: AttendanceRecord,
   ): boolean => {
     const originalStatus = (record as any).status;
     const currentSelectedStatus = selectedStatuses[record.id];
@@ -390,12 +403,18 @@ const AttendanceStatus: React.FC = () => {
         return;
       }
 
-      // Define the export fields and extractors (with N/A for empty values)
+      // Define export fields and flatten rows for export (multi-row if needed)
       const exportFields = [
         {
           key: "date",
           label: "Date",
-          get: (r: any) => (r.created_at ? r.created_at.split("T")[0] : "N/A"),
+          get: (r: any) => {
+            if (r.created_at) {
+              const date = new Date(r.created_at);
+              return `${date.getDate().toString().padStart(2, "0")}/${(date.getMonth() + 1).toString().padStart(2, "0")}/${date.getFullYear()}`;
+            }
+            return "N/A";
+          },
         },
         {
           key: "employee_name",
@@ -410,120 +429,147 @@ const AttendanceStatus: React.FC = () => {
         {
           key: "checkin_time",
           label: "Checkin Time",
-          get: (r: any) =>
-            r.checkin?.time ? r.checkin.time.replace("T", " ") : "N/A",
+          get: (r: any) => {
+            if (r.checkin?.time) {
+              return formatTime(r.checkin.time);
+            }
+            return "N/A";
+          },
         },
         {
           key: "checkin_latitude",
           label: "Checkin Latitude",
-          get: (r: any) =>
-            r.checkin?.latitude !== undefined &&
-            r.checkin?.latitude !== null &&
-            r.checkin?.latitude !== ""
-              ? r.checkin.latitude
-              : "N/A",
+          get: (r: any) => r.checkin?.latitude ?? "N/A",
         },
         {
           key: "checkin_logitude",
-          label: "Checkin Logitude",
-          get: (r: any) =>
-            r.checkin?.logitude !== undefined &&
-            r.checkin?.logitude !== null &&
-            r.checkin?.logitude !== ""
-              ? r.checkin.logitude
-              : "N/A",
+          label: "Checkin Longitude",
+          get: (r: any) => r.checkin?.logitude ?? "N/A",
         },
         {
           key: "checkout_time",
           label: "Checkout Time",
-          get: (r: any) =>
-            r.checkout?.time ? r.checkout.time.replace("T", " ") : "N/A",
+          get: (r: any) => {
+            if (r.checkout?.time) {
+              return formatTime(r.checkout.time);
+            }
+            return "N/A";
+          },
         },
         {
           key: "checkout_latitude",
           label: "Checkout Latitude",
-          get: (r: any) =>
-            r.checkout?.latitude !== undefined &&
-            r.checkout?.latitude !== null &&
-            r.checkout?.latitude !== ""
-              ? r.checkout.latitude
-              : "N/A",
+          get: (r: any) => r.checkout?.latitude ?? "N/A",
         },
         {
           key: "checkout_logitude",
-          label: "Checkout Logitude",
-          get: (r: any) =>
-            r.checkout?.logitude !== undefined &&
-            r.checkout?.logitude !== null &&
-            r.checkout?.logitude !== ""
-              ? r.checkout.logitude
-              : "N/A",
+          label: "Checkout Longitude",
+          get: (r: any) => r.checkout?.logitude ?? "N/A",
         },
         {
           key: "work_hours",
           label: "Work Hours",
-          get: (r: any) =>
-            r.work_hours !== undefined &&
-            r.work_hours !== null &&
-            r.work_hours !== ""
-              ? r.work_hours
-              : "N/A",
+          get: (r: any) => r.work_hours ?? "N/A",
         },
+        {
+          key: "status",
+          label: "Status",
+          get: (r: any) => {
+            // Use code if available, else fallback to string
+            if (typeof r.status === "object" && r.status?.code !== undefined) {
+              return statusCodeNameMap[r.status.code] || r.status.code;
+            }
+            if (typeof r.status === "number") {
+              return statusCodeNameMap[r.status] || r.status;
+            }
+            if (typeof r.status === "string") {
+              // Try to map string code (e.g., "WO", "H")
+              const codeFromName = Object.entries(statusCodeNameMap).find(
+                ([, v]) => v === r.status,
+              );
+              if (codeFromName) return codeFromName[1];
+              // Special handling for "WO" and "H"
+              if (r.status === "WO") return "Week Off";
+              if (r.status === "H") return "Holiday";
+              return r.status;
+            }
+            return "N/A";
+          },
+        },
+        { key: "action", label: "Action", get: (r: any) => r.action ?? "N/A" },
+        {
+          key: "employee_remarks",
+          label: "Employee Remarks",
+          get: (r: any) => r.employee_remarks ?? "",
+        },
+        { key: "site", label: "Site", get: (r: any) => r.site?.name ?? "" },
+        {
+          key: "project",
+          label: "Project",
+          get: (r: any) => r.project?.name ?? "",
+        },
+        {
+          key: "activity",
+          label: "Activity",
+          get: (r: any) => r.activity?.type_name ?? "",
+        },
+        {
+    key: "activity_status",
+    label: "Activity Status",
+    get: (r: any) => {
+      // Convert to string to ensure it matches the map keys (handles number or string inputs)
+      const statusValue = String(r.activity_status || "");
+      return ACTIVITY_STATUS_MAP[statusValue] || statusValue || "N/A";
+    },
+  },
       ];
+
+      // Flatten records for export (one row per record)
+      const flattenedRows = records.map((r: any) => {
+        const row: Record<string, any> = {};
+        exportFields.forEach((f) => {
+          row[f.label] = f.get(r);
+        });
+        return row;
+      });
 
       if (file_type === "csv") {
         const headers = exportFields.map((f) => f.label);
-        const rows = records.map((r: any) =>
-          exportFields
-            .map((f) => {
-              let value = f.get(r);
-              if (value === undefined || value === null || value === "")
-                value = "N/A";
-              return `"${String(value).replace(/"/g, '""')}"`;
-            })
-            .join(",")
+        const rows = flattenedRows.map((row) =>
+          headers
+            .map(
+              (header) => `"${String(row[header] ?? "").replace(/"/g, '""')}"`,
+            )
+            .join(","),
         );
-
-        const csv = [headers.join(","), ...rows].join("\n");
-        const blob = new Blob([csv], { type: "text/csv" });
-
+        const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "attendance.csv";
+        a.download = `attendance_export_${from_date}_to_${to_date}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-      } else {
-        // XLS (simple HTML table approach)
-        let table = "<table><tr>";
-        exportFields.forEach((f) => (table += `<th>${f.label}</th>`));
-        table += "</tr>";
-
-        records.forEach((r: any) => {
-          table += "<tr>";
-          exportFields.forEach((f) => {
-            let value = f.get(r);
-            if (value === undefined || value === null || value === "")
-              value = "N/A";
-            table += `<td>${value}</td>`;
-          });
-          table += "</tr>";
-        });
-        table += "</table>";
-
-        const blob = new Blob([table], {
-          type: "application/vnd.ms-excel",
-        });
-
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = "attendance.xls";
-        a.click();
       }
 
-      toast.success("Exported successfully");
+      if (file_type === "xls") {
+        // Use XLSX for Excel export
+        const XLSX = await import("xlsx");
+        const headers = exportFields.map((f) => f.label);
+        const worksheet = XLSX.utils.json_to_sheet(flattenedRows, {
+          header: headers,
+        });
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Attendance");
+        XLSX.writeFile(
+          workbook,
+          `attendance_export_${from_date}_to_${to_date}.xls`,
+        );
+      }
+
+      toast.success(`Exported ${flattenedRows.length} rows`);
       setIsExportModalOpen(false);
-    } catch {
+    } catch (error) {
       toast.error("Export failed");
     }
   };
@@ -533,7 +579,7 @@ const AttendanceStatus: React.FC = () => {
   const isStatusDisabled = (
     currentStatusCode: number,
     optionStatusCode: number,
-    record: AttendanceRecord
+    record: AttendanceRecord,
   ): boolean => {
     // All status options should be enabled when dropdown is enabled
     // No business logic restrictions for now
@@ -708,7 +754,7 @@ const AttendanceStatus: React.FC = () => {
         (error) => {
           console.warn(
             "Location access denied, using default coordinates:",
-            error
+            error,
           );
           resolve({
             latitude: 30.7333,
@@ -719,7 +765,7 @@ const AttendanceStatus: React.FC = () => {
           enableHighAccuracy: true,
           timeout: 10000,
           maximumAge: 60000,
-        }
+        },
       );
     });
   };
@@ -857,7 +903,7 @@ const AttendanceStatus: React.FC = () => {
     date: string,
     recordId: number,
     action?: string,
-    approvalStatus?: number
+    approvalStatus?: number,
   ) => {
     if (!canView && !hasFullAccess) {
       toast.error("You don't have permission to view attendance details");
@@ -874,7 +920,7 @@ const AttendanceStatus: React.FC = () => {
     if (recordId) {
       params.set("id", recordId.toString());
     }
-     params.set("tab", "type");
+    params.set("tab", "type");
 
     // Navigate to detail page with query parameters
     router.push(`/admin/attendance/${employeeId}?${params.toString()}`);
@@ -913,7 +959,7 @@ const AttendanceStatus: React.FC = () => {
       setSortField(field);
       setSortDirection(newDirection);
     },
-    [sortField, sortDirection]
+    [sortField, sortDirection],
   );
 
   // Updated pagination handlers
@@ -935,7 +981,7 @@ const AttendanceStatus: React.FC = () => {
     } else {
       // Otherwise, toggle the dropdown
       setOpenActionDropdownId((prevId) =>
-        prevId === recordId ? null : recordId
+        prevId === recordId ? null : recordId,
       );
       // Make sure status card is closed when toggling dropdown
       setShowStatusCard(false);
@@ -1012,7 +1058,7 @@ const AttendanceStatus: React.FC = () => {
         </div>
       </th>
     ),
-    [handleSort]
+    [handleSort],
   );
   const DISABLED_STATUS_CLASSES =
     "text-gray-400 border border-gray-400 bg-gray-50";
@@ -1058,12 +1104,12 @@ const AttendanceStatus: React.FC = () => {
         </mark>
       ) : (
         part
-      )
+      ),
     );
   };
 
   const [selectedRecord, setSelectedRecord] = useState<AttendanceRecord | null>(
-    null
+    null,
   );
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
@@ -1143,7 +1189,7 @@ const AttendanceStatus: React.FC = () => {
                   disabled={isStatusDisabled(
                     currentStatus,
                     status.code,
-                    record
+                    record,
                   )}
                   className={`w-full text-left text-xs 2xl:text-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 first:rounded-t-md last:rounded-b-md ${getStatusClasses(status.code)} ${isStatusDisabled(currentStatus, status.code, record) ? "opacity-50 cursor-not-allowed" : ""} text-black font-light border-none`}
                 >
@@ -1236,7 +1282,7 @@ const AttendanceStatus: React.FC = () => {
 
           const handleCustomStatusSelect = (
             statusCode: number,
-            statusName: string
+            statusName: string,
           ) => {
             if (statusCode === 0 || statusName === "Submitted") return;
             // Always update status
@@ -1260,7 +1306,7 @@ const AttendanceStatus: React.FC = () => {
         },
       },
     ],
-    [searchQuery, selectedStatuses, canApprove, hasFullAccess]
+    [searchQuery, selectedStatuses, canApprove, hasFullAccess],
   );
   console.log(role);
   // console.log(showEdit);
@@ -1307,7 +1353,7 @@ const AttendanceStatus: React.FC = () => {
         "Submitting with status:",
         selectedStatus,
         "Code:",
-        statusCode
+        statusCode,
       );
 
       // Update local state for UI feedback
@@ -1713,7 +1759,7 @@ const AttendanceStatus: React.FC = () => {
                       record.date,
                       record.id,
                       record.action, // Pass action
-                      record.status.code // Pass status code
+                      record.status.code, // Pass status code
                     )
                   }
                 >
@@ -1781,7 +1827,7 @@ const AttendanceStatus: React.FC = () => {
                                   "Role:",
                                   role,
                                   "Action:",
-                                  actionValue
+                                  actionValue,
                                 ); // Debug log
 
                                 let showEdit = false;
@@ -1974,7 +2020,7 @@ const AttendanceStatus: React.FC = () => {
                     if (selectedRecord) {
                       handleStatusChange(
                         selectedRecord.id,
-                        selectedRecord.status.code
+                        selectedRecord.status.code,
                       );
                     }
                     setIsEditMode(false);

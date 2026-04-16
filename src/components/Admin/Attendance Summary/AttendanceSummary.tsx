@@ -20,6 +20,7 @@ import Filter from "@/components/common/Filter";
 import ExportAttendanceModal from "@/components/Attendance/ExportAttendanceModal";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
 import TableSearch from "@/components/common/TableSearch";
+import { ACTIVITY_STATUS_MAP } from "@/constants/activityStatusMap";
 
 interface AttendanceRecord {
   id: number;
@@ -56,104 +57,143 @@ const SummarizeRecord: React.FC = () => {
     file_type: "csv" | "xls";
   }) => {
     try {
-      // Use the API function instead of fetch
+      // Use the API function to get all data for export
       const response = await getAttendanceSummary({
-        page: 1,
-        limit: 10000,
-        is_all: true,
         is_export: true,
         from_date,
         to_date,
       });
+
       const records = response?.data?.records || [];
       if (!records.length) {
         toast.error("No data found");
         return;
       }
 
+      // Define export fields with proper data extraction
       const exportFields = [
-        { label: "Employee Name", get: (r: any) => r.employee_name || "N/A" },
-        { label: "Circle", get: (r: any) => r.circle || "N/A" },
         {
+          key: "employee_name",
+          label: "Employee Name",
+          get: (r: any) => r.employee_name || "N/A",
+        },
+
+        {
+          key: "circle",
+          label: "Circle",
+          get: (r: any) => r.circle || "N/A",
+        },
+        {
+          key: "reporting_manager",
           label: "Reporting Manager",
-          get: (r: any) =>
-            r.reporting_manager?.name ? r.reporting_manager.name : "N/A",
+          get: (r: any) => r.reporting_manager?.name || "N/A",
         },
         {
+          key: "total_working_days",
           label: "Total Working Days",
-          get: (r: any) =>
-            r.total_working_days !== undefined &&
-            r.total_working_days !== null &&
-            r.total_working_days !== ""
-              ? r.total_working_days
-              : "N/A",
+          get: (r: any) => r.total_working_days ?? "N/A",
         },
         {
+          key: "days_present",
           label: "Present Days",
-          get: (r: any) =>
-            r.days_present !== undefined &&
-            r.days_present !== null &&
-            r.days_present !== ""
-              ? r.days_present
-              : "N/A",
+          get: (r: any) => r.days_present ?? "N/A",
         },
         {
+          key: "days_absent",
           label: "Absent Days",
-          get: (r: any) =>
-            r.days_absent !== undefined &&
-            r.days_absent !== null &&
-            r.days_absent !== ""
-              ? r.days_absent
-              : "N/A",
+          get: (r: any) => r.days_absent ?? "N/A",
+        },
+        {
+          key: "site",
+          label: "Site",
+          get: (r: any) => r.site?.name || "N/A",
+        },
+        {
+          key: "project",
+          label: "Project",
+          get: (r: any) => r.project?.name || "N/A",
+        },
+        {
+          key: "activity",
+          label: "Activity",
+          get: (r: any) => r.activity?.type_name || "N/A",
+        },
+        {
+          key: "activity_status",
+          label: "Activity Status",
+           get: (r: any) => {
+      const statusValue = String(r.activity_status || "");
+      // Return the mapped string, or the original value if not found in the map
+      return ACTIVITY_STATUS_MAP[statusValue] || statusValue || "N/A";
+    },
         },
       ];
 
+      // Flatten records for export
+      const flattenedRows = records.map((r: any) => {
+        const row: Record<string, any> = {};
+        exportFields.forEach((f) => {
+          row[f.label] = f.get(r);
+        });
+        return row;
+      });
+
       if (file_type === "csv") {
         const headers = exportFields.map((f) => f.label);
-        const rows = records.map((r: any) =>
-          exportFields
-            .map((f) => {
-              let value = f.get(r);
-              if (value === undefined || value === null || value === "")
-                value = "N/A";
-              return `"${String(value).replace(/"/g, '""')}"`;
-            })
-            .join(",")
+        const rows = flattenedRows.map((row: Record<string, any>) =>
+          headers
+            .map(
+              (header) => `"${String(row[header] ?? "").replace(/"/g, '""')}"`,
+            )
+            .join(","),
         );
-        const csv = [headers.join(","), ...rows].join("\n");
-        const blob = new Blob([csv], { type: "text/csv" });
+        const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "attendance-summary.csv";
+        a.download = `attendance_summary_${from_date}_to_${to_date}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-      } else {
-        // XLS (simple HTML table approach)
-        let table = "<table><tr>";
-        exportFields.forEach((f) => (table += `<th>${f.label}</th>`));
-        table += "</tr>";
-        records.forEach((r: any) => {
-          table += "<tr>";
-          exportFields.forEach((f) => {
-            let value = f.get(r);
-            if (value === undefined || value === null || value === "")
-              value = "N/A";
-            table += `<td>${value}</td>`;
-          });
-          table += "</tr>";
-        });
-        table += "</table>";
-        const blob = new Blob([table], { type: "application/vnd.ms-excel" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = "attendance-summary.xls";
-        a.click();
       }
-      toast.success("Exported successfully");
+
+      if (file_type === "xls") {
+        // Dynamic import of xlsx
+        const XLSX = await import("xlsx");
+        const headers = exportFields.map((f) => f.label);
+
+        // Create worksheet
+        const worksheet = XLSX.utils.json_to_sheet(flattenedRows, {
+          header: headers,
+        });
+
+        // Set column widths for better readability
+        worksheet["!cols"] = headers.map((header) => {
+          let maxLength = header.length;
+          flattenedRows.forEach((row: Record<string, any>) => {
+            const value = String(row[header] || "");
+            maxLength = Math.max(maxLength, value.length);
+          });
+          // Cap at 50 characters and add padding
+          return { wch: Math.min(maxLength + 2, 50) };
+        });
+
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Attendance Summary");
+        XLSX.writeFile(
+          workbook,
+          `attendance_summary_${from_date}_to_${to_date}.xlsx`,
+        );
+      }
+
+      toast.success(`Exported ${flattenedRows.length} rows successfully`);
       setIsExportModalOpen(false);
     } catch (err) {
-      toast.error("Export failed");
+      console.error("Export error:", err);
+      toast.error(
+        "Export failed: " +
+          (err instanceof Error ? err.message : "Unknown error"),
+      );
     }
   };
   const router = useRouter();
@@ -278,7 +318,7 @@ const SummarizeRecord: React.FC = () => {
       setSortField(field);
       setSortDirection(newDirection);
     },
-    [sortField, sortDirection]
+    [sortField, sortDirection],
   );
 
   const sortedRecords = useMemo(() => {
@@ -350,7 +390,7 @@ const SummarizeRecord: React.FC = () => {
         </mark>
       ) : (
         part
-      )
+      ),
     );
   };
 
@@ -450,7 +490,7 @@ const SummarizeRecord: React.FC = () => {
         </th>
       );
     },
-    [handleSort, sortField, sortDirection, showDetailView]
+    [handleSort, sortField, sortDirection, showDetailView],
   );
 
   const ShimmerRow = ({ columns = 4 }) => (

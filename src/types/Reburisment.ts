@@ -1,7 +1,5 @@
 // types/ReimbursementRow.ts
 
-
-
 // types/Reburisment.ts
 export interface TravelLogData {
   expense_id: number;
@@ -21,7 +19,6 @@ export interface TravelLogData {
   financeApprovedAmount?: number | null;
   financeRemarks?: string | null;
   financeApprovedAt?: string | null;
-  
 }
 
 export interface ReimbursementRow {
@@ -52,11 +49,12 @@ export interface ReimbursementRow {
 export interface ClaimParams {
   page?: number;
   page_size?: number;
-  date?: string;          
-  date_filter?: string;   
-  from_date?: string;     
-  to_date?: string;       
-  employee_id?: number | string | null; 
+  date?: string;
+  date_filter?: string;
+  from_date?: string;
+  to_date?: string;
+  is_export?: boolean;
+  employee_id?: number | string | null;
   site_id?: number | string | null;
   claim_purpose?: string;
   claim_category?: string;
@@ -129,9 +127,8 @@ export interface ClaimApiResponse {
 import { ClaimSiteResponse } from "@/types/reburisment_workDetail";
 import { pm } from "@/utils/constants";
 
-
 export function mapClaimsToRows(
-  response?: ClaimSiteResponse
+  response?: ClaimSiteResponse,
 ): ReimbursementRow[] {
   if (!response?.data) return [];
 
@@ -140,7 +137,6 @@ export function mapClaimsToRows(
 
   response.data.forEach((claim) => {
     claim.expenses.forEach((expense) => {
-
       // ✅ TRAVEL → ONE ROW ONLY
       if (
         expense.expense_type?.toLowerCase() === "travel" &&
@@ -168,7 +164,7 @@ export function mapClaimsToRows(
           financeApprovedAt: expense.finance_approved_at,
 
           // 👇 attach all travel logs for UI breakdown
-          travelLogs: expense.travel_logs.map(log => ({
+          travelLogs: expense.travel_logs.map((log) => ({
             expense_id: log.expense_id,
             from: log.travelling_from,
             to: log.travelling_to,
@@ -183,10 +179,9 @@ export function mapClaimsToRows(
             financeApprovedAmount: log.finance_approved_amount,
             financeRemarks: log.finance_remarks,
             financeApprovedAt: log.finance_approved_at,
-
           })),
 
-          totalTravelAmount: expense.total_travel_amount
+          totalTravelAmount: expense.total_travel_amount,
         });
 
         return;
@@ -219,5 +214,3 @@ export function mapClaimsToRows(
 
   return rows;
 }
-
-
