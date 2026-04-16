@@ -4,6 +4,8 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Image as ImageIcon, MoreHorizontal } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs/Breadcrumb";
+import * as XLSX from "xlsx";
+import { toast } from "sonner";
 
 import { DataTable } from "../ui/table";
 import { CustomizeColumnsModal } from "@/components/common/CustomizeColumn";
@@ -22,9 +24,13 @@ import { Column } from "@/types/tables";
 import { useUser } from "@/hooks/useUser";
 import { useClaimsByEmployee } from "@/hooks/useReburismentSummary";
 import { MenuDropdown } from "../ui/ImportExportMenu/ImportExportMenu";
-import { ExportIcon, ImportIcon } from "../svg/svg";
+import { ExportIcon } from "../svg/svg";
 import Filter from "@/components/common/Filter";
 import { EmployeeTable } from "./components/EmployeeList";
+import ExportAttendanceModal from "@/components/Attendance/ExportAttendanceModal";
+import { getClaimsSummaryByEmployee } from "@/lib/api/ReburismentSummary.ts/reburismentSummaryApi";
+import { formatDate } from "@/utils/helper";
+import { Claim } from "@/types/ReburismentSummary";
 
 export function DropdownHeaderIcon({ className }: { className?: string }) {
   return (
@@ -46,7 +52,6 @@ export function DropdownHeaderIcon({ className }: { className?: string }) {
 
 // --- Types ---
 interface SubExpense {
- 
   type: string;
   amount: number;
   amount_per_site: number;
@@ -59,19 +64,34 @@ interface ReimbursementRecord {
   from: string;
   to: string;
   amount: number;
-sites: string[];
+  sites: string[];
   status: string;
   sub_expenses?: SubExpense[];
   employee: string;
 }
 
-
 type SortField = keyof ReimbursementRecord;
 
-const ReimbursementSummary: React.FC = () => {
+const reimbursementSummaryExportFields = [
+  "date",
+  "employee_name",
+  "employee_code",
+  "claim_type",
+  "from",
+  "to",
+  "total_amount",
+  "status",
+  "site",
+  "amount_site",
+  "expense_type",
+  "expense_amount",
+  "amount_per_site",
+];
 
+const ReimbursementSummary: React.FC = () => {
   const [showColumnModal, setShowColumnModal] = useState(false);
- const [filters, setFilters] = useState<any>({});
+  const [filters, setFilters] = useState<any>({});
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   const [sortField, setSortField] = useState<SortField>("date");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
@@ -84,6 +104,111 @@ const ReimbursementSummary: React.FC = () => {
   >(null);
 
   const router = useRouter();
+
+  const handleExport = () => setIsExportModalOpen(true);
+
+  const handleConfirmExport = async ({
+    from_date,
+    to_date,
+    file_type,
+  }: {
+    from_date: string;
+    to_date: string;
+    file_type: "csv" | "xls";
+  }) => {
+    if (!selectedEmployeeId) {
+      toast.error("No employee selected");
+      return;
+    }
+
+    try {
+      const response = await getClaimsSummaryByEmployee(selectedEmployeeId, {
+        // page: 1,
+        // page_size: 10000,
+        date_filter: filters?.date_filter,
+        from_date,
+        to_date,
+        is_export: true,
+      });
+
+      const records = response?.data?.records ?? [];
+
+      if (!records.length) {
+        toast.error("No data found");
+        return;
+      }
+
+      const flattenedRows: any[] = [];
+
+      records.forEach((record: Claim) => {
+        const sites = record.sites ?? [];
+        const expenses = record.expenses ?? [];
+        // If no sites or no expenses, still export at least one row
+        const sitesToUse = sites.length > 0 ? sites : [null];
+        const expensesToUse = expenses.length > 0 ? expenses : [null];
+
+        for (const site of sitesToUse) {
+          for (const expense of expensesToUse) {
+            flattenedRows.push({
+              date: formatDate(record.date),
+              employee_name: record.employee?.employee_name ?? "N/A",
+              employee_code: (record as any)?.employee?.employee_code ?? "N/A",
+              claim_type: (record as any)?.claim_type ?? "",
+              from: record.travelling_from ?? "N/A",
+              to: record.travelling_to ?? "N/A",
+              total_amount: record.total_amount ?? 0,
+              status: record.status ?? "N/A",
+              site: site?.site_name ?? "N/A",
+              amount_site: site?.amount_site ?? "",
+              expense_type: expense?.expense_type ?? "N/A",
+              expense_amount: expense?.claimed_amount ?? 0,
+              amount_per_site: expense?.amount_per_site ?? 0,
+            });
+          }
+        }
+      });
+
+      if (file_type === "csv") {
+        const headers = reimbursementSummaryExportFields.join(",");
+        const rows = flattenedRows.map((row) =>
+          reimbursementSummaryExportFields
+            .map((field) => `"${String(row[field] ?? "").replace(/"/g, '""')}"`)
+            .join(","),
+        );
+
+        const csv = "\uFEFF" + [headers, ...rows].join("\n");
+        const blob = new Blob([csv], {
+          type: "text/csv;charset=utf-8;",
+        });
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `reimbursement_summary_${from_date}_to_${to_date}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      if (file_type === "xls") {
+        const worksheet = XLSX.utils.json_to_sheet(flattenedRows, {
+          header: reimbursementSummaryExportFields,
+        });
+
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Reimbursement");
+        XLSX.writeFile(
+          workbook,
+          `reimbursement_summary_${from_date}_to_${to_date}.xls`,
+        );
+      }
+
+      toast.success(`Exported ${flattenedRows.length} rows`);
+      setIsExportModalOpen(false);
+    } catch (error) {
+      console.error(error);
+      toast.error("Export failed");
+    }
+  };
 
   // --- NEW: Column Selection State ---
   const [selectedColumns, setSelectedColumns] = useState<string[]>([
@@ -109,23 +234,31 @@ const ReimbursementSummary: React.FC = () => {
     }));
   }, [userData]);
 
- const { data: claimsResponse, isLoading: isClaimsLoading } =
-    useClaimsByEmployee(selectedEmployeeId!, {
-      enabled: !!selectedEmployeeId,
-    },{
-    page: currentPage,
-    page_size: itemsPerPage,
+  const { data: claimsResponse, isLoading: isClaimsLoading } =
+    useClaimsByEmployee(
+      selectedEmployeeId!,
+      {
+        enabled: !!selectedEmployeeId,
+      },
+      {
+        page: currentPage,
+        page_size: itemsPerPage,
 
-    date_filter: filters?.date_filter,
-    from_date: filters?.from_date,
-    to_date: filters?.to_date,
-  },);
+        date_filter: filters?.date_filter,
+        from_date: filters?.from_date,
+        to_date: filters?.to_date,
+      },
+    );
 
   useEffect(() => {
     if (!selectedEmployeeId && employeeList.length > 0) {
       setSelectedEmployeeId(employeeList[0].id);
     }
   }, [employeeList, selectedEmployeeId]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedEmployeeId, itemsPerPage, filters]);
 
   const handleSort = (field: string) => {
     const key = field as SortField;
@@ -177,91 +310,84 @@ const ReimbursementSummary: React.FC = () => {
         record.from.toLowerCase().includes(query) ||
         record.to.toLowerCase().includes(query) ||
         record.amount.toString().includes(query) ||
-        record.status.toLowerCase().includes(query)
+        record.status.toLowerCase().includes(query),
     );
   }, [sortedRecords, searchQuery]);
 
-  const currentRecords = filteredRecords.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
+  const renderExpandedRow = (record: ReimbursementRecord) => {
+    const sites = record.sites ?? [];
+    const expenses = record.sub_expenses ?? [];
 
-const renderExpandedRow = (record: ReimbursementRecord) => {
-  const sites = record.sites ?? [];
-  const expenses = record.sub_expenses ?? [];
+    if (sites.length === 0 && expenses.length === 0) return null;
 
-  if (sites.length === 0 && expenses.length === 0) return null;
+    // 👇 render max rows so nothing is lost
+    const rowCount = Math.max(sites.length, expenses.length);
 
-  // 👇 render max rows so nothing is lost
-  const rowCount = Math.max(sites.length, expenses.length);
+    return (
+      <>
+        <tr className="bg-white animate-in fade-in slide-in-from-top-1 duration-200">
+          <td colSpan={3} />
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
+            Site No.
+          </th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
+            Expense Type
+          </th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
+            Amount
+          </th>
+          <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
+            Amount Per Site
+          </th>
+          <th />
+          <th />
+        </tr>
 
-  return (
-    <>
-      <tr className="bg-white animate-in fade-in slide-in-from-top-1 duration-200">
-        <td colSpan={3} />
-        <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
-          Site No.
-        </th>
-        <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
-          Expense Type
-        </th>
-        <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
-          Amount
-        </th>
-        <th className="py-2 px-2 text-sm font-semibold text-gray-500 text-left">
-          Amount Per Site
-        </th>
-        <th />
-        <th />
-      </tr>
+        {Array.from({ length: rowCount }).map((_, idx) => {
+          const site = sites[idx] ?? "";
+          const expense = expenses[idx];
 
-      {Array.from({ length: rowCount }).map((_, idx) => {
-        const site = sites[idx] ?? "";
-        const expense = expenses[idx];
+          return (
+            <tr
+              key={`${record.id}-row-${idx}`}
+              className="bg-gray-50/30 hover:bg-gray-50"
+            >
+              <td colSpan={3} />
 
-        return (
-          <tr
-            key={`${record.id}-row-${idx}`}
-            className="bg-gray-50/30 hover:bg-gray-50"
-          >
-            <td colSpan={3} />
+              {/* ✅ Site */}
+              <td className="py-1 px-2 text-sm text-gray-500 font-medium">
+                {site}
+              </td>
 
-            {/* ✅ Site */}
-            <td className="py-1 px-2 text-sm text-gray-500 font-medium">
-              {site}
-            </td>
-
-            {/* ✅ Expense */}
-            <td className="py-1 px-2 text-sm text-gray-700">
-              {expense ? (
-                <div className="flex items-center  gap-2">
-                  <div className="w-15">{expense.type}</div>
-                  <div>
-                  <ImageIcon size={14} className="text-blue-light-7" />
+              {/* ✅ Expense */}
+              <td className="py-1 px-2 text-sm text-gray-700">
+                {expense ? (
+                  <div className="flex items-center  gap-2">
+                    <div className="w-15">{expense.type}</div>
+                    <div>
+                      <ImageIcon size={14} className="text-blue-light-7" />
+                    </div>
                   </div>
-                </div>
-              ) : (
-                ""
-              )}
-            </td>
+                ) : (
+                  ""
+                )}
+              </td>
 
-            <td className="py-1 px-2 text-sm text-gray-700 font-medium">
-              {expense?.amount ?? ""}
-            </td>
+              <td className="py-1 px-2 text-sm text-gray-700 font-medium">
+                {expense?.amount ?? ""}
+              </td>
 
-            <td className="py-1 px-2 text-sm text-gray-700 font-medium">
-              {expense?.amount_per_site ?? ""}
-            </td>
+              <td className="py-1 px-2 text-sm text-gray-700 font-medium">
+                {expense?.amount_per_site ?? ""}
+              </td>
 
-            <td />
-          </tr>
-        );
-      })}
-    </>
-  );
-};
-
-
+              <td />
+            </tr>
+          );
+        })}
+      </>
+    );
+  };
 
   const allColumnDefs = useMemo<Column<ReimbursementRecord>[]>(
     () => [
@@ -276,23 +402,17 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
         accessorKey: "site_id",
         header: "Site ID",
         sortable: true,
-       cell: (r, expanded) => {
-  const hasMultipleSites = r.sites?.length > 1;
+        cell: (r, expanded) => {
+          const hasMultipleSites = r.sites?.length > 1;
 
-  return (
-    <div className="flex items-center gap-1">
-      <span>{r.site_id}</span>
+          return (
+            <div className="flex items-center gap-1">
+              <span>{r.site_id}</span>
 
-      {hasMultipleSites && (
-        <span  >
-            
-          ...(+)
-        </span>
-      )}
-    </div>
-  );
-},
-
+              {hasMultipleSites && <span>...(+)</span>}
+            </div>
+          );
+        },
       },
       {
         accessorKey: "from",
@@ -319,7 +439,7 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
         cell: (r) => <StatusBadge status={r.status} />,
       },
     ],
-    []
+    [],
   );
   // Add this inside your ReimbursementSummary component, after the allColumnDefs
 
@@ -331,19 +451,17 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
         accessorKey: "employee",
         header: "Employee Name",
         sortable: false,
-  
+
         cell: (r) => (
           <div
-            className={
-              selectedEmployeeId === r.id ? "text-blue-light-7" : ""
-            }
+            className={selectedEmployeeId === r.id ? "text-blue-light-7" : ""}
           >
             {r.employee}
           </div>
         ),
       },
     ],
-    [selectedEmployeeId]
+    [selectedEmployeeId],
   );
   // --- 2. Generate Configs for Modal ---
   const columnConfigs = useMemo(() => {
@@ -359,7 +477,7 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
       .sort(
         (a, b) =>
           selectedColumns.indexOf(a.accessorKey as string) -
-          selectedColumns.indexOf(b.accessorKey as string)
+          selectedColumns.indexOf(b.accessorKey as string),
       );
 
     return [...visibleDataColumns];
@@ -367,6 +485,11 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
 
   return (
     <div className=" bg-white dark:bg-gray-900 pb-1.5 font-inter ">
+      <ExportAttendanceModal
+        open={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onExport={handleConfirmExport}
+      />
       <div className="flex justify-between items-center mb-1 mt-[-10px]">
         <div className="flex items-center space-x-2">
           <PageHeader
@@ -390,31 +513,29 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
               { label: reburismentSummaryLabel, href: reburismentSummaryHref },
             ]}
           />
-          {/* <MenuDropdown
+          <MenuDropdown
             trigger={<MoreHorizontal className="w-4 h-4 rotate-90" />}
             items={[
-             
               {
                 label: "Export",
                 icon: <ExportIcon className="w-3.5 h-3.5 text-blue-600" />,
                 onClick: handleExport,
               },
             ]}
-          /> */}
+          />
         </div>
       </div>
       <div className="flex items-center gap-4 mt-1">
-              <Filter
-                onFilterChange={(newFilters) => {
-                  setFilters(newFilters);
-                  setSearchQuery(newFilters.keyword || "");
-                }}
-                showKeyword={false}
-                showAddFilter={false}
-              />
-            </div>
+        <Filter
+          onFilterChange={(newFilters) => {
+            setFilters(newFilters);
+            setSearchQuery(newFilters.keyword || "");
+          }}
+          showKeyword={false}
+          showAddFilter={false}
+        />
+      </div>
 
-    
       <div className="flex gap-1  mt-3">
         <div className="w-60 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto">
@@ -422,7 +543,7 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
               data={employeeList}
               columns={employeeColumns}
               keyField="id"
-           tableHeaderClassName="whitespace-nowrap"
+              tableHeaderClassName="whitespace-nowrap"
               isLoading={isUserLoading}
               onRowClick={(item) => setSelectedEmployeeId(item.id)}
               rowClassName={(item) =>
@@ -437,7 +558,7 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
         </div>
 
         <DataTable
-          data={currentRecords}
+          data={filteredRecords}
           columns={columns}
           isLoading={isClaimsLoading}
           keyField="id"
@@ -448,11 +569,14 @@ const renderExpandedRow = (record: ReimbursementRecord) => {
           renderExpandedRow={renderExpandedRow}
           pagination={{
             currentPage: currentPage,
-            totalCount: filteredRecords.length,
+            totalCount: claimsResponse?.totalCount ?? 0,
             pageSize: itemsPerPage,
-            totalPages: Math.ceil(filteredRecords.length / itemsPerPage),
+            totalPages: claimsResponse?.totalPages ?? 0,
             onPageChange: setCurrentPage,
-            onPageSizeChange: setItemsPerPage,
+            onPageSizeChange: (size) => {
+              setItemsPerPage(size);
+              setCurrentPage(1);
+            },
           }}
         />
       </div>
