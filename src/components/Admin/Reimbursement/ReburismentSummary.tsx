@@ -75,11 +75,14 @@ type SortField = keyof ReimbursementRecord;
 const reimbursementSummaryExportFields = [
   "date",
   "employee_name",
+  "employee_code",
+  "claim_type",
   "from",
   "to",
-  "amount",
+  "total_amount",
   "status",
   "site",
+  "amount_site",
   "expense_type",
   "expense_amount",
   "amount_per_site",
@@ -120,8 +123,8 @@ const ReimbursementSummary: React.FC = () => {
 
     try {
       const response = await getClaimsSummaryByEmployee(selectedEmployeeId, {
-      // page: 1,
-      // page_size: 10000,
+        // page: 1,
+        // page_size: 10000,
         date_filter: filters?.date_filter,
         from_date,
         to_date,
@@ -138,32 +141,30 @@ const ReimbursementSummary: React.FC = () => {
       const flattenedRows: any[] = [];
 
       records.forEach((record: Claim) => {
-        const siteNames =
-          record.sites?.map((site: any) => site.site_name ?? "N/A") ?? [];
-        const base = {
-          date: formatDate(record.date),
-
-          employee_name: record.employee?.employee_name ?? "N/A",
-          from: record.travelling_from ?? "N/A",
-          to: record.travelling_to ?? "N/A",
-          amount: record.total_amount ?? 0,
-          status: record.status ?? "N/A",
-          site: siteNames.join(", ") || "N/A",
-        };
-
+        const sites = record.sites ?? [];
         const expenses = record.expenses ?? [];
-        const rowCount = Math.max(expenses.length, 1);
+        // If no sites or no expenses, still export at least one row
+        const sitesToUse = sites.length > 0 ? sites : [null];
+        const expensesToUse = expenses.length > 0 ? expenses : [null];
 
-        for (let idx = 0; idx < rowCount; idx += 1) {
-          const expense = expenses[idx];
-
-          flattenedRows.push({
-            ...base,
-
-            expense_type: expense?.expense_type ?? "N/A",
-            expense_amount: expense?.claimed_amount ?? 0,
-            amount_per_site: expense?.amount_per_site ?? 0,
-          });
+        for (const site of sitesToUse) {
+          for (const expense of expensesToUse) {
+            flattenedRows.push({
+              date: formatDate(record.date),
+              employee_name: record.employee?.employee_name ?? "N/A",
+              employee_code: (record as any)?.employee?.employee_code ?? "N/A",
+              claim_type: (record as any)?.claim_type ?? "",
+              from: record.travelling_from ?? "N/A",
+              to: record.travelling_to ?? "N/A",
+              total_amount: record.total_amount ?? 0,
+              status: record.status ?? "N/A",
+              site: site?.site_name ?? "N/A",
+              amount_site: site?.amount_site ?? "",
+              expense_type: expense?.expense_type ?? "N/A",
+              expense_amount: expense?.claimed_amount ?? 0,
+              amount_per_site: expense?.amount_per_site ?? 0,
+            });
+          }
         }
       });
 
