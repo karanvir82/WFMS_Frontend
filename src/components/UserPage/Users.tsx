@@ -635,21 +635,31 @@ const Users = () => {
       const flattenedRows = filteredEmployees.map((emp: any) => {
         const addresses = emp?.all_details?.addresses ?? emp?.addresses ?? [];
         const addressFields = buildAddressFields(addresses);
-        const reportingManagerName =
+        const reportingManager =
           emp?.all_details?.reporting_manager?.name ||
           emp?.job_details?.reporting_manager?.name ||
           emp?.job_details?.reporting_manager ||
+          emp?.reporting_manager?.name ||
+          emp?.reporting_manager ||
           "";
-        const exportEmp = {
-          ...emp,
-          reporting_manager_name: reportingManagerName,
-          all_details: emp?.all_details
-            ? { ...emp.all_details, addresses: undefined }
-            : emp?.all_details,
+
+        const exportEmp = { ...emp };
+        delete exportEmp.job_details;
+
+        if (exportEmp.all_details) {
+          exportEmp.all_details = { ...exportEmp.all_details };
+          delete exportEmp.all_details.addresses;
+          delete exportEmp.all_details.reporting_manager;
+          delete exportEmp.all_details.official_location;
+        }
+
+        const exportPayload = {
+          ...exportEmp,
+          reporting_manager: reportingManager,
           ...addressFields,
         };
 
-        return flattenObject(exportEmp);
+        return flattenObject(exportPayload);
       });
 
       // Map for custom export labels
@@ -676,11 +686,7 @@ const Users = () => {
         date_of_leaving: "Date Of Leaving",
         // Map job_details.* to fields.*
 
-        reporting_manager_name: "Reporting Manager",
-        // all_details.personal_details.*
-        "all_details.reporting_manager.name": "Reporting Manager",
-        // "all_details.reporting_manager.code": "Manager Code",
-        // "all_details.reporting_manager.email": "Manager Email",
+        reporting_manager: "Reporting Manager",
 
         "all_details.personal_details.fathers_name": "Father Name",
         "all_details.personal_details.mothers_name": "Mother Name",
@@ -691,27 +697,22 @@ const Users = () => {
         "all_details.personal_details.adhar_no": "Aadhaar",
 
         // all_details.official_location.*
-
-        "all_details.official_location.latitude": "Official Latitude",
-        "all_details.official_location.longitude": "Official Longitude",
       };
 
-      // Get all headers from flattened rows, excluding 'employee_id' and job_details.*
+      // Get all headers from flattened rows, excluding ids, job_details, and timestamps
       const headers = Array.from(
         new Set(flattenedRows.flatMap((row) => Object.keys(row))),
       ).filter(
         (header) =>
-          header !== "employee_id" &&
           !header.startsWith("job_details.") &&
-          header !== "all_details.official_location.is_active" &&
-          header !== "all_details.personal_details.id" &&
-          header !== "all_details.addresses" &&
+          !header.startsWith("all_details.reporting_manager.") &&
+          !header.startsWith("all_details.official_location.") &&
           !header.includes("created_at") &&
           !header.includes("updated_at") &&
           !header.includes("id") &&
           header !== "all_details.personal_details" &&
-          header !== "all_details.reporting_manager.code" &&
-          header !== "all_details.reporting_manager.email",
+          header !== "all_details.addresses" &&
+          header !== "reporting_manager_name",
       );
 
       // Map headers to export labels if present
