@@ -256,7 +256,27 @@ const AttendanceStatus: React.FC = () => {
   // Current date for restrictions
   const currentYear = new Date().getFullYear();
   const currentMonth = new Date().getMonth();
-  const role = userInfo.role || "";
+  // Normalize the role coming from the API so that role-based checks
+  // (`role === admin`, `role === pm`, etc.) are not broken by casing
+  // mismatches between the backend value and the constants in
+  // `@/utils/constants` (e.g. backend returns "admin" while the
+  // constant is "Admin"). Map the lowercased value back to the
+  // canonical constant so existing equality checks keep working.
+  const rawRole = (userInfo.role || "").toString();
+  const role = (() => {
+    switch (rawRole.toLowerCase()) {
+      case admin.toLowerCase():
+        return admin;
+      case pm.toLowerCase():
+        return pm;
+      case ops.toLowerCase():
+        return ops;
+      case hr.toLowerCase():
+        return hr;
+      default:
+        return rawRole;
+    }
+  })();
   // Months array
   const months = [
     "January",
