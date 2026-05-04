@@ -20,19 +20,13 @@ export async function getAttendanceDetails(
     is_export?: boolean;
   }
 ): Promise<AttendanceResponse> {
-  const currentDate = new Date();
-  const selectedYear = year || currentDate.getFullYear();
-  const selectedMonth = month || currentDate.getMonth() + 1;
-
   const searchParams = new URLSearchParams();
 
-  // Add year and month parameters only when this is NOT an export request.
-  // For exports, the caller passes from_date/to_date and we don't want
-  // year/month to override that range on the backend.
-  if (!params?.is_export) {
-    searchParams.append("year", selectedYear.toString());
-    searchParams.append("month", selectedMonth.toString());
-  }
+  // NOTE: year/month are no longer sent. The backend now uses
+  // `date_filter` (this_month | previous_month | previous_quarter |
+  // previous_year | today) or a custom range via `from_date` & `to_date`.
+  // The `year` and `month` arguments are kept only for backwards
+  // compatibility with existing callers and are intentionally ignored.
 
 if (!params?.fetchAll) {
   if (params?.page !== undefined) {
