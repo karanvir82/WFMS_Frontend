@@ -26,9 +26,13 @@ export async function getAttendanceDetails(
 
   const searchParams = new URLSearchParams();
 
-  // Add year and month parameters
-  searchParams.append("year", selectedYear.toString());
-  searchParams.append("month", selectedMonth.toString());
+  // Add year and month parameters only when this is NOT an export request.
+  // For exports, the caller passes from_date/to_date and we don't want
+  // year/month to override that range on the backend.
+  if (!params?.is_export) {
+    searchParams.append("year", selectedYear.toString());
+    searchParams.append("month", selectedMonth.toString());
+  }
 
 if (!params?.fetchAll) {
   if (params?.page !== undefined) {
